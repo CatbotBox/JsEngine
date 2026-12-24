@@ -11,6 +11,7 @@ const TWICE = 2;
 const LEAST_GOLD = 1;
 const RETURNED_WORTH = 0.9;
 const SHARE_OF_LOWER_BID = 1 / 3;
+const LONE_BIDDER_CHANCE = 0.5;
 
 export interface LotPlan {
     readonly item: number;
@@ -42,8 +43,9 @@ export function favouriteLot(view: ShopView, onlyItemOrNullForAny: number | null
 function bestPriceIn({lowest, highest}: GoldRange, returnedGold: number): LotPrice {
     const lowestGold = Math.max(LEAST_GOLD, lowest, Math.min(highest, Math.round((highest + returnedGold) * HALF)));
     const belowChance = highest <= lowest ? NONE : (lowestGold - lowest) / (highest - lowest), aboveChance = ONE - belowChance;
-    const expectedGold = returnedGold * belowChance ** TWICE + lowestGold * TWICE * belowChance * aboveChance + (lowestGold + (highest - lowestGold) * SHARE_OF_LOWER_BID) * aboveChance ** TWICE;
-    return {lowestGold, expectedGold};
+    const goldFromOne = returnedGold * belowChance + lowestGold * aboveChance;
+    const goldFromTwo = returnedGold * belowChance ** TWICE + lowestGold * TWICE * belowChance * aboveChance + (lowestGold + (highest - lowestGold) * SHARE_OF_LOWER_BID) * aboveChance ** TWICE;
+    return {lowestGold, expectedGold: goldFromOne * LONE_BIDDER_CHANCE + goldFromTwo * (ONE - LONE_BIDDER_CHANCE)};
 }
 
 function plannedLot(view: ShopView, day: number, {item, usualRestockCost}: ItemView, count: number, unitCost: number): PlannedLot {

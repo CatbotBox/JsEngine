@@ -281,6 +281,7 @@
       "fewerCustomers": "integer",
       "wantedFraction": "AmountRange",
       "otherFraction": "AmountRange",
+      "loneBidderChance": "number",
       "lastYearErrorFraction": "number",
       "bids": "CountRange",
       "openingBidFraction": "number",
@@ -1532,7 +1533,7 @@
         }
       ],
       "mostListGold": 300,
-      "fewerCustomers": 3,
+      "fewerCustomers": 2,
       "wantedFraction": {
         "lowest": 1.1,
         "highest": 2.3
@@ -1541,6 +1542,7 @@
         "lowest": 0.5,
         "highest": 1.1
       },
+      "loneBidderChance": 0.5,
       "lastYearErrorFraction": 0.08,
       "bids": {
         "fewest": 3,

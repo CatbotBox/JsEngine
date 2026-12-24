@@ -2,7 +2,7 @@ import type {Random} from "@jsengine/engine/math";
 import {formatHudText} from "@jsengine/engine/ui";
 import {PEOPLE_FILE} from "./configFile";
 import {goodsCountOf, goodsTally, listPriceOf, requireItemNamed, stockChangedBy, stockOf} from "./goods";
-import {amountIn, countIn, pickedOf} from "./picking";
+import {amountIn, countIn, happens, pickedOf} from "./picking";
 import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/config";
 import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
 
@@ -12,7 +12,7 @@ const FULL_PRICE = 1;
 const LEAST_GOLD = 1;
 const TAKEN = -1;
 
-export const FAIR_BIDDERS = 2;
+const MOST_BIDDERS = 2;
 
 export interface GoldRange {
     readonly lowest: number;
@@ -100,8 +100,8 @@ function risingBidsTo(lastGold: number, {bids, openingBidFraction}: ShopPeople["
 }
 
 export function auctionResultOf({limits, lowestGold}: Readonly<FairLot>): AuctionResult {
-    const highest = Math.max(...limits);
-    return highest >= lowestGold ? {sold: true, gold: Math.max(lowestGold, Math.min(...limits))} : {sold: false, gold: highest};
+    const [highest, second = LEAST_GOLD] = [...limits].sort((left, right) => right - left);
+    return highest >= lowestGold ? {sold: true, gold: Math.max(lowestGold, second)} : {sold: false, gold: highest};
 }
 
 export function sendLotOff(config: ShopConfig, people: ShopPeople, state: ShopState, random: Random): void {
@@ -110,8 +110,8 @@ export function sendLotOff(config: ShopConfig, people: ShopPeople, state: ShopSt
         clearLot(state);
         return;
     }
-    const range = crowdLooksFor(config, crowd, chosen.item) ? people.fair.wantedFraction : people.fair.otherFraction, listGold = listPriceOf(config, [chosen]);
-    const lot = {...chosen, limits: Array.from({length: FAIR_BIDDERS}, () => Math.max(LEAST_GOLD, Math.round(listGold * amountIn(range, random))))};
+    const range = crowdLooksFor(config, crowd, chosen.item) ? people.fair.wantedFraction : people.fair.otherFraction, listGold = listPriceOf(config, [chosen]), bidders = happens(people.fair.loneBidderChance, random) ? ONE : MOST_BIDDERS;
+    const lot = {...chosen, limits: Array.from({length: bidders}, () => Math.max(LEAST_GOLD, Math.round(listGold * amountIn(range, random))))};
     lot.bids = risingBidsTo(auctionResultOf(lot).gold, people.fair, random);
     state.stock = stockChangedBy(state.stock, [lot], TAKEN);
     state.fair = {...state.fair, lot};
@@ -131,7 +131,7 @@ export function isFairKnown(config: ShopConfig, people: ShopPeople, day: number,
     if (order.length === NONE) return lastYear.length === NONE && lot === undefined;
     if (order.length !== crowds.length || lastYear.length !== crowds.length || crowds.some((_, crowd) => !order.includes(crowd))) return false;
     if (lot === undefined) return true;
-    const offered = lot.limits.length === FAIR_BIDDERS && lot.bids.length !== NONE;
+    const offered = lot.limits.length >= ONE && lot.limits.length <= MOST_BIDDERS && lot.bids.length !== NONE;
     return order[day - firstDay] !== undefined && lot.item < config.items.length && lot.count >= ONE && lot.lowestGold >= LEAST_GOLD && offered === lotIsAway;
 }
 
