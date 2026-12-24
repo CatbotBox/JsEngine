@@ -141,7 +141,8 @@ export const LEFT_SESSION = "Left the collaboration session";
 export const LOST_SESSION = "Lost the collaboration session";
 export const REJOINED_SESSION = "Rejoined the collaboration session";
 export const REOPEN_TO_JOIN = "Your edits stay in this editor; reopen the project to join again.";
-export const SAVE_WITH_NEW_CODE = "Your edits stay in this editor; a new code lets you save them, and after that you can reopen the project to join again.";
+export const REOPEN_WITH_NEW_CODE = "With a new code you can reopen the project to join again.";
+export const SAVE_WITH_NEW_CODE = "Your edits stay in this editor. With a new code you can save them, then reopen the project to join again.";
 export const ALLOCATION_FAILED = "The collaboration session did not reserve record ids for the new entities; try again";
 export const ALLOCATION_WHILE_REJOINING = "New entities need record ids from the collaboration session, which is reconnecting; try again in a moment";
 export const DELETED_SINCE = "an entity it changes no longer exists";
@@ -699,7 +700,12 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private left(reason: string): void {
         if (this.phase === Phase.Ended) return;
         this.end();
-        this.workspace.notice("warn", `${LEFT_SESSION}: ${reason}. ${reason === SHARING_ENDED ? SAVE_WITH_NEW_CODE : REOPEN_TO_JOIN}`);
+        this.workspace.notice("warn", `${LEFT_SESSION}: ${reason}. ${this.adviceAfter(reason)}`);
+    }
+
+    private adviceAfter(reason: string): string {
+        if (reason !== SHARING_ENDED) return REOPEN_TO_JOIN;
+        return this.workspace.readOnly ? REOPEN_WITH_NEW_CODE : SAVE_WITH_NEW_CODE;
     }
 
     private dropped(detail: string): void {

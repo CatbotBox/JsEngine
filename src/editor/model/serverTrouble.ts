@@ -26,7 +26,7 @@ export const PAIRING_CODE_MISSING = "Type the code that the owner's Network pane
 const SERVER_TROUBLE_TEXTS: Readonly<Record<ServerTrouble, string>> = {
     away: "The project server does not answer. Your changes stay in this editor, and it goes on as soon as the server is back.",
     unpaired: "The editor that shares this project was started again and has a new pairing code. Your changes stay in this editor.",
-    sharingEnded: "The owner stopped sharing this project. Your changes stay in this editor but can no longer be saved. If it is shared again, ask for a new code.",
+    sharingEnded: "The owner stopped sharing this project. What is in this editor stays, but it can no longer be saved. If the project is shared again, ask for a new code.",
     otherProject: "This address shares another project now. Your changes stay in this editor; it goes on when the project is shared here again.",
 };
 

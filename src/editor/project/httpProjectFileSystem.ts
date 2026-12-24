@@ -19,6 +19,7 @@ import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
 import type {ProjectFileVersion} from "./projectFileVersions";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectEventSource {
     on(eventName: string, listener: (data: unknown) => void): () => void;
@@ -36,6 +37,8 @@ interface AnnouncedChange {
     readonly stop: () => void;
     readonly within: (limitMs: number) => Promise<void>;
 }
+
+export const NO_ANSWER = "the project server does not answer";
 
 const PROJECT_ROOT_PATH = "";
 const ANNOUNCEMENT_LIMIT_MS = 3_000;
@@ -90,7 +93,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
         const headers = expectedVersion === undefined ? BINARY_HEADERS : {...BINARY_HEADERS, [IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
-        const response = await this.fetch(this.base + this.fileRoute(path), {method: "PUT", body: contents, headers});
+        const response = await this.answerTo(`write ${path}`, this.fileRoute(path), {method: "PUT", body: contents, headers});
         if (response.ok) return;
         const text = await response.text().catch(() => "");
         const body = parsedOrUndefined(text);
@@ -165,8 +168,14 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         return `file/${projectFileRoute(requireProjectRelativePath(path))}`;
     }
 
+    private answerTo(what: string, route: string, init: HttpRequestInit): Promise<HttpResponseLike> {
+        return this.fetch(this.base + route, init).catch((error: unknown): never => {
+            throw new Error(`Could not ${what}: ${NO_ANSWER} (${errorText(error)})`);
+        });
+    }
+
     private async request(what: string, route: string, init: HttpRequestInit): Promise<HttpResponseLike> {
-        const response = await this.fetch(this.base + route, init);
+        const response = await this.answerTo(what, route, init);
         if (!response.ok) {
             const failure = await responseFailure(response);
             throw projectApiError(`Could not ${what}: ${failure.message}`, failure);
