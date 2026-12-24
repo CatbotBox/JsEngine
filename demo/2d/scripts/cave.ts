@@ -1,13 +1,15 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {PathFollower, PathFollowSystem} from "@jsengine/engine/pathfinding";
 import {Camera} from "@jsengine/engine/rendering";
 import {loadWorldScene, worldSceneLoading} from "@jsengine/engine/scene";
 import {TileMap} from "@jsengine/engine/tileMaps";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {CaveGround, CaveRock, CaveWalker} from "./components";
+import {CaveFriend, CaveGround, CaveRock, CaveWalker} from "./components";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
@@ -77,6 +79,32 @@ export class CaveWalkerSystem extends System {
         if (rock === undefined || cell === undefined || rock.tileAt(cell)?.numberOf(DIGGABLE) === undefined) return;
         rock.setTile(cell, undefined);
         ground?.setTile(ground.cellAt(x, y), RUBBLE);
+    }
+}
+
+export class CaveFriendSystem extends System {
+    private readonly _friends = this.createEntityQuery([CaveFriend, PathFollower, LocalPosition]);
+    private readonly _walkers = this.createEntityQuery([CaveWalker, LocalPosition]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PathFollowSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireAnyForUpdate(this._friends);
+    }
+
+    onUpdate(): void {
+        const walker = this._walkers.tryGetSingleton({position: LocalPosition})?.position;
+        if (walker === undefined) return;
+        this._friends.stream({read: {friend: CaveFriend, position: LocalPosition}, write: {follower: PathFollower}}).consume(({friend, position, follower}) => {
+            if (Math.hypot(walker.x - position.x, walker.y - position.y) < friend.keepsUnits) follower.stop();
+            else follower.goTo(walker.x, walker.y);
+        });
     }
 }
 
