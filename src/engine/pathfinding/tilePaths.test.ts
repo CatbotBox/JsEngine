@@ -3,6 +3,7 @@ import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
+import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Dice} from "../testing/dice";
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
@@ -34,9 +35,14 @@ function tileSetOf(): TileSet {
     return Object.assign(new TileSet(), {tiles: [rock, mud]});
 }
 
-function levelOf(rows: string[], settings: Partial<PathGrid> = {}): Level {
+function pathWorld(): World {
     const world = new World({platform: new MemoryPlatform()});
     createSystems(world, [TileMapSystem, ...TILE_PATH_SYSTEMS, ...PATH_FOLLOW_SYSTEMS, MotionSystem]);
+    return world;
+}
+
+function levelOf(rows: string[], settings: Partial<PathGrid> = {}): Level {
+    const world = pathWorld();
     const entity = world.entityManager.createEntity("map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), rows}), new PathTiles(), Object.assign(new PathGrid(), settings), new LocalPosition(), new LocalToWorld()]);
     runTicks(world, 1);
     return {world, map: world.entityManager.getComponent<TileMap>(entity, TileMap)!, grid: world.entityManager.getComponent<PathGrid>(entity, PathGrid)!};
@@ -135,6 +141,15 @@ describe("paths over tiles", () => {
         }
     });
 
+    test("a grid follows its map when only the size of the tiles changes", () => {
+        const {world, map, grid} = levelOf(["....", ".#..", "...."]), image = SpriteImage.solid(1, 1, 0);
+        expect(walked(grid, 0.5, 0.5, 7.5, 0.5)).toBeUndefined();
+        Object.assign(map.tileSet!, {image, tileWidthPx: 2, tileHeightPx: 2});
+        runTicks(world, 1);
+        expect(walked(grid, 0.5, 0.5, 7.5, 0.5)).toEqual([{x: 7.5, y: 0.5}]);
+        expect(walked(grid, 1, 3, 5, 3)!.length > 1).toBe(true);
+    });
+
     test("a small budget spreads a field over steps and gives the same way", () => {
         const rows = randomRows(new Dice(8), 40, 40).map((row, index) => index === 20 ? ".".repeat(39) + "#" : row), quick = levelOf(rows), slow = levelOf(rows, {cellsPerStep: 50}), into = {x: 0, y: 0};
         const whole = walked(quick.grid, 0.5, 20.5, 38.5, 1.5) ?? walked(quick.grid, 0.5, 20.5, 38.5, 20.5);
@@ -208,6 +223,25 @@ describe("PathFollower", () => {
                 if (hasWaypoint) expect([isWalking, Math.hypot(x - targets[k][0], y - targets[k][1]) < 0.05]).toEqual([false, true]);
             });
             expect(units.filter(unit => followerOf(world, unit).hasWaypoint).length > 10).toBe(true);
+        }
+    });
+
+    test("waits where it is while the scene has no map to read, and goes once it has one", () => {
+        const rows = ["....", ".##.", "...."], arrivals: Readonly<Record<string, (world: World, map: TileMap | undefined) => void>> = {
+            "no map": world => void world.entityManager.createEntity("late map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), rows}), new LocalPosition(), new LocalToWorld()]),
+            "a map without its tile set": (_, map) => void Object.assign(map!, {tileSet: tileSetOf()}),
+            "an empty map": (_, map) => void Object.assign(map!, {rows}),
+        };
+        const starts: Readonly<Record<string, TileMap | undefined>> = {"no map": undefined, "a map without its tile set": Object.assign(new TileMap(), {rows}), "an empty map": Object.assign(new TileMap(), {tileSet: tileSetOf()})};
+        for (const [name, arrive] of Object.entries(arrivals)) {
+            const world = pathWorld(), start = starts[name], places = [new LocalPosition(), new LocalToWorld()];
+            const entity = world.entityManager.createEntity("grid", [new PathTiles(), new PathGrid(), ...places, ...(start === undefined ? [] : [start])]), unit = follower(world, 0.5, 1.5);
+            followerOf(world, unit).goTo(3.5, 1.5);
+            runTicks(world, 30);
+            expect([name, placeOf(world, unit)]).toEqual([name, [0.5, 1.5]]);
+            arrive(world, world.entityManager.getComponent<TileMap>(entity, TileMap));
+            runTicks(world, 2 * TICKS_PER_SECOND);
+            expect([name, Math.abs(placeOf(world, unit)[0] - 3.5) < 0.02, followerOf(world, unit).isWalking]).toEqual([name, true, false]);
         }
     });
 

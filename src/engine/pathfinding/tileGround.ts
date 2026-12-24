@@ -6,6 +6,9 @@ import {BLOCKED, LOWEST_WALK_COST} from "./pathGround";
 import type {PathGround} from "./pathGround";
 import type {PathGrid} from "./pathGrid";
 
+const NOWHERE = 0;
+const NO_SIZE = 0;
+
 export class TileWalkCosts extends TileCells implements CellLayer {
     public isLaidOutAnew = true;
     public highestWalkCost = LOWEST_WALK_COST;
@@ -68,11 +71,12 @@ export class TileGround implements PathGround {
     public readonly highestWalkCost: number;
 
     public constructor(public readonly solids: readonly TileWalkCosts[]) {
-        this.left = Math.min(...solids.map(({left}) => left));
-        this.top = Math.min(...solids.map(({top}) => top));
-        this.width = Math.max(...solids.map(({left, columns, tileWidth}) => left + columns * tileWidth)) - this.left;
-        this.height = Math.max(...solids.map(({top, rows, tileHeight}) => top + rows * tileHeight)) - this.top;
-        this.highestWalkCost = Math.max(...solids.map(({highestWalkCost}) => highestWalkCost));
+        const hasTiles = solids.length > 0;
+        this.left = hasTiles ? Math.min(...solids.map(({left}) => left)) : NOWHERE;
+        this.top = hasTiles ? Math.min(...solids.map(({top}) => top)) : NOWHERE;
+        this.width = hasTiles ? Math.max(...solids.map(({left, columns, tileWidth}) => left + columns * tileWidth)) - this.left : NO_SIZE;
+        this.height = hasTiles ? Math.max(...solids.map(({top, rows, tileHeight}) => top + rows * tileHeight)) - this.top : NO_SIZE;
+        this.highestWalkCost = Math.max(LOWEST_WALK_COST, ...solids.map(({highestWalkCost}) => highestWalkCost));
     }
 
     public isStill(solids: readonly TileWalkCosts[]): boolean {

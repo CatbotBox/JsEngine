@@ -21,12 +21,13 @@ export abstract class TileCells {
     protected abstract onTileChanged(column: number, row: number): void;
 
     public read(map: TileMap, left: number, top: number): void {
-        const {tileSet, columns, rowCount: rows} = map;
+        const {tileSet, columns, rowCount: rows} = map, tileWidth = tileSet?.tileWidthUnits ?? 0, tileHeight = tileSet?.tileHeightUnits ?? 0;
+        const isResized = columns !== this.columns || rows !== this.rows || tileWidth !== this.tileWidth || tileHeight !== this.tileHeight;
         this.left = left;
         this.top = top;
-        this.tileWidth = tileSet?.tileWidthUnits ?? 0;
-        this.tileHeight = tileSet?.tileHeightUnits ?? 0;
-        if (tileSet?.tiles !== this._tiles || columns !== this.columns || rows !== this.rows) this.startAnew(tileSet?.tiles, columns, rows, map.chunkColumns * map.chunkRows);
+        this.tileWidth = tileWidth;
+        this.tileHeight = tileHeight;
+        if (isResized || tileSet?.tiles !== this._tiles) this.startAnew(tileSet?.tiles, columns, rows, map.chunkColumns * map.chunkRows);
         else if (map.version === this._version) return;
         this._version = map.version;
         for (let chunk = 0; chunk < this._chunkVersions.length; chunk++) {
