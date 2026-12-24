@@ -155,11 +155,12 @@ describe("PageConnection (the world worker's platform)", () => {
     test("its UI host relies on the page's clipboard events and posts copy text, the text input state and pointer shapes", async () => {
         const {scope, connection} = await opened(), host = connection.uiHost(), caretRect = {x: 3, y: 1, width: 1, height: 1};
         host.clipboard!.setCopyText!("sel");
+        host.clipboard!.writeText!("now");
         host.textInput!.setActive({caretRect});
         host.textInput!.setActive(null);
         host.pointerShape("text");
-        expect([host.clipboard!.nativeEvents, host.clipboard!.writeText, host.showsPointerShape]).toEqual([true, undefined, true]);
-        expect(scope.posted).toEqual([{type: "clipboardText", text: "sel"}, {type: "textInputState", caretRect}, {type: "textInputState", caretRect: null}, {type: "pointerShape", shape: "text"}]);
+        expect([host.clipboard!.nativeEvents, host.showsPointerShape]).toEqual([true, true]);
+        expect(scope.posted).toEqual([{type: "clipboardText", text: "sel"}, {type: "writeClipboard", text: "now"}, {type: "textInputState", caretRect}, {type: "textInputState", caretRect: null}, {type: "pointerShape", shape: "text"}]);
         expect(scope.posted.every(isWorldToPageMessage)).toBe(true);
     });
 

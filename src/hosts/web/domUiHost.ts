@@ -1,6 +1,7 @@
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {CellArea} from "./cellArea";
+import {writeToPageClipboard} from "./pageClipboard";
 import type {PageUiHost} from "./worldWorkerPage";
 
 export interface DomUiHostDisplay {
@@ -79,6 +80,15 @@ export class DomUiHost implements PageUiHost {
 
     public setCopyText(text: string): void {
         this._copyText = text;
+    }
+
+    public writeClipboardText(text: string): void {
+        void writeToPageClipboard(this.container.ownerDocument, text, copy => {
+            const formerCopyText = this._copyText;
+            this._copyText = text;
+            copy();
+            this._copyText = formerCopyText;
+        });
     }
 
     public setPointerShape(shape: UiPointerShape): void {

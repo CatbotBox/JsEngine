@@ -21,6 +21,7 @@ export interface WorldWorker {
 
 export interface PageUiHost {
     setCopyText(text: string): void;
+    writeClipboardText(text: string): void;
     setTextInput(caretRect: UiScreenRect | null): void;
     setPointerShape(shape: UiPointerShape): void;
 }
@@ -189,6 +190,9 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 break;
             case "clipboardText":
                 options.uiHost?.setCopyText(message.text);
+                break;
+            case "writeClipboard":
+                options.uiHost?.writeClipboardText(message.text);
                 break;
             case "textInputState":
                 options.uiHost?.setTextInput(message.caretRect);
