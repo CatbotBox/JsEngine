@@ -2,14 +2,17 @@ import type {World} from "@jsengine/engine/core";
 import {errorText} from "@jsengine/engine/debugging";
 import {HostedProject, hostedProjectWorld, HostedProjects, HostedWorldView} from "@jsengine/engine/hostedWorlds";
 import {PARTICLE_EFFECT_TYPE_NAME} from "@jsengine/engine/particles";
+import {MOST_PREVIEWED_PER_LAYER} from "../../model/previewLimits";
 import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import {PreviewedEffect} from "../previews/particles/scripts/previewedEffect";
+import {NO_TEXT} from "./dialogTree";
 import {DraftAssetLoader} from "./draftAssetLoader";
 
 export const PARTICLE_PREVIEW_PROJECT = "previews/particles";
 
 const LOADING_TEXT = "Loading…";
 const ONE_PARTICLE = 1;
+const HELD_BACK_TEXT = `, the preview shows at most ${MOST_PREVIEWED_PER_LAYER} of a layer`;
 
 function problemText(error: unknown): string {
     return `This effect cannot be shown: ${errorText(error)}`;
@@ -38,10 +41,11 @@ export class ParticlePreview {
     }
 
     public get status(): string {
-        const {state, error} = this.hosted, {effect, aliveCount} = this._previewed;
+        const {state, error} = this.hosted, {effect, aliveCount, holdsBack} = this._previewed;
         if (state === "failed") return problemText(error);
         if (this._problem !== undefined) return this._problem;
-        return effect === undefined ? LOADING_TEXT : `${aliveCount} ${aliveCount === ONE_PARTICLE ? "particle" : "particles"}`;
+        if (effect === undefined) return LOADING_TEXT;
+        return `${aliveCount} ${aliveCount === ONE_PARTICLE ? "particle" : "particles"}${holdsBack ? HELD_BACK_TEXT : NO_TEXT}`;
     }
 
     public show(text: string): void {

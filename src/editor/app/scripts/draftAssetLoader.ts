@@ -9,6 +9,7 @@ const TOLERATES_OTHER_SCHEMAS = {schemaChanges: "report"} as const;
 
 class FetchedFiles implements FileSource {
     private readonly _fetched = new Map<string, Uint8Array>();
+    private readonly _askedFor = new Set<string>();
 
     public constructor(private readonly files: ProjectFileSystem, private readonly listed: ReadonlySet<string>) {
     }
@@ -23,8 +24,10 @@ class FetchedFiles implements FileSource {
 
     public readBytes(path: string): Uint8Array {
         const bytes = this._fetched.get(path);
-        if (bytes === undefined) throw new Error(this.exists(path) ? `${path} is not loaded` : `${path} does not exist`);
-        return bytes;
+        if (bytes !== undefined) return bytes;
+        if (!this.exists(path)) throw new Error(`${path} does not exist`);
+        this._askedFor.add(path);
+        throw new Error(`${path} is not loaded`);
     }
 
     public readText(path: string): string {
@@ -33,6 +36,12 @@ class FetchedFiles implements FileSource {
 
     public put(path: string, text: string): void {
         this._fetched.set(path, new TextEncoder().encode(text));
+    }
+
+    public takeAskedFor(): readonly string[] {
+        const paths = [...this._askedFor];
+        this._askedFor.clear();
+        return paths;
     }
 
     public readonly fetch = async (paths: readonly string[]): Promise<void> => {
@@ -62,12 +71,13 @@ export class DraftAssetLoader {
     public async load(text: string): Promise<Resource | undefined> {
         const load = ++this._loads;
         try {
-            const {files, assets} = await (this._from ??= this.startAnew()), {path, type} = this.asset;
+            const from = await (this._from ??= this.startAnew()), {files} = from, {path, type} = this.asset;
             if (load !== this._loads) return undefined;
             files.put(path, text);
             await preloadAssetReferences([{kind: type, path}], this.registry, files, files.fetch);
             if (load !== this._loads) return undefined;
-            return assets.isLoaded(path) ? assets.reload(path) : assets.load(path);
+            const asset = await this.loadFrom(from);
+            return load === this._loads ? asset : undefined;
         } catch (error) {
             if (load !== this._loads) return undefined;
             this._from = undefined;
@@ -80,6 +90,19 @@ export class DraftAssetLoader {
         if (used === undefined || !paths.some(path => path !== this.asset.path && (used.has(path) || !used.exists(path)))) return false;
         this._from = undefined;
         return true;
+    }
+
+    private async loadFrom({files, assets}: LoadedFrom): Promise<Resource | undefined> {
+        const {path} = this.asset;
+        while (true) {
+            try {
+                return assets.isLoaded(path) ? assets.reload(path) : assets.load(path);
+            } catch (error) {
+                const paths = files.takeAskedFor();
+                if (paths.length === 0) throw error;
+                await files.fetch(paths);
+            }
+        }
     }
 
     private async startAnew(): Promise<LoadedFrom> {

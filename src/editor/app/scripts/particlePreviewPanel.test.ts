@@ -6,10 +6,13 @@ import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EFFECT_TYPE_NAME} from "@jsengine
 import {startGame} from "@jsengine/engine/project";
 import type {StartProject} from "@jsengine/engine/project";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY} from "@jsengine/engine/rendering/2d";
+import {MESH_ASSET_TYPE_ENTRY} from "@jsengine/engine/rendering/3d";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import {TASK_SYSTEMS} from "@jsengine/engine/tasks";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {UiText} from "@jsengine/engine/ui";
+import {Parent} from "@jsengine/engine/translation";
+import {UiScroll, UiText} from "@jsengine/engine/ui";
+import {MOST_PREVIEWED_PER_LAYER} from "../../model/previewLimits";
 import {ParticlePreviewSystem} from "../previews/particles/scripts/particlePreviewSystem";
 import {PreviewedEffect} from "../previews/particles/scripts/previewedEffect";
 import {DataAssetsTestWorld, TUNING, TUNING_PATH} from "./dataAssetsTestHarness";
@@ -22,12 +25,17 @@ const SCENE = "scenes/preview.scene.json";
 const EFFECT_PATH = "assets/sparks.asset.json";
 const EFFECT_FILE = "sparks.asset.json";
 const PICTURE_PATH = "art/spark.pattern.json";
+const PATTERN_TEXT = JSON.stringify({format: "jsengine-sprite-pattern", version: 1, rows: ["w"], palette: [{char: "w", rgb: "#ffffff"}]});
+const SHAPE_PATH = "models/spark.obj";
+const SHAPE_TEXT = "mtllib looks.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nusemtl Skin\nf 1/1/1 2/1/1 3/1/1\n";
+const ONE_PIXEL_PICTURE = "P6 1 1 255\nabc";
 const MOST = "maxPerLayer";
+const HUGE = 1_000_000_000;
 const FRAME_MS = 20;
 const LIFETIME_MS = 10_000;
 const BURST = 3;
 const SHOWN = {width: 40, height: 14};
-const HOST = {schemas: [PARTICLE_EFFECT_SCHEMA_ENTRY, SPRITE_IMAGE_ASSET_TYPE_ENTRY], startScene: SCENE};
+const HOST = {schemas: [PARTICLE_EFFECT_SCHEMA_ENTRY, SPRITE_IMAGE_ASSET_TYPE_ENTRY, MESH_ASSET_TYPE_ENTRY], startScene: SCENE};
 
 const apps: PreviewTestWorld[] = [];
 
@@ -80,8 +88,7 @@ class PreviewTestWorld extends DataAssetsTestWorld {
     }
 }
 
-async function effectOpened(fields: SceneJsonObject = effectFields()): Promise<PreviewTestWorld> {
-    const app = new PreviewTestWorld();
+async function openEffect(app: PreviewTestWorld, fields: SceneJsonObject): Promise<PreviewTestWorld> {
     apps.push(app);
     app.files.put(EFFECT_PATH, JSON.stringify({format: "jsengine-asset", version: 1, type: PARTICLE_EFFECT_TYPE_NAME, fields}));
     await app.open();
@@ -91,6 +98,10 @@ async function effectOpened(fields: SceneJsonObject = effectFields()): Promise<P
     await app.settle();
     await app.play(3);
     return app;
+}
+
+function effectOpened(fields: SceneJsonObject = effectFields()): Promise<PreviewTestWorld> {
+    return openEffect(new PreviewTestWorld(), fields);
 }
 
 afterEach(() => {
@@ -104,6 +115,12 @@ describe("the preview of an opened particle effect", () => {
     test("plays the effect above its fields and says how many particles live", async () => {
         const app = await effectOpened();
         expect([app.preview.hosted.state, app.alive, app.statusText]).toEqual(["running", BURST, "3 particles"]);
+    });
+
+    test("stands beside the fields, so that scrolling them leaves it in view", async () => {
+        const app = await effectOpened(), {world} = app, parentOf = (entity: Entity): Entity => app.component(entity, Parent).entity;
+        const [fields, preview] = app.state.details;
+        expect([app.component(parentOf(fields), UiScroll).verticalScrollEnabled, parentOf(preview) === parentOf(parentOf(fields)), world.entityManager.getComponent(parentOf(preview), UiScroll)]).toEqual([true, true, undefined]);
     });
 
     test("a data asset of another type has none, and leaving the effect ends its world", async () => {
@@ -158,10 +175,25 @@ describe("the preview of an opened particle effect", () => {
     test("a picture that is missing is named, and the effect plays as soon as the file is there", async () => {
         const app = await effectOpened(effectFields({image: {path: PICTURE_PATH}}));
         expect([app.alive, app.statusText.includes(PICTURE_PATH)]).toEqual([0, true]);
-        app.files.put(PICTURE_PATH, JSON.stringify({format: "jsengine-sprite-pattern", version: 1, rows: ["w"], palette: [{char: "w", rgb: "#ffffff"}]}));
+        app.files.put(PICTURE_PATH, PATTERN_TEXT);
         app.files.announce([PICTURE_PATH]);
         await app.settle();
         await app.play(3);
         expect([app.alive, app.statusText]).toEqual([BURST, "3 particles"]);
+    });
+
+    test("a shape comes with the material and picture files it names", async () => {
+        const app = new PreviewTestWorld();
+        app.files.put(SHAPE_PATH, SHAPE_TEXT);
+        app.files.put("models/looks.mtl", "newmtl Skin\nmap_Kd skin.ppm\n");
+        app.files.put("models/skin.ppm", ONE_PIXEL_PICTURE);
+        await openEffect(app, effectFields({mesh: {path: SHAPE_PATH}}));
+        const {mesh} = app.child.resources.get(PreviewedEffect).effect!.layers[0];
+        expect([app.statusText, mesh?.materials.map(({name, diffuseTexture}) => [name, diffuseTexture?.width])]).toEqual(["3 particles", [["Skin", 1]]]);
+    });
+
+    test("numbers far too large are held to a limit the preview names", async () => {
+        const app = await effectOpened({seed: 1, [MOST]: HUGE, layers: [{burst: HUGE, perSecond: HUGE, lifetimeMs: {min: LIFETIME_MS, max: LIFETIME_MS}}]});
+        expect(app.statusText).toBe(`${MOST_PREVIEWED_PER_LAYER} particles, the preview shows at most ${MOST_PREVIEWED_PER_LAYER} of a layer`);
     });
 });
