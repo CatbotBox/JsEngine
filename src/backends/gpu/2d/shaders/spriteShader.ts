@@ -34,7 +34,7 @@ export const SPRITE_PAGE_BIND_GROUP_LAYOUT: GPUBindGroupLayoutDescriptor = {
     ],
 };
 
-export const SPRITE_VERTEX_BUFFERS: readonly GPUVertexBufferLayout[] = [{
+export const SPRITE_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [{
     arrayStride: SPRITE_INSTANCE_FLOATS * FLOAT_BYTES,
     stepMode: "instance",
     attributes: [

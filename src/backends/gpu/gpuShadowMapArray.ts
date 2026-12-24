@@ -9,7 +9,7 @@ export type ShadowMapArrayDimension = "2d-array" | "cube-array";
 const NO_MAPS = 0;
 const RENDERED_LAYERS = 1;
 const RENDERED_LAYER_DIMENSION: GPUTextureViewDimension = "2d";
-const NO_COLOR_ATTACHMENTS: readonly GPURenderPassColorAttachment[] = [];
+const NO_COLOR_ATTACHMENTS: GPURenderPassColorAttachment[] = [];
 
 export type GpuShadowMapDevice = Pick<GpuDevice, "createTexture">;
 

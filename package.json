@@ -24,7 +24,7 @@
     "generate:blueprint-fixtures": "bun scripts/generateBlueprintFixtures.ts",
     "generate:wgsl": "bun scripts/generateWgslModules.ts",
     "generate:file-icons": "bun scripts/generateFileIconPictures.ts",
-    "typecheck": "tsc && tsc -p tsconfig.editorModel.json && tsc -p tsconfig.editorModelTests.json",
+    "typecheck": "bun node_modules/typescript-native/bin/tsc && bun node_modules/typescript-native/bin/tsc -p tsconfig.editorModel.json && bun node_modules/typescript-native/bin/tsc -p tsconfig.editorModelTests.json",
     "test": "bun test",
     "test:node": "node -r ts-node/register/transpile-only scripts/runNodeUnitTests.js",
     "test:integration": "bun scripts/runIntegrationTests.ts",
@@ -64,6 +64,7 @@
     "@webgpu/types": "^0.1.74",
     "electron": "^44.8.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "typescript-native": "npm:typescript@7.1.2"
   }
 }

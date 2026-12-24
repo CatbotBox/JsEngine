@@ -65,7 +65,7 @@ export class GpuDeferredEncoder {
     public replayOn(encoder: GPUCommandEncoder, canvasPlaceholder: GPUTextureView, canvasView: GPUTextureView): void {
         const viewOf = (view: AttachedView): AttachedView => view === canvasPlaceholder ? canvasView : view;
         for (const {descriptor, commands} of this.passes) {
-            const colorAttachments = Array.from(descriptor.colorAttachments, (attachment: Attachment) => attachment === null || attachment === undefined ? attachment
+            const colorAttachments = Array.from(descriptor.colorAttachments, (attachment: Attachment) => attachment === null || attachment === undefined ? null
                 : {...attachment, view: viewOf(attachment.view), resolveTarget: attachment.resolveTarget === undefined ? undefined : viewOf(attachment.resolveTarget)});
             const pass = encoder.beginRenderPass({...descriptor, colorAttachments});
             for (const command of commands) replayed(pass, command);
