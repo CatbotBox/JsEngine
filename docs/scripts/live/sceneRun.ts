@@ -133,6 +133,13 @@ export class SceneRun {
         for (const view of this._views) view.send(events);
     }
 
+    public drawStill(): void {
+        for (const {child, hosted} of this._views) {
+            child.stepSimulation(NO_TIME_MS);
+            hosted.drawAgain();
+        }
+    }
+
     public freeze(): void {
         if (!this._clock.paused) this._clock.pause();
         for (const {hosted} of this._views) hosted.rest();

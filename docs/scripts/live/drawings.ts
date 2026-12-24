@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {HostedProjects, HostedWorldDrawers, HostedWorldRendering} from "@jsengine/engine/hostedWorlds";
 import type {HostedProjectTable, HostedWorldBackends, HostedWorldViewSize} from "@jsengine/engine/hostedWorlds";
+import {LaunchParameters} from "@jsengine/engine/project";
 import {DevicePixelRatio} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {ExampleDrawing} from "../text/exampleMarker";
@@ -29,6 +30,15 @@ const TABLES: Readonly<Record<OtherKind, () => Promise<HostedProjectTable>>> = {
     cells: async () => (await import("../../generated/projects.cells")).generatedCellsHostedProjects,
     pixels: async () => (await import("../../generated/projects.pixels")).generatedPixelsHostedProjects,
 };
+
+const EXAMPLES_PARAMETER = "examples";
+const BOXED = "boxed";
+const ON_PAGE = "page";
+
+export function showsPageScenes({resources}: World): boolean {
+    const asked = resources.tryGet(LaunchParameters)?.get(EXAMPLES_PARAMETER);
+    return asked === ON_PAGE || asked !== BOXED && resources.tryGet(HostedWorldRendering)?.kind === "gpu";
+}
 
 function isOtherKind(kind: RenderBackendKind): kind is OtherKind {
     return kind === "cells" || kind === "pixels";

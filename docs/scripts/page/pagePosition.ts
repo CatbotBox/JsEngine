@@ -7,6 +7,8 @@ import type {ShownPage} from "../shell/reader";
 const PAGE_START = 0;
 const HEADROOM_ROWS = 0.75;
 const EDGE_ROWS = 0.01;
+const SHARE_ABOVE_KEYBOARD = 0.4;
+const SHARE_ABOVE_TYPED = 0.2;
 
 export function rectOf(world: World, entity: Entity): Readonly<UiRect> | undefined {
     return world.entityManager.exists(entity) ? world.entityManager.getComponent<UiRect>(entity, UiRect) : undefined;
@@ -35,6 +37,13 @@ export function rowsToSee(world: World, scroller: Entity, rect: Readonly<UiRect>
     if (view === undefined || scrolled === undefined) return undefined;
     const top = rect.y - view.y + scrolled, isAbove = rect.y < view.y, fits = rect.height + HEADROOM_ROWS <= view.height;
     return isAbove || !fits ? top - HEADROOM_ROWS : top + rect.height + HEADROOM_ROWS - view.height;
+}
+
+export function rowsToType(world: World, scroller: Entity, typed: Entity): number | undefined {
+    const view = rectOf(world, scroller), rect = rectOf(world, typed), scrolled = scrollOf(world, scroller)?.scrollY;
+    if (view === undefined || rect === undefined || scrolled === undefined) return undefined;
+    const top = rect.y - view.y;
+    return top + rect.height <= view.height * SHARE_ABOVE_KEYBOARD ? undefined : scrolled + top - view.height * SHARE_ABOVE_TYPED;
 }
 
 function blockTop(world: World, {article, built}: ShownPage, block: number): number {

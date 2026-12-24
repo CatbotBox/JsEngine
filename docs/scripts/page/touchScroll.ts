@@ -19,6 +19,7 @@ export const NOWHERE: TouchedPlace = {scroller: NULL_ENTITY, holdsSideways: fals
 
 export class TouchScroll extends Resource {
     public isTouching = false;
+    public wasPressedByTouch = false;
     private _place = NOWHERE;
     private _turn: TouchTurn = "undecided";
     private _pressedX = 0;

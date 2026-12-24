@@ -18,6 +18,7 @@ export class ReaderTouchScrollSystem extends ReaderSystem {
         if (!touch.isTouching) touch.forgetTurn();
         for (const event of world.resources.get(Input).events) {
             if (event.type === "wheel" || event.type === "keyDown") touch.stop();
+            if (event.type === "pointerDown") touch.wasPressedByTouch = event.pointerKind === PointerKind.Touch;
             if (event.type === "pointerDown" && event.pointerKind === PointerKind.Touch) {
                 const x = event.x / scale, y = event.y / scale;
                 touch.press(this.placeAt(x, y), x, y);

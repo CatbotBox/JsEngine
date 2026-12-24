@@ -28,7 +28,14 @@
             "path": "prefabs/sheep.prefab.json"
           }
         },
-        "Field": {}
+        "Field": {},
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        }
       }
     }
   ],

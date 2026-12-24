@@ -37,6 +37,7 @@ export interface SentenceLook {
 export class PageParts {
     public readonly texts: FlowText[] = [];
     public readonly keys = new Map<Entity, LiveKey>();
+    private _blockTexts: FlowText[] = [];
     private _block = 0;
     private _world = NO_WORLD;
     private _namesWorld = NO_WORLD;
@@ -50,6 +51,12 @@ export class PageParts {
 
     public get namesWorld(): number {
         return this._namesWorld;
+    }
+
+    public takeBlockTexts(): readonly FlowText[] {
+        const texts = this._blockTexts;
+        this._blockTexts = [];
+        return texts;
     }
 
     public startBlock(index: number): void {
@@ -98,6 +105,7 @@ export class PageParts {
     }
 
     private keep(text: FlowText): Entity {
+        this._blockTexts.push(text);
         if (text.changesWidth) this.texts.push(text);
         return text.entity;
     }
