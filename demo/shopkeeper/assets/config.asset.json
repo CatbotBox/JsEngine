@@ -681,7 +681,7 @@
       },
       {
         "name": "Arcane supplier",
-        "cost": 130,
+        "cost": 90,
         "description": "sell Spellbooks (buy 35g, list price 75g)",
         "requires": "Shop sign",
         "effect": {
