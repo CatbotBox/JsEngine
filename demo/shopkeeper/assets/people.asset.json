@@ -264,6 +264,28 @@
       "feast": "FeastRules",
       "merchant": "MerchantRules",
       "temple": "TempleRules"
+    },
+    "FairCrowd": {
+      "name": "string",
+      "looksFor": [
+        "string"
+      ],
+      "mayComeLast": "boolean"
+    },
+    "FairRules": {
+      "firstDay": "integer",
+      "crowds": [
+        "FairCrowd"
+      ],
+      "mostListGold": "integer",
+      "fewerCustomers": "integer",
+      "wantedFraction": "AmountRange",
+      "otherFraction": "AmountRange",
+      "lastYearErrorFraction": "number",
+      "bids": "CountRange",
+      "openingBidFraction": "number",
+      "sold": "string",
+      "cameBack": "string"
     }
   },
   "schema": {
@@ -291,7 +313,8 @@
     "order": "OrderRules",
     "rememberedWords": "integer",
     "wincesFromDay": "integer",
-    "specials": "SpecialRules"
+    "specials": "SpecialRules",
+    "fair": "FairRules"
   },
   "fields": {
     "manners": [
@@ -1479,6 +1502,53 @@
         "words": "Many are hungry and cold. Could you give us {goods}?",
         "thanks": "The whole town hears of it. Every regular trusts you more."
       }
+    },
+    "fair": {
+      "firstDay": 11,
+      "crowds": [
+        {
+          "name": "Farmers",
+          "looksFor": [
+            "Herbs",
+            "Bread",
+            "Rope"
+          ],
+          "mayComeLast": true
+        },
+        {
+          "name": "Soldiers",
+          "looksFor": [
+            "Sword",
+            "Lantern"
+          ],
+          "mayComeLast": true
+        },
+        {
+          "name": "Wizards",
+          "looksFor": [
+            "Spellbook"
+          ],
+          "mayComeLast": false
+        }
+      ],
+      "mostListGold": 300,
+      "fewerCustomers": 3,
+      "wantedFraction": {
+        "lowest": 1.1,
+        "highest": 2.3
+      },
+      "otherFraction": {
+        "lowest": 0.5,
+        "highest": 1.1
+      },
+      "lastYearErrorFraction": 0.08,
+      "bids": {
+        "fewest": 3,
+        "most": 5
+      },
+      "openingBidFraction": 0.4,
+      "sold": "Fair: {goods} sold for {gold}g.",
+      "cameBack": "Fair: {goods} came back. Highest bid: {gold}g."
     }
   }
 }

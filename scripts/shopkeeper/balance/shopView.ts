@@ -97,7 +97,7 @@ export class ShopView {
     }
 
     public get customersToday(): number {
-        return customersPerDayOf(this.config, this.state);
+        return customersPerDayOf(this.config, this.people, this.state);
     }
 
     public get customersLeftToday(): number {

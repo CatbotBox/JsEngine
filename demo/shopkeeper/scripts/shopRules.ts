@@ -17,6 +17,7 @@ import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, s
 import {playShopSound} from "./shopSounds";
 import {isInspection, planSpecialDay, specialToday, startSpecialDay} from "./specialDays";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "./shopUpgrades";
+import {clearLot, isFairEve, rollFair, sendLotOff} from "./townFair";
 import {wantsGoods} from "./visitForms";
 import {rollVisit} from "./visitRolling";
 import {CustomerNotes, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
@@ -192,9 +193,21 @@ export function closeDay(world: World): void {
         buyDeed(world);
         return;
     }
-    spreadRumour(config, world.resources.get(ShopPeople), state, world.resources.getOrCreate(Random));
+    const people = world.resources.get(ShopPeople), random = world.resources.getOrCreate(Random);
+    spreadRumour(config, people, state, random);
+    if (isFairEve(people, state.day)) rollFair(people, state, random);
     state.phase = ShopPhase.DayOver;
     playShopSound(world, config.sounds.dayOver);
+    saveShop(world);
+}
+
+function endDay(world: World): void {
+    const state = world.resources.get(ShopState);
+    if (state.fair.lot === undefined) {
+        closeDay(world);
+        return;
+    }
+    state.phase = ShopPhase.Auction;
     saveShop(world);
 }
 
@@ -203,8 +216,8 @@ export function finishVisit(world: World): void {
     state.customer = undefined;
     state.customerAnswered = false;
     state.customersServed++;
-    if (state.customersServed >= customersPerDayOf(world.resources.get(ShopConfig), state)) {
-        closeDay(world);
+    if (state.customersServed >= customersPerDayOf(world.resources.get(ShopConfig), world.resources.get(ShopPeople), state)) {
+        endDay(world);
         return;
     }
     state.phase = ShopPhase.Waiting;
@@ -228,6 +241,7 @@ export function openNextDay(world: World): void {
     state.today = freshDayNotes();
     state.ledger = [];
     state.notice = "";
+    clearLot(state);
     startSpecialDay(people, state, random);
     startRolledDay(config, people, state, random);
     state.marketGold = rolledMarketOf(config, random);
@@ -241,9 +255,10 @@ export function openNextDay(world: World): void {
 }
 
 export function openShop(world: World): void {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState);
     if (state.phase !== ShopPhase.Morning) return;
-    const news = specialToday(world.resources.get(ShopPeople), state)?.title ?? eventOf(config, state)?.name, verdict = rumourVerdictOf(config, state);
+    sendLotOff(config, people, state, world.resources.getOrCreate(Random));
+    const news = specialToday(people, state)?.title ?? eventOf(config, state)?.name, verdict = rumourVerdictOf(config, state);
     const lines = [news === undefined ? "" : `${news}.`, verdict, `Rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`];
     state.message = `Day ${state.day}: ${lines.filter(line => line !== "").join(" ")}`;
     state.notice = "";

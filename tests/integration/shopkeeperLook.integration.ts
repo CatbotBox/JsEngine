@@ -18,7 +18,7 @@ import {expect, finishTest, log, recordConsole} from "../support/integrationRepo
 import {BoardSide, Customer, DaylightSurface, ShopBoard, ShopDaylight, ShopDoor, Shopkeeper} from "../../demo/shopkeeper/scripts/components";
 import {CustomerClip} from "../../demo/shopkeeper/scripts/look/customerClips";
 import {customersPerDayOf} from "../../demo/shopkeeper/scripts/shopEvents";
-import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 import type {Visit} from "../../demo/shopkeeper/generated/config";
 
 const SIZE = {widthPx: 640, heightPx: 360};
@@ -165,7 +165,7 @@ async function checkDayLooks(): Promise<void> {
 
     expect(await driver.runUntil(ShopPhase.Haggling), "the next customer reaches the counter");
     Object.assign(currentVisit(state), {patience: LAST_TRY, limit: LEAST_GOLD, offer: LEAST_GOLD});
-    state.customersServed = customersPerDayOf(config, state) - LAST_CUSTOMER;
+    state.customersServed = customersPerDayOf(config, world.resources.get(ShopPeople), state) - LAST_CUSTOMER;
     await driver.tap(Key.Equal);
     await driver.tap(Key.A);
     await driver.step(SETTLE_FRAMES);

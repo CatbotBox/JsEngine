@@ -16,6 +16,7 @@ import {finishVisit, receiveCustomer, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
 import {requireValidSpecialDays} from "./specialDays";
+import {requireValidFair} from "./townFair";
 import {visitorOf} from "./visitors";
 import {requireValidCustomerKinds, requireValidVisits} from "./visitRolling";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
@@ -56,6 +57,7 @@ export class ShopCustomerSystem extends ShopSystem {
         requireValidEvents(config);
         requireValidDifficulties(config);
         requireValidSpecialDays(people);
+        requireValidFair(config, people);
     }
 
     onUpdate(): void {
