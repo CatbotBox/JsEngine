@@ -39,11 +39,13 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--nested-project <dir>]            the project an edited editor app (src/editor/app) opens (else its start screen)
             [--share] [--host <addr>] [--port <n>] [--share-builds]
-                                                also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})
-                                                behind one-use codes it prints: a pairing code for editors and a guest code for
-                                                read-only guests; --share-builds lets editors build and package
-            [--tls-cert <pem> --tls-key <pem>]  --share only: serves over HTTPS and WSS and prints the certificate's SHA-256
-                                                fingerprint (a certificate from mkcert or your own CA; none is generated here)
+                                                --share serves the project to editors on other machines from the start, behind
+                                                one-use codes it prints: a pairing code for editors and a guest code for read-only
+                                                guests; without it Start Sharing in the editor's Network panel does the same. Both
+                                                listen on --host and --port (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT}); --share-builds lets
+                                                editors build and package
+            [--tls-cert <pem> --tls-key <pem>]  shares over HTTPS and WSS and prints the certificate's SHA-256 fingerprint
+                                                (a certificate from mkcert or your own CA; none is generated here)
             [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
             [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
                                                 with that fingerprint (browsers must trust the certificate themselves)

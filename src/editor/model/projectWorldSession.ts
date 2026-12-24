@@ -10,12 +10,10 @@ import type {TaskRunMode} from "../../engine/tasks/runOptions";
 import type {EditorEvent, EditorMode, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {EDITOR_SETTINGS_FILE, sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
-import type {HttpFetch} from "../project/httpFetch";
 import {isBuildFailedEvent, isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {BuildProjectResult} from "../project/projectServerApi";
 import {CachedNetworkPlaySettings, serverNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
-import type {StreamingFetch} from "../project/serverEvents";
 import {editorSessionOf} from "./editorSession";
 import type {EditorEventSource, EditorNoticeLevel, EditorPlaySessions, EditorSession, EntityRemap} from "./editorSession";
 import type {GameCodeBuild} from "./gameCodeReport";
@@ -25,7 +23,7 @@ import type {ReloadTexts} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
-import type {OpenedProjectWorld} from "./projectWorldOpening";
+import type {OpenedProjectWorld, ProjectServerReach} from "./projectWorldOpening";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectClientViews} from "./projectClientViews";
 import {ProjectNetworkPlay} from "./projectNetworkPlay";
@@ -53,8 +51,7 @@ import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 import {errorText} from "../../engine/debugging/errorText";
 
-export interface ProjectWorldHost {
-    readonly fetch: HttpFetch & StreamingFetch;
+export interface ProjectWorldHost extends ProjectServerReach {
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly openHostCommandScope?: () => HostCommandScope;
@@ -266,7 +263,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     public async open(): Promise<boolean> {
-        const project = await openProjectWorld(this.options.fetch, this.options.projectPath, projectWorldTargetChoice(this.options.backend), (level, text) => this.report(level, text));
+        const project = await openProjectWorld(this.options, this.options.projectPath, projectWorldTargetChoice(this.options.backend), (level, text) => this.report(level, text));
         if (project === undefined || this.disposed) return false;
         const targetProblem = projectWorldTargetProblem(this.options.backend, project.gameTarget);
         if (targetProblem !== undefined) {

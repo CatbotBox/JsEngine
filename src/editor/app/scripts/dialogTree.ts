@@ -18,6 +18,10 @@ export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT):
     return Object.assign(new UiText(), {text, foreground});
 }
 
+export function wrappedText(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
+    return Object.assign(textOf(text, foreground), {wrap: WORD_WRAP});
+}
+
 export function rowLayout(gap: number, justify: UiJustify = "start", align: UiAlign = "center"): UiLayout {
     return Object.assign(new UiLayout(), {direction: "row", gap, justify, align});
 }
@@ -39,7 +43,7 @@ export function fixedSize(width: number, height: number): UiSize {
 }
 
 export function wrappedTextParts(text: string, widthColumns: number, foreground: TextColor = TextColor.DEFAULT): Component[] {
-    return [Object.assign(textOf(text, foreground), {wrap: WORD_WRAP}), fixedWidth(widthColumns)];
+    return [wrappedText(text, foreground), fixedWidth(widthColumns)];
 }
 
 export function buttonParts(text: string): Component[] {

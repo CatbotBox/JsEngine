@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@js
 import type {ProjectTarget} from "@jsengine/engine/project";
 import {UiText} from "@jsengine/engine/ui";
 import type {ProjectServerServices} from "../../model/projectServerServices";
+import {VISITOR} from "../../model/projectSharingAccess";
 import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import type {TargetReportResult} from "../../project/projectServerApi";
 import {EditorAppBuildWindowSystem} from "./buildWindow";
@@ -25,6 +26,7 @@ describe("EditorAppBuildWindowSystem (File > Build… in the editor app)", () =>
             path: "/repo/fixture",
             name: "Fixture",
             buildUnavailableReason: undefined,
+            sharing: VISITOR,
             generate: () => Promise.reject(new Error("not used")),
             targetReport: async target => {
                 requested.push(`build ${target}`);

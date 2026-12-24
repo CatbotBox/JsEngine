@@ -52,7 +52,7 @@ const SHARE_OPTIONS: readonly string[] = ["host", "port", "share-builds", TLS_CE
 const CONNECT_OPTIONS: readonly string[] = ["code", FINGERPRINT_PARAMETER];
 const HTTPS_PROTOCOL = "https:";
 const UTF8 = "utf8";
-const LOCAL_PROJECT_OPTIONS: readonly string[] = ["project", NESTED_PROJECT_PARAMETER, "share", "no-build"];
+const LOCAL_PROJECT_OPTIONS: readonly string[] = ["project", NESTED_PROJECT_PARAMETER, "share", ...SHARE_OPTIONS, "no-build"];
 const CONNECT_TARGETS = "--target terminal or window (a browser opens the shared URL itself)";
 const LOCAL_PROJECT_SCOPE = "editing a project on this machine (not --connect)";
 const MAX_PORT = 65535;
@@ -208,7 +208,6 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     requireScope(options, ["smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     requireScope(options, ["no-build"], target !== TERMINAL_TARGET, "--target web or window");
     requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
-    requireScope(options, SHARE_OPTIONS, options.flag("share"), "--share");
     requireScope(options, CONNECT_OPTIONS, connectText !== undefined, "--connect");
     requireScope(options, ["connect"], target !== WEB_TARGET, CONNECT_TARGETS);
     requireScope(options, LOCAL_PROJECT_OPTIONS, connectText === undefined, LOCAL_PROJECT_SCOPE);

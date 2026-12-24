@@ -3,11 +3,13 @@ import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/b
 import type {EditorSettings} from "../project/editorSettings";
 import type {GenerateProjectReport, PackageResult, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectServerClient} from "../project/projectServerClient";
+import type {ProjectSharingAccess} from "./projectSharingAccess";
 
 export interface ProjectServerServices {
     readonly path: string;
     readonly name: string;
     readonly buildUnavailableReason: string | undefined;
+    readonly sharing: ProjectSharingAccess;
 
     generate(): Promise<GenerateProjectReport>;
 
@@ -22,10 +24,18 @@ export interface ProjectServerServices {
     updateEditorSettings(settings: EditorSettings): Promise<EditorSettings>;
 }
 
-export function projectServerServicesOf(server: ProjectServerClient, projectId: string, path: string, name: string): ProjectServerServices {
+export interface ServedProject {
+    readonly id: string;
+    readonly path: string;
+    readonly name: string;
+}
+
+export function projectServerServicesOf(server: ProjectServerClient, project: ServedProject, sharing: ProjectSharingAccess): ProjectServerServices {
+    const {id: projectId, path, name} = project;
     return {
         path,
         name,
+        sharing,
         buildUnavailableReason: server.capabilities.buildUnavailableReason,
         generate: () => server.generate(projectId),
         targetReport: target => server.targetReport(projectId, target),

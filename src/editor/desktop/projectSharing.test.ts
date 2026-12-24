@@ -86,7 +86,7 @@ const EDITOR_PAGE_TEXT = "<!doctype html><title>editor</title>";
 const EVENT_TIMEOUT_MS = 5_000;
 const CODE = {code: "ABCDEFGHJKMN", expiresAtMs: 0};
 const GUEST_CODE = {code: "PQRSTUVWXYZ2", expiresAtMs: 0};
-const NO_RENEWALS = LaterPairingCodes.OnRestart;
+const NO_RENEWALS = LaterPairingCodes.InNetworkPanel;
 
 let folder = "";
 let dist = "";
@@ -235,7 +235,7 @@ describe("the share banner", () => {
         expect(lines.some(line => line.includes("--tls-cert <pem> --tls-key <pem>") && line.includes("mkcert"))).toBe(true);
         const terminal = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Allowed, laterCodes: NO_RENEWALS});
         expect(terminal.some(line => line.includes("web editor"))).toBe(false);
-        expect(terminal.some(line => line.includes("restart with --share for a new code"))).toBe(true);
+        expect(terminal.some(line => line.includes("the Network panel shows the next one"))).toBe(true);
         expect(terminal.some(line => line.includes("may build, generate and package"))).toBe(true);
     });
 

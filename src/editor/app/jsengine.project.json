@@ -15,6 +15,7 @@
       "EditorAppNetworkPanel",
       "EditorAppProject",
       "EditorAppProjectPanel",
+      "EditorAppProjectSharing",
       "EditorAppSettingsPanel",
       "EditorAppSystemInspectorPanel",
       "EditorAppSystemsPanel",

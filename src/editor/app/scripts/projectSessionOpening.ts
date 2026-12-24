@@ -26,6 +26,7 @@ import {browserFetch, ProjectServerClient} from "../../project/projectServerClie
 import type {FetchRelayPort} from "../../project/relayedFetch";
 import type {EditorAppProject} from "./editorAppProject";
 import {EditorAppFieldDrawers} from "./fieldDrawers";
+import {launchedSharingRights} from "./launchedSharingRights";
 import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
 import {shareEditorModules} from "./sharedEditorModules";
 import {errorText} from "@jsengine/engine/debugging";
@@ -76,7 +77,8 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
 function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
     const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
     if (host === undefined) return undefined;
-    return {...wakingProjectWorldHost(host, () => world.wake()), openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
+    const sharingRights = host.sharingRights ?? launchedSharingRights(world);
+    return {...wakingProjectWorldHost(host, () => world.wake()), sharingRights, openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {

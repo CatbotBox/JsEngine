@@ -41,10 +41,11 @@ describe("jsengine edit --target terminal", () => {
 });
 
 describe("jsengine edit --share and --connect", () => {
-    test("the share options need --share, and --code needs --connect", async () => {
-        expect(await usageErrorOf(editCommand(["--host", "0.0.0.0"]))).toBe("--host applies to --share only; drop it");
-        expect(await usageErrorOf(editCommand(["--port", "8091"]))).toBe("--port applies to --share only; drop it");
-        expect(await usageErrorOf(editCommand(["--share-builds"]))).toBe("--share-builds applies to --share only; drop it");
+    test("the terms of sharing belong to the editor of this machine's project, and --code needs --connect", async () => {
+        const connected = ["--target", "terminal", "--connect", REMOTE_URL];
+        for (const terms of [["--host", "0.0.0.0"], ["--port", "8091"], ["--share-builds"], ["--tls-cert", TLS_FILES.certificatePath]]) {
+            expect(await usageErrorOf(editCommand([...connected, ...terms]))).toBe(`${terms[0]} applies to editing a project on this machine (not --connect) only; drop it`);
+        }
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--code", "ABCD"]))).toBe("--code applies to --connect only; drop it");
     });
 
@@ -75,8 +76,7 @@ describe("jsengine edit --share and --connect", () => {
 });
 
 describe("jsengine edit TLS and certificate pinning", () => {
-    test("--tls-cert and --tls-key belong to --share and come together; --fingerprint belongs to --connect", async () => {
-        expect(await usageErrorOf(editCommand(["--tls-cert", TLS_FILES.certificatePath]))).toBe("--tls-cert applies to --share only; drop it");
+    test("--tls-cert and --tls-key come together; --fingerprint belongs to --connect", async () => {
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--fingerprint", FINGERPRINT]))).toBe("--fingerprint applies to --connect only; drop it");
         expect(() => shareTlsFilesOf(TLS_FILES.certificatePath, undefined)).toThrow(TLS_NEEDS_BOTH);
         expect(() => shareTlsFilesOf(undefined, TLS_FILES.privateKeyPath)).toThrow(TLS_NEEDS_BOTH);
