@@ -1,8 +1,12 @@
+import {errorText} from "../../engine/debugging/errorText";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {reversedMoves} from "../project/projectFileMoves";
+import type {FileMove, MoveFilesRequest, MoveFilesResult, UpdatedFile} from "../project/projectFileMoves";
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {projectFileBytes, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import {isAncestorFolder, normalizeProjectPath, ROOT_FOLDER_PATH} from "./projectFiles";
-import {PresenceCommand} from "./undoStack";
+import {PresenceCommand, StepNotPossibleError} from "./undoStack";
 import type {UndoCommand, UndoContext} from "./undoStack";
 
 export interface ProjectFileOperations {
@@ -14,7 +18,9 @@ export interface ProjectFileOperations {
 
     remove(path: string): Promise<void>;
 
-    rename(from: string, to: string): Promise<void>;
+    move(request: MoveFilesRequest): Promise<MoveFilesResult>;
+
+    usesOf(paths: readonly string[]): Promise<ProjectFileUses>;
 
     makeDirectory(path: string): Promise<void>;
 }
@@ -28,11 +34,6 @@ export interface FileTreeSnapshot {
     readonly path: string;
     readonly directories: readonly string[];
     readonly files: readonly SnapshotFile[];
-}
-
-export interface FileMove {
-    readonly from: string;
-    readonly to: string;
 }
 
 export class FileRestoreConflictError extends Error {
@@ -137,6 +138,8 @@ export interface FileOperationObserver {
 
     written(path: string, version: ProjectFileVersion): void;
 
+    updated(paths: readonly string[]): Promise<void>;
+
     changed(): void;
 }
 
@@ -166,10 +169,17 @@ export class ObservedProjectFiles implements ProjectFileOperations {
         this.observer.changed();
     }
 
-    public async rename(from: string, to: string): Promise<void> {
-        await this.files().rename(from, to);
-        this.observer.moved(normalizeProjectPath(from), normalizeProjectPath(to));
+    public async move(request: MoveFilesRequest): Promise<MoveFilesResult> {
+        const moves = request.moves.map(({from, to}) => ({from: normalizeProjectPath(from), to: normalizeProjectPath(to)}));
+        const result = await this.files().move({...request, moves});
+        for (const {from, to} of moves) this.observer.moved(from, to);
+        await this.observer.updated(result.updated.map(({path}) => path));
         this.observer.changed();
+        return result;
+    }
+
+    public usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        return this.files().usesOf(paths);
     }
 
     public async makeDirectory(path: string): Promise<void> {
@@ -178,16 +188,32 @@ export class ObservedProjectFiles implements ProjectFileOperations {
     }
 }
 
+export interface MoveSteps {
+    readonly updatedOrNone?: readonly UpdatedFile[];
+    readonly problemOf?: (moves: readonly FileMove[]) => Promise<string | undefined>;
+}
+
 export class FileMoveCommand implements UndoCommand {
-    public constructor(public readonly label: string, private readonly moves: readonly FileMove[]) {
+    public constructor(public readonly label: string, private readonly moves: readonly FileMove[], private steps: MoveSteps = {}) {
     }
 
-    public async undo(context: UndoContext): Promise<void> {
-        for (let index = this.moves.length - 1; index >= 0; index--) await context.files.rename(this.moves[index].to, this.moves[index].from);
+    public undo({files}: UndoContext): Promise<void> {
+        return this.move(files, reversedMoves(this.moves));
     }
 
-    public async redo(context: UndoContext): Promise<void> {
-        for (const move of this.moves) await context.files.rename(move.from, move.to);
+    public redo({files}: UndoContext): Promise<void> {
+        return this.move(files, this.moves);
+    }
+
+    private async move(files: ProjectFileOperations, moves: readonly FileMove[]): Promise<void> {
+        const {updatedOrNone, problemOf} = this.steps, problem = await problemOf?.(moves);
+        if (problem !== undefined) throw new StepNotPossibleError(problem);
+        try {
+            const {updated} = await files.move(updatedOrNone === undefined ? {moves} : {moves, updates: {left: updatedOrNone}});
+            if (updatedOrNone !== undefined) this.steps = {...this.steps, updatedOrNone: updated};
+        } catch (error) {
+            throw new StepNotPossibleError(errorText(error));
+        }
     }
 }
 

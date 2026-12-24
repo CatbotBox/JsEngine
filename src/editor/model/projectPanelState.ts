@@ -10,11 +10,13 @@ import {reactToChangedFiles} from "./projectFileReactions";
 import {projectFileEntry, shownProjectItems} from "./projectListing";
 import {ProjectThumbnailQueue} from "./projectThumbnailQueue";
 import {isProjectSearchActive} from "./projectSearch";
+import type {OpenDocuments} from "./unsavedPathUses";
 
 export type ProjectPanelTopic = "listing" | "selection" | "reveal";
 
 export interface ProjectPanelServices {
     readonly prompts: EditorPrompts;
+    readonly documents: OpenDocuments;
 
     openBlueprint(path: string): void;
 }
@@ -138,7 +140,7 @@ export class ProjectPanelState {
         const session = this.sessionBound = this.workspace.session;
         this.unsubscribeFiles = session.files.onChange(change => {
             void this.reload();
-            reactToChangedFiles(this.workspace, change.paths);
+            reactToChangedFiles(this.workspace, change);
         });
         void this.reload();
     }

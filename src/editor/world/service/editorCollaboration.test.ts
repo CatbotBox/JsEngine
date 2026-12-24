@@ -144,7 +144,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, storage, prompts}, {collaboration, role});
-    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
+    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change));
     cleanups.push(() => {
         stopReacting();
         events.close();
@@ -383,6 +383,15 @@ describe("collaborative editing over one room", () => {
         await expectConverged([a, b]);
         const door = (await summaries(b)).find(summary => summary.name === "Door");
         expect([door?.recordId, door?.parent]).toEqual([2, await entityNamed(b, "Level")]);
+    });
+
+    test("a save that comes right after its edit leaves nobody's scene with unsaved changes", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await a.workspace.scenes.save();
+        await expectConverged([a, b]);
+        await b.workspace.run(() => b.workspace.scenes.markShownEdits());
+        expect([await namesIn(b), b.workspace.scenes.dirty]).toEqual([["Level", "Gate", "Lamp"], false]);
     });
 
     test("a late joiner replays the unsaved edits, and after a save loads them from disk", async () => {

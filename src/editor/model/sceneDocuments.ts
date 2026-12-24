@@ -75,6 +75,13 @@ interface EditsRead {
 
 type SaveChoice = "save" | "discard";
 
+const SaveNotice = {
+    MayCome: "mayCome",
+    NoneComes: "noneComes",
+} as const;
+
+type SaveNotice = typeof SaveNotice[keyof typeof SaveNotice];
+
 interface ConflictedSave {
     readonly conflict: ProjectFileConflictError;
     readonly result: SaveSceneResult;
@@ -92,6 +99,7 @@ const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 const SAVED = "saved";
 const NO_COST_MS = 0;
+const ONE_MEMBER = 1;
 const NOTHING_STEPPED_BACK: readonly UndoCommand[] = [];
 const UNFINISHED_EDIT_TEXT = "The edit it was applying when it stopped is lost; make it again";
 
@@ -449,9 +457,21 @@ export class SceneDocuments {
     }
 
     public pathRenamed(from: string, to: string): void {
-        const renamedStart = this.start === null ? undefined : renamedUnder(this.start, from, to);
-        if (this.tabs.renamePaths(from, to)) this.changed();
-        if (renamedStart !== undefined) void this.workspace.run(() => this.writeStartScene(renamedStart));
+        if (!this.tabs.renamePaths(from, to)) return;
+        if (this.sharesProject) for (const tab of this.tabs.tabs) this.reopenRenamed(tab, to);
+        this.changed();
+    }
+
+    private get sharesProject(): boolean {
+        return (this.workspace.collaboration?.members.length ?? ONE_MEMBER) > ONE_MEMBER;
+    }
+
+    private reopenRenamed(tab: EditorSceneTab, renamed: string): void {
+        for (const {path} of tab.loadedScenes()) {
+            if (path === null || !isAncestorFolder(renamed, path)) continue;
+            tab.pathsToReopen.add(path);
+            tab.pendingReloadPaths.add(path);
+        }
     }
 
     public pathDeleted(path: string): void {
@@ -472,6 +492,13 @@ export class SceneDocuments {
             const tab = this.tabs.tabHolding(normalized);
             if (tab !== undefined) await this.reloadPending(tab);
         });
+    }
+
+    public async updatedOnDisk(paths: readonly string[]): Promise<void> {
+        for (const path of paths) this.tabs.tabHolding(path)?.pendingReloadPaths.add(normalizeProjectPath(path));
+        if (this.tabs.active.pendingReloadPaths.size === 0) return;
+        await this.files().list();
+        await this.reloadPending(this.tabs.active, SaveNotice.NoneComes);
     }
 
     public async savedWithEditsElsewhere(path: string): Promise<void> {
@@ -979,8 +1006,10 @@ export class SceneDocuments {
         this.rememberDiskVersion(path, version);
         const entry = tab.entryWithPath(path);
         if (entry === undefined || !entry.loaded) return;
+        const comparable = contentMayMatch && tab === this.tabs.active && this.workspace.mode === "edit";
+        if (comparable) await this.markEditedScenes(tab);
         if (!contentMayMatch || entry.dirty) entry.savedContentOrUnknown = undefined;
-        if (!contentMayMatch || tab !== this.tabs.active || this.workspace.mode !== "edit" || !entry.dirty) return;
+        if (!comparable || !entry.dirty) return;
         const result = await this.sceneInWorld(tab, entry, path);
         if (await projectFileVersionOf(result.sceneText) !== version) return;
         markUnchanged(entry);
@@ -988,10 +1017,10 @@ export class SceneDocuments {
         this.changed();
     }
 
-    private async reloadPending(tab: EditorSceneTab): Promise<void> {
+    private async reloadPending(tab: EditorSceneTab, saveNotice: SaveNotice = SaveNotice.MayCome): Promise<void> {
         for (const path of [...tab.pendingReloadPaths]) {
             try {
-                await this.reloadPendingPath(tab, path);
+                await this.reloadPendingPath(tab, path, saveNotice);
             } catch (error) {
                 tab.pendingReloadPaths.delete(path);
                 this.workspace.reportError(error);
@@ -999,19 +1028,21 @@ export class SceneDocuments {
         }
     }
 
-    private async reloadPendingPath(tab: EditorSceneTab, path: string): Promise<void> {
-        const entry = tab.entryWithPath(path);
+    private async reloadPendingPath(tab: EditorSceneTab, path: string, saveNotice: SaveNotice): Promise<void> {
+        const entry = tab.entryWithPath(path), reopens = tab.pathsToReopen.has(path);
         const onDisk = entry?.loaded === true ? await readVersionedText(this.files(), path).catch(() => undefined) : undefined;
         const editingHere = tab === this.tabs.active && this.workspace.mode === "edit";
-        if (editingHere && onDisk !== undefined && onDisk.version !== this.versions().of(path)) await this.workspace.collaboration?.awaitSaveNotice(path, onDisk.version);
-        if (entry === undefined || onDisk === undefined || onDisk.version === this.versions().of(path)) {
+        if (saveNotice === SaveNotice.MayCome && editingHere && onDisk !== undefined && onDisk.version !== this.versions().of(path)) await this.workspace.collaboration?.awaitSaveNotice(path, onDisk.version);
+        if (entry === undefined || onDisk === undefined || (!reopens && onDisk.version === this.versions().of(path))) {
             tab.pendingReloadPaths.delete(path);
+            tab.pathsToReopen.delete(path);
             tab.pathsSavedWithEdits.delete(path);
             return;
         }
         if (editingHere) this.acceptListing(await this.workspace.request({op: "listEntities"}));
         if (entry.dirty && !tab.pathsSavedWithEdits.has(path)) {
             tab.pendingReloadPaths.delete(path);
+            tab.pathsToReopen.delete(path);
             entry.savedContentOrUnknown = undefined;
             this.warnChangedUnderEdits(path, onDisk.version);
             return;
@@ -1019,6 +1050,7 @@ export class SceneDocuments {
         if (!editingHere) return;
         tab.pendingReloadPaths.delete(path);
         tab.pathsSavedWithEdits.delete(path);
+        tab.pathsToReopen.delete(path);
         await this.reloadEntry(tab, entry, path, onDisk);
     }
 
@@ -1042,7 +1074,7 @@ export class SceneDocuments {
         }
         entry.loaded = true;
         markUnchanged(entry);
-        tab.history.undo.clear();
+        tab.history.undo.clearSceneSteps();
         this.loadedFromDisk(path, onDisk.version);
         await this.rememberUneditedContents(tab);
         if (replacesWorld) this.workspace.worldReplaced();

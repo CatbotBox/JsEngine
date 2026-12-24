@@ -5,6 +5,8 @@ import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {isGameTarget} from "./editorSettings";
 import type {NewProjectTemplate} from "./newProjectTemplates";
+import {isFileMoves} from "./projectFileMoves";
+import type {FileMove} from "./projectFileMoves";
 import type {GameTarget} from "./editorSettings";
 
 export const PROJECT_API_PREFIX = "/__project/";
@@ -102,11 +104,6 @@ export interface BuiltProject {
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};
 
-export interface RenameRequest {
-    readonly from: string;
-    readonly to: string;
-}
-
 export interface FileUsesRequest {
     readonly paths: readonly string[];
 }
@@ -125,6 +122,7 @@ export interface ShowInFolderRequest {
 
 export interface FilesChangedEvent {
     readonly paths: readonly string[];
+    readonly moves?: readonly FileMove[];
 }
 
 export type RebuiltEvent = BuiltProject;
@@ -235,7 +233,7 @@ export function isPairResult(value: unknown): value is PairResult {
 }
 
 export function isFilesChangedEvent(value: unknown): value is FilesChangedEvent {
-    return isRecord(value) && isStringList(value.paths);
+    return isRecord(value) && isStringList(value.paths) && (value.moves === undefined || isFileMoves(value.moves));
 }
 
 export function isRebuiltEvent(value: unknown): value is RebuiltEvent {

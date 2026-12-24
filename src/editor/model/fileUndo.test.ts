@@ -91,9 +91,9 @@ describe("file tree snapshots", () => {
 
 describe("file operation undo", () => {
     test("a move undoes back to where it came from, in reverse order, and redoes", async () => {
-        await files.rename("art/a.png", "scenes/a.png");
-        await files.rename("art/sub", "scenes/sub");
-        stack.push(new FileMoveCommand("Move 2 items", [{from: "art/a.png", to: "scenes/a.png"}, {from: "art/sub", to: "scenes/sub"}]));
+        const moves = [{from: "art/a.png", to: "scenes/a.png"}, {from: "art/sub", to: "scenes/sub"}];
+        await files.move({moves});
+        stack.push(new FileMoveCommand("Move 2 items", moves));
         files.log.length = 0;
         expect(await stack.undo()).toBe(true);
         expect(files.log).toEqual(["rename scenes/sub art/sub", "rename scenes/a.png art/a.png"]);
@@ -205,13 +205,14 @@ describe("observed project files", () => {
             moved: (from, to) => seen.push(`moved ${from} ${to}`),
             removed: path => seen.push(`removed ${path}`),
             written: (path, version) => seen.push(`written ${path} ${version}`),
+            updated: async paths => void seen.push(`updated ${paths.join(" ")}`),
             changed: () => seen.push("changed"),
         });
-        await observed.rename("./art/a.png", "art\\c.png");
+        await observed.move({moves: [{from: "./art/a.png", to: "art\\c.png"}]});
         await observed.remove("art/sub");
         await observed.write("./x.txt", "x");
         await observed.makeDirectory("y");
         const writtenVersion = await projectFileVersionOf("x");
-        expect(seen).toEqual(["moved art/a.png art/c.png", "changed", "removed art/sub", "changed", `written x.txt ${writtenVersion}`, "changed", "changed"]);
+        expect(seen).toEqual(["moved art/a.png art/c.png", "updated ", "changed", "removed art/sub", "changed", `written x.txt ${writtenVersion}`, "changed", "changed"]);
     });
 });
