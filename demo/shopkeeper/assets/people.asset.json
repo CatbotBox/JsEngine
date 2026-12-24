@@ -295,6 +295,7 @@
       "emptyShelf": "string"
     },
     "FairAuction": {
+      "pressGuardMs": "number",
       "bidsMs": "number",
       "resultMs": "number",
       "slideMs": "number",
@@ -1638,6 +1639,7 @@
         "emptyShelf": "Your shelves are empty, so there is nothing to send.\nBuy something at the market first."
       },
       "auction": {
+        "pressGuardMs": 500,
         "bidsMs": 4000,
         "resultMs": 4000,
         "slideMs": 160,
