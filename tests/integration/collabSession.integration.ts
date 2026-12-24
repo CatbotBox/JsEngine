@@ -204,7 +204,7 @@ function savedNames(folder: string): unknown[] {
 async function hostedShare(folder: string, tlsOrNone: ShareTlsCredentials | undefined): Promise<Hosted> {
     const server: ProjectServer = createProjectServer({bun: {unavailableReason: "collaboration checks build nothing"}, browse: false});
     const opened = await server.openProject(folder);
-    const share = new ProjectShare({server, projectId: opened.id, builds: SharedBuilds.Refused, isLocalAddress: () => false});
+    const share = new ProjectShare({server, projectId: opened.id, builds: SharedBuilds.Refused});
     const respondToSite = async () => new Response("Not found", {status: HTTP_NOT_FOUND});
     const listener: ShareListener = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite, tlsOrNone});
     return {server, share, listener};
