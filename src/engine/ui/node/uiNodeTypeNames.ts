@@ -12,6 +12,8 @@ export const UI_NODE_TYPE_NAMES: readonly string[] = [
     "UiNumberField",
     "UiVectorField",
     "UiColorField",
+    "UiRichText",
+    "UiRichTextLink",
     "UiScroll",
     "UiBox",
     "UiButton",

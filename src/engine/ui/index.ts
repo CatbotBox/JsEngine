@@ -644,7 +644,7 @@ export type {
     UiTextWrap,
 } from "./layout/flexStyle";
 export {glyphColumnsOf, lineWidthUnits, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
-export {COLUMN_METRICS} from "./text/textMetrics";
+export {COLUMN_METRICS, UI_HEADING_FACE, UI_PROSE_FACE} from "./text/textMetrics";
 export type {UiTextMetrics} from "./text/textMetrics";
 export {UiTextMetricsWatch} from "./text/textMetricsWatch";
 export type {UiGlyphSink, UiTextPainter} from "./text/textPainter";

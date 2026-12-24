@@ -10,6 +10,8 @@ export interface HostedWorldFrame {
 }
 
 const NO_FRAMES = 0;
+const NO_TIME_MS = 0;
+export const UNLIMITED_FRAMES = Infinity;
 const ONCE: AddEventListenerOptions = {once: true};
 
 function nothingToStop(): void {
@@ -61,6 +63,8 @@ export class HostedWorldTask extends TaskComponent<HostedWorldFrame> {
     static override readonly acceptsSynchronousRuns = true;
 
     private _framesOrNone: SameWorkerFrames | undefined = undefined;
+    private _framesAllowed = UNLIMITED_FRAMES;
+    private _lastFrameMs = NO_TIME_MS;
 
     public constructor(public readonly child: HostedChild, private readonly now: () => number, private readonly clock: ChildClock = ChildClock.Own) {
         super();
@@ -74,7 +78,20 @@ export class HostedWorldTask extends TaskComponent<HostedWorldFrame> {
         });
     }
 
+    public allowFrames(count: number): void {
+        this._framesAllowed = count;
+    }
+
+    public get lastFrameMs(): number {
+        return this._lastFrameMs;
+    }
+
     public runFrame(): void {
+        this._lastFrameMs = NO_TIME_MS;
+        if (this._framesAllowed <= NO_FRAMES) return;
+        this._framesAllowed--;
+        const startedAtMs = this.now();
         this._framesOrNone?.runFrame();
+        this._lastFrameMs = this.now() - startedAtMs;
     }
 }

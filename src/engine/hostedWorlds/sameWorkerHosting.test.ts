@@ -22,6 +22,7 @@ const SYNCHRONOUS_UNTIL_REMOVED: RunMode = {kind: "synchronous", repeat: "untilR
 const PARENT_FRAME_MS = 16;
 const ELAPSED_MS = 50;
 const CHILD_FRAME_AT_MS = 20;
+const SLOW_FRAME_MS = 40;
 
 class ChildCounts {
     public ticks = 0;
@@ -93,6 +94,23 @@ describe("a world hosted in the same worker", () => {
         expect(counts.presents).toBe(0);
         scheduler.frame(CHILD_FRAME_AT_MS);
         expect(counts.presents).toBe(1);
+    });
+
+    test("a task knows how long its last frame took, and a frame that was held back took no time", () => {
+        const {world} = childWorld();
+        class SlowPresents extends PresentationSystemGroup {
+            override onUpdate(): void {
+                platform.advance(SLOW_FRAME_MS);
+            }
+        }
+        createSystems(world, [SlowPresents]);
+        const task = hosted(world);
+        parent.stepSimulation();
+        parent.renderFrame(PARENT_FRAME_MS);
+        expect(task.lastFrameMs).toBe(SLOW_FRAME_MS);
+        task.allowFrames(0);
+        parent.renderFrame(PARENT_FRAME_MS);
+        expect(task.lastFrameMs).toBe(0);
     });
 
     test("deleting the entity stops the child world once, and parent frames run no more of its frames", () => {

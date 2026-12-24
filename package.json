@@ -4,6 +4,7 @@
   "description": "Console-rendered ECS game engine, runs on node and bun",
   "author": "Xavier Tay",
   "private": true,
+  "repository": "https://github.com/CatbotBox/JsEngine",
   "type": "commonjs",
   "engines": {
     "node": ">=22.0.0"
@@ -40,6 +41,8 @@
     "demo": "bun src/toolchain/cli.ts run",
     "editor": "bun src/toolchain/cli.ts edit",
     "smoke": "bun scripts/smokeTests.ts",
+    "docs:sync": "bun scripts/docs/syncCode.ts",
+    "docs:build": "bun scripts/docs/buildDocs.ts",
     "web:build": "bun src/toolchain/cli.ts build --target web",
     "web:serve": "bun src/toolchain/cli.ts serve",
     "web:deploy": "bun src/toolchain/cli.ts build --target web --prod && bunx wrangler pages deploy",

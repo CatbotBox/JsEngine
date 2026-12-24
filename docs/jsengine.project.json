@@ -1,0 +1,49 @@
+{
+  "name": "JsEngine documentation",
+  "startScene": "scenes/main.scene.json",
+  "resources": [
+    {
+      "type": "DocsMenu",
+      "path": "assets/pages.asset.json"
+    },
+    {
+      "type": "DocsColours",
+      "path": "assets/colours.asset.json"
+    },
+    {
+      "type": "UiFonts",
+      "path": "assets/fonts.asset.json"
+    },
+    {
+      "type": "DocsReader",
+      "path": "assets/reader.asset.json"
+    },
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    }
+  ],
+  "schemas": {
+    "exclude": [
+      "Reader",
+      "ReaderLook",
+      "PageTexts",
+      "TouchScroll",
+      "LiveWorlds"
+    ]
+  },
+  "targets": {
+    "web": {
+      "backend": "gpu"
+    },
+    "window": {
+      "backend": "gpu"
+    },
+    "terminal": {}
+  },
+  "projects": [
+    "examples/first-game",
+    "examples/flock",
+    "examples/physics"
+  ]
+}

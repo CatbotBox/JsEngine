@@ -1,0 +1,15 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "DocsReader",
+  "schema": {
+    "siteName": "string",
+    "repositoryUrl": "string",
+    "pictures": ["asset<spriteImage>?"]
+  },
+  "fields": {
+    "siteName": "JsEngine",
+    "repositoryUrl": "https://github.com/CatbotBox/JsEngine",
+    "pictures": []
+  }
+}

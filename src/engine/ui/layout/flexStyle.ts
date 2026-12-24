@@ -1,3 +1,6 @@
+import type {TextExtent} from "../text/textColumns";
+import type {UiTextMetrics} from "../text/textMetrics";
+
 export type UiDirection = "row" | "column";
 export type UiJustify = "start" | "center" | "end" | "spaceBetween";
 export type UiAlign = "start" | "center" | "end" | "stretch";
@@ -41,8 +44,14 @@ export interface FlexOffsetStyle {
     readonly anchorY: number;
 }
 
+export interface FlexFormattedText {
+    extentWith(metrics: UiTextMetrics): TextExtent;
+    lineCountAt(widthUnits: number, metrics: UiTextMetrics): number;
+}
+
 export interface FlexTextContent {
     readonly text: string;
+    readonly formatted?: FlexFormattedText;
     readonly wrap: UiTextWrap;
     readonly leadingColumns: number;
     readonly trailingColumns: number;

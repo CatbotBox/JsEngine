@@ -183,6 +183,7 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
     private readonly importsByFile = new Map<string, ResolvedImports>();
     private readonly extractions = new Map<CacheableFileExtraction<unknown>, Map<string, CachedExtraction>>();
     private readonly extracted: string[] = [];
+    private readonly hostedProjects = new Map<string, IncrementalProjectProgram>();
 
     public constructor(private readonly sourceFiles: SourceFileCache, private readonly probes: FileSystemProbes) {
     }
@@ -230,6 +231,14 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
     public rereadChangedFiles(): void {
         this.sourceFiles.rereadChangedFiles();
         this.probes.revalidate();
+    }
+
+    public forHostedProject(projectFolder: string): IncrementalProjectProgram {
+        const known = this.hostedProjects.get(projectFolder);
+        if (known !== undefined) return known;
+        const program = new IncrementalProjectProgram(this.sourceFiles, this.probes);
+        this.hostedProjects.set(projectFolder, program);
+        return program;
     }
 
     private extract<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T {

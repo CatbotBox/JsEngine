@@ -3,6 +3,7 @@ import {Resource} from "../core";
 export interface ProjectAssetFile {
     readonly path: string;
     readonly size: number;
+    readonly startOf?: string;
 }
 
 export interface ProjectLoadProgress {

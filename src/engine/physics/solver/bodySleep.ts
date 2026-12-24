@@ -149,7 +149,7 @@ export class BodySleep {
         for (let slot = FIRST_SLOT; slot < slotEnd && records.count > 0; slot++) {
             if (!records.has(slot)) continue;
             const changed = !bodies.isSleeping(slot) || bodies.moves(slot, planar) || !records.boundsUnchanged(slot, bounds)
-                || !records.partnersUnchanged(slot, slots);
+                || !records.partnersUnchanged(slot, slots) || (bodies.isSleepingSincePreviousTick(slot) && bodies.hasNewInverseMass(slot));
             if (changed) this.wakeIslandOf(slot);
         }
     }

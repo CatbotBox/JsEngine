@@ -29,6 +29,8 @@ const GENERATED_EXPORT_PREFIX = "generated";
 const SYSTEMS_EXPORT_SUFFIX = "Systems";
 const SCHEMAS_EXPORT_SUFFIX = "Schemas";
 const PASSES_EXPORT_SUFFIX = "Passes";
+const HOSTED_PROJECTS_EXPORT_SUFFIX = "HostedProjects";
+const HOSTED_PROJECTS_NAME = "projects";
 const WORKER_BUNDLE_SUFFIX = ".worker";
 const SLUG_UNSAFE_CHARACTERS = /[^a-z0-9]+/g;
 const SLUG_SEPARATOR = "-";
@@ -57,6 +59,20 @@ export function generatedBackendSchemasFile(kind: RenderBackendKind): string {
 
 export function generatedBackendSchemasExport(kind: RenderBackendKind): string {
     return generatedBackendExport(kind, SCHEMAS_EXPORT_SUFFIX);
+}
+
+export const GENERATED_HOSTED_PROJECTS_FOLDER = `${GENERATED_FOLDER}/${HOSTED_PROJECTS_NAME}`;
+
+export function generatedHostedProjectsFile(kind: RenderBackendKind): string {
+    return `${GENERATED_FOLDER}/${HOSTED_PROJECTS_NAME}.${kind}.ts`;
+}
+
+export function generatedHostedProjectsExport(kind: RenderBackendKind): string {
+    return generatedBackendExport(kind, HOSTED_PROJECTS_EXPORT_SUFFIX);
+}
+
+export function generatedHostedProjectFile(projectPath: string, kind: RenderBackendKind): string {
+    return `${GENERATED_HOSTED_PROJECTS_FOLDER}/${slugOf(projectPath)}.${kind}.ts`;
 }
 
 export function webPageMainFile(kind: RenderBackendKind): string {

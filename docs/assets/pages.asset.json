@@ -1,0 +1,45 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "DocsMenu",
+  "types": {
+    "DocsPage": {
+      "address": "string",
+      "title": "string",
+      "text": "asset<textFile>?"
+    },
+    "DocsSection": {
+      "title": "string",
+      "pages": ["DocsPage"]
+    }
+  },
+  "schema": {
+    "sections": ["DocsSection"]
+  },
+  "fields": {
+    "sections": [
+      {
+        "title": "Start here",
+        "pages": [
+          {"address": "start/first-game", "title": "Your first game", "text": {"path": "start/first-game.md"}}
+        ]
+      },
+      {
+        "title": "Ideas",
+        "pages": [
+          {"address": "ideas/entities-components-systems", "title": "Entities, components and systems", "text": {"path": "ideas/entities-components-systems.md"}}
+        ]
+      },
+      {
+        "title": "Guides",
+        "pages": [
+          {"address": "guides/physics", "title": "Physics", "text": {"path": "guides/physics.md"}},
+          {"address": "guides/particles", "title": "Particles", "text": null},
+          {"address": "guides/tile-maps", "title": "Tile maps", "text": null},
+          {"address": "guides/pathfinding", "title": "Pathfinding", "text": null},
+          {"address": "guides/menus-and-settings", "title": "Menus, settings and saves", "text": null}
+        ]
+      }
+    ]
+  }
+}
