@@ -1,0 +1,23 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "PhysicsSettings",
+  "fields": {
+    "ignoreZ": true,
+    "gravityUnitsPerSecondSquared": [
+      0,
+      -9.81,
+      0
+    ],
+    "solverSubsteps": 5,
+    "contactHertz": 50,
+    "contactDampingRatio": 10,
+    "contactSlopUnits": 0.005,
+    "maxContactPushUnitsPerSecond": 3,
+    "restitutionThresholdUnitsPerSecond": 1,
+    "sleepingEnabled": true,
+    "sleepBelowUnitsPerSecond": 0.05,
+    "sleepBelowRadiansPerSecond": 0.03490658503988659,
+    "secondsToSleep": 0.5
+  }
+}

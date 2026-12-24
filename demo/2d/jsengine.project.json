@@ -9,6 +9,15 @@
     {
       "type": "Demo2dConfig",
       "path": "assets/config.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
     }
-  ]
+  ],
+  "systems": {
+    "include": [
+      "MotionSystem"
+    ]
+  }
 }
