@@ -37,8 +37,8 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
-import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
-import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
+import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
+import type {MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
@@ -484,7 +484,7 @@ class WebSiteBuild {
                 define: {[DEV_RELOAD_DEFINE]: JSON.stringify(!this.options.prod), ...featureDefines(this.options.target)},
                 plugins: [ENGINE_IMPORT_CHECK],
             };
-            const result: MetafileBuildOutput = await Bun.build(config);
+            const result = await bundleProjectCode(config);
             const bundle = this.siteRelative(this.bundlePath(entry));
             if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
             this.featureChecks.push({...bundleInputsOf(entry.source, requireMetafile(result, bundle)), name: bundle, target: this.options.target});

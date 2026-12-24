@@ -91,6 +91,9 @@ const BLUEPRINT_RUNTIME = /^src\/engine\/blueprints\/(index|blueprintRuntime|blu
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
+const TOOLCHAIN_ROOT = path.join(SRC, "toolchain");
+const BUNDLER_CALL = "await Bun.build(";
+const BUNDLER_CALLERS = ["src/toolchain/build/bundleMetafile.ts", "src/toolchain/build/windowBuild.ts"];
 const TOP_LEVEL_STATEMENT_ALLOWLIST: readonly string[] = [];
 const LINE_BREAK = /\r?\n/;
 const GENERATED_FOLDER = "generated";
@@ -391,6 +394,11 @@ describe("source rules", () => {
         const sourceFiles = SIDE_EFFECT_FREE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => !file.endsWith(TEST_SUFFIX));
         const found = sourceFiles.flatMap(topLevelStatementsOtherThanDeclarations);
         expect(found.filter(entry => !TOP_LEVEL_STATEMENT_ALLOWLIST.some(allowed => entry.startsWith(allowed)))).toEqual([]);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("project code is bundled only through bundleProjectCode, so that no build runs it", () => {
+        const bundling = typeScriptFilesUnder(TOOLCHAIN_ROOT).filter(file => !file.endsWith(TEST_SUFFIX) && sourceText(file).includes(BUNDLER_CALL)).map(fromRoot).sort();
+        expect(bundling).toEqual(BUNDLER_CALLERS);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("every allowlist entry is still a wrong-direction import, so the list only shrinks", () => {
