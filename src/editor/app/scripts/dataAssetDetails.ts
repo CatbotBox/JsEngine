@@ -2,7 +2,7 @@ import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
-import {Children} from "@jsengine/engine/translation";
+import {Children, Parent} from "@jsengine/engine/translation";
 import {UiText} from "@jsengine/engine/ui";
 import type {DataAssetDraft} from "../../model/dataAssetDrafts";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
@@ -65,8 +65,8 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
     };
     if (view.kind === "message") parts.push(builder.child(root, "dataAssets.message", [wrappedTextOf(view.text, view.warning ? look.warning : look.note)]));
     else header(view.draft);
-    const particles = view.kind === "fields" ? buildParticlePreview(world, buffer, builder, root, view.draft, panel.workspace.session.files) : undefined;
-    if (particles !== undefined) parts.push(particles.root);
+    const body = world.entityManager.getComponent<Parent>(container, Parent)?.entity;
+    const particles = view.kind === "fields" && body !== undefined ? buildParticlePreview(world, buffer, builder, body, view.draft, panel.workspace.session.files) : undefined;
     state.particlePreview = particles?.parts;
     const warnings = view.kind === "unregistered" ? [view.text] : view.kind === "fields" ? view.warnings : [];
     warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, look.warning)])));
@@ -88,6 +88,6 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
         }));
     }
     buffer.addComponents(root, [new Children(...parts)]);
-    state.details = [root];
+    state.details = particles === undefined ? [root] : [root, particles.root];
     return true;
 }
