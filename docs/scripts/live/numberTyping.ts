@@ -1,6 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiEvents, UiFocus, UiTextField} from "@jsengine/engine/ui";
+import {TouchScroll} from "../page/touchScroll";
 import type {LiveKey} from "./liveKey";
 import type {SettableValue} from "./liveField";
 import type {LiveValue} from "./liveValue";
@@ -49,6 +50,8 @@ export class NumberTyping {
         if (value === undefined || text === undefined) return;
         if (text.trim() === NOTHING) value.want(undefined);
         if (face === this._face) this.begin(face, keys);
+        const {resources} = this.world;
+        if (resources.getOrCreate(TouchScroll).wasPressedByTouch) resources.getOrCreate(UiFocus).blur();
     }
 
     private begin(face: Entity, keys: ReadonlyMap<Entity, LiveKey>): void {

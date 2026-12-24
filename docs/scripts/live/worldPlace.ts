@@ -10,6 +10,7 @@ import type {FontWidths} from "../look/textWidth";
 import {AT_START, filledBox, fixedSize, neverHit} from "../look/uiNodes";
 import type {ButtonNodes, NodePlace, NodeSize, UiNodes} from "../look/uiNodes";
 import {HoldsSideways} from "../page/holdsSideways";
+import type {PageForm} from "../page/pageForm";
 import type {ExampleDrawing} from "../text/exampleMarker";
 import type {DocsPalette} from "../../generated/config";
 import {WorldAction, WorldButton, WorldDivider, WorldSurface} from "./components";
@@ -30,7 +31,21 @@ export interface DividerNodes {
     readonly lineColumns: number;
 }
 
+export interface StripNodes {
+    readonly body: Entity;
+    readonly bar: Entity;
+    readonly fold: Entity;
+    readonly unfold: Entity;
+}
+
+export interface PageControls {
+    readonly pause: ButtonNodes;
+    readonly strip: StripNodes | undefined;
+}
+
 export interface WorldPlace {
+    readonly form: PageForm;
+    readonly controls: PageControls | undefined;
     readonly size: NodeSize;
     readonly surface: Entity;
     readonly marks: Entity;
@@ -69,7 +84,7 @@ export class WorldPlaceBuilder {
         ]);
         const marks = nodes.drawing(surface, "world marks", size), dividers = this.dividersOn(surface);
         this.roundCorners(surface);
-        return {size, surface, marks, ...this.messageOn(surface), reset: this.resetOn(surface), dividers};
+        return {form: "box", controls: undefined, size, surface, marks, ...this.messageOn(surface), reset: this.resetOn(surface), dividers};
     }
 
     public choicesIn(parent: Entity): readonly ButtonNodes[] {

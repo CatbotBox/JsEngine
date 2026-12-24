@@ -1,0 +1,42 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tuft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "     g        ",
+              "  g  g  g     ",
+              "  gg g gg   g ",
+              "g  ggggg  g g ",
+              " gg ggggg gg  "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#63a878"
+              }
+            ],
+            "pixelsPerUnit": 2
+          },
+          "tint": "#ffffff",
+          "opacity": 0.45
+        },
+        "LocalToWorld": {},
+        "Tuft": {}
+      }
+    }
+  ]
+}
