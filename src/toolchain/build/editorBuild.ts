@@ -1,5 +1,5 @@
 import {createHash} from "crypto";
-import {mkdirSync, rmSync, writeFileSync} from "fs";
+import {mkdirSync, realpathSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
 import type {BuildConfig, BuildOutput, BunPlugin} from "bun";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
@@ -71,10 +71,11 @@ export function projectBuildDirectory(folder: string): string {
 }
 
 export async function buildEditorWorker(projectFolder: string, simulation: EditorSimulation, generate: ProjectGeneration = writeGeneratedFiles): Promise<ProjectWorkerBuildReport> {
-    const folder = resolve(projectFolder);
+    let folder = resolve(projectFolder);
     let manifest: ProjectManifest;
     try {
         manifest = readProjectManifest(folder);
+        folder = realpathSync(folder);
     } catch (error) {
         const details = error instanceof CliError ? error.details : [];
         return {ok: false, errors: details.length > 0 ? details : [errorText(error)], generatedFiles: PROJECT_GENERATED_FILES};

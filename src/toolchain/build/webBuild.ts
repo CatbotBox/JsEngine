@@ -1,4 +1,4 @@
-import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from "fs";
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync} from "fs";
 import {dirname, extname, join, posix, relative} from "path";
 import {gzipSync} from "zlib";
 import {nodePlatform} from "../../hosts/terminal";
@@ -203,7 +203,7 @@ function projectEntries(project: SiteProject): EntryPoint[] {
 }
 
 function siteProjectsOf(folders: readonly string[]): SiteProject[] {
-    const projects = folders.map((folder): SiteProject => ({folder, slug: projectSlug(folder)}));
+    const projects = folders.map((folder): SiteProject => ({folder: realpathSync(folder), slug: projectSlug(folder)}));
     const sharing = projects.filter((project, index) => projects.findIndex(other => other.slug === project.slug) !== index);
     guard(sharing.map(project => `${displayPath(project.folder)} would build into ${project.slug}${SITE_PATH_SEPARATOR} like an earlier project; rename its folder`),
         "two projects share a site folder:");
