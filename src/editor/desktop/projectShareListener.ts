@@ -195,7 +195,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
     const upgrades = new NodeWebSocketUpgrades({maxMessageBytes: MAX_COLLAB_MESSAGE_BYTES});
     const acceptorFor = (incoming: IncomingMessage): NetworkTransportAcceptor | Response => {
         try {
-            return options.share.sessionJoin(headOf(incoming, NEVER_ABORTED, origin), incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
+            return options.share.sessionJoin(headOf(incoming, NEVER_ABORTED, origin));
         } catch (error) {
             return plainResponse(HTTP_BAD_REQUEST, errorText(error));
         }

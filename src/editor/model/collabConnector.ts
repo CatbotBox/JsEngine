@@ -19,7 +19,7 @@ export interface CollabConnection {
 
 export interface SessionRoute {
     readonly transport: NetworkClientTransport;
-    readonly url: string;
+    readonly url: () => string;
 }
 
 interface RuntimeEnvironment {
@@ -47,9 +47,10 @@ export function sessionRouteOf(connection: CollabConnection): SessionRoute {
     const url = origin === undefined ? undefined : webSocketSessionUrl(origin, connection.projectId);
     const webSocket = connection.webSocketOrNone;
     if (url !== undefined && webSocket !== undefined) {
-        return {transport: new WebSocketClientTransport(webSocket), url: connection.authorizeUrl?.(url) ?? url};
+        return {transport: new WebSocketClientTransport(webSocket), url: () => connection.authorizeUrl?.(url) ?? url};
     }
-    return {transport: new StreamedSessionTransport(connection.fetch), url: projectSessionRoute(connection.projectId)};
+    const route = projectSessionRoute(connection.projectId);
+    return {transport: new StreamedSessionTransport(connection.fetch), url: () => route};
 }
 
 export function collaborationOf(connection: CollabConnection): WorkspaceCollaborationFactory {

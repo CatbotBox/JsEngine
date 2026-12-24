@@ -1,3 +1,4 @@
+import {CollabRole} from "../project/collabProtocol";
 import type {ProjectServerAccess} from "../project/projectServerAccess";
 import {ProjectServerClient} from "../project/projectServerClient";
 import {errorText} from "../../engine/debugging/errorText";
@@ -8,6 +9,10 @@ export type PairedConnection =
     | {readonly kind: "absent"};
 
 export const PAIRING_NEEDED = "This project server is shared from another machine: type the pairing code its jsengine edit --share printed";
+
+export const PAIRING_SERVER_AWAY = "The sharing editor does not answer; try again when it is back";
+export const GUEST_CODE_FOR_EDITOR = "That is the guest code, and this editor was opened to edit; type the pairing code";
+export const EDITOR_CODE_FOR_GUEST = "That is the pairing code for editing, and this editor was opened as a guest; type the guest code, or open the project again to edit it";
 
 const ABSENT: PairedConnection = {kind: "absent"};
 
@@ -31,4 +36,13 @@ export async function pairedConnection(access: ProjectServerAccess, pairingCodeO
     const paired = await ProjectServerClient.connection(access.fetch);
     if (paired.kind === "unpaired") return {kind: "needsPairing", problem: PAIRING_NEEDED};
     return paired;
+}
+
+export async function pairAgainOrProblem(access: ProjectServerAccess, code: string, role: CollabRole): Promise<string | undefined> {
+    const connection = await pairedConnection(access, code);
+    if (connection.kind === "absent") return PAIRING_SERVER_AWAY;
+    if (connection.kind === "needsPairing") return connection.problem;
+    if (connection.client.role === role) return undefined;
+    access.forget();
+    return role === CollabRole.Guest ? EDITOR_CODE_FOR_GUEST : GUEST_CODE_FOR_EDITOR;
 }

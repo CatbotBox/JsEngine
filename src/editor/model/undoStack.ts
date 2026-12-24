@@ -605,6 +605,9 @@ function changesScene(command: UndoCommand): boolean {
     return (command.writes?.("redo").length ?? 0) > 0;
 }
 
+export class StepNotPossibleError extends Error {
+}
+
 export class UndoStack {
     private readonly done: UndoEntry[] = [];
     private readonly undone: UndoEntry[] = [];
@@ -676,7 +679,7 @@ export class UndoStack {
         const entry = this.done.pop();
         if (entry === undefined) return false;
         entry.coalesceKey = undefined;
-        await this.step(entry, "undo");
+        await this.step(entry, "undo", this.done);
         this.undone.push(entry);
         this.changed();
         return true;
@@ -685,7 +688,7 @@ export class UndoStack {
     public async redo(): Promise<boolean> {
         const entry = this.undone.pop();
         if (entry === undefined) return false;
-        await this.step(entry, "redo");
+        await this.step(entry, "redo", this.undone);
         this.done.push(entry);
         this.changed();
         return true;
@@ -721,7 +724,7 @@ export class UndoStack {
         return undone.filter(entry => doneBefore.has(entry)).map(entry => entry.command).reverse();
     }
 
-    private async step(entry: UndoEntry, direction: UndoDirection): Promise<void> {
+    private async step(entry: UndoEntry, direction: UndoDirection, from: UndoEntry[]): Promise<void> {
         if (entry.skipped) {
             entry.skipped = false;
             return;
@@ -734,6 +737,7 @@ export class UndoStack {
             if (direction === "undo") await entry.command.undo(this.context);
             else await entry.command.redo(this.context);
         } catch (error) {
+            if (error instanceof StepNotPossibleError) from.push(entry);
             this.changed();
             throw error;
         }
@@ -742,6 +746,18 @@ export class UndoStack {
     private async allows(command: UndoCommand, direction: UndoDirection): Promise<boolean> {
         const guard = this.context.undoGuard;
         return guard === undefined || await guard.allows(command, direction);
+    }
+
+    public get hasSceneSteps(): boolean {
+        return [...this.done, ...this.undone].some(({command}) => changesScene(command));
+    }
+
+    public clearSceneSteps(): void {
+        const done = this.done.filter(({command}) => !changesScene(command)), undone = this.undone.filter(({command}) => !changesScene(command));
+        this.clear();
+        this.done.push(...done);
+        this.undone.push(...undone);
+        this.changed();
     }
 
     public clear(): void {

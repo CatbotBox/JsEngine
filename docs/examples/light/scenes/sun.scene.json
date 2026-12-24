@@ -1,0 +1,244 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Sun",
+      "enabled": true,
+      "components": {
+        "Sun": {
+          "heightDegrees": 28,
+          "directionDegrees": 65
+        },
+        "DirectionalLight": {
+          "color": "#fff1cf",
+          "intensity": 1,
+          "castsShadows": true
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.204035,
+            0.52134,
+            -0.129985,
+            0.818339
+          ]
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#bfe3ff",
+          "intensity": 0.45
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            4.4,
+            -12.5
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.134851,
+            0.0,
+            0.0,
+            0.990866
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.392699
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.5,
+            4
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            40,
+            1,
+            24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#54439c"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            0.9,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#35d0a5"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Box",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -2.1,
+            0.8,
+            0.6
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.207912,
+            0.0,
+            0.978148
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/box.obj"
+          },
+          "color": "#ff8f4a"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Cone",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0.9,
+            0,
+            0.2
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.95,
+            0.95,
+            0.95
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cone.obj"
+          },
+          "color": "#ff6fa8"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Ring",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3.8,
+            1,
+            0.4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            -0.173648,
+            0.0,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ring.obj"
+          },
+          "color": "#ffcf3a"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

@@ -22,6 +22,7 @@ export function showStartScreenState(world: World, shown: StartScreenModal, star
     showDisabled(world, shown.openFolder, opening);
     showDisabled(world, shown.newProject, opening);
     showEnabled(world, shown.pairing, start.pairingNeeded);
+    showEnabled(world, shown.projects, !start.pairingNeeded);
     showDisabled(world, shown.pair, opening);
     showEnabled(world, shown.noRecent, start.recent.length === 0);
     for (const [index, slot] of shown.slots.entries()) {

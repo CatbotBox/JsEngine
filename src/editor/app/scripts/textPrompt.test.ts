@@ -116,6 +116,14 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         return found;
     }
 
+    test("a choice prompt's list stands under its heading; a long one scrolls and leaves the buttons in the dialog", async () => {
+        const lines = Array.from({length: 40}, (_, index) => `scenes/level${index}.scene.json`);
+        void app.project.prompts.askForChoice({...CHOICE, list: {heading: "Used by 40 files:", lines}});
+        await app.settle();
+        const dialog = promptRect("dialog"), heading = promptRect("listHeading"), list = promptRect("list"), inside = promptRect("listLines"), cancel = promptRect("cancel");
+        expect([heading.y + heading.height <= list.y, inside.height, list.height < inside.height, list.y + list.height <= cancel.y, cancel.y + cancel.height <= dialog.y + dialog.height - DIALOG_BORDER_ROWS]).toEqual([true, lines.length, true, true, true]);
+    });
+
     test("a choice prompt grows to hold its wrapped message and lays out the choices, then Cancel, inside its border", async () => {
         void app.project.prompts.askForChoice({...CHOICE, message: LONG_MESSAGE});
         await app.settle();

@@ -158,6 +158,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getNetworkStats":
         case "listSystems":
             return true;
+        case "listEntityChanges":
+            return value.since === null || isWholeNumber(value.since);
         case "getSystem":
             return isString(value.name);
         case "getEntity":
@@ -201,6 +203,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.recordIds, isRecordIdList);
         case "revertPrefabInstance":
             return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList) && isAbsentOr(value.recordIds, isAssignedRecordIdList) && isAbsentOr(value.documentText, isString);
+        case "checkPrefabInstances":
+            return isString(value.sourcePath) && isString(value.documentText);
         case "updatePrefabInstances":
             return isString(value.sourcePath) && isString(value.documentText) && isAbsentOr(value.scenes, isPrefabUpdateSceneList);
         case "pickEntities":

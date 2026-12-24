@@ -39,8 +39,13 @@ export function startTaskInMode(world: World, writer: EntityWriteOptions, entity
     addOrReplaceComponent(writer, entity, task);
 }
 
+function namedWorldTaskEntityOrNone(world: World): Entity | undefined {
+    for (const entity of world.entities()) if (world.entityManager.nameOf(entity) === WORLD_TASK_ENTITY_NAME) return entity;
+    return undefined;
+}
+
 export function worldTaskEntityOf(world: World): Entity {
     const holder = world.resources.getOrCreate(WorldTaskEntity);
-    if (!world.entityManager.exists(holder.entity)) holder.entity = world.entityManager.createEntity(WORLD_TASK_ENTITY_NAME);
+    if (!world.entityManager.exists(holder.entity)) holder.entity = namedWorldTaskEntityOrNone(world) ?? world.entityManager.createEntity(WORLD_TASK_ENTITY_NAME);
     return holder.entity;
 }

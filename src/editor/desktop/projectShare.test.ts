@@ -10,7 +10,7 @@ import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
-import {isLoopbackAddress, MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
+import {MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
 import {projectSessionRoute} from "../project/sessionRoutes";
 import {StreamedSessionTransport} from "../project/streamedSessionTransport";
@@ -26,6 +26,7 @@ const LOCAL_ORIGIN = "http://localhost:8090";
 const SHARED_ORIGIN = "http://192.168.1.20:8090";
 const LOOPBACK_CLIENT = "127.0.0.1";
 const MAPPED_LOOPBACK_CLIENT = "::ffff:127.0.0.1";
+const IPV6_LOOPBACK_CLIENT = "::1";
 const REMOTE_CLIENT = "192.168.1.30";
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -71,10 +72,6 @@ function remote(route: string, init: RequestInit = {}, clientAddress = REMOTE_CL
     return share.handle(new Request(`${origin}/__project/${route}`, init), clientAddress);
 }
 
-function local(route: string, init: RequestInit = {}): Promise<Response> {
-    return remote(route, init, LOOPBACK_CLIENT, LOCAL_ORIGIN);
-}
-
 function authorized(token: string, init: RequestInit = {}): RequestInit {
     return {...init, headers: {...init.headers as Record<string, string>, [AUTHORIZATION_HEADER]: `${BEARER_SCHEME} ${token}`}};
 }
@@ -114,17 +111,23 @@ afterEach(() => {
 });
 
 describe("a shared project server", () => {
-    test("loopback clients on a loopback host need no token and keep every route", async () => {
-        const capabilities = await (await local("capabilities")).json() as ProjectCapabilities;
-        expect([capabilities.browse, capabilities.sharedProjectOnly]).toEqual([true, undefined]);
-        expect((await local(`${shared.id}/${SCENE_ROUTE}`)).status).toBe(HTTP_OK);
-        expect((await local("open", {method: "POST", body: JSON.stringify({path: other})})).status).toBe(HTTP_OK);
-        expect((await local("browse")).status).toBe(HTTP_OK);
-        expect((await remote("capabilities", {}, MAPPED_LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_OK);
+    test("a connection from the owner's own machine needs a code too, whatever host it names, since a proxy or tunnel there passes on everybody's", async () => {
+        const opening = {method: "POST", body: JSON.stringify({path: other})};
+        for (const client of [LOOPBACK_CLIENT, MAPPED_LOOPBACK_CLIENT, IPV6_LOOPBACK_CLIENT]) {
+            for (const origin of [LOCAL_ORIGIN, SHARED_ORIGIN]) {
+                for (const route of ["capabilities", "browse", `${shared.id}/${SCENE_ROUTE}`]) expect([route, (await remote(route, {}, client, origin)).status]).toEqual([route, HTTP_UNAUTHORIZED]);
+                expect((await remote("open", opening, client, origin)).status).toBe(HTTP_UNAUTHORIZED);
+            }
+        }
     });
 
-    test("a loopback client that names another host counts as remote", async () => {
-        expect((await remote("capabilities", {}, LOOPBACK_CLIENT)).status).toBe(HTTP_UNAUTHORIZED);
+    test("an editor that pairs through a proxy or tunnel on the owner's machine gets the shared project only", async () => {
+        const pairing = await remote("pair", pairRequest(share.pairingCode.code), LOOPBACK_CLIENT, LOCAL_ORIGIN);
+        const {token} = await pairing.json() as PairResult;
+        const capabilities = await (await remote("capabilities", authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).json() as ProjectCapabilities;
+        expect([capabilities.browse, capabilities.sharedProjectOnly]).toEqual([false, true]);
+        expect((await remote("browse", authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_FORBIDDEN);
+        expect((await remote(`${shared.id}/${SCENE_ROUTE}`, authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_OK);
     });
 
     test("every project route and the event stream answer 401 to an unpaired remote client", async () => {
@@ -261,7 +264,7 @@ describe("a shared project server", () => {
             [`${shared.id}/${SCENE_ROUTE}`, {method: "PUT", body: EDITED_SCENE_TEXT}],
             [`${shared.id}/${SCENE_ROUTE}`, {method: "DELETE"}],
             [`${shared.id}/file/scenes/new.scene.json`, {method: "PUT", body: SCENE_TEXT}],
-            [`${shared.id}/rename`, {method: "POST", body: JSON.stringify({from: "scenes/main.scene.json", to: "scenes/moved.scene.json"})}],
+            [`${shared.id}/rename`, {method: "POST", body: JSON.stringify({moves: [{from: "scenes/main.scene.json", to: "scenes/moved.scene.json"}]})}],
             [`${shared.id}/mkdir`, {method: "POST", body: JSON.stringify({path: "made"})}],
             [`${shared.id}/editor-settings`, {method: "PATCH", body: JSON.stringify({gameTarget: {target: "web", backend: "cells"}})}],
             [`${shared.id}/build`, {method: "POST", body: "{}"}],
@@ -295,14 +298,9 @@ describe("a shared project server", () => {
     });
 });
 
-describe("pairing codes and client addresses", () => {
+describe("pairing codes", () => {
     test("typed codes ignore case, spaces and dashes; shown codes come in groups", () => {
         expect(normalizedPairingCode(" ab2c-d3ef 4ghj ")).toBe("AB2CD3EF4GHJ");
         expect(shownPairingCode("AB2CD3EF4GHJ")).toBe("AB2C-D3EF-4GHJ");
-    });
-
-    test("loopback addresses are IPv4 127/8, ::1 and their IPv4-mapped forms", () => {
-        expect(["127.0.0.1", "127.0.0.2", "::1", MAPPED_LOOPBACK_CLIENT].map(isLoopbackAddress)).toEqual([true, true, true, true]);
-        expect(["192.168.1.30", "10.0.0.1", "::ffff:192.168.1.30", "fe80::1", ""].map(isLoopbackAddress)).toEqual([false, false, false, false, false]);
     });
 });

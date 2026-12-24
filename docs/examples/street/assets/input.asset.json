@@ -1,0 +1,57 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "quit",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "buildHouse",
+        "keys": [
+          "Enter",
+          "Space"
+        ],
+        "chords": [],
+        "buttons": [
+          "Left"
+        ],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "nextScene",
+        "keys": [
+          "N"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      }
+    ]
+  }
+}

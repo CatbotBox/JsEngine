@@ -37,6 +37,10 @@ export class BlueprintEditors {
         return [...this.opened.values()].some(editor => editor.dirty);
     }
 
+    public get unsavedPaths(): string[] {
+        return [...this.opened].flatMap(([path, editor]) => editor.dirty ? [path] : []);
+    }
+
     public editorOf(path: string): BlueprintEditor | undefined {
         return this.opened.get(normalizeProjectPath(path));
     }

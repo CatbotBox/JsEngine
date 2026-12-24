@@ -36,6 +36,7 @@ export interface ProjectWorldWorkerStart {
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly runMode: TaskRunMode;
     readonly launchQuery?: string;
+    readonly requestTimeoutMs?: number;
     readonly network?: ProjectWorldNetworkJoin;
     readonly givenUp?: AbortSignal;
     readonly openHostCommandScope?: () => HostCommandScope;
@@ -158,7 +159,7 @@ export class ProjectWorldWorker implements HostedWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput, runningSystem);
+                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: start.requestTimeoutMs ?? PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput, runningSystem);
                     resolve(world);
                 } else if (fields.type === GRAPHICS_LOST_MESSAGE_TYPE) {
                     graphicsLost(String(fields.message));

@@ -1,7 +1,7 @@
 import {createHash} from "crypto";
-import {mkdirSync, rmSync, writeFileSync} from "fs";
+import {mkdirSync, realpathSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
-import type {BuildConfig, BuildOutput, BunPlugin} from "bun";
+import type {BunPlugin} from "bun";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../../editor/project/projectServerApi";
 import type {ProjectWorkerBuildReport} from "../../editor/desktop";
@@ -13,6 +13,8 @@ import {projectFolderOf, readProjectManifest} from "../project";
 import {EDITOR_PROJECTS_DIST} from "../repoPaths";
 import {editorWorkerDefines} from "../targets";
 import type {EditorSimulation} from "../targets";
+import {bundleProjectCode} from "./bundleMetafile";
+import type {MetafileBuildConfig} from "./bundleMetafile";
 import {absoluteBuildPath, buildError, describeBuildErrors, describeExtensionError, projectDisplayPath} from "./editorBuildErrors";
 import type {EditorBuildError} from "./editorBuildErrors";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
@@ -29,8 +31,6 @@ export function editorWorkerBundleFile(simulation: EditorSimulation): string {
     return `editor.${simulation.target}-${simulation.backend}.worker.js`;
 }
 
-type MetafileBuildOutput = BuildOutput & {readonly metafile?: {readonly inputs: Readonly<Record<string, unknown>>}};
-
 interface BundleResult {
     readonly ok: boolean;
     readonly inputs: readonly string[];
@@ -38,7 +38,7 @@ interface BundleResult {
 }
 
 async function bundle(entryModule: string, outFile: string, plugins: readonly BunPlugin[], define: Readonly<Record<string, string>> = NO_DEFINES): Promise<BundleResult> {
-    const config = {
+    const config: MetafileBuildConfig = {
         entrypoints: [entryModule],
         target: "browser",
         format: "esm",
@@ -48,7 +48,7 @@ async function bundle(entryModule: string, outFile: string, plugins: readonly Bu
         define,
         plugins: [...plugins],
     };
-    const result = await Bun.build(config as BuildConfig) as MetafileBuildOutput;
+    const result = await bundleProjectCode(config);
     if (!result.success) return {ok: false, inputs: [], errors: result.logs.filter(log => log.level === "error").map(buildError)};
     mkdirSync(dirname(outFile), {recursive: true});
     writeFileSync(outFile, await result.outputs[0].text());
@@ -71,10 +71,11 @@ export function projectBuildDirectory(folder: string): string {
 }
 
 export async function buildEditorWorker(projectFolder: string, simulation: EditorSimulation, generate: ProjectGeneration = writeGeneratedFiles): Promise<ProjectWorkerBuildReport> {
-    const folder = resolve(projectFolder);
+    let folder = resolve(projectFolder);
     let manifest: ProjectManifest;
     try {
         manifest = readProjectManifest(folder);
+        folder = realpathSync(folder);
     } catch (error) {
         const details = error instanceof CliError ? error.details : [];
         return {ok: false, errors: details.length > 0 ? details : [errorText(error)], generatedFiles: PROJECT_GENERATED_FILES};
