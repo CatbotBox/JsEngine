@@ -3,6 +3,7 @@ import {ISOLATION_HEADERS} from "../../hosts/desktop";
 import {
     AUTHORIZATION_HEADER,
     BEARER_SCHEME,
+    HTTP_FORBIDDEN,
     HTTP_UNAUTHORIZED,
     PROJECT_API_PREFIX,
     PROJECT_PAIR_ROUTE,
@@ -47,7 +48,7 @@ export const MAX_WRONG_CODES = 5;
 export const MAX_PAIRING_BODY_BYTES = 4096;
 export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
-export const UNPAIRED_CLIENT = "pair first: this project is shared with other machines; POST /__project/pair {\"code\": \"<the owner's pairing code>\"} and send the token it returns as Authorization: Bearer <token>";
+export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs the pairing code that jsengine edit --share printed last";
 export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
 export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 
@@ -55,7 +56,6 @@ const TOKEN_BYTES = 32;
 const RANDOM_BYTE_VALUES = 256;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
-const HTTP_FORBIDDEN = 403;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const PAIR_METHOD = "POST";
 const CODE_FIELD = "code";

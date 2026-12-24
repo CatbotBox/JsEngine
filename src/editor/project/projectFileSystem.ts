@@ -1,3 +1,4 @@
+import type {ProjectFileUses} from "./projectFileUses";
 import type {ProjectFileVersion} from "./projectFileVersions";
 
 export type ProjectEntryKind = "file" | "directory";
@@ -7,6 +8,7 @@ export interface ProjectEntry {
     readonly kind: ProjectEntryKind;
     readonly size: number;
     readonly mtimeMs: number;
+    readonly isOtherProject?: boolean;
 }
 
 export interface ProjectFileChange {
@@ -29,6 +31,8 @@ export interface ProjectFileSystem {
     rename(from: string, to: string): Promise<void>;
 
     makeDirectory(path: string): Promise<void>;
+
+    usesOf(paths: readonly string[]): Promise<ProjectFileUses>;
 
     onChange(listener: (change: ProjectFileChange) => void): () => void;
 

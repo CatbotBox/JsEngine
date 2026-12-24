@@ -130,6 +130,34 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect([fixture.files.text("art/sprites/coin.png"), fixture.files.text("art/hero.png")]).toEqual(["png", "png"]);
     });
 
+    test("Delete says which files and lines of code use what is deleted, in a list, leaving out what is deleted with it", async () => {
+        const fixture = await opened(), {files, prompts, panel} = fixture;
+        files.put("scenes/main.scene.json", JSON.stringify({sprite: IMAGE_PATH, again: IMAGE_PATH}));
+        files.put("scenes/level 2.scene.json", JSON.stringify({sprite: "art/sprites/coin.png"}));
+        files.put("art/hero.prefab.json", JSON.stringify({sprite: IMAGE_PATH}));
+        files.put(SCRIPT_PATH, `\nconst HERO = "${IMAGE_PATH}";`);
+        await panel.reload();
+        await panel.remove([IMAGE_PATH]);
+        await panel.remove(["art"]);
+        await panel.remove(["README.md"]);
+        await panel.remove(["art", "scenes", SCRIPT_PATH]);
+        expect(prompts.askedChoices.map(({list}) => list)).toEqual([
+            {heading: "Used by 2 files and 1 line of code:", lines: ["scenes/main.scene.json", "art/hero.prefab.json", `${SCRIPT_PATH}:2`]},
+            {heading: "Used by 2 files and 1 line of code:", lines: ["scenes/main.scene.json", "scenes/level 2.scene.json", `${SCRIPT_PATH}:2`]},
+            undefined,
+            undefined,
+        ]);
+        expect(files.files.has(IMAGE_PATH)).toBe(true);
+    });
+
+    test("nothing is asked or deleted when what uses it cannot be found out", async () => {
+        const fixture = await opened();
+        fixture.prompts.choiceAnswer = DELETE_CONFIRMED;
+        fixture.files.usesOf = () => Promise.reject(new Error("the project server does not answer"));
+        await fixture.panel.remove(["art"]);
+        expect([fixture.prompts.askedTitles, fixture.files.files.has(IMAGE_PATH), fixture.workspace.status]).toEqual([[], true, {level: "error", text: "the project server does not answer"}]);
+    });
+
     test("Duplicate copies beside the original with a number and selects the copies; Move Into a folder moves the topmost paths", async () => {
         const fixture = await opened();
         await fixture.panel.duplicate(["art/hero.png", "art"]);
@@ -138,6 +166,17 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect([fixture.files.files.has("scenes/hero.png"), fixture.files.files.has("scenes/README.md"), fixture.workspace.undo.undoLabel]).toEqual([true, true, "Move 2 items"]);
         await fixture.workspace.undoLast();
         expect([fixture.files.files.has("art/hero.png"), fixture.files.files.has("README.md")]).toEqual([true, true]);
+    });
+
+    test("a folder that is or holds another project is not duplicated and says why; what is selected with it is", async () => {
+        const fixture = await opened();
+        await fixture.files.makeDirectory("art/sprites/inner");
+        fixture.files.otherProjects.add("art/sprites/inner");
+        await fixture.panel.reload();
+        await fixture.panel.duplicate(["art", "README.md"]);
+        await fixture.panel.duplicate(["art/sprites/inner"]);
+        expect([fixture.panel.selectedPaths, [...fixture.files.directories].filter(path => path.includes(" 1"))]).toEqual([["README 1.md"], []]);
+        expect(fixture.workspace.status).toEqual({level: "warn", text: "art/sprites/inner is not duplicated: art/sprites/inner is another project"});
     });
 
     test("deleting the shown folder shows its parent", async () => {

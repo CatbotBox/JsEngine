@@ -45,7 +45,7 @@ function rowsOf(menuPrefab: PrefabAsset): Map<string, SettingRow> {
     return rows;
 }
 
-function gameSettingsOf(world: World): GameSettings {
+export function gameSettingsOf(world: World): GameSettings {
     const settings = world.resources.tryGet(GameSettings);
     if (settings === undefined) throw new Error("This world has no settings to show or change: call useGameSettings(world, target, menuPrefab) when the game starts");
     return settings;

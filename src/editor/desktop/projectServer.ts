@@ -1,4 +1,4 @@
-import {randomBytes} from "crypto";
+import {createHash} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
@@ -30,12 +30,15 @@ import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
     EDITOR_EXTENSIONS_BUNDLE_FILE,
     EDITOR_SETTINGS_UPDATE_METHOD,
+    HTTP_FORBIDDEN,
+    HTTP_NOT_FOUND,
     isBuildSuccess,
     PROJECT_API_PREFIX,
     PROJECT_EDITOR_SETTINGS_ROUTE,
     PROJECT_EVENT_BUILD_FAILED,
     PROJECT_EVENT_FILES_CHANGED,
     PROJECT_EVENT_REBUILT,
+    PROJECT_FILE_USES_ROUTE,
     PROJECT_GENERATE_ROUTE,
     PROJECT_LATEST_BUILD_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
@@ -59,6 +62,8 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {
     CollabRole,
     PROJECT_SESSION_ROUTE,
@@ -130,13 +135,12 @@ export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and fol
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
-const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
-const PROJECT_ID_BYTES = 12;
+const ADDRESS_HASH = "sha256";
+const ADDRESS_HEX_DIGITS = 24;
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
@@ -152,6 +156,8 @@ const SCRIPT_CONTENT_TYPE = "text/javascript; charset=utf-8";
 const BINARY_CONTENT_TYPE = "application/octet-stream";
 const NO_STORE = "no-store";
 const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
+const FILE_SEGMENTS = 1;
+const INNER_MANIFEST_SEGMENTS = 2;
 const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
@@ -197,7 +203,6 @@ interface OpenProject {
     readonly pendingChanges: Set<string>;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
-    version: number;
     latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
     editorExtensionsPath: string | undefined;
@@ -239,6 +244,22 @@ function isCodeFile(path: string): boolean {
 
 function isBuildInput(path: string): boolean {
     return isCodeFile(path) || isBlueprintFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
+}
+
+function isInInnerProject(projectFolder: string, path: string): boolean {
+    const names = path.split("/");
+    const folders = names.slice(0, names.at(-1) === PROJECT_MANIFEST_FILE ? -INNER_MANIFEST_SEGMENTS : -FILE_SEGMENTS);
+    return folders.some((_name, index) => existsSync(join(projectFolder, ...folders.slice(0, index + 1), PROJECT_MANIFEST_FILE)));
+}
+
+async function projectFolderIn(folder: string): Promise<string | undefined> {
+    if (await pathExists(join(folder, PROJECT_MANIFEST_FILE))) return folder;
+    for (const child of await readdir(folder, {withFileTypes: true})) {
+        if (!child.isDirectory() || IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
+        const found = await projectFolderIn(join(folder, child.name));
+        if (found !== undefined) return found;
+    }
+    return undefined;
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -291,6 +312,12 @@ function requiredString(body: {readonly [key: string]: unknown}, key: string): s
     return value;
 }
 
+function requiredPaths(body: {readonly [key: string]: unknown}): readonly string[] {
+    const {paths} = body;
+    if (!Array.isArray(paths) || !paths.every(path => typeof path === "string")) throw new HttpError(HTTP_BAD_REQUEST, `"paths" must be a list of strings`);
+    return paths;
+}
+
 function stringField(body: {readonly [key: string]: unknown}, key: string): string {
     const value = body[key];
     if (typeof value !== "string") throw new HttpError(HTTP_BAD_REQUEST, `"${key}" must be a string`);
@@ -319,6 +346,14 @@ function isWriting(request: Request, action: string): boolean {
 
 function isHiddenDirectory(name: string): boolean {
     return HIDDEN_DIRECTORY_PREFIXES.some(prefix => name.startsWith(prefix));
+}
+
+function shortHashOf(contents: Uint8Array | string): string {
+    return createHash(ADDRESS_HASH).update(contents).digest("hex").slice(0, ADDRESS_HEX_DIGITS);
+}
+
+async function versionedUrl(url: string, bundlePath: string): Promise<string> {
+    return `${url}?v=${shortHashOf(await readFile(bundlePath))}`;
 }
 
 function localUserNameOrNone(): string | undefined {
@@ -522,9 +557,12 @@ export class ProjectServer {
                 requireMethod(request, "POST");
                 await mkdir(await this.confinedPath(project, requiredString(await jsonBody(request), "path")), RECURSIVE);
                 return json({});
+            case PROJECT_FILE_USES_ROUTE:
+                requireMethod(request, "POST");
+                return json(await this.fileUses(project, requiredPaths(await jsonBody(request))));
             case "build":
                 requireMethod(request, "POST");
-                return json(await this.build(project, await requestedGameTarget(request)));
+                return json(await this.buildForEveryone(project, await requestedGameTarget(request)));
             case PROJECT_GENERATE_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.generate(project));
@@ -636,7 +674,10 @@ export class ProjectServer {
     private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
         if (expectedVersion !== undefined) throwIfVersionDiffers(path, await currentFileVersion(absolute), expectedVersion);
         if (contentsOrUndefinedToRemove === undefined) {
-            if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            const info = await stat(absolute).catch(() => undefined);
+            if (info === undefined) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            const innerProject = info.isDirectory() ? await projectFolderIn(absolute) : undefined;
+            if (innerProject !== undefined) throw new HttpError(HTTP_FORBIDDEN, `${path} is not deleted: ${slashed(join(path, relative(absolute, innerProject)))} is another project`);
             await rm(absolute, RECURSIVE);
             return json({});
         }
@@ -654,6 +695,12 @@ export class ProjectServer {
         await mkdir(dirname(to), RECURSIVE);
         await rename(from, to);
         return json({});
+    }
+
+    private async fileUses(project: OpenProject, paths: readonly string[]): Promise<ProjectFileUses> {
+        const files = (await this.listFiles(project)).filter(entry => entry.kind === "file").map(entry => entry.path);
+        const texts = await Promise.all(files.filter(mayNameProjectFiles).map(async path => ({path, text: await readFile(join(project.folder, path), "utf8")})));
+        return fileUsesIn(texts, filesUnder(paths, files));
     }
 
     private async openExternally(project: OpenProject, path: string): Promise<void> {
@@ -715,9 +762,9 @@ export class ProjectServer {
                 const absolute = join(directory, child.name);
                 if (child.isDirectory()) {
                     if (IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
-                    const info = await stat(absolute);
-                    entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs});
-                    await walk(absolute, path);
+                    const info = await stat(absolute), isOtherProject = await pathExists(join(absolute, PROJECT_MANIFEST_FILE));
+                    entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs, ...isOtherProject ? {isOtherProject} : {}});
+                    if (!isOtherProject) await walk(absolute, path);
                 } else if (child.isFile()) {
                     const info = await stat(absolute);
                     entries.push({path, kind: "file", size: info.size, mtimeMs: info.mtimeMs});
@@ -761,7 +808,7 @@ export class ProjectServer {
         const key = folderKey(folder);
         const known = this.idsByFolder.get(key);
         if (known !== undefined) return this.projects.get(known)!;
-        const id = randomBytes(PROJECT_ID_BYTES).toString("hex");
+        const id = shortHashOf(key);
         const project: OpenProject = {
             id,
             folder,
@@ -775,7 +822,6 @@ export class ProjectServer {
             pendingChanges: new Set(),
             folderWatchers: [],
             inputWatchers: new Map(),
-            version: 0,
             latestBuild: undefined,
             bundlePath: undefined,
             editorExtensionsPath: undefined,
@@ -845,6 +891,13 @@ export class ProjectServer {
         const run = project.buildChain.then(() => this.runBuild(project, chosen));
         project.buildChain = run.catch(() => undefined);
         return run;
+    }
+
+    private async buildForEveryone(project: OpenProject, requested: GameTarget | undefined): Promise<BuildProjectResult> {
+        const formerUrl = project.latestBuild?.workerUrl;
+        const result = await this.build(project, requested);
+        if (isBuildSuccess(result) && result.workerUrl !== formerUrl) project.events.send(PROJECT_EVENT_REBUILT, result);
+        return result;
     }
 
     private generate(project: OpenProject): Promise<GenerateProjectReport> {
@@ -920,12 +973,10 @@ export class ProjectServer {
         project.bundlePath = outcome.bundlePath;
         project.editorExtensionsPath = outcome.editorExtensionsPath;
         project.inputs = new Set(outcome.inputs.map(input => this.pathKey(input)));
-        project.version++;
         if (project.events.subscriberCount > 0) this.watchInputs(project, outcome.inputs);
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
-        const version = `?v=${project.version}`;
-        const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        const built: BuiltProject = {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: await versionedUrl(`${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`, outcome.editorExtensionsPath)};
+        const built: BuiltProject = {workerUrl: await versionedUrl(`${projectRoute}/${PROJECT_WORKER_FILE}`, outcome.bundlePath), gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
         project.latestBuild = built;
         return built;
     }
@@ -1033,8 +1084,9 @@ export class ProjectServer {
         if (project.changeTimer !== undefined) clearTimeout(project.changeTimer);
         project.changeTimer = setTimeout(() => {
             project.changeTimer = undefined;
-            const paths = [...project.pendingChanges].sort();
+            const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
             project.pendingChanges.clear();
+            if (paths.length === 0) return;
             project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
             if (project.bundlePath === undefined) return;
             const codePaths = paths.filter(isBuildInput);

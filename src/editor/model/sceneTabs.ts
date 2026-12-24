@@ -69,6 +69,7 @@ export function renamedUnder(path: string, from: string, to: string): string | u
 export class SceneTab<H> {
     public readonly scenes: SceneEntry[] = [];
     public readonly pendingReloadPaths = new Set<string>();
+    public readonly pathsSavedWithEdits = new Set<string>();
     public stash: TabStash | undefined;
     public olderStash: TabStash | undefined;
 

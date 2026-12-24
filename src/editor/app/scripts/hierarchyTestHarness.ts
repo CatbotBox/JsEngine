@@ -5,6 +5,7 @@ import type {SchemaEntry} from "@jsengine/engine/scene";
 import {UI_BUTTON_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_TREE_VIEW_SYSTEMS} from "@jsengine/engine/ui";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {editorSessionOf} from "../../model/editorSession";
+import type {EditorSessionExtras} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
@@ -34,6 +35,7 @@ export const HIERARCHY_PANEL_NAME = "hierarchyPanel";
 export const HIERARCHY_TREE_NAME = "hierarchyTree";
 export const HIERARCHY_ROW_PREFAB = {path: "prefabs/hierarchyRow.prefab.json", document: hierarchyRowPrefab};
 const PROJECT = {name: "Fixture", startScene: null};
+const NO_EXTRAS: EditorSessionExtras = {};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const PROJECT_WORLD_BACKEND = "pixels";
@@ -80,9 +82,9 @@ export class HierarchyTestWorld {
         return found;
     }
 
-    public async open(): Promise<void> {
+    public async open(extras: EditorSessionExtras = NO_EXTRAS): Promise<void> {
         const session = new FakeProjectWorldSession(PROJECT_WORLD_BACKEND);
-        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: FILES, project: PROJECT});
+        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: FILES, project: PROJECT}, extras);
         this.project.session = session;
         this.project.worldChanged("started");
         await this.project.workspaceHost.whenSettled();

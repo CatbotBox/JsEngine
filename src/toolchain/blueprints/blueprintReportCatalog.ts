@@ -5,6 +5,7 @@ import {isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {compareText} from "../generate/projectSources";
 import type {ProjectSources} from "../generate/projectSources";
 import {documentPathsUnder} from "../projectDocuments";
+import {hasProjectManifest} from "../project";
 import {GENERATED_FOLDER} from "../projectLayout";
 import type {BlueprintCatalog} from "./blueprintCatalog";
 import {blueprintGeneratedFile, readBlueprintGraph} from "./blueprintsGenerator";
@@ -27,7 +28,7 @@ function fileStamp(path: string): string {
 function stampsUnder(directory: string): string[] {
     return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
         const path = join(directory, entry.name);
-        if (entry.isDirectory()) return UNSTAMPED_FOLDERS.has(entry.name) ? [] : stampsUnder(path);
+        if (entry.isDirectory()) return UNSTAMPED_FOLDERS.has(entry.name) || hasProjectManifest(path) ? [] : stampsUnder(path);
         return isUnfinishedSave(entry.name) ? [] : [`${path}${STAMP_SEPARATOR}${fileStamp(path)}`];
     });
 }

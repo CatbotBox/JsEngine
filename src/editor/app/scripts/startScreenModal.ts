@@ -21,6 +21,7 @@ export interface StartScreenModal extends ShownDialog {
     readonly newProject: Entity;
     readonly busy: Entity;
     readonly problem: Entity;
+    readonly projects: Entity;
     readonly pairing: Entity;
     readonly pairingCode: Entity;
     readonly pair: Entity;
@@ -47,8 +48,8 @@ export const RECENT_PATH_WIDTH = 44;
 export const START_SCREEN_TEXT_WIDTH = 72;
 const STAYS_OPEN_ON_ESCAPE = false;
 
-function recentSlot(tree: DialogTree, index: number): RecentProjectSlot {
-    const row = tree.add(tree.dialog, `recent${index}`, [rowLayout(DIALOG_ROW_GAP)]);
+function recentSlot(tree: DialogTree, parent: Entity, index: number): RecentProjectSlot {
+    const row = tree.add(parent, `recent${index}`, [rowLayout(DIALOG_ROW_GAP)]);
     const open = tree.add(row, `recent${index}Open`, [new UiButton(), textOf(NO_TEXT), fixedWidth(NAME_WIDTH)]);
     const path = tree.add(row, `recent${index}Path`, [textOf(NO_TEXT, tree.look.note), fixedWidth(RECENT_PATH_WIDTH)]);
     const forget = tree.add(row, `recent${index}Forget`, [...buttonParts(FORGET_TEXT), Object.assign(new UiTooltip(), {text: FORGET_TOOLTIP})]);
@@ -62,11 +63,12 @@ export function spawnStartScreenModal(world: World): StartScreenModal {
     const pairingRow = tree.add(pairing, "pairingRow", [rowLayout(DIALOG_ROW_GAP)]);
     const pairingCode = tree.add(pairingRow, "pairingCode", [Object.assign(new UiTextField(), {placeholder: PAIRING_CODE_PLACEHOLDER}), fixedWidth(PAIRING_CODE_WIDTH)]);
     const pair = tree.add(pairingRow, "pair", buttonParts(PAIR_TEXT));
-    tree.add(tree.dialog, "recentHeading", [textOf(RECENT_PROJECTS_HEADING)]);
-    const noRecent = tree.add(tree.dialog, "noRecent", [textOf(NO_RECENT_PROJECTS_TEXT, tree.look.note)]);
-    const slots = Array.from({length: MAX_RECENT_PROJECTS}, (_, index) => recentSlot(tree, index));
-    tree.add(tree.dialog, "openHeading", [textOf(OPEN_FOLDER_HEADING)]);
-    const openRow = tree.add(tree.dialog, "openRow", [rowLayout(DIALOG_ROW_GAP)]);
+    const projects = tree.add(tree.dialog, "projects", [columnLayout(DIALOG_ROW_GAP)]);
+    tree.add(projects, "recentHeading", [textOf(RECENT_PROJECTS_HEADING)]);
+    const noRecent = tree.add(projects, "noRecent", [textOf(NO_RECENT_PROJECTS_TEXT, tree.look.note)]);
+    const slots = Array.from({length: MAX_RECENT_PROJECTS}, (_, index) => recentSlot(tree, projects, index));
+    tree.add(projects, "openHeading", [textOf(OPEN_FOLDER_HEADING)]);
+    const openRow = tree.add(projects, "openRow", [rowLayout(DIALOG_ROW_GAP)]);
     const folder = tree.add(openRow, "folder", [Object.assign(new UiTextField(), {placeholder: FOLDER_PLACEHOLDER}), fixedWidth(FIELD_WIDTH)]);
     const browse = tree.add(openRow, "browse", buttonParts(BROWSE_TEXT));
     const openFolder = tree.add(openRow, "openFolder", buttonParts(OPEN_FOLDER_TEXT));
@@ -74,5 +76,5 @@ export function spawnStartScreenModal(world: World): StartScreenModal {
     const busy = tree.add(tree.dialog, "busy", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.note));
     const problem = tree.add(tree.dialog, "problem", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.problem));
     tree.finish();
-    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, browse, openFolder, newProject, busy, problem, pairing, pairingCode, pair};
+    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, browse, openFolder, newProject, busy, problem, projects, pairing, pairingCode, pair};
 }

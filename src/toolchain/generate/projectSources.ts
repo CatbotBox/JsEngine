@@ -81,7 +81,7 @@ export function listProjectFiles(projectFolder: string, include: (name: string) 
         for (const entry of readdirSync(directory, {withFileTypes: true})) {
             const path = join(directory, entry.name);
             if (entry.isDirectory()) {
-                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder) visit(path);
+                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder && !hasProjectManifest(path)) visit(path);
             } else if (include(entry.name)) {
                 found.push(path);
             }

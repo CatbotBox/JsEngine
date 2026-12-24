@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing";
+import {SERVER_SENT_EVENT_HEARTBEAT_MS} from "../../hosts/desktop";
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
@@ -11,8 +12,9 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
-import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT, projectApiUrl} from "../project/projectServerApi";
 import {ServerEventParser} from "../project/serverEventParser";
+import {ServerEventStream, SILENCE_CHECK_INTERVAL_MS, SILENT_CHECKS_BEFORE_RECONNECTING} from "../project/serverEvents";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BlueprintReport} from "../project/blueprintReportApi";
@@ -297,6 +299,10 @@ afterEach(() => {
 });
 
 describe("project server", () => {
+    test("gives several signs of life before an editor takes it for gone", () => {
+        expect(SILENCE_CHECK_INTERVAL_MS * (SILENT_CHECKS_BEFORE_RECONNECTING - 1) >= SERVER_SENT_EVENT_HEARTBEAT_MS * 3).toBe(true);
+    });
+
     test("capabilities say why building is unavailable", async () => {
         const capabilities = await (await request("capabilities")).json();
         expect(capabilities.build).toBe(false);
@@ -381,6 +387,57 @@ describe("project server", () => {
         ]);
         expect((await request(`${id}/file/moved`, {method: "DELETE"})).status).toBe(HTTP_OK);
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
+    });
+
+    test("file-uses lists the data files and the lines of code that name a file, or any file in a folder; paths must be a list of texts", async () => {
+        const CUBE = "models/cube.obj", naming = JSON.stringify({path: CUBE});
+        const texts = {[CUBE]: "", "scenes/a.scene.json": naming, "scenes/b.scene.json": "{}", "scripts/a.ts": `\nload("${CUBE}");`, "dist/a.scene.json": naming, "inner/jsengine.project.json": naming, "inner/a.scene.json": naming};
+        for (const [name, text] of Object.entries(texts)) {
+            fs.mkdirSync(path.dirname(path.join(folder, name)), {recursive: true});
+            fs.writeFileSync(path.join(folder, name), text);
+        }
+        const {id} = await opened(folder);
+        const uses = {dataFiles: ["scenes/a.scene.json"], codeLines: [{path: "scripts/a.ts", line: 2}]};
+        expect(await Promise.all([[CUBE], ["models"], ["scenes"]].map(async paths => await (await post(`${id}/file-uses`, {paths})).json()))).toEqual([uses, uses, {dataFiles: [], codeLines: []}]);
+        expect((await post(`${id}/file-uses`, {paths: CUBE})).status).toBe(HTTP_BAD_REQUEST);
+    });
+
+    describe("a project inside the project's folder", () => {
+        const INNER_MANIFEST = `games/inner/${PROJECT_MANIFEST_FILE}`;
+
+        beforeEach(() => {
+            fs.mkdirSync(path.join(folder, "games", "inner", "scripts"), {recursive: true});
+            fs.writeFileSync(path.join(folder, INNER_MANIFEST), "{}");
+            fs.writeFileSync(path.join(folder, "games", "inner", "scripts", "main.ts"), "");
+            fs.writeFileSync(path.join(folder, "games", "notes.txt"), "");
+        });
+
+        test("is listed as a folder without its files", async () => {
+            const {id} = await opened(folder);
+            const listing = await (await request(`${id}/files`)).json() as {path: string, isOtherProject?: boolean}[];
+            expect(listing.map(entry => [entry.path, entry.isOtherProject])).toEqual([["games", undefined], ["games/inner", true], ["games/notes.txt", undefined]]);
+        });
+
+        test("is not deleted with a folder around it, nor by itself; what is around it is", async () => {
+            const {id} = await opened(folder);
+            for (const route of ["games", "games/inner"]) {
+                const refused = await request(`${id}/file/${route}`, {method: "DELETE"});
+                expect([refused.status, (await refused.json() as {error: string}).error]).toEqual([HTTP_FORBIDDEN, `${route} is not deleted: games/inner is another project`]);
+            }
+            expect((await request(`${id}/file/games/notes.txt`, {method: "DELETE"})).status).toBe(HTTP_OK);
+            expect([fs.existsSync(path.join(folder, "games", "notes.txt")), fs.existsSync(path.join(folder, INNER_MANIFEST))]).toEqual([false, true]);
+        });
+
+        test("tells nobody of the outer one about its changes, except that it is a project now", async () => {
+            const {id} = await opened(folder);
+            const changes = await changesOf(id);
+            fs.writeFileSync(path.join(folder, "games", "inner", "scripts", "main.ts"), "changed");
+            fs.writeFileSync(path.join(folder, INNER_MANIFEST), "{ }");
+            fs.writeFileSync(path.join(folder, "games", "notes.txt"), "changed");
+            const reported = new Set<string>();
+            while (!reported.has("games/notes.txt") || !reported.has(INNER_MANIFEST)) for (const changed of await changes.next()) reported.add(changed);
+            expect([...reported].filter(changed => changed.includes("scripts"))).toEqual([]);
+        });
     });
 
     test("file reads carry a content version; a write or delete with a stale If-Match answers 409 with the current version", async () => {
@@ -722,6 +779,39 @@ describe("project server toolchain server", () => {
         expect(before.status).toBe(HTTP_NOT_FOUND);
         const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
         expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
+    });
+
+    test("a server started again knows the project and the same game code by the same addresses, and changed game code by another", async () => {
+        const bundle = writeBundle();
+        const answer: ToolchainServerAnswer = (request, fake) => replyTo(request, fake, builtReport(bundle));
+        serverWithToolchainServer(answer);
+        const project = await createProject("Lasting");
+        const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        server.close();
+        serverWithToolchainServer(answer);
+        expect((await opened(project.path)).id).toBe(project.id);
+        expect(await buildProject(project.id, {gameTarget: WINDOW_GPU})).toEqual(built);
+        fs.writeFileSync(bundle, "export const changed = true;");
+        const changed = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        expect("workerUrl" in changed && "workerUrl" in built && changed.workerUrl !== built.workerUrl).toBe(true);
+    });
+
+    test("a build one editor asked for reaches the others when it gave other game code", async () => {
+        const bundle = writeBundle();
+        serverWithToolchainServer((request, fake) => replyTo(request, fake, builtReport(bundle)));
+        const project = await createProject("Told");
+        const events = new ServerEventStream(projectApiUrl(`${project.id}/events`), {fetch: (url, init) => request(url.slice(PROJECT_API_PREFIX.length), init)});
+        const told: unknown[] = [];
+        let connected = false;
+        events.onConnection(connection => void (connected = connection.kind === "open"));
+        events.on(PROJECT_EVENT_REBUILT, data => told.push(data));
+        expect(await becomesTrue(() => connected, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        const first = await buildProject(project.id), same = await buildProject(project.id);
+        fs.writeFileSync(bundle, "export const changed = true;");
+        const changed = await buildProject(project.id);
+        expect(await becomesTrue(() => told.length === 2, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        expect([same, told]).toEqual([first, [first, changed]]);
+        events.close();
     });
 
     test("a toolchain server that dies or cannot start fails the request with the reason and what it printed", async () => {

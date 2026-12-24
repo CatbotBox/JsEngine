@@ -1,8 +1,11 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
+import {changedPathsBetween} from "./projectListingChanges";
 import {requireProjectRelativePath} from "../../engine/project/projectPaths";
+import type {ProjectFileUses} from "./projectFileUses";
 import {
     isFilesChangedEvent,
     PROJECT_EVENT_FILES_CHANGED,
+    PROJECT_FILE_USES_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     projectApiError,
@@ -10,7 +13,7 @@ import {
     projectApiUrl,
     projectFileRoute,
 } from "./projectServerApi";
-import type {MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
+import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
@@ -33,6 +36,7 @@ const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "applica
 const BINARY_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/octet-stream"};
 const NO_STORE: RequestCache = "no-store";
 const HTTP_CONFLICT = 409;
+const NO_PATHS: readonly string[] = [];
 
 function parsedOrUndefined(text: string): unknown {
     try {
@@ -48,6 +52,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private readonly events: ProjectEventSource;
     private readonly base: string;
     public readonly showInFolder?: (path: string) => Promise<void>;
+    private listed: readonly ProjectEntry[] | undefined;
 
     public constructor(options: HttpProjectFileSystemOptions) {
         this.rootLabel = options.rootLabel;
@@ -59,7 +64,12 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public async list(): Promise<readonly ProjectEntry[]> {
         const response = await this.request("list the project files", "files", {cache: NO_STORE});
-        return JSON.parse(await response.text()) as ProjectEntry[];
+        return this.listed = JSON.parse(await response.text()) as ProjectEntry[];
+    }
+
+    public async changedSinceListed(): Promise<readonly string[]> {
+        const before = this.listed;
+        return before === undefined ? NO_PATHS : changedPathsBetween(before, await this.list());
     }
 
     public async read(path: string): Promise<Uint8Array> {
@@ -94,6 +104,12 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     public async makeDirectory(path: string): Promise<void> {
         const body: MakeDirectoryRequest = {path: requireProjectRelativePath(path)};
         await this.request(`create the folder ${path}`, "mkdir", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+    }
+
+    public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        const body: FileUsesRequest = {paths: paths.map(requireProjectRelativePath)};
+        const response = await this.request(`look for what uses ${paths.join(", ")}`, PROJECT_FILE_USES_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        return JSON.parse(await response.text()) as ProjectFileUses;
     }
 
     public async openExternally(path: string): Promise<void> {
