@@ -3,10 +3,10 @@ import type {ProjectServer} from "../../editor/desktop";
 import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
-import {sharingRightsOf} from "../../editor/model/projectSharingAccess";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
 import type {WebSocketConstructor, WebSocketLike} from "../../engine/network";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
+import {ownerRightsOf} from "../../editor/project/ownerRights";
 import {PROJECT_API_PREFIX} from "../../editor/project/projectServerApi";
 import type {StreamingFetch, StreamingResponse} from "../../editor/project/serverEvents";
 import {REPO_ROOT} from "../repoPaths";
@@ -30,8 +30,8 @@ const PROJECT_ID_SEGMENT = 0;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const WITH_FOLDER_LISTING = true;
 
-export function createTerminalProjectServer(): ProjectServer {
-    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES});
+export function createTerminalProjectServer(nestedProjectOrNone?: string): ProjectServer {
+    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES, nestedProjectOrNone});
 }
 
 export function projectServerFetch(server: InProcessProjectServer): HttpFetch & StreamingFetch {
@@ -88,5 +88,5 @@ function noCanvas(): OffscreenCanvas {
 }
 
 export function terminalProjectWorldHost(server: InProcessProjectServer, spawnBundle: BundleWorkerSpawner = bunModuleWorker): ProjectWorldHost {
-    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas, sharingRights: sharingRightsOf(server.ownerKey.value)};
+    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas, ownerRights: ownerRightsOf(server.ownerKey.value)};
 }

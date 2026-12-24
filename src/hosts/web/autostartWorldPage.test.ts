@@ -5,6 +5,7 @@ import {FIRST_FRAME_EVENT} from "./firstFrameSignal";
 import {GPU_DEVICE_LOST_NOTICE_KEY} from "./gpuDeviceLostReload";
 import {offscreenCanvas} from "./offscreenCanvasTestFixtures";
 import type {PageHostFeature} from "./pageHostFeature";
+import type {LaunchKeyElement} from "./pageLaunchKey";
 import {FakeAnimationFrames} from "./testing/fakeAnimationFrames";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {FakeWorldWorker} from "./testing/fakeWorldWorker";
@@ -17,6 +18,8 @@ import {PIXEL_SURFACE, pixelFrame} from "./worldWorkerTestFixtures";
 const GPU_WORKER = "rock-gpu.worker.js";
 const PIXELS_WORKER = "rock-pixels.worker.js";
 const LOST = "the WebGPU device was lost";
+const KEY = "a-key";
+const NOTHING_STORED = {};
 const FRAMES = 20;
 const FRAME_MS = 50;
 const BLACK_PIXEL = [0, 0, 0, 255];
@@ -61,7 +64,8 @@ class RockPage extends FakeDomTarget {
     public readonly unlocks: string[] = [];
     public readonly dataset: {firstFrame?: string} = {};
     public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement()};
-    public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => null, getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
+    public keyOrNull: string | null = null;
+    public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => this.keyElementOrNull(), getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
     public readonly stored = new Map<string, string>();
     public canvasPixels: readonly number[] = [...BLACK_PIXEL, ...RED_PIXEL];
     public readonly sessionStorage = memoryStorage(this.stored);
@@ -74,6 +78,11 @@ class RockPage extends FakeDomTarget {
 
     public get location() {
         return {pathname: "/rock/", search: this.search, hash: "", href: "https://example.test/rock/", replace: (url: string) => void this.replacedBy.push(url)};
+    }
+
+    private keyElementOrNull(): LaunchKeyElement | null {
+        const key = this.keyOrNull;
+        return key === null ? null : {getAttribute: () => key, remove: () => this.keyOrNull = null};
     }
 
     public dispatchEvent(event: Event): void {
@@ -124,8 +133,9 @@ function openOnPixels(): RockPage {
     return opened;
 }
 
-function open(search: string, stored: Readonly<Record<string, string>> = {}): RockPage {
+function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null): RockPage {
     page = new RockPage(search);
+    page.keyOrNull = keyOrNull;
     for (const [key, value] of Object.entries(stored)) page.stored.set(key, value);
     const globals = {window: page, document: page.document, location: page.location, sessionStorage: page.sessionStorage, Worker: PageWorker};
     for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
@@ -246,4 +256,32 @@ describe("an autostarted page whose gpu device is lost", () => {
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect([replacedBy, displays[0].errors, workers[0].terminated]).toEqual([[], [`Could not start Rock: ${LOST}`], true]);
     });
+});
+
+function keysGivenTo(workers: readonly PageWorker[]): unknown[] {
+    return workers.map(({posted}) => posted.map(message => (message as {readonly launchKey?: string}).launchKey).find(key => key !== undefined));
+}
+
+describe("a page that a server gave a key", () => {
+    test("takes the key out as soon as it loads, before anybody starts it, and gives it to its world", () => {
+        const {workers, elements} = open("?backend=gpu", NOTHING_STORED, KEY);
+        expect([page.keyOrNull, workers.length]).toEqual([null, 0]);
+        elements.play.dispatch("click");
+        expect(keysGivenTo(workers)).toEqual([KEY]);
+    });
+
+    test("takes a key that comes after it loaded when it starts", () => {
+        const {workers, elements} = open("?backend=gpu");
+        page.keyOrNull = KEY;
+        elements.play.dispatch("click");
+        expect([page.keyOrNull, keysGivenTo(workers)]).toEqual([null, [KEY]]);
+    });
+
+    test("goes on with pixels in the same page when its gpu device is lost, so that it keeps the key a reload would lose", async () => void await capturedConsole(({warnings}) => {
+        const {workers, replacedBy, displays} = open("?backend=gpu&autostart=1", NOTHING_STORED, KEY);
+        workers[0].emit({type: "ready"});
+        workers[0].emit({type: "gpuDeviceLost", message: LOST});
+        expect([replacedBy, workers[0].terminated, displays[0].disposed, workers.map(({url}) => url)]).toEqual([[], true, true, [GPU_WORKER, PIXELS_WORKER]]);
+        expect([keysGivenTo(workers), warnings]).toEqual([[KEY, KEY], [`Started with the pixels backend because ${LOST}`]]);
+    }));
 });

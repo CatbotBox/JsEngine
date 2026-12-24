@@ -5,8 +5,7 @@ import {parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
 import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds, sharingFlags} from "../../editor/desktop";
 import type {EditorSharing, ShareTerms, ShareTlsFiles} from "../../editor/desktop";
-import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
-import {FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
+import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
 import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
@@ -234,8 +233,8 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     if (target === WINDOW_TARGET) {
         const smoke = options.flag("smoke"), screenshot = options.value("screenshot"), smokeSteps = options.value("smoke-steps");
         const smokeTitle = folder === undefined ? undefined : readProjectManifest(folder).name;
-        return await launchWindow({page, build, project: siteProject, smoke, screenshot, smokeSteps, smokeTitle, devicePixelRatio: devicePixelRatioOf(options), sharing});
+        return await launchWindow({page, build, project: siteProject, smoke, screenshot, smokeSteps, smokeTitle, devicePixelRatio: devicePixelRatioOf(options), sharing, nestedProjectOrNone: projects.nestedOrNone});
     }
-    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, editor: sharing});
+    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, editor: sharing, nestedProjectOrNone: projects.nestedOrNone});
     return KEEP_RUNNING;
 }

@@ -13,6 +13,7 @@ export type ProjectOpening =
 
 export type ProjectServerProbe =
     | {readonly kind: "local"}
+    | {readonly kind: "refused", readonly problem: string}
     | {readonly kind: "shared", readonly label: string};
 
 export interface ProjectOpener {
@@ -115,6 +116,7 @@ export class ProjectStart {
         }
         const probe = await (opener.probe?.() ?? Promise.resolve(LOCAL_SERVER)).catch((): ProjectServerProbe => LOCAL_SERVER);
         if (probe.kind === "shared") await this.open(probe.label, opener, "launch", pairingCodeOrNone);
+        else if (probe.kind === "refused" && this._phase === "choosing") this._problem ??= probe.problem;
     }
 
     public async pair(code: string, opener: ProjectOpener): Promise<void> {

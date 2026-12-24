@@ -11,6 +11,7 @@ import {projectServerServicesOf} from "../../src/editor/model/projectServerServi
 import {VISITOR} from "../../src/editor/model/projectSharingAccess";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../../src/editor/project/projectServerApi";
+import {ownerRightsOf} from "../../src/editor/project/ownerRights";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
@@ -97,7 +98,7 @@ function namedEntity(app: BlueprintViewTestWorld, name: string): Entity | undefi
 }
 
 async function verifyBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {
-    const client = await ProjectServerClient.connect(serverFetch(server));
+    const client = await ProjectServerClient.connect(serverFetch(server), ownerRightsOf(server.ownerKey.value));
     if (client === undefined) {
         expect(false, "the project server answers as a project server");
         return;

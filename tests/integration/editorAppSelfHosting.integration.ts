@@ -5,7 +5,7 @@ import {spawnToolchainServer} from "../../src/editor/desktop/toolchainServerProc
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import {projectOpenerOf} from "../../src/editor/app/scripts/projectSessionOpening";
-import {NESTED_PROJECT_PARAMETER} from "../../src/editor/model/editorNesting";
+import {NESTED_PROJECT_PARAMETER} from "../../src/editor/project/projectServerApi";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {provideProjectWorldHost} from "../../src/editor/model/providedProjectWorldHost";
 import type {ProjectWorldHost} from "../../src/editor/model/projectWorldSession";
@@ -201,7 +201,7 @@ async function withAppInspector(backend: RenderBackendKind, verify: (inspector: 
 
 async function main(): Promise<void> {
     if (skippedWithoutProjectBuilds()) return;
-    const builds = new ChangedBuilds(), server = createBuildingProjectServer(builds);
+    const builds = new ChangedBuilds(), server = createBuildingProjectServer({startToolchainServer: builds.startToolchainServer, nestedProjectOrNone: NESTED_PROJECT});
     try {
         await withAppInspector(SELF_HOSTING_BACKEND, inspector => verifySelfHosting(server, builds, inspector.project, inspector));
         await withAppInspector(TERMINAL_BACKEND, inspector => verifyNestedProject(server, inspector));

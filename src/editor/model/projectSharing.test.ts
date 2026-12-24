@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {CollabRole} from "../project/collabProtocol";
+import {ownerRightsOf, SHARE_FROM_LOCALHOST_PAGE} from "../project/ownerRights";
 import {OWNER_KEY_OUTDATED, OwnerKeyRefusedError} from "../project/ownerSharingClient";
 import {ServerEventStream} from "../project/serverEvents";
 import {PROJECT_EVENT_SHARING_CHANGED} from "../project/sharingApi";
@@ -7,7 +8,7 @@ import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {FAKE_CODE_LIFETIME_MS, FAKE_PROJECT_ID, FAKE_SHARED_AT_MS, FakeProjectSharing, fakeRunning, NOT_SHARED} from "./fakeProjectSharing";
 import {NOTHING_KNOWN, ProjectSharing, SHORTEST_CODE_CHECK_MS} from "./projectSharing";
 import type {SharingClock} from "./projectSharing";
-import {projectSharingAccessOf, SHARE_FROM_LOCALHOST_PAGE, sharingRightsOf} from "./projectSharingAccess";
+import {projectSharingAccessOf} from "./projectSharingAccess";
 import {stopSharingQuestion} from "./stopSharingQuestion";
 
 const GUEST_CODE_LIFETIME_MS = 60_000;
@@ -153,12 +154,12 @@ describe("the access to the sharing", () => {
         const events = new ServerEventStream("", {fetch: () => Promise.reject(new Error("not used"))});
         const server = {fetch: () => Promise.reject(new Error("not used")), events, projectId: FAKE_PROJECT_ID};
         const refused = {kind: "refused", problem: SHARE_FROM_LOCALHOST_PAGE} as const;
-        expect([projectSharingAccessOf(server), projectSharingAccessOf(server, sharingRightsOf(undefined))]).toEqual([refused, refused]);
+        expect([projectSharingAccessOf(server), projectSharingAccessOf(server, ownerRightsOf(undefined))]).toEqual([refused, refused]);
     });
 
     test("with it hears of changes and of a server that is back", async () => {
         const events = new ServerEventStream("", {fetch: async () => ({ok: true, status: 200, body: new ReadableStream<Uint8Array>()})});
-        const access = projectSharingAccessOf({fetch: () => Promise.reject(new Error("not used")), events, projectId: FAKE_PROJECT_ID}, sharingRightsOf("key"));
+        const access = projectSharingAccessOf({fetch: () => Promise.reject(new Error("not used")), events, projectId: FAKE_PROJECT_ID}, ownerRightsOf("key"));
         let heard = 0;
         const stop = access.kind === "owner" ? access.onChanged(() => heard++) : undefined;
         await answered();

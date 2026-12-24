@@ -1,11 +1,9 @@
 import type {HttpFetch} from "../project/httpFetch";
+import {NO_OWNER_RIGHTS} from "../project/ownerRights";
+import type {OwnerRights} from "../project/ownerRights";
 import {OwnerSharingClient} from "../project/ownerSharingClient";
 import type {ServerEventStream} from "../project/serverEvents";
 import {PROJECT_EVENT_SHARING_CHANGED} from "../project/sharingApi";
-
-export type SharingRights =
-    | {readonly kind: "owner"; readonly ownerKey: string}
-    | {readonly kind: "refused"; readonly problem: string};
 
 export interface OwnedProjectSharing {
     readonly kind: "owner";
@@ -26,20 +24,10 @@ export interface SharedServer {
     readonly projectId: string;
 }
 
-export const SHARE_FROM_OUTER_EDITOR = "This editor runs inside another editor's Play. Share the project from the outer editor.";
-export const SHARE_FROM_LOCALHOST_PAGE = "This page was not opened as the owner's editor, so it cannot share the project. "
-    + "Open the localhost address that jsengine edit printed, in a tab of its own, and share from there.";
-
 export const VISITOR: ProjectSharingAccess = {kind: "visitor"};
 
-const NO_RIGHTS: SharingRights = {kind: "refused", problem: SHARE_FROM_LOCALHOST_PAGE};
-
-export function sharingRightsOf(ownerKeyOrNone: string | undefined): SharingRights {
-    return ownerKeyOrNone === undefined ? NO_RIGHTS : {kind: "owner", ownerKey: ownerKeyOrNone};
-}
-
-export function projectSharingAccessOf(server: SharedServer, rights: SharingRights = NO_RIGHTS): ProjectSharingAccess {
-    if (rights.kind === "refused") return rights;
+export function projectSharingAccessOf(server: SharedServer, rights: OwnerRights = NO_OWNER_RIGHTS): ProjectSharingAccess {
+    if (rights.kind === "refused") return {kind: "refused", problem: rights.sharingProblem};
     const {fetch, events, projectId} = server;
     return {
         kind: "owner",

@@ -17,6 +17,8 @@ import {
 import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
+import {NO_OWNER_RIGHTS, ownerHeaders} from "./ownerRights";
+import type {OwnerRights} from "./ownerRights";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
 import type {ProjectFileVersion} from "./projectFileVersions";
 import {errorText} from "../../engine/debugging/errorText";
@@ -31,6 +33,7 @@ export interface HttpProjectFileSystemOptions {
     readonly fetch: HttpFetch;
     readonly events: ProjectEventSource;
     readonly showInFolder?: boolean;
+    readonly ownerRights?: OwnerRights;
 }
 
 interface AnnouncedChange {
@@ -61,6 +64,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private readonly fetch: HttpFetch;
     private readonly events: ProjectEventSource;
     private readonly base: string;
+    private readonly ownerRights: OwnerRights;
     public readonly showInFolder?: (path: string) => Promise<void>;
     private listed: readonly ProjectEntry[] | undefined;
 
@@ -68,6 +72,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         this.rootLabel = options.rootLabel;
         this.fetch = options.fetch;
         this.events = options.events;
+        this.ownerRights = options.ownerRights ?? NO_OWNER_RIGHTS;
         this.base = projectApiUrl(`${encodeURIComponent(options.projectId)}/`);
         if (options.showInFolder === true) this.showInFolder = path => this.requestShowInFolder(path);
     }
@@ -132,12 +137,16 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public async openExternally(path: string): Promise<void> {
         const body: OpenExternallyRequest = {path: requireProjectRelativePath(path)};
-        await this.request(`open ${path} in an external editor`, PROJECT_OPEN_EXTERNALLY_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        await this.request(`open ${path} in an external editor`, PROJECT_OPEN_EXTERNALLY_ROUTE, this.ownerPost(body));
     }
 
     private async requestShowInFolder(path: string): Promise<void> {
         const body: ShowInFolderRequest = {path: path === PROJECT_ROOT_PATH ? PROJECT_ROOT_PATH : requireProjectRelativePath(path)};
-        await this.request(`show ${path === PROJECT_ROOT_PATH ? "the project folder" : path} in its folder`, PROJECT_SHOW_IN_FOLDER_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        await this.request(`show ${path === PROJECT_ROOT_PATH ? "the project folder" : path} in its folder`, PROJECT_SHOW_IN_FOLDER_ROUTE, this.ownerPost(body));
+    }
+
+    private ownerPost(body: unknown): HttpRequestInit {
+        return {method: "POST", body: JSON.stringify(body), headers: {...JSON_HEADERS, ...ownerHeaders(this.ownerRights)}};
     }
 
     private changeAnnounced(paths: readonly string[]): AnnouncedChange {

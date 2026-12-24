@@ -10,7 +10,7 @@ import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
 import {MS_PER_SECOND} from "../../engine/math/units";
 import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen, restoredGameWindowPlacement, toggleFullscreenOnShortcut} from "./gameWindowHost";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
-import {FINGERPRINT_PARAMETER} from "../project/projectServerApi";
+import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../project/projectServerApi";
 import {certificateFingerprint, sameFingerprint} from "./certificateFingerprints";
 import {ownerKeyScript} from "./ownerKey";
 import {createProjectServer} from "./projectServer";
@@ -193,6 +193,7 @@ const projectServer = createProjectServer({
         return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
     },
     showInFolder: async path => shell.showItemInFolder(path),
+    nestedProjectOrNone: flagValue(NESTED_PROJECT_PARAMETER),
 });
 
 protocol.registerSchemesAsPrivileged([

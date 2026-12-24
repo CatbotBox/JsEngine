@@ -4,9 +4,10 @@ import {randomBytes} from "crypto";
 import {closeSync, openSync, readFileSync, rmSync} from "fs";
 import {CliError} from "../cliArguments";
 import {REPO_ROOT} from "../repoPaths";
+import {PRIVATE_FILE_MODE} from "../userStateFolder";
 import type {LiveWorldConnection, LiveWorldProject} from "./liveWorldConnection";
 import {LIVE_WORLD_HOST_MAIN, liveWorldHostArguments} from "./liveWorldHostArguments";
-import {claimLiveWorldRecord, isProcessAlive, lookUpLiveWorld, PRIVATE_FILE_MODE, readLiveWorldRecord, removeLiveWorldRecord, replaceLiveWorldRecord} from "./liveWorldState";
+import {claimLiveWorldRecord, isProcessAlive, lookUpLiveWorld, readLiveWorldRecord, removeLiveWorldRecord, replaceLiveWorldRecord} from "./liveWorldState";
 import type {LiveWorldBackend, LiveWorldRecord, RunningLiveWorld, StartingLiveWorld} from "./liveWorldState";
 import {errorText} from "../../engine/debugging/errorText";
 

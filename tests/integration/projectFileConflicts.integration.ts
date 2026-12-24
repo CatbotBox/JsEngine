@@ -10,11 +10,10 @@ import type {OpenProjectResult} from "../../src/editor/project/projectServerApi"
 import {ServerEventStream} from "../../src/editor/project/serverEvents";
 import {versionToOverwrite, writeExpectingVersion} from "../../src/editor/model/fileConflicts";
 import {LoadedFileVersions, readVersionedText} from "../../src/editor/model/loadedFileVersions";
-import {serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
+import {postJson, serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
 import {waiterWithin} from "../support/waiting";
 import {expect, finishTest} from "../support/integrationReport";
 
-const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const FIXTURE_PREFIX = "projectFileConflicts-fixture-";
 const SCENE_PATH = "scenes/main.scene.json";
 const ORIGINAL_TEXT = "{\"entities\": []}\n";
@@ -61,8 +60,7 @@ function save(writer: Client, text: string): Promise<void> {
 }
 
 async function verifyTwoClients(server: ProjectServer, folder: string): Promise<void> {
-    const openResponse = await serverFetch(server)(projectApiUrl("open"), {method: "POST", body: JSON.stringify({path: folder}), headers: JSON_HEADERS});
-    const opened = await openResponse.json() as OpenProjectResult;
+    const opened = await postJson<OpenProjectResult>(server, "open", {path: folder});
     const a = client(server, opened.id);
     const b = client(server, opened.id);
     const onDisk = () => readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8");

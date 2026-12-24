@@ -17,6 +17,7 @@ import {ServerEventParser} from "../project/serverEventParser";
 import {ServerEventStream, SILENCE_CHECK_INTERVAL_MS, SILENT_CHECKS_BEFORE_RECONNECTING} from "../project/serverEvents";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
+import {OWNER_KEY_HEADER} from "../project/sharingApi";
 import type {BlueprintReport} from "../project/blueprintReportApi";
 import type {BuildProjectResult, FilesChangedEvent, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
@@ -101,7 +102,9 @@ let server: ProjectServer;
 let openedExternally: string[] = [];
 
 function request(route: string, init: RequestInit = {}): Promise<Response> {
-    return server.handle(new Request(`${ORIGIN}/__project/${route}`, init));
+    const headers = new Headers(init.headers);
+    headers.set(OWNER_KEY_HEADER, server.ownerKey.value);
+    return server.handle(new Request(`${ORIGIN}/__project/${route}`, {...init, headers}));
 }
 
 function post(route: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> {
@@ -142,8 +145,9 @@ function newRun(target: string, name: string, template: string): string[] {
 
 function serverWithToolchainServer(answer: ToolchainServerAnswer): FakeToolchainServer[] {
     server.close();
-    const started: FakeToolchainServer[] = [];
+    const started: FakeToolchainServer[] = [], {ownerKey} = server;
     server = createProjectServer({
+        ownerKey,
         repoRoot: checkout,
         bun: {path: BUN_STUB},
         browse: false,
@@ -862,7 +866,7 @@ describe("project server toolchain server", () => {
         expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
     });
 
-    test("a server started again knows the project and the same game code by the same addresses, and changed game code by another", async () => {
+    test("a server started again with the same key knows the project and the same game code by the same addresses, and changed game code by another", async () => {
         const bundle = writeBundle();
         const answer: ToolchainServerAnswer = (request, fake) => replyTo(request, fake, builtReport(bundle));
         serverWithToolchainServer(answer);

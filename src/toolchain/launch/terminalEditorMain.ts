@@ -3,7 +3,7 @@ import {join} from "path";
 import {distSiteResponder, LaterPairingCodes, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {provideProjectWorldHost} from "../../editor/model/providedProjectWorldHost";
-import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
 import type {LaunchParameters} from "../../engine/project/launchParameters";
 import {launchParametersFromArguments} from "../../hosts/terminal/launchParameters";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
@@ -50,7 +50,7 @@ async function offerSharing(server: ProjectServer, {terms, sharedFolderOrNone}: 
 }
 
 async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
-    const server = createTerminalProjectServer();
+    const server = createTerminalProjectServer(parameters.get(NESTED_PROJECT_PARAMETER));
     process.once(EXIT_EVENT, () => server.close());
     const sharing = terminalSharingOf(parameters, WEB_DIST);
     if (sharing !== undefined) await offerSharing(server, sharing);
