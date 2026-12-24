@@ -12,6 +12,7 @@ import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen,
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
 import {FINGERPRINT_PARAMETER} from "../project/projectServerApi";
 import {certificateFingerprint, sameFingerprint} from "./certificateFingerprints";
+import {ownerKeyScript} from "./ownerKey";
 import {createProjectServer} from "./projectServer";
 import {distSiteResponder} from "./projectShareListener";
 import {LaterPairingCodes, shareAndPrint} from "./projectSharing";
@@ -127,6 +128,7 @@ const BITMAP_BYTES_PER_PIXEL = 4;
 const DISPLAY_CANVAS_SELECTOR = "#terminal canvas";
 const repoRoot = flagValue("repo");
 const remotePage = flagValue("remote-page");
+const editorSharing = remotePage === undefined ? sharingOfFlags(flagValue) : undefined;
 const pinnedFingerprint = flagValue(FINGERPRINT_PARAMETER);
 const devicePixelRatioChange = flagValue("device-pixel-ratio");
 const requestedSmokeSteps = flagValue("smoke-steps");
@@ -414,12 +416,19 @@ async function openWindow(): Promise<void> {
         if (smoke) keepRendererConsoleLine(`${event.level}: ${event.message}`);
     });
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
+    if (editorSharing !== undefined) giveOwnerKey(window);
     if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
     await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${page}`);
     await pressPlay(window);
     showGameWindow(window, placement);
     if (smoke) await smokeTest(window, pageErrors);
+}
+
+function giveOwnerKey(window: BrowserWindow): void {
+    window.webContents.on("dom-ready", () => {
+        if (window.webContents.getURL().startsWith(`${SCHEME}://${HOST}/`)) void window.webContents.executeJavaScript(ownerKeyScript(projectServer.ownerKey));
+    });
 }
 
 function matchesPin(certificatePem: string, fingerprint: string): boolean {
@@ -444,6 +453,7 @@ function pinRemoteCertificate(page: string, fingerprint: string): void {
 
 async function offerSharing({terms, sharedFolderOrNone}: EditorSharing): Promise<void> {
     const control = new ProjectSharingControl({server: projectServer, terms, respondToSite: distSiteResponder(distDirectory)});
+    projectServer.offerSharing(control);
     app.on("will-quit", () => void control.stop());
     if (sharedFolderOrNone === undefined) return;
     try {
@@ -454,8 +464,7 @@ async function offerSharing({terms, sharedFolderOrNone}: EditorSharing): Promise
 }
 
 async function openWindowSharing(): Promise<void> {
-    const sharing = sharingOfFlags(flagValue);
-    if (sharing !== undefined) await offerSharing(sharing);
+    if (editorSharing !== undefined) await offerSharing(editorSharing);
     if (remotePage !== undefined && pinnedFingerprint !== undefined) pinRemoteCertificate(remotePage, pinnedFingerprint);
     await openWindow();
 }

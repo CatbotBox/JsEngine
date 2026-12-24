@@ -33,6 +33,7 @@ export interface InitMessage {
     readonly requestedRasterWorkers?: number;
     readonly canvas?: OffscreenCanvas;
     readonly query?: string;
+    readonly launchKey?: string;
     readonly runMode?: TaskRunMode;
 }
 
@@ -208,13 +209,14 @@ export function isSurfaceSize(value: unknown): value is SurfaceSize {
 
 export function isPageToWorldMessage(message: unknown): message is PageToWorldMessage {
     if (!hasType(message, PAGE_TO_WORLD_TYPES)) return false;
-    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, runMode?: unknown, paths?: unknown, reply?: unknown};
+    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, launchKey?: unknown, runMode?: unknown, paths?: unknown, reply?: unknown};
     switch (fields.type) {
         case "inputEvents":
             return Array.isArray(fields.events) && fields.events.every(isInputEvent);
         case "init":
             return isSurfaceSize(fields.surface) && (fields.canvas === undefined || isOffscreenCanvas(fields.canvas))
-                && (fields.query === undefined || typeof fields.query === "string") && (fields.runMode === undefined || isWorkerRunMode(fields.runMode));
+                && (fields.query === undefined || typeof fields.query === "string")
+                && (fields.launchKey === undefined || typeof fields.launchKey === "string") && (fields.runMode === undefined || isWorkerRunMode(fields.runMode));
         case "resize":
             return isSurfaceSize(fields.surface);
         case "presented":

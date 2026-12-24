@@ -38,6 +38,7 @@ function enterPressed(): Promise<void> {
 
 async function offerSharing(server: ProjectServer, {terms, sharedFolderOrNone}: EditorSharing): Promise<void> {
     const control = new ProjectSharingControl({server, terms, respondToSite: webSiteResponder()});
+    server.offerSharing(control);
     if (sharedFolderOrNone === undefined) return;
     try {
         await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.OnRestart});

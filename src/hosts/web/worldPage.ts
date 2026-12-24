@@ -14,6 +14,7 @@ import {focusGameWithPage} from "./embeddedFocus";
 import type {FocusContainer, FocusView} from "./embeddedFocus";
 import {FirstFrameSignal} from "./firstFrameSignal";
 import type {PageHostFeature} from "./pageHostFeature";
+import {takeLaunchKey} from "./pageLaunchKey";
 import {asksForPixelsBackend, gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
@@ -142,6 +143,7 @@ interface WorldPageRun {
     readonly features: readonly PageHostFeature[];
     readonly pageStart: PageStart;
     readonly firstFrame: FirstFrameSignal;
+    readonly launchKeyOrNone: string | undefined;
 }
 
 export function startWorldPage(
@@ -150,7 +152,7 @@ export function startWorldPage(
     const play = document.getElementById(PLAY_ELEMENT_ID)!;
     const startAs = (pageStart: PageStart): void => {
         play.remove();
-        start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window)}, gpuStartupFallbackOrNone);
+        start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window), launchKeyOrNone: takeLaunchKey(document)}, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
     if (autostartFromQuery(location.search)) {
@@ -190,6 +192,7 @@ function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrN
         name: run.name,
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
         query: location.search,
+        launchKeyOrNone: run.launchKeyOrNone,
         onFramesSettled: () => stopWatchingFrames = run.firstFrame.sendOnceVisible(canvasContentCheck(display.canvas)),
         onQuit: () => leaving.quit(),
         ...(asksForPixelsBackend(location.search) ? {} : {onGpuDeviceLost: (message: string) => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole)}),

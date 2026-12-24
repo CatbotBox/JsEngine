@@ -1,6 +1,6 @@
 import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
-import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
+import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ownerSiteResponder, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
@@ -35,6 +35,7 @@ const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
 const PATH_SEPARATOR = "/";
+const PAGE_BASE = "http://localhost/";
 
 function browserOpenCommand(url: string): string[] {
     if (process.platform === "win32") return ["rundll32", "url.dll,FileProtocolHandler", url];
@@ -46,6 +47,10 @@ function folderPageLocation(dist: string, url: URL): string | undefined {
     if (url.pathname.endsWith(PATH_SEPARATOR)) return undefined;
     const folder = url.pathname + PATH_SEPARATOR;
     return distFileFor(dist, folder) === undefined ? undefined : folder + url.search;
+}
+
+function sitePageFile(dist: string, page: string): string | undefined {
+    return distFileFor(dist, new URL(page, PAGE_BASE).pathname);
 }
 
 export async function serveSite(options: DevServerOptions): Promise<void> {
@@ -78,8 +83,9 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
         return new Response(Bun.file(path), {headers: {...headers, "Content-Type": contentTypeOf(path)}});
     };
-    const respond = async (request: Request): Promise<Response> =>
-        projectServer !== undefined && projectServer.handles(new URL(request.url)) ? await projectServer.handle(request) : await respondToSite(request);
+    const editorPageFile = options.open === undefined ? undefined : sitePageFile(dist, options.open);
+    const isEditorPage = (pathname: string): boolean => editorPageFile !== undefined && distFileFor(dist, pathname) === editorPageFile;
+    const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
     const {fetch, websocket} = servingProjectSessions(projectServer, respond);
     const serveOn = (hostname: string): boolean => {
         try {
@@ -113,6 +119,7 @@ function openInBrowser(url: string): void {
 
 async function offerSharing({terms, sharedFolderOrNone}: EditorSharing, server: ProjectServer, respondToSite: SiteResponder): Promise<void> {
     const control = new ProjectSharingControl({server, terms, respondToSite});
+    server.offerSharing(control);
     if (sharedFolderOrNone === undefined) return;
     try {
         await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});

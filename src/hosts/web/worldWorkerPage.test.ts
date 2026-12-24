@@ -20,6 +20,12 @@ describe("connectWorldWorker (the page's end)", () => {
         expect([worker.transfers[0], "canvas" in worker.posted[0]]).toEqual([[], false]);
     });
 
+    test("the key of the page's server goes with init and nothing else", () => {
+        const {display, worker} = connectedPage({launchKeyOrNone: "a-key"});
+        display.resize(RESIZED);
+        expect(worker.posted.map(message => "launchKey" in message ? message.launchKey : undefined)).toEqual(["a-key", undefined]);
+    });
+
     test("a gpu display transfers its canvas in init and receives screen units", () => {
         const {display, worker} = connectedPage({}, new FakeGpuDisplay());
         expect([worker.posted[0], worker.transfers[0]]).toEqual([{type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: undefined, query: undefined, canvas: display.canvas}, [display.canvas]]);

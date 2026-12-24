@@ -57,6 +57,7 @@ describe("messages from the page to the world", () => {
         ["resize carries a surface of whole sizes", "resize", [{surface: CELL_SURFACE}, {surface: PIXEL_SURFACE}],
             [{}, ...[10.5, -1, "64"].flatMap(size => [{...PIXEL_SURFACE, widthPx: size}, {...PIXEL_SURFACE, heightPx: size}, {...CELL_SURFACE, columns: size}, {...CELL_SURFACE, rows: size}]).map(surface => ({surface}))]],
         ["init may carry an OffscreenCanvas and nothing else in its place", "init", [{...PIXEL_INIT, canvas: offscreenCanvas()}], [{...PIXEL_INIT, canvas: {}}, {...PIXEL_INIT, canvas: null}]],
+        ["init may carry the key of the page's server", "init", [{...INIT, launchKey: "a-key"}], [{...INIT, launchKey: 7}, {...INIT, launchKey: null}]],
         ["init may carry the page's query string", "init", [{...INIT, query: JOIN_QUERY}, {...INIT, query: ""}], [{...INIT, query: 7}, {...INIT, query: null}]],
         ["init may say how its host runs the world, free running or polled", "init",
             [{kind: "freeRunning"}, {kind: "polled", repeat: "once"}, {kind: "polled", repeat: "untilRemoved"}].map(runMode => ({...INIT, runMode})),

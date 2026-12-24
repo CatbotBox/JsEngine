@@ -61,7 +61,7 @@ class RockPage extends FakeDomTarget {
     public readonly unlocks: string[] = [];
     public readonly dataset: {firstFrame?: string} = {};
     public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement()};
-    public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
+    public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => null, getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
     public readonly stored = new Map<string, string>();
     public canvasPixels: readonly number[] = [...BLACK_PIXEL, ...RED_PIXEL];
     public readonly sessionStorage = memoryStorage(this.stored);

@@ -78,9 +78,13 @@ import type {CollabJoinOptions} from "../project/collabRoom";
 import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
+import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_SHARING_ROUTE, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
+import type {SharingState} from "../project/sharingApi";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {HttpError} from "./httpError";
+import {OwnerKey} from "./ownerKey";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
+import type {ProjectSharingControl} from "./projectSharingControl";
 import {StreamedSessions} from "./streamedSessions";
 import {moveFiles} from "./projectFileMoving";
 import type {AbsoluteMove} from "./projectFileMoving";
@@ -118,6 +122,8 @@ export interface ProjectServerOptions {
     readonly startToolchainServer?: ToolchainServerStarter;
 }
 
+export type OwnerSharing = Pick<ProjectSharingControl, "state" | "change">;
+
 export const LOOPBACK_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
 export const SharedBuilds = {
@@ -135,6 +141,7 @@ export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
 
 export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
 export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
+export const OWNER_KEY_NEEDED = "only the owner's own editor page can do this: open the editor at the localhost address that jsengine edit printed, or reload that page";
 export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
 export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and follows the session but cannot change files, settings or builds; ask the owner for an editor pairing code";
 
@@ -182,6 +189,8 @@ const NOT_BUILT_YET = "this project has not been built yet; the owner's editor b
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
 const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
+const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE]);
+const SHARING_UNAVAILABLE = "this editor cannot share projects; start it with jsengine edit";
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
 const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
@@ -390,6 +399,7 @@ function browseRoots(): BrowsedDirectory[] {
 }
 
 export class ProjectServer {
+    public readonly ownerKey = new OwnerKey();
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
     private readonly streamedSessions = new StreamedSessions();
@@ -398,6 +408,7 @@ export class ProjectServer {
     private readonly runToolchain: ToolchainRunner;
     private readonly toolchainServer: ToolchainServerClient | undefined;
     private sourceWatcher: FSWatcher | undefined;
+    private sharing: OwnerSharing | undefined;
     private siteChain: Promise<unknown> = Promise.resolve();
 
     public constructor(private readonly options: ProjectServerOptions) {
@@ -466,6 +477,14 @@ export class ProjectServer {
         if (project === undefined || !project.shared) return;
         project.shared = false;
         this.announceEditors(project);
+    }
+
+    public offerSharing(sharing: OwnerSharing): void {
+        this.sharing = sharing;
+    }
+
+    public announceSharing(): void {
+        for (const project of this.projects.values()) project.events.send(PROJECT_EVENT_SHARING_CHANGED, {});
     }
 
     private announceEditors(project: OpenProject): void {
@@ -563,6 +582,7 @@ export class ProjectServer {
         this.requireAllowed(request, url, access);
         const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
         this.refuseOutsideShare(request, access, head, action);
+        if (OWNER_KEY_ROUTES.has(head) && !this.ownerKey.isIn(request)) throw new HttpError(HTTP_FORBIDDEN, OWNER_KEY_NEEDED);
         if (action === undefined) return await this.routeGlobal(head, request, url, access);
         const project = this.projectOf(head);
         switch (action) {
@@ -637,6 +657,15 @@ export class ProjectServer {
         return {id: project.id, path: basename(project.folder), validation: await this.validate(project)};
     }
 
+    private async ownSharing(request: Request): Promise<SharingState> {
+        const sharing = this.sharing;
+        if (sharing === undefined) throw new HttpError(HTTP_NOT_FOUND, SHARING_UNAVAILABLE);
+        if (request.method === "GET") return sharing.state();
+        const wanted = await jsonBody(request);
+        if (!isSharingRequest(wanted)) throw new HttpError(HTTP_BAD_REQUEST, SHARING_REQUEST_PROBLEM);
+        return await sharing.change(wanted, projectId => this.projectOf(projectId).folder);
+    }
+
     private async routeGlobal(route: string, request: Request, url: URL, access: ProjectAccess): Promise<Response> {
         switch (route) {
             case "capabilities":
@@ -645,6 +674,9 @@ export class ProjectServer {
             case PROJECT_SHARED_ROUTE:
                 requireMethod(request, "GET");
                 return json(await this.sharedProject(access));
+            case PROJECT_SHARING_ROUTE:
+                requireMethod(request, "GET", "POST");
+                return json(await this.ownSharing(request));
             case "pick-folder": {
                 requireMethod(request, "POST");
                 const pick = this.options.pickFolder;
