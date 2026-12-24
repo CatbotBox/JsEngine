@@ -68,6 +68,20 @@
   "resources": {
     "PixelRenderSettings": {
       "backgroundColor": "#1b1f27"
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "backgroundColor": "#1b1f27"
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "backgroundColor": "#1b1f27"
     }
   }
 }

@@ -6,6 +6,7 @@ import type {ParticleEffect, ParticleLayer} from "@jsengine/engine/particles";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Vector3} from "../../../../model/editorCameraMath";
 import {flows} from "../../../../model/emitterPlayback";
+import {MOST_PREVIEWED_PER_LAYER} from "../../../../model/previewLimits";
 
 export interface ParticleReach {
     readonly min: Vector3;
@@ -20,6 +21,7 @@ const ONE_LIFETIME = 1;
 const AT_LAST_STEP = 0;
 const HALF = 0.5;
 const NO_SIZE = 0;
+const LEAST_VISIBLE_SHARE = 0.2;
 const EMITTER_SPOT = Vec3.alloc();
 
 function measuredMs(effect: ParticleEffect): number {
@@ -45,15 +47,22 @@ export function particleReachOf(world: World, effect: ParticleEffect): ParticleR
         max[axis] = Math.max(max[axis], at + halfSize);
     };
     const halfSizes = new Map(effect.layers.map(layer => [layer, halfSizeOf(layer)]));
+    const largestScales = new Map<ParticleLayer, number>();
+    const isVisible = (layer: ParticleLayer): boolean => {
+        const largest = Math.max(largestScales.get(layer) ?? NO_SIZE, drawn.scale);
+        largestScales.set(layer, largest);
+        return drawn.opacity >= LEAST_VISIBLE_SHARE * layer.opacity && drawn.scale >= LEAST_VISIBLE_SHARE * largest;
+    };
     const totalMs = measuredMs(effect);
     particles.simulated = true;
+    particles.mostPerLayer = MOST_PREVIEWED_PER_LAYER;
     for (let playedMs = 0; playedMs <= totalMs; playedMs += MEASURED_STEP_MS) {
         emitFrom(particles, emitter, NULL_ENTITY, EMITTER_SPOT, MEASURED_STEP_MS / MS_PER_SECOND);
         particles.step(MEASURED_STEP_MS);
         particles.visitCrowds((crowd, layer, _origin, _stepsBack, stepSeconds) => {
             const halfSize = halfSizes.get(layer) ?? NO_SIZE;
             for (let index = 0; index < crowd.count; index++) {
-                if (!crowd.drawnInto(drawn, layer, index, AT_LAST_STEP, stepSeconds)) continue;
+                if (!crowd.drawnInto(drawn, layer, index, AT_LAST_STEP, stepSeconds) || !isVisible(layer)) continue;
                 const size = halfSize * drawn.scale;
                 include(0, drawn.x, size);
                 include(1, drawn.y, size);

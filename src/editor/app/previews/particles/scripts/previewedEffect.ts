@@ -8,4 +8,5 @@ export class PreviewedEffect extends Resource {
     public steps = 0;
     public paused = false;
     public aliveCount = 0;
+    public holdsBack = false;
 }
