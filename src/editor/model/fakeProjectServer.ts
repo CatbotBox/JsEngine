@@ -2,10 +2,15 @@ import type {ProjectManifestValidation} from "../../engine/project/projectManife
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import type {CollabRoom} from "../project/collabRoom";
+import {movedPath, plannedUpdates} from "../project/projectFileMoves";
+import type {MoveFilesRequest, MoveFilesResult} from "../project/projectFileMoves";
+import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
+import type {ProjectFileContents, ProjectFileUses} from "../project/projectFileUses";
 import {IF_MATCH_HEADER, projectFileBytes, projectFileVersionOf, versionOfEntityTag} from "../project/projectFileVersions";
-import type {ProjectFileConflictBody} from "../project/projectFileVersions";
-import {EDITOR_SETTINGS_UPDATE_METHOD, isBuildSuccess, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED, PROJECT_LATEST_BUILD_ROUTE} from "../project/projectServerApi";
-import type {BuildProjectResult, ProjectCapabilities, RebuiltEvent} from "../project/projectServerApi";
+import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
+import {EDITOR_SETTINGS_UPDATE_METHOD, isBuildSuccess, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED, PROJECT_FILE_USES_ROUTE, PROJECT_LATEST_BUILD_ROUTE} from "../project/projectServerApi";
+import type {BuildProjectResult, FilesChangedEvent, FileUsesRequest, ProjectCapabilities, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {projectWorldTarget} from "./projectWorldTargets";
 
@@ -86,6 +91,7 @@ export class FakeProjectServer {
     public readonly builtTargets: unknown[] = [];
     public editorSettings: EditorSettings = {};
     public knowsProject = true;
+    public room: CollabRoom | undefined;
     public readonly files = new Map<string, Uint8Array>();
     private readonly streams: EventStreamBody[] = [];
     private latestBuild: BuildProjectResult | undefined;
@@ -118,12 +124,46 @@ export class FakeProjectServer {
             return response(HTTP_OK, null, stream);
         }
         if (route === `${FAKE_PROJECT_ID}/files`) return response(HTTP_OK, [...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: NO_MTIME_MS})));
+        if (route === `${FAKE_PROJECT_ID}/${PROJECT_FILE_USES_ROUTE}`) return response(HTTP_OK, await this.usesOf((body as FileUsesRequest).paths));
+        if (route === `${FAKE_PROJECT_ID}/rename`) return response(HTTP_OK, await this.move(body as unknown as MoveFilesRequest));
         if (route === `${FAKE_PROJECT_ID}/${PROJECT_EDITOR_SETTINGS_ROUTE}`) {
             if (init?.method === EDITOR_SETTINGS_UPDATE_METHOD) this.editorSettings = {...this.editorSettings, ...body as EditorSettings};
             return response(HTTP_OK, this.editorSettings);
         }
         return response(HTTP_NOT_FOUND, {error: `no route ${route}`});
     };
+
+    private filesNamingPaths(): ProjectFileContents[] {
+        return [...this.files].flatMap(([path, contents]) => mayNameProjectFiles(path) ? [{path, contents}] : []);
+    }
+
+    private async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        const used = filesUnder(paths, [...this.files.keys()]), found = await fileUsesIn(this.filesNamingPaths(), used);
+        return {...found, unsavedEdits: this.room?.unsavedEditsIn(new Set([...used, ...found.dataFiles.map(({path}) => path)])) ?? []};
+    }
+
+    private async move(request: MoveFilesRequest): Promise<MoveFilesResult> {
+        const planned = await plannedUpdates([...this.files.keys()], this.filesNamingPaths(), request), {moves} = request;
+        for (const {path, after} of planned) this.files.set(path, after);
+        for (const [path, contents] of [...this.files]) {
+            if (movedPath(path, moves) === path) continue;
+            this.files.delete(path);
+            this.files.set(movedPath(path, moves), contents);
+        }
+        const updated = planned.map(each => each.updated);
+        await this.announce({paths: [...moves.flatMap(({from, to}) => [from, to]), ...updated.map(({path}) => path)], moves});
+        return {updated};
+    }
+
+    private async announce(change: FilesChangedEvent): Promise<void> {
+        await this.room?.changedOnDisk(change.paths, path => this.versionOf(path));
+        this.send(PROJECT_EVENT_FILES_CHANGED, change);
+    }
+
+    private async versionOf(path: string): Promise<ProjectFileVersion | null> {
+        const contents = this.files.get(path);
+        return contents === undefined ? null : await projectFileVersionOf(contents);
+    }
 
     public stop(): void {
         this.reachable = false;
@@ -150,14 +190,14 @@ export class FakeProjectServer {
         const current = this.files.get(path);
         if (method === "GET") return current === undefined ? response(HTTP_NOT_FOUND, {error: `no file ${path}`}) : bytesResponse(current);
         const tag = init?.headers?.[IF_MATCH_HEADER];
-        const currentVersion = current === undefined ? null : await projectFileVersionOf(current);
+        const currentVersion = await this.versionOf(path);
         if (tag !== undefined && versionOfEntityTag(tag) !== currentVersion) {
             const conflict: ProjectFileConflictBody = {error: `${path} changed`, currentVersion};
             return response(HTTP_CONFLICT, conflict);
         }
         if (method === "DELETE") this.files.delete(path);
         else this.files.set(path, projectFileBytes(init?.body ?? "").slice());
-        this.send(PROJECT_EVENT_FILES_CHANGED, {paths: [path]});
+        await this.announce({paths: [path]});
         return response(HTTP_OK, {});
     }
 }

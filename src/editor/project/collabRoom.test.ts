@@ -7,6 +7,7 @@ import {CollabRoom, EDIT_TOO_LARGE, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIM
 import type {CollabRoomOptions} from "./collabRoom";
 
 const SCENE = "scenes/level.scene.json";
+const ASSET = "data/tuning.asset.json";
 const FIRST_VERSION = "v1";
 const SECOND_VERSION = "v2";
 const UNKNOWN_VERSION = "v9";
@@ -114,7 +115,7 @@ describe("the collaboration room", () => {
         expect(ana.members().map(member => [member.name, member.role])).toEqual([["Collaborator 1", "editor"], ["Guest 2", "guest"]]);
         gus.send({type: "rename", name: "x".repeat(MAX_DISPLAY_NAME_LENGTH * 2)});
         gus.send({type: "chat", text: "y".repeat(MAX_CHAT_TEXT_LENGTH * 2)});
-        gus.send({type: "presence", presence: {activeScene: SCENE, selection: [{path: SCENE, recordId: 2}]}});
+        gus.send({type: "presence", presence: {activeScene: SCENE, selection: [{path: SCENE, recordId: 2}], unsavedFiles: []}});
         const [, seen] = ana.members();
         expect([seen.name.length, room.chatHistory[0].text.length, seen.presence.selection]).toEqual([MAX_DISPLAY_NAME_LENGTH, MAX_CHAT_TEXT_LENGTH, [{path: SCENE, recordId: 2}]]);
     });
@@ -164,6 +165,20 @@ describe("the collaboration room", () => {
         ana.open(FIRST_VERSION);
         expect(answered(ana.open(SECOND_VERSION))).toEqual([true, [], true]);
         expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
+    });
+
+    test("a file put back to an earlier version is the base again, unless unsaved edits are logged; those then reach whoever opens it", async () => {
+        const room = collabRoom(), ana = new Peer(room, "Ana"), onDisk = (version: string | null) => room.changedOnDisk([SCENE, ASSET], async () => version);
+        ana.open(FIRST_VERSION);
+        ana.open(SECOND_VERSION);
+        expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
+        await onDisk(null);
+        expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
+        await onDisk(FIRST_VERSION);
+        expect([answered(ana.open(FIRST_VERSION)), answered(ana.open(SECOND_VERSION))]).toEqual([[true, [], true], "replayStale"]);
+        ana.edit(1);
+        await onDisk(SECOND_VERSION);
+        expect([answered(ana.open(SECOND_VERSION)), answered(ana.open(FIRST_VERSION))]).toEqual([[false, [1], true], [true, [1], true]]);
     });
 
     test("what a guest opens changes nothing for the editors", () => {
@@ -225,6 +240,31 @@ describe("the collaboration room", () => {
             if (refused.type === "op" && refused.op !== undefined && JSON.stringify(refused).length > REPLAY_PART_BYTES) expect(`${sloppy.refusal()}`.startsWith(EDIT_TOO_LARGE)).toBe(true);
         }
         expect([ana.closed, ana.news("op")]).toEqual([false, []]);
+    });
+
+    test("unsaved edits in a file are those since its last save, with who made them unless they left, and those members say they have elsewhere", () => {
+        const room = collabRoom(), ana = new Peer(room, "Ana"), ben = new Peer(room, "Ben");
+        const [anaEditor, benEditor] = ana.members().map(({id, name}) => ({id, name}));
+        const unsaved = () => room.unsavedEditsIn([SCENE, ASSET]);
+        ana.open(FIRST_VERSION);
+        ana.edit(1);
+        ana.edit(2);
+        ben.edit(1);
+        ben.send({type: "presence", presence: {activeScene: SCENE, selection: [], unsavedFiles: [ASSET, "data/free.asset.json"]}});
+        expect(unsaved()).toEqual([{path: SCENE, editorOrNone: anaEditor}, {path: SCENE, editorOrNone: benEditor}, {path: ASSET, editorOrNone: benEditor}]);
+        ben.leave();
+        expect(unsaved()).toEqual([{path: SCENE, editorOrNone: anaEditor}, {path: SCENE}]);
+        ana.ask({type: "saved", path: SCENE, version: SECOND_VERSION, throughSeq: 3});
+        expect(unsaved()).toEqual([]);
+    });
+
+    test("a member that does not say which files it has unsaved is refused", () => {
+        const refused = [undefined, "data/a.asset.json", [1]].map(unsavedFiles => {
+            const peer = new Peer(collabRoom(), "Ana");
+            peer.send({type: "presence", presence: {activeScene: null, selection: [], unsavedFiles}});
+            return peer.closed;
+        });
+        expect(refused).toEqual([true, true, true]);
     });
 
     test("unsaved edits are dropped once everyone left, but wait a while for members that lost their connection", () => {

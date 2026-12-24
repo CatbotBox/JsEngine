@@ -124,7 +124,7 @@ async function openedClient(transport: Transport, code: string, name: string): P
     const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: PROJECT_NAME, startScene: SCENE_PATH}, collaboration, role: server.role};
     const prompts = new RecordingEditorPrompts();
     const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), prompts});
-    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
+    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change));
     const collabSession = workspace.collaboration;
     if (!(collabSession instanceof CollabSession)) return undefined;
     await workspace.loadSchemas();

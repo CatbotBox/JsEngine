@@ -1,7 +1,7 @@
 import {createHash} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
-import {mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
+import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
@@ -53,6 +53,7 @@ import type {
     BrowseResult,
     BuildProjectResult,
     BuiltProject,
+    FilesChangedEvent,
     GenerateProjectReport,
     OpenProjectResult,
     PackageResult,
@@ -63,7 +64,9 @@ import type {
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
-import type {ProjectFileUses} from "../project/projectFileUses";
+import type {ProjectFileContents, ProjectFileUses} from "../project/projectFileUses";
+import {isMoveFilesRequest, MOVE_REQUEST_PROBLEM, plannedUpdates, UsesChangedError} from "../project/projectFileMoves";
+import type {FileMove, MoveFilesResult} from "../project/projectFileMoves";
 import {
     CollabRole,
     PROJECT_SESSION_ROUTE,
@@ -79,6 +82,8 @@ import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {HttpError} from "./httpError";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
 import {StreamedSessions} from "./streamedSessions";
+import {moveFiles} from "./projectFileMoving";
+import type {AbsoluteMove} from "./projectFileMoving";
 import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
@@ -201,6 +206,8 @@ interface OpenProject {
     readonly room: CollabRoom;
     shared: boolean;
     readonly pendingChanges: Set<string>;
+    readonly pendingMoves: FileMove[];
+    holdsChanges: boolean;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
     latestBuild: BuiltProject | undefined;
@@ -418,6 +425,7 @@ export class ProjectServer {
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
             if (error instanceof ProjectFileConflictError) return fileConflict(error);
+            if (error instanceof UsesChangedError) return failure(HTTP_CONFLICT, error.message);
             return failure(HTTP_INTERNAL_ERROR, errorText(error), errorFramesOf(error) ?? errorFramesOf(new Error()));
         }
     }
@@ -687,20 +695,43 @@ export class ProjectServer {
     }
 
     private async renamePath(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<Response> {
-        const from = await this.confinedPath(project, requiredString(body, "from"));
-        const to = await this.confinedPath(project, requiredString(body, "to"));
-        if (!await pathExists(from)) throw new HttpError(HTTP_NOT_FOUND, `${String(body.from)} does not exist in the project`);
-        if (await pathExists(to)) throw new HttpError(HTTP_CONFLICT, `${String(body.to)} already exists`);
-        if (isInsideDirectory(from, to)) throw new HttpError(HTTP_BAD_REQUEST, `cannot move ${String(body.from)} into itself`);
-        await mkdir(dirname(to), RECURSIVE);
-        await rename(from, to);
-        return json({});
+        if (!isMoveFilesRequest(body)) throw new HttpError(HTTP_BAD_REQUEST, MOVE_REQUEST_PROBLEM);
+        return await this.onFileChain(project, async () => {
+            const moves = await Promise.all(body.moves.map(move => this.possibleMove(project, move)));
+            if (new Set(moves.map(({absoluteTo}) => absoluteTo)).size < moves.length) throw new HttpError(HTTP_BAD_REQUEST, "two files or folders cannot get the same name");
+            project.holdsChanges = true;
+            try {
+                const {files, read} = await this.readFilesNamingPaths(project);
+                const planned = await plannedUpdates(files, read, body);
+                await moveFiles(project.folder, moves, planned);
+                const updated = planned.map(each => each.updated), result: MoveFilesResult = {updated};
+                for (const path of [...moves.flatMap(({from, to}) => [from, to]), ...updated.map(each => each.path)]) project.pendingChanges.add(path);
+                project.pendingMoves.push(...body.moves);
+                return json(result);
+            } finally {
+                project.holdsChanges = false;
+                if (project.pendingChanges.size > 0) this.announceChangesSoon(project);
+            }
+        });
+    }
+
+    private async possibleMove(project: OpenProject, {from, to}: FileMove): Promise<AbsoluteMove> {
+        const absoluteFrom = await this.confinedPath(project, from), absoluteTo = await this.confinedPath(project, to);
+        if (!await pathExists(absoluteFrom)) throw new HttpError(HTTP_NOT_FOUND, `${from} does not exist in the project`);
+        if (await pathExists(absoluteTo)) throw new HttpError(HTTP_CONFLICT, `${to} already exists`);
+        if (isInsideDirectory(absoluteFrom, absoluteTo)) throw new HttpError(HTTP_BAD_REQUEST, `cannot move ${from} into itself`);
+        return {from, to, absoluteFrom, absoluteTo};
+    }
+
+    private async readFilesNamingPaths(project: OpenProject): Promise<{readonly files: readonly string[]; readonly read: readonly ProjectFileContents[]}> {
+        const files = (await this.listFiles(project)).filter(entry => entry.kind === "file").map(entry => entry.path);
+        return {files, read: await Promise.all(files.filter(mayNameProjectFiles).map(async path => ({path, contents: new Uint8Array(await readFile(join(project.folder, path)))})))};
     }
 
     private async fileUses(project: OpenProject, paths: readonly string[]): Promise<ProjectFileUses> {
-        const files = (await this.listFiles(project)).filter(entry => entry.kind === "file").map(entry => entry.path);
-        const texts = await Promise.all(files.filter(mayNameProjectFiles).map(async path => ({path, text: await readFile(join(project.folder, path), "utf8")})));
-        return fileUsesIn(texts, filesUnder(paths, files));
+        const {files, read} = await this.readFilesNamingPaths(project);
+        const used = filesUnder(paths, files), found = await fileUsesIn(read, used);
+        return {...found, unsavedEdits: project.room.unsavedEditsIn(new Set([...used, ...found.dataFiles.map(({path}) => path)]))};
     }
 
     private async openExternally(project: OpenProject, path: string): Promise<void> {
@@ -820,6 +851,8 @@ export class ProjectServer {
             room: new CollabRoom(),
             shared: false,
             pendingChanges: new Set(),
+            pendingMoves: [],
+            holdsChanges: false,
             folderWatchers: [],
             inputWatchers: new Map(),
             latestBuild: undefined,
@@ -1081,18 +1114,29 @@ export class ProjectServer {
         const path = slashed(filename);
         if (IGNORED_CHANGE_DIRECTORIES.has(path.split("/")[0]) || isUnfinishedSave(path)) return;
         project.pendingChanges.add(path);
+        if (!project.holdsChanges) this.announceChangesSoon(project);
+    }
+
+    private announceChangesSoon(project: OpenProject): void {
         if (project.changeTimer !== undefined) clearTimeout(project.changeTimer);
         project.changeTimer = setTimeout(() => {
             project.changeTimer = undefined;
-            const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
-            project.pendingChanges.clear();
-            if (paths.length === 0) return;
-            project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
-            if (project.bundlePath === undefined) return;
-            const codePaths = paths.filter(isBuildInput);
-            if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
-            if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
+            if (!project.holdsChanges) void this.announceChanges(project);
         }, CHANGE_DEBOUNCE_MS);
+    }
+
+    private async announceChanges(project: OpenProject): Promise<void> {
+        const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
+        const moves = project.pendingMoves.splice(0);
+        project.pendingChanges.clear();
+        if (paths.length === 0) return;
+        await project.room.changedOnDisk(paths, path => currentFileVersion(join(project.folder, path)).catch(() => null));
+        const event: FilesChangedEvent = moves.length === 0 ? {paths} : {paths, moves};
+        project.events.send(PROJECT_EVENT_FILES_CHANGED, event);
+        if (project.bundlePath === undefined) return;
+        const codePaths = paths.filter(isBuildInput);
+        if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+        if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
     }
 
     private async regenerateForDataChanges(project: OpenProject): Promise<void> {

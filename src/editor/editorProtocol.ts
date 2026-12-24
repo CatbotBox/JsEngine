@@ -205,6 +205,12 @@ export interface PrefabUpdateScene {
     readonly recordIds: readonly number[];
 }
 
+export interface CheckPrefabInstancesRequest {
+    readonly op: "checkPrefabInstances";
+    readonly sourcePath: string;
+    readonly documentText: string;
+}
+
 export interface UpdatePrefabInstancesRequest {
     readonly op: "updatePrefabInstances";
     readonly sourcePath: string;
@@ -407,6 +413,7 @@ export type EditorRequest =
     | GetSystemRequest
     | RevertPrefabInstanceRequest
     | ApplyPrefabInstanceRequest
+    | CheckPrefabInstancesRequest
     | UpdatePrefabInstancesRequest
     | PickEntitiesRequest
     | SetEditorCameraRequest
@@ -788,6 +795,10 @@ export interface ApplyPrefabInstanceResult {
     readonly entities: readonly EditorPrefabEntity[];
 }
 
+export interface CheckPrefabInstancesResult {
+    readonly outdated: readonly Entity[];
+}
+
 export interface UpdatePrefabInstancesResult {
     readonly updated: readonly Entity[];
 }
@@ -1008,6 +1019,7 @@ export interface EditorResultByOp {
     readonly getSystem: EditorSystemDetails;
     readonly revertPrefabInstance: PrefabOverridesResult;
     readonly applyPrefabInstance: ApplyPrefabInstanceResult;
+    readonly checkPrefabInstances: CheckPrefabInstancesResult;
     readonly updatePrefabInstances: UpdatePrefabInstancesResult;
     readonly pickEntities: PickEntitiesResult;
     readonly setEditorCamera: EditorViewInfo;

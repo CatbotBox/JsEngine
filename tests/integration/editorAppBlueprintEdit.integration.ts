@@ -5,6 +5,7 @@ import {openFakeWorkspace} from "../../src/editor/app/scripts/appTestWorkspace";
 import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
 import {GRAPH_SETTINGS_TYPE_NAME, ROLES_KEY} from "../../src/editor/app/scripts/blueprintGraphSettingDetails";
 import {ADD_LISTED_KEY} from "../../src/editor/app/scripts/blueprintDetailsSections";
+import {openDocumentsOf} from "../../src/editor/app/scripts/changedDocuments";
 import {nameListTypeName} from "../../src/editor/app/scripts/blueprintNameListDetails";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
@@ -68,7 +69,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
         session.services = projectServerServicesOf(client, opened.id, folder, PROJECT_NAME);
         await app.settle();
         const workspace = app.project.workspace!, prompts = app.project.prompts;
-        panel = new ProjectPanel(workspace, {prompts, openBlueprint: path => app.project.blueprints.open(path)});
+        panel = new ProjectPanel(workspace, {prompts, documents: openDocumentsOf(app.project, workspace), openBlueprint: path => app.project.blueprints.open(path)});
         panel.bind();
         const creating = panel.createBlueprint(FOLDER);
         const asked = await appWaitsFor(app, () => prompts.pending.length > 0, REPORT_TIMEOUT_MS);

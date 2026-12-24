@@ -1,7 +1,7 @@
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
 import {SPRITE_IMAGE_SIDECAR_SUFFIX} from "../../engine/rendering/2d/spriteImageSidecar";
 import {topmostPaths} from "./fileUndo";
-import type {FileMove} from "./fileUndo";
+import type {FileMove} from "../project/projectFileMoves";
 import {projectFileKind} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
 

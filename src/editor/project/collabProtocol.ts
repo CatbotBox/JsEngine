@@ -7,7 +7,7 @@ export const PROJECT_SESSION_ROUTE = "session";
 export const MAX_COLLAB_MESSAGE_BYTES = 16 * 1024 * 1024;
 export const COLLAB_LINK_SETTINGS: NetworkLinkSettings = {maxMessageBytes: MAX_COLLAB_MESSAGE_BYTES, pingIntervalMs: 5000, timeoutMs: 30_000};
 export const MAX_RECORD_ID_ALLOCATION = 4096;
-export const COLLAB_PROTOCOL_VERSION = 4;
+export const COLLAB_PROTOCOL_VERSION = 5;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 export const MAX_CHAT_TEXT_LENGTH = 500;
 export const MAX_SCENE_PATH_LENGTH = 1024;
@@ -158,6 +158,7 @@ export type CollabFieldOperation = CollabSetFields | CollabRename | CollabSetEna
 export interface CollabPresence {
     readonly activeScene: string | null;
     readonly selection: readonly CollabRecordRef[];
+    readonly unsavedFiles: readonly string[];
 }
 
 export type CollabMember = NetworkRoomMember<CollabPresence, CollabRole>;
@@ -341,7 +342,8 @@ function isRecordRef(value: unknown): value is CollabRecordRef {
 }
 
 export function isCollabPresence(value: unknown): value is CollabPresence {
-    return isFields(value) && isNullableString(value.activeScene) && Array.isArray(value.selection) && value.selection.every(isRecordRef);
+    return isFields(value) && isNullableString(value.activeScene) && Array.isArray(value.selection) && value.selection.every(isRecordRef)
+        && Array.isArray(value.unsavedFiles) && value.unsavedFiles.every(isString);
 }
 
 export function isCollabRole(value: unknown): value is CollabRole {

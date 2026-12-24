@@ -11,8 +11,10 @@ import {isCollabEditorsEvent, MAX_COLLAB_MESSAGE_BYTES, SESSION_EDITORS_EVENT} f
 import type {CollabEditorsEvent} from "../project/collabProtocol";
 import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
-import {AUTHORIZATION_HEADER, BEARER_SCHEME, projectApiUrl, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
+import {AUTHORIZATION_HEADER, BEARER_SCHEME, PROJECT_EVENT_FILES_CHANGED, projectApiUrl, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {PairResult} from "../project/projectServerApi";
+import type {ProjectFileUses} from "../project/projectFileUses";
+import {projectFileVersionOf} from "../project/projectFileVersions";
 import {ServerEventStream} from "../project/serverEvents";
 import type {StreamingResponse} from "../project/serverEvents";
 import {projectSessionRoute, webSocketSessionUrl} from "../project/sessionRoutes";
@@ -45,6 +47,7 @@ const UNREAD_CHUNK_BYTES = 65_536;
 const UNREAD_CHUNKS = 2_000;
 const CHUNKS_IN_FLIGHT = 500;
 const QUIET_MS = 100;
+const REPEATED_WRITE_MS = 500;
 const LARGE_NAME_LENGTH = 70_000;
 const SCENE = "scenes/main.scene.json";
 const ONE_EDITOR = 1;
@@ -123,6 +126,46 @@ describe("collaboration sessions on the project server", () => {
         ben.leave();
         expect(await ana.sees("Ana")).toBe(true);
         ana.leave();
+    });
+
+    test("the search for the uses of a file says who has unsaved edits in the files it found", async () => {
+        const ART = "art/hero.png", TUNING = "data/tuning.asset.json";
+        for (const [name, text] of Object.entries({[ART]: "", [SCENE]: `{"picture": "${ART}"}`, [TUNING]: `{"skin": "${ART}"}`})) {
+            fs.mkdirSync(path.dirname(path.join(folder, name)), {recursive: true});
+            fs.writeFileSync(path.join(folder, name), text);
+        }
+        const ana = new SessionTestMember(new StreamedSessionTransport(inProcessFetch(server)), projectSessionRoute(projectId), "Ana");
+        expect(await ana.sees("Ana")).toBe(true);
+        ana.room.send({type: "op", opId: 1, path: SCENE, op: {kind: "rename", target: 1, name: "Gate"}});
+        ana.room.setPresence({activeScene: SCENE, selection: [], unsavedFiles: [TUNING, "data/free.asset.json"]});
+        expect(await waitUntil(() => ana.room.members[0].presence.unsavedFiles.length > 0)).toBe(true);
+        const answer = await inProcessFetch(server)(projectApiUrl(`${projectId}/file-uses`), {method: "POST", body: JSON.stringify({paths: [ART]})});
+        const editorOrNone = {id: ana.room.members[0].id, name: "Ana"};
+        expect((JSON.parse(await answer.text()) as ProjectFileUses).unsavedEdits).toEqual([{path: TUNING, editorOrNone}, {path: SCENE, editorOrNone}]);
+        ana.leave();
+    });
+
+    test("a scene file put back to an earlier version outside the editor is not taken for an old copy", async () => {
+        const absolute = path.join(folder, SCENE), first = await projectFileVersionOf("first"), second = await projectFileVersionOf("second");
+        fs.mkdirSync(path.dirname(absolute), {recursive: true});
+        const events = new ServerEventStream(projectApiUrl(`${projectId}/events`), {fetch: inProcessFetch(server)});
+        const ana = new SessionTestMember(new StreamedSessionTransport(inProcessFetch(server)), projectSessionRoute(projectId), "Ana");
+        expect(await ana.sees("Ana")).toBe(true);
+        const answers = () => ana.news.flatMap(news => news.type === "replay" || news.type === "replayStale" ? [`${news.type} ${news.version}`] : []);
+        const open = (version: string) => ana.room.send({type: "opened", path: SCENE, version, afterSeq: 0});
+        for (const version of [first, second, first]) open(version);
+        expect(await waitUntil(() => answers().length === 3)).toBe(true);
+        expect(answers()).toEqual([`replay ${first}`, `replay ${second}`, `replayStale ${first}`]);
+        events.on(PROJECT_EVENT_FILES_CHANGED, () => open(first));
+        const writing = setInterval(() => fs.writeFileSync(absolute, "first"), REPEATED_WRITE_MS);
+        try {
+            expect(await waitUntil(() => answers().length > 3)).toBe(true);
+            expect(answers()[3]).toBe(`replay ${first}`);
+        } finally {
+            clearInterval(writing);
+            events.close();
+            ana.leave();
+        }
     });
 
     test("paired editors and guests join over a WebSocket and over the streamed session; large messages arrive whole", async () => {

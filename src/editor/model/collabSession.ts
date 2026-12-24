@@ -1130,7 +1130,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             const path = summary === undefined ? null : pathOf(summary.sceneId);
             if (summary !== undefined && path !== null && summary.recordId !== null) selection.push({path, recordId: summary.recordId});
         }
-        return {activeScene: scenes.activeTab.main?.path ?? null, selection};
+        return {activeScene: scenes.activeTab.main?.path ?? null, selection, unsavedFiles: this.workspace.unsavedFiles};
     }
 
     private sendPresence(): void {
