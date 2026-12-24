@@ -21,6 +21,7 @@ type BunBuildTarget = "bun" | "browser";
 
 interface BundleSpec {
     readonly project: string;
+    readonly folder: string;
     readonly target: BundleTarget;
     readonly backend: BundleBackend;
     readonly role: BundleRole;
@@ -49,7 +50,7 @@ function bundleKey(spec: BundleSpec): string {
 function projectBundles(project: string): BundleSpec[] {
     const folder = join(REPO_ROOT, ...project.split("/"));
     const spec = (target: BundleTarget, backend: BundleBackend, role: BundleRole, file: string, buildTarget: BunBuildTarget): BundleSpec =>
-        ({project, target, backend, role, entry: join(folder, file), buildTarget});
+        ({project, folder, target, backend, role, entry: join(folder, file), buildTarget});
     return [
         spec("terminal", TERMINAL_BACKEND, "main", TERMINAL_MAIN_FILE, "bun"),
         spec("web", ANY_BACKEND, "bootstrap", WEB_PAGE_BOOTSTRAP_FILE, "browser"),
@@ -75,7 +76,7 @@ async function buildBundle(spec: BundleSpec): Promise<BuiltBundle> {
         define: {[DEV_RELOAD_DEFINE]: MINIFIED_DEV_RELOAD, ...(runsInTerminal ? TERMINAL_BUNDLE_DEFINES : {}), ...featureDefines(spec.target)},
         banner: runsInTerminal ? TERMINAL_BUNDLE_BANNER : NO_BANNER,
     };
-    const result = await bundleProjectCode(config);
+    const result = await bundleProjectCode(spec.folder, config);
     const key = bundleKey(spec);
     if (!result.success) throw new CliError(`bundling ${key} (${repoRelative(spec.entry)}) failed:`, result.logs.map(String));
     const inputs = bundleInputsOf(spec.entry, requireMetafile(result, key));

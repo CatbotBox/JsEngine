@@ -2,6 +2,7 @@ import {realpathSync} from "fs";
 import {posix, resolve} from "path";
 import type {BuildConfig, BuildOutput} from "bun";
 import {CliError} from "../cliArguments";
+import {projectFilesOnly} from "./projectFilesOnly";
 
 interface MetafileImport {
     readonly path: string;
@@ -46,8 +47,8 @@ export interface BundleInputs {
     readonly imports: ReadonlyMap<string, readonly string[]>;
 }
 
-export async function bundleProjectCode(config: MetafileBuildConfig): Promise<MetafileBuildOutput> {
-    return await Bun.build({...config, ...WITHOUT_MACROS});
+export async function bundleProjectCode(projectFolder: string, config: MetafileBuildConfig): Promise<MetafileBuildOutput> {
+    return await Bun.build({...config, plugins: [projectFilesOnly(projectFolder), ...config.plugins ?? []], ...WITHOUT_MACROS});
 }
 
 export function requireMetafile(result: MetafileBuildOutput, bundle: string): BundleMetafile {
