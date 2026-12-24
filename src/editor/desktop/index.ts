@@ -2,7 +2,7 @@ export type {PackagedLaunch} from "./main";
 export {certificateFingerprint, derFingerprint, FINGERPRINT_FORMS, normalizedFingerprint, sameFingerprint} from "./certificateFingerprints";
 export {isOwnerKeyValue, newOwnerKeyValue, OwnerKey} from "./ownerKey";
 export {ownerSiteResponder} from "./ownerSite";
-export {createProjectServer, isInsideDirectory, LOOPBACK_HOSTNAMES, OWNER_ACCESS, ProjectServer, SharedBuilds} from "./projectServer";
+export {createProjectServer, LOOPBACK_HOSTNAMES, OWNER_ACCESS, ProjectServer, SharedBuilds} from "./projectServer";
 export type {ProjectAccess} from "./projectServer";
 export {ProjectShare, shownPairingCode} from "./projectShare";
 export type {IssuedPairingCode, PairingCodeRenewal, ProjectShareOptions} from "./projectShare";
