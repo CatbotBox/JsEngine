@@ -13,6 +13,7 @@ import type {DomUiHostDisplay} from "./domUiHost";
 import {focusGameWithPage} from "./embeddedFocus";
 import type {FocusContainer, FocusView} from "./embeddedFocus";
 import {FirstFrameSignal} from "./firstFrameSignal";
+import {forgetQueryParameter} from "./pageAddress";
 import type {PageHostFeature} from "./pageHostFeature";
 import {takeLaunchKey} from "./pageLaunchKey";
 import {asksForPixelsBackend, gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
@@ -195,6 +196,7 @@ function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrN
         launchKeyOrNone: run.launchKeyOrNone,
         onFramesSettled: () => stopWatchingFrames = run.firstFrame.sendOnceVisible(canvasContentCheck(display.canvas)),
         onQuit: () => leaving.quit(),
+        onForgetQueryParameter: name => forgetQueryParameter(window, name),
         ...(asksForPixelsBackend(location.search) ? {} : {onGpuDeviceLost: (message: string) => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole)}),
         ...(gpuStartupFallbackOrNone === undefined ? {} : {onGpuStartupFailure: (message: string) => startFallback(gpuStartupFallbackOrNone, message)}),
         uiHost,

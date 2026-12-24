@@ -16,7 +16,7 @@ import {textIn} from "./widgetValues";
 const NOT_SHOWN = undefined;
 
 function pairingCodeOf(parameters: LaunchParameters | undefined): string | undefined {
-    const code = parameters?.get(PAIRING_CODE_PARAMETER)?.trim() ?? "";
+    const code = parameters?.take(PAIRING_CODE_PARAMETER)?.trim() ?? "";
     return code.length === 0 ? undefined : code;
 }
 

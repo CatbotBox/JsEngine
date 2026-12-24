@@ -141,15 +141,16 @@ describe("PageConnection (the world worker's platform)", () => {
         }
     });
 
-    test("statuses, ready once, quit and failures are posted in order", async () => {
+    test("statuses, query parameters to forget, ready once, quit and failures are posted in order", async () => {
         const {scope, connection} = await opened();
         connection.showStatus("Loading assets: 1/2 files");
+        connection.forgetQueryParameter("code");
         connection.reportReady();
         connection.reportReady();
         connection.quit();
         connection.fail(new Error("boom"));
         connection.fail("plain");
-        expect(scope.posted).toEqual([{type: "status", text: "Loading assets: 1/2 files"}, {type: "ready"}, {type: "quit"}, {type: "error", message: "boom"}, {type: "error", message: "plain"}]);
+        expect(scope.posted).toEqual([{type: "status", text: "Loading assets: 1/2 files"}, {type: "forgetQueryParameter", name: "code"}, {type: "ready"}, {type: "quit"}, {type: "error", message: "boom"}, {type: "error", message: "plain"}]);
     });
 
     test("its UI host relies on the page's clipboard events and posts copy text, the text input state and pointer shapes", async () => {
