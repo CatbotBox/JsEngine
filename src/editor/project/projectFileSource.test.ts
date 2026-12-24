@@ -2,6 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
 import {ProjectFileNotLoadedError, ProjectFileSource} from "./projectFileSource";
 import type {ProjectFilesChannel} from "./projectFileSource";
+import {NO_FILE_USES} from "./projectFileUses";
+import type {ProjectFileUses} from "./projectFileUses";
 import {serveProjectFiles} from "./projectFileServing";
 import type {ProjectFilesPort} from "./projectFileServing";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
@@ -52,6 +54,10 @@ class MemoryProjectFiles implements ProjectFileSystem {
     }
 
     public async makeDirectory(): Promise<void> {
+    }
+
+    public async usesOf(): Promise<ProjectFileUses> {
+        return NO_FILE_USES;
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {

@@ -1,7 +1,8 @@
 import type {Entity} from "../../engine/core";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
-import type {EditorEntityDetails, EditorEntitySummary, EditorRequest, EditorResult, EditorResultOf} from "../editorProtocol";
+import type {EditorEntityDetails, EditorEntitySummary, EditorRequest, EditorResult, EditorResultOf, ListEntitiesResult} from "../editorProtocol";
 import type {EditorClient} from "./editorClient";
+import {asCompleteList} from "./fakeEntityListChanges";
 
 export interface FakeEntity {
     name: string | null;
@@ -47,10 +48,16 @@ export class FakeEditorWorld {
         }
     }
 
+    private listing(): ListEntitiesResult {
+        return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], nextRecordIds: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
+    }
+
     protected answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "listEntities":
-                return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], nextRecordIds: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
+                return this.listing();
+            case "listEntityChanges":
+                return asCompleteList(this.listing());
             case "describeSchemas":
                 return {components: [], resources: []};
             case "describeAssetTypes":

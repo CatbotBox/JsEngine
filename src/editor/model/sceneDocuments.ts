@@ -33,7 +33,7 @@ import {
 } from "./projectFiles";
 import {manifestStartScene, manifestWithStartScene} from "./projectManifestEdits";
 import {RECENT_SCENES_STORAGE_KEY, recentScenesOf, recentScenesProjectKey, withoutRecentScene, withoutRecentScenes, withRecentScene} from "./recentScenes";
-import {NO_WORLD_SCENES} from "./sceneHierarchy";
+import {NO_WORLD_SCENES, sameWorldScenes} from "./sceneHierarchy";
 import type {WorldScenes} from "./sceneHierarchy";
 import {selectionAfterReload} from "./sceneReloadSelection";
 import {sceneContentOf} from "./sceneContent";
@@ -83,6 +83,8 @@ interface ConflictedSave {
 export const LAST_LOADED_SCENE_REASON = "A tab keeps at least one loaded scene; open another scene first";
 export const PREFAB_TAB_SCENES_REASON = "A prefab tab holds only its prefab";
 
+const EDITOR_KEEPS_UNSAVED = "your unsaved changes are kept, and saving asks whether to overwrite it";
+const GUEST_KEEPS_UNSAVED = "you still see the unsaved changes of the editors";
 const PREFABS_FOLDER = "prefabs";
 const DEFAULT_SCENE_STEM = "New Scene";
 const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
@@ -219,7 +221,7 @@ export class SceneDocuments {
 
     public acceptListing(result: ListEntitiesResult): void {
         const tab = this.tabs.active;
-        this.worldScenes = {scenes: result.scenes, activeSceneId: result.activeSceneId};
+        if (!sameWorldScenes(this.worldScenes, result)) this.worldScenes = {scenes: result.scenes, activeSceneId: result.activeSceneId};
         if (tab.markEdited(result.editedSceneIds, tab.history.undo.position)) this.changed();
     }
 
@@ -470,6 +472,16 @@ export class SceneDocuments {
             const tab = this.tabs.tabHolding(normalized);
             if (tab !== undefined) await this.reloadPending(tab);
         });
+    }
+
+    public async savedWithEditsElsewhere(path: string): Promise<void> {
+        const normalized = normalizeProjectPath(path);
+        this.tabs.tabHolding(normalized)?.pathsSavedWithEdits.add(normalized);
+        await this.fileChangedOnDisk(normalized);
+    }
+
+    public isSavedWithEdits(path: string): boolean {
+        return this.tabs.tabHolding(path)?.pathsSavedWithEdits.has(path) ?? false;
     }
 
     public async reloadPendingFromDisk(): Promise<void> {
@@ -994,10 +1006,11 @@ export class SceneDocuments {
         if (editingHere && onDisk !== undefined && onDisk.version !== this.versions().of(path)) await this.workspace.collaboration?.awaitSaveNotice(path, onDisk.version);
         if (entry === undefined || onDisk === undefined || onDisk.version === this.versions().of(path)) {
             tab.pendingReloadPaths.delete(path);
+            tab.pathsSavedWithEdits.delete(path);
             return;
         }
         if (editingHere) this.acceptListing(await this.workspace.request({op: "listEntities"}));
-        if (entry.dirty) {
+        if (entry.dirty && !tab.pathsSavedWithEdits.has(path)) {
             tab.pendingReloadPaths.delete(path);
             entry.savedContentOrUnknown = undefined;
             this.warnChangedUnderEdits(path, onDisk.version);
@@ -1005,13 +1018,14 @@ export class SceneDocuments {
         }
         if (!editingHere) return;
         tab.pendingReloadPaths.delete(path);
+        tab.pathsSavedWithEdits.delete(path);
         await this.reloadEntry(tab, entry, path, onDisk);
     }
 
     private warnChangedUnderEdits(path: string, version: ProjectFileVersion): void {
         if (this.warnedVersions.get(path) === version) return;
         this.warnedVersions.set(path, version);
-        this.workspace.notice("warn", `${path} changed on disk; your unsaved changes are kept, and saving asks whether to overwrite it`);
+        this.workspace.notice("warn", `${path} changed on disk; ${this.workspace.readOnly ? GUEST_KEEPS_UNSAVED : EDITOR_KEEPS_UNSAVED}`);
     }
 
     private async reloadEntry(tab: EditorSceneTab, entry: SceneEntry, path: string, onDisk: VersionedText): Promise<void> {

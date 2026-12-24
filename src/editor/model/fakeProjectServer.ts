@@ -4,7 +4,7 @@ import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {IF_MATCH_HEADER, projectFileBytes, projectFileVersionOf, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
-import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, isBuildSuccess, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED, PROJECT_LATEST_BUILD_ROUTE} from "../project/projectServerApi";
 import type {BuildProjectResult, ProjectCapabilities, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {projectWorldTarget} from "./projectWorldTargets";
@@ -85,8 +85,10 @@ export class FakeProjectServer {
     public buildResult: BuildProjectResult = {workerUrl: fakeWorkerUrl(FIRST_VERSION), gameTarget: FAKE_PROJECT_WORLD_TARGET, warnings: []};
     public readonly builtTargets: unknown[] = [];
     public editorSettings: EditorSettings = {};
+    public knowsProject = true;
     public readonly files = new Map<string, Uint8Array>();
     private readonly streams: EventStreamBody[] = [];
+    private latestBuild: BuildProjectResult | undefined;
 
     public get openStreams(): number {
         return this.streams.filter(stream => !stream.closed).length;
@@ -95,14 +97,20 @@ export class FakeProjectServer {
     public readonly fetch = async (url: string, init?: HttpRequestInit & {readonly signal?: AbortSignal}): Promise<FakeResponse> => {
         if (!this.reachable) throw new TypeError("connection refused");
         const route = url.slice(PROJECT_API_PREFIX.length);
+        if (!this.knowsProject && route.startsWith(`${FAKE_PROJECT_ID}/`)) return response(HTTP_NOT_FOUND, {error: "unknown project"});
         if (route.startsWith(FILE_ROUTE_PREFIX)) return await this.fileRoute(route.slice(FILE_ROUTE_PREFIX.length).split(PATH_SEPARATOR).map(decodeURIComponent).join(PATH_SEPARATOR), init);
         const body = typeof init?.body === "string" ? JSON.parse(init.body) as {readonly path?: string, readonly gameTarget?: unknown} : {};
         if (route === "capabilities") return response(HTTP_OK, this.capabilities);
-        if (route === "open") return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
+        if (route === "open") {
+            this.knowsProject = true;
+            return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
+        }
         if (route === `${FAKE_PROJECT_ID}/build`) {
             this.builtTargets.push(body.gameTarget);
+            if (isBuildSuccess(this.buildResult)) this.latestBuild = this.buildResult;
             return response(HTTP_OK, this.buildResult);
         }
+        if (route === `${FAKE_PROJECT_ID}/${PROJECT_LATEST_BUILD_ROUTE}` && this.latestBuild !== undefined) return response(HTTP_OK, this.latestBuild);
         if (route === `${FAKE_PROJECT_ID}/events`) {
             const stream = new EventStreamBody();
             init?.signal?.addEventListener("abort", () => stream.close());
@@ -116,6 +124,17 @@ export class FakeProjectServer {
         }
         return response(HTTP_NOT_FOUND, {error: `no route ${route}`});
     };
+
+    public stop(): void {
+        this.reachable = false;
+        for (const stream of this.streams) stream.close();
+    }
+
+    public startAgain(): void {
+        this.reachable = true;
+        this.knowsProject = false;
+        this.latestBuild = undefined;
+    }
 
     public send(eventName: string, data: unknown): void {
         for (const stream of this.streams) if (!stream.closed) stream.push(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);

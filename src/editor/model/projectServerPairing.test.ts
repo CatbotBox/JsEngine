@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {CollabRole} from "../project/collabProtocol";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import {ProjectServerAccess, SHARE_TOKENS_KEY} from "../project/projectServerAccess";
 import type {ProjectServerFetch} from "../project/projectServerAccess";
@@ -6,7 +7,7 @@ import {AUTHORIZATION_HEADER, HTTP_UNAUTHORIZED} from "../project/projectServerA
 import type {ProjectCapabilities} from "../project/projectServerApi";
 import type {StreamingResponse} from "../project/serverEvents";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
-import {PAIRING_NEEDED, pairedConnection} from "./projectServerPairing";
+import {EDITOR_CODE_FOR_GUEST, GUEST_CODE_FOR_EDITOR, pairAgainOrProblem, PAIRING_NEEDED, PAIRING_SERVER_AWAY, pairedConnection} from "./projectServerPairing";
 import {editorKeyValueStorage} from "./recentProjects";
 
 const ORIGIN = "http://192.168.1.20:8090";
@@ -25,11 +26,14 @@ function response(status: number, body: unknown): HttpResponseLike & StreamingRe
 class SharingServer {
     public readonly paths: string[] = [];
     public pairingAnswer = response(HTTP_OK, {token: TOKEN});
+    public capabilities = SHARED;
+    public reachable = true;
 
     public readonly fetch = (async (url: string, init?: HttpRequestInit) => {
+        if (!this.reachable) throw new TypeError("connection refused");
         this.paths.push(url);
         if (url.endsWith("/pair")) return this.pairingAnswer;
-        return init?.headers?.[AUTHORIZATION_HEADER] === `Bearer ${TOKEN}` ? response(HTTP_OK, SHARED) : response(HTTP_UNAUTHORIZED, {error: "pair first"});
+        return init?.headers?.[AUTHORIZATION_HEADER] === `Bearer ${TOKEN}` ? response(HTTP_OK, this.capabilities) : response(HTTP_UNAUTHORIZED, {error: "pair first"});
     }) as ProjectServerFetch;
 }
 
@@ -66,5 +70,20 @@ describe("pairing with a shared project server", () => {
         const server = new SharingServer();
         server.pairingAnswer = response(HTTP_FORBIDDEN, {error: "that pairing code is wrong, already used or expired"});
         expect(await pairedConnection(accessTo(server).access, CODE)).toEqual({kind: "needsPairing", problem: "Could not pair: that pairing code is wrong, already used or expired"});
+    });
+
+    test("an open editor pairs again with a code of its own kind; the other kind is refused and forgotten", async () => {
+        const server = new SharingServer();
+        const {access} = accessTo(server, STALE_TOKEN);
+        expect(await pairAgainOrProblem(access, CODE, CollabRole.Guest)).toBe(EDITOR_CODE_FOR_GUEST);
+        expect(access.holdsToken).toBe(false);
+        expect(await pairAgainOrProblem(access, CODE, CollabRole.Editor)).toBeUndefined();
+        expect(access.holdsToken).toBe(true);
+        access.forget();
+        server.capabilities = {...SHARED, readOnlyGuest: true};
+        expect(await pairAgainOrProblem(access, CODE, CollabRole.Editor)).toBe(GUEST_CODE_FOR_EDITOR);
+        expect(await pairAgainOrProblem(access, CODE, CollabRole.Guest)).toBeUndefined();
+        server.reachable = false;
+        expect(await pairAgainOrProblem(access, CODE, CollabRole.Guest)).toBe(PAIRING_SERVER_AWAY);
     });
 });

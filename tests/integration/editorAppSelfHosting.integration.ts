@@ -1,6 +1,7 @@
-import {utimesSync} from "fs";
+import {appendFileSync, utimesSync} from "fs";
 import {join, resolve} from "path";
-import type {ProjectServer} from "../../src/editor/desktop";
+import type {ProjectServer, ToolchainServerStarter} from "../../src/editor/desktop";
+import {spawnToolchainServer} from "../../src/editor/desktop/toolchainServerProcess";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import {projectOpenerOf} from "../../src/editor/app/scripts/projectSessionOpening";
@@ -9,13 +10,14 @@ import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {provideProjectWorldHost} from "../../src/editor/model/providedProjectWorldHost";
 import type {ProjectWorldHost} from "../../src/editor/model/projectWorldSession";
 import {HOLDS_NO_ENTITIES} from "../../src/editor/model/undoStack";
+import type {OpenProjectResult} from "../../src/editor/project/projectServerApi";
 import type {Entity} from "../../src/engine/core";
 import {LaunchParameters} from "../../src/engine/project";
 import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
-import {createBuildingProjectServer, stackOf} from "../support/editorProjectServer";
+import {createBuildingProjectServer, postJson, stackOf} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
@@ -44,7 +46,26 @@ const COUNT_GROUP = 1;
 const TIMEOUT_MS = 180_000;
 const REQUEST_POLL_INTERVAL_MS = 250;
 
+const BUNDLE_CHANGE = "\n// changed\n";
+const OPEN_ROUTE = "open";
+
 const waitUntil = waiterWithin(TIMEOUT_MS);
+
+class ChangedBuilds {
+    private bundlePathOrNone: string | undefined;
+
+    public readonly startToolchainServer: ToolchainServerStarter = (repoRoot, bunPath, events) => spawnToolchainServer(repoRoot, bunPath, {
+        ...events,
+        stdout: text => {
+            if (this.bundlePathOrNone !== undefined) appendFileSync(this.bundlePathOrNone, BUNDLE_CHANGE);
+            events.stdout(text);
+        },
+    });
+
+    public async changeNext(server: ProjectServer, projectPath: string): Promise<void> {
+        this.bundlePathOrNone = server.bundlePathOf((await postJson<OpenProjectResult>(server, OPEN_ROUTE, {path: projectPath})).id);
+    }
+}
 
 function recordingLaunchQueries(host: ProjectWorldHost, queries: unknown[]): ProjectWorldHost {
     return {...host, spawnWorker: url => {
@@ -83,7 +104,7 @@ async function eventuallyHasEntityNamed(project: EditorAppProject, name: string)
     return true;
 }
 
-async function verifySelfHosting(server: ProjectServer, project: EditorAppProject, inspector: InspectorTestWorld): Promise<void> {
+async function verifySelfHosting(server: ProjectServer, builds: ChangedBuilds, project: EditorAppProject, inspector: InspectorTestWorld): Promise<void> {
     const launchQueries: unknown[] = [];
     const withdrawHost = provideProjectWorldHost(recordingLaunchQueries(terminalProjectWorldHost(server), launchQueries));
     try {
@@ -107,13 +128,14 @@ async function verifySelfHosting(server: ProjectServer, project: EditorAppProjec
         await workspaceIdle(workspace);
         expect(await editedText(project, edited.entity) === EDITED_TEXT && workspace.undo.undoLabel === EDIT_LABEL, `the workspace edits ${EDITED_ENTITY}'s ${EDITED_TYPE}.${EDITED_KEY} in the inner app's world`);
         const sessionBefore = workspace.session;
+        await builds.changeNext(server, EDITOR_APP);
         const touchedAt = new Date();
         utimesSync(TOUCHED_SCRIPT, touchedAt, touchedAt);
         const reloaded = await waitUntil(() => lineCount(project, RELOADED_LINE) !== undefined && workspace.session !== sessionBefore);
         const carried = lineCount(project, RELOADED_LINE);
         const reloadedEntity = workspace.entities.find(summary => summary.name === EDITED_ENTITY)?.entity;
         const kept = reloadedEntity === undefined ? undefined : await editedText(project, reloadedEntity);
-        expect(reloaded && carried === loaded && kept === EDITED_TEXT, `touching a script rebuilds the app and hot-reloads only the inner world, carrying the edit over (${carried} of ${loaded} entities, ${JSON.stringify(kept)})`);
+        expect(reloaded && carried === loaded && kept === EDITED_TEXT, `a changed build after touching a script hot-reloads only the inner world, carrying the edit over (${carried} of ${loaded} entities, ${JSON.stringify(kept)})`);
         await workspace.undoLast();
         const undone = reloadedEntity === undefined ? undefined : await editedText(project, reloadedEntity);
         expect(undone === before, `undo after the reload restores ${EDITED_TYPE}.${EDITED_KEY} (${JSON.stringify(undone)})`);
@@ -179,9 +201,9 @@ async function withAppInspector(backend: RenderBackendKind, verify: (inspector: 
 
 async function main(): Promise<void> {
     if (skippedWithoutProjectBuilds()) return;
-    const server = createBuildingProjectServer();
+    const builds = new ChangedBuilds(), server = createBuildingProjectServer(builds);
     try {
-        await withAppInspector(SELF_HOSTING_BACKEND, inspector => verifySelfHosting(server, inspector.project, inspector));
+        await withAppInspector(SELF_HOSTING_BACKEND, inspector => verifySelfHosting(server, builds, inspector.project, inspector));
         await withAppInspector(TERMINAL_BACKEND, inspector => verifyNestedProject(server, inspector));
     } catch (error) {
         expect(false, `editor app self-hosting: ${stackOf(error)}`);

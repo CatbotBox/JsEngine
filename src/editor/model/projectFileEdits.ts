@@ -1,6 +1,8 @@
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {filePathsOf, movesTo, withAssetsOfSettings, withSettingsFiles} from "./assetSettingsFiles";
 import {captureFileTree, FileExistenceCommand, FileMoveCommand, relocatedSnapshot, restoreFileTree, treeSizeBytes} from "./fileUndo";
 import type {FileMove, FileTreeSnapshot} from "./fileUndo";
+import {usedByList} from "./fileUseTexts";
 import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, parentFolderOf, renamedPath} from "./projectFiles";
 import type {ProjectItemRef} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
@@ -67,9 +69,15 @@ export async function moveProjectPathsInto(panel: ProjectPanelState, paths: read
     if (movedItems.length > 0) await moveProjectFiles(panel, movedItems.length === SINGLE_ITEM ? "Move" : `Move ${movedItems.length} items`, movedItems.flat());
 }
 
+function holdsNoOtherProject(panel: ProjectPanelState, path: string): boolean {
+    const inner = panel.entries.find(entry => entry.isOtherProject === true && isAncestorFolder(path, entry.path));
+    if (inner !== undefined) panel.workspace.notice("warn", `${path} is not duplicated: ${inner.path} is another project`);
+    return inner === undefined;
+}
+
 export async function duplicateProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
-    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing);
+    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing).filter(item => holdsNoOtherProject(panel, item.path));
     if (items.length === 0) return;
     const targets = duplicatePaths(withAssetsOfSettings(existing), items.map((item): ProjectItemRef => ({path: item.path, kind: panel.kindOf(item.path)})));
     const created: FileTreeSnapshot[] = [];
@@ -95,15 +103,23 @@ export function deleteQuestion(targets: readonly string[], undoable: boolean, re
     return `Delete ${named}? ${consequence}`;
 }
 
+function usesOutside({dataFiles, codeLines}: ProjectFileUses, removed: readonly string[]): ProjectFileUses {
+    const stays = (path: string): boolean => !removed.some(each => isAncestorFolder(each, path));
+    return {dataFiles: dataFiles.filter(stays), codeLines: codeLines.filter(({path}) => stays(path))};
+}
+
 export async function removeProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
     const items = withSettingsFiles(paths, panel.existingPaths()), targets = items.flatMap(filePathsOf);
     if (targets.length === 0) return;
+    const uses = await workspace.run(() => workspace.session.files.usesOf(targets));
+    if (uses === undefined) return;
     const bytes = targets.reduce((total, path) => total + treeSizeBytes(panel.entries, path), 0);
     const undoable = workspace.recording && bytes <= MAX_UNDOABLE_DELETE_BYTES;
     const confirmed = await panel.services.prompts.askForChoice({
         title: DELETE_TITLE,
         message: deleteQuestion(targets, undoable, workspace.recording),
+        list: usedByList(usesOutside(uses, targets)),
         choices: [{label: DELETE_TITLE, value: true, primary: true}],
     });
     if (confirmed !== true) return;

@@ -31,6 +31,10 @@ describe("a read-only guest's Inspector in the editor app", () => {
         expect([inspector.component(menu, UiInteractable).disabled, inspector.panel.menuButtons.has(menu)]).toEqual([true, false]);
     });
 
+    test("Add Component is disabled", () => {
+        expect(inspector.component(inspector.entity("inspectorAddComponent"), UiInteractable).disabled).toBe(true);
+    });
+
     test("the name field and enabled toggle are disabled, so a typed name changes nothing", async () => {
         expect([inspector.component(inspector.entity("inspectorName"), UiInteractable).disabled, inspector.component(inspector.entity("inspectorEnabled"), UiInteractable).disabled]).toEqual([true, true]);
         await inspector.typeAndSubmit(inspector.entity("inspectorName"), "hero");

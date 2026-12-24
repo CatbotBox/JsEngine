@@ -12,7 +12,7 @@ import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppNewProjectSystem} from "./newProject";
 import {creatingText} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
-import {NO_RECENT_PROJECTS_TEXT, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
+import {NO_RECENT_PROJECTS_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
 import {openingText} from "./startScreenState";
 
 const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.project.json";
@@ -156,6 +156,7 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "needsPairing", problem: PAIR_FIRST});
         await app.settle();
         expect([app.modalCount, app.world.entityManager.isEnabled(app.named("startScreen.pairing")), text("pairingHeading"), text("problem")]).toEqual([1, true, PAIRING_HEADING, PAIR_FIRST]);
+        expect([app.shownTexts().includes(PAIRING_HEADING), app.shownTexts().includes(OPEN_FOLDER_HEADING)]).toEqual([true, false]);
         await app.typeAndSubmit(app.named("startScreen.pairingCode"), TYPED_CODE);
         expect([opener.asked, opener.codes]).toEqual([[SHARED_ORIGIN, SHARED_ORIGIN], [undefined, TYPED_CODE]]);
         opener.answer({kind: "opened", path: SHARED_ORIGIN, name: "2D"});
@@ -170,6 +171,7 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "failed", problem: NOT_A_PROJECT});
         await app.settle();
         expect([app.modalCount, text("problem")]).toEqual([1, NOT_A_PROJECT]);
+        expect([app.shownTexts().includes(PAIRING_HEADING), app.shownTexts().includes(OPEN_FOLDER_HEADING)]).toEqual([false, true]);
     });
 
     test("New Project opens a form over the screen that makes the project in the last project's folder, then opens it and lists it", async () => {

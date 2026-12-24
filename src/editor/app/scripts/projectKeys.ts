@@ -29,7 +29,7 @@ export class EditorAppProjectKeys implements UiKeyHandler {
                 return CONSUMED;
             case "rename":
                 if (primary === undefined) return NOT_CONSUMED;
-                assets.rename.runWith(primary);
+                if (!assets.rename.runWith(primary)) project.commands.refusedRename.begin(assets.rename.stateOf(primary), project.workspace, this._world.platform.now());
                 return CONSUMED;
             default:
                 return NOT_CONSUMED;

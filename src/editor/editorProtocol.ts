@@ -53,6 +53,11 @@ export interface ListEntitiesRequest {
     readonly op: "listEntities";
 }
 
+export interface ListEntityChangesRequest {
+    readonly op: "listEntityChanges";
+    readonly since: number | null;
+}
+
 export interface GetEntityRequest {
     readonly op: "getEntity";
     readonly entity: Entity;
@@ -380,6 +385,7 @@ export interface ClearBlueprintDebugRequest {
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
+    | ListEntityChangesRequest
     | GetEntityRequest
     | GetFieldRequest
     | SetFieldRequest
@@ -559,13 +565,25 @@ export interface EditorNextRecordId {
     readonly nextRecordId: number;
 }
 
-export interface ListEntitiesResult {
-    readonly entities: readonly EditorEntitySummary[];
+export interface LoadedScenesState {
     readonly scenes: readonly EditorSceneRef[];
     readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly activeSceneId: number;
     readonly editedSceneIds: readonly number[];
 }
+
+export interface ListEntitiesResult extends LoadedScenesState {
+    readonly entities: readonly EditorEntitySummary[];
+}
+
+export interface EntityListChanges {
+    readonly listing: number;
+    readonly complete: boolean;
+    readonly changed: readonly EditorEntitySummary[];
+    readonly removed: readonly Entity[];
+}
+
+export type ListEntityChangesResult = LoadedScenesState & EntityListChanges;
 
 export interface InlineSpriteImageSummary {
     readonly inline: {readonly width: number, readonly height: number};
@@ -968,6 +986,7 @@ export interface BlueprintDebugState {
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
+    readonly listEntityChanges: ListEntityChangesResult;
     readonly getEntity: EditorEntityDetails;
     readonly getField: GetFieldResult;
     readonly setField: SetFieldResult;
