@@ -26,7 +26,7 @@ import type {Visit} from "../generated/config";
 const SHOP_UI = {shopUi: ShopUi};
 const LIST_SIZES = {read: {shopList: ShopList}, write: {list: UiList}};
 const ROW_LABELS = {read: {row: UiListRow}, write: {text: UiText}};
-const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Morning, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Morning, ShopPhase.Auction, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const NO_ROWS_SELECTED: readonly number[] = [];
 const NEXT_CUSTOMER = 1;
 const NONE = 0;
