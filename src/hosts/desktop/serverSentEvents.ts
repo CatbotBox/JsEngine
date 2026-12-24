@@ -9,6 +9,8 @@ const HEARTBEAT_COMMENT = ": keepalive\n\n";
 const CONNECTED_COMMENT = ": connected\n\n";
 
 interface Subscriber {
+    readonly groupOrNone: string | undefined;
+
     write(text: string): boolean;
     close(): void;
 }
@@ -35,13 +37,14 @@ export class ServerSentEventChannel {
         return this.subscribers.size;
     }
 
-    public respond(request: Request, headers: Readonly<Record<string, string>>): Response {
+    public respond(request: Request, headers: Readonly<Record<string, string>>, groupOrNone?: string): Response {
         const encoder = new TextEncoder();
         const maxUnreadBytes = this.options.maxUnreadBytes ?? MAX_UNREAD_EVENT_BYTES;
         let subscriber: Subscriber | undefined;
         const stream = new ReadableStream<Uint8Array>({
             start: controller => {
                 const own: Subscriber = {
+                    groupOrNone,
                     write: text => {
                         try {
                             const bytes = encoder.encode(text);
@@ -75,16 +78,20 @@ export class ServerSentEventChannel {
         return new Response(stream, {headers: {...headers, ...EVENT_STREAM_HEADERS}});
     }
 
-    public send(event: string, data: unknown): void {
+    public send(event: string, data: unknown, groupOrAll?: string): void {
         const text = serverSentEventText(event, data);
-        for (const subscriber of [...this.subscribers]) subscriber.write(text);
+        for (const subscriber of this.subscribersIn(groupOrAll)) subscriber.write(text);
     }
 
-    public close(): void {
-        for (const subscriber of [...this.subscribers]) {
+    public close(groupOrAll?: string): void {
+        for (const subscriber of this.subscribersIn(groupOrAll)) {
             this.remove(subscriber);
             subscriber.close();
         }
+    }
+
+    private subscribersIn(groupOrAll: string | undefined): readonly Subscriber[] {
+        return [...this.subscribers].filter(({groupOrNone}) => groupOrAll === undefined || groupOrNone === groupOrAll);
     }
 
     private add(subscriber: Subscriber): void {

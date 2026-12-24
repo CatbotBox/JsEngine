@@ -25,6 +25,7 @@ export interface NetworkRoomMembership {
 export interface NetworkRoomJoinOptions<Role extends string> {
     readonly role: Role;
     readonly defaultName?: string;
+    readonly group?: string;
 }
 
 export interface NetworkRoomRoleSettings {
@@ -58,6 +59,7 @@ interface JoinedOrJoining<Presence, Role extends string> {
     readonly peer: NetworkRoomPeer;
     readonly role: Role;
     readonly defaultName: string;
+    readonly groupOrNone: string | undefined;
     key: string;
     joined: boolean;
     left: boolean;
@@ -155,12 +157,16 @@ export class NetworkRoom<Presence, Role extends string, Received = never, Sent =
         return this.chatMessages;
     }
 
-    public join(peer: NetworkRoomPeer, {role, defaultName}: NetworkRoomJoinOptions<Role>): NetworkRoomMembership {
+    public membersOf(group: string): readonly NetworkRoomMember<Presence, Role>[] {
+        return this.joinedMembers().filter(member => member.groupOrNone === group).map(member => this.viewOf(member));
+    }
+
+    public join(peer: NetworkRoomPeer, {role, defaultName, group}: NetworkRoomJoinOptions<Role>): NetworkRoomMembership {
         const id = this.nextMemberId++;
         const ownName = printable(defaultName ?? "", this.maxNameLength);
         const member: JoinedOrJoining<Presence, Role> = {
             id, peer, role, defaultName: ownName.length > 0 ? ownName : `${this.settings.roles[role].defaultName} ${id}`,
-            key: NOT_JOINED_KEY, joined: false, left: false, name: "", color: this.colors[0], presence: this.settings.noPresence,
+            groupOrNone: group, key: NOT_JOINED_KEY, joined: false, left: false, name: "", color: this.colors[0], presence: this.settings.noPresence,
         };
         if (this.closed) {
             this.refuseMember(member, ROOM_CLOSED);
@@ -182,6 +188,10 @@ export class NetworkRoom<Presence, Role extends string, Received = never, Sent =
     public refuse(memberId: NetworkRoomMemberId, reason: string): void {
         const member = this.present.get(memberId);
         if (member !== undefined) this.refuseMember(member, reason);
+    }
+
+    public refuseGroup(group: string, reason: string): void {
+        for (const member of [...this.present.values()]) if (member.groupOrNone === group) this.refuseMember(member, reason);
     }
 
     public close(reason: string = ROOM_CLOSED): void {
