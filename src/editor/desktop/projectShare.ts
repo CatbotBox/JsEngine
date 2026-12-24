@@ -48,8 +48,8 @@ export const MAX_WRONG_CODES = 5;
 export const MAX_PAIRING_BODY_BYTES = 4096;
 export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
-export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs the pairing code that jsengine edit --share printed last";
-export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
+export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs a code from the owner's Network panel";
+export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the one their Network panel shows now";
 export const SHARING_ENDED = "the owner stopped sharing this project";
 export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 

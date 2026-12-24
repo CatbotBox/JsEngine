@@ -3302,12 +3302,55 @@
       }
     },
     {
+      "id": 162,
+      "name": "networkContent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        }
+      }
+    },
+    {
+      "id": 163,
+      "name": "networkSharing",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 162
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppNetworkSharing": {}
+      }
+    },
+    {
       "id": 115,
       "name": "networkEmpty",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 13
+          "entity": 162
         },
         "UiText": {
           "text": "",
@@ -3329,7 +3372,7 @@
       "enabled": false,
       "components": {
         "Parent": {
-          "entity": 13
+          "entity": 162
         },
         "UiLayout": {
           "direction": "column",
@@ -3338,12 +3381,7 @@
         },
         "UiSize": {
           "widthMode": "fill",
-          "width": 1,
-          "heightMode": "fill",
-          "height": 1
-        },
-        "UiScroll": {
-          "verticalScrollEnabled": true
+          "width": 1
         },
         "EditorAppNetworkSessions": {}
       }

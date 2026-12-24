@@ -16,7 +16,7 @@ export interface CollaboratorLine {
 
 export type CollaboratorWorkspace = Pick<EditorWorkspace, "collaboration" | "scenes">;
 
-export const COLLABORATORS_HEADING = "Collaborators";
+export const COLLABORATORS_HEADING = "In the session";
 
 const NO_SELECTORS: readonly CollabMember[] = [];
 const NO_LINES: readonly CollaboratorLine[] = [];

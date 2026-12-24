@@ -10,10 +10,12 @@ const WORKER_URL = projectApiUrl(`${encodeURIComponent(PROJECT_ID)}/worker.js?v=
 const POSTED_BODY = JSON.stringify({path: "demo/2d"});
 const HTTP_OK = 200;
 const CANVAS_EXTENT_PX = 8;
+const OWNER_KEY = "terminal-owner-key";
 
 class FakeServer implements InProcessProjectServer {
     public readonly requests: Request[] = [];
     public readonly bodies: string[] = [];
+    public readonly ownerKey = {value: OWNER_KEY};
 
     public constructor(private readonly bundles: ReadonlyMap<string, string> = new Map([[PROJECT_ID, BUNDLE_PATH]])) {
     }
@@ -81,7 +83,7 @@ describe("the terminal editor's project workers", () => {
         expect(paths).toEqual([]);
     });
 
-    test("the terminal host routes fetches and workers to the server and refuses canvases", async () => {
+    test("the terminal host routes fetches and workers to the server, refuses canvases and may share as the owner", async () => {
         const server = new FakeServer();
         const {paths, spawn} = spawnedPaths();
         const host = terminalProjectWorldHost(server, spawn);
@@ -90,5 +92,6 @@ describe("the terminal editor's project workers", () => {
         expect(server.requests.map(request => new URL(request.url).pathname)).toEqual([projectApiUrl("capabilities")]);
         expect(paths).toEqual([BUNDLE_PATH]);
         expect(() => host.createCanvas(CANVAS_EXTENT_PX, CANVAS_EXTENT_PX)).toThrow(TERMINAL_HAS_NO_CANVAS);
+        expect(host.sharingRights).toEqual({kind: "owner", ownerKey: OWNER_KEY});
     });
 });

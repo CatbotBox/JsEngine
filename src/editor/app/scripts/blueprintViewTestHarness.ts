@@ -17,6 +17,7 @@ import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph
 import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
 import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {VISITOR} from "../../model/projectSharingAccess";
 import {appPanelRegistry, loadPanelInto} from "./appPanelLoading";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {AppUiTestWorld} from "./appUiTestWorld";
@@ -115,7 +116,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         await this.files.write(path, text);
         const session = this.worldSession = openFakeWorkspace(this.project, this.editorWorld.client, this.files);
         session.services = {
-            path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
+            path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, sharing: VISITOR, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
             blueprintReport: request => Promise.resolve(this.reportOf(request.text, request.path)),
         };
         await this.settle();

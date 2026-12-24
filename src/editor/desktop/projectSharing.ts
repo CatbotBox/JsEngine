@@ -15,7 +15,7 @@ const ANY_EDITOR_OPTION = "--target terminal|window";
 
 export const LaterPairingCodes = {
     Printed: "printed",
-    OnRestart: "onRestart",
+    InNetworkPanel: "inNetworkPanel",
 } as const;
 
 export type LaterPairingCodes = typeof LaterPairingCodes[keyof typeof LaterPairingCodes];
@@ -47,7 +47,7 @@ const RENEWALS: Readonly<Record<PairingCodeRenewal, (codeName: string) => string
 
 function codeNote(laterCodes: LaterPairingCodes): string {
     const lifetime = `one use, for ${PAIRING_CODE_LIFETIME_MINUTES} minutes`;
-    return laterCodes === LaterPairingCodes.Printed ? `${lifetime}; a new code prints here after each use` : `${lifetime}; restart with --share for a new code`;
+    return laterCodes === LaterPairingCodes.Printed ? `${lifetime}; a new code prints here after each use` : `${lifetime}; the Network panel shows the next one`;
 }
 
 function securityLines(fingerprintOrNone: string | undefined): string[] {

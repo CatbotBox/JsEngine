@@ -41,7 +41,7 @@ async function offerSharing(server: ProjectServer, {terms, sharedFolderOrNone}: 
     server.offerSharing(control);
     if (sharedFolderOrNone === undefined) return;
     try {
-        await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.OnRestart});
+        await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.InNetworkPanel});
     } catch (error) {
         process.stderr.write(`could not share on ${terms.host} port ${terms.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>\n`);
         process.exit(LAUNCH_FAILED_EXIT_CODE);

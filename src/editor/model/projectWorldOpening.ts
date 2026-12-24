@@ -12,11 +12,18 @@ import type {EditorNoticeLevel} from "./editorSession";
 import type {GameCodeBuild} from "./gameCodeReport";
 import {projectServerServicesOf} from "./projectServerServices";
 import type {ProjectServerServices} from "./projectServerServices";
+import {projectSharingAccessOf, VISITOR} from "./projectSharingAccess";
+import type {SharingRights} from "./projectSharingAccess";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => void;
 
 export type ProjectWorldTargetChoice = (rememberedOrNone: GameTarget | undefined) => GameTarget;
+
+export interface ProjectServerReach {
+    readonly fetch: HttpFetch & StreamingFetch;
+    readonly sharingRights?: SharingRights;
+}
 
 export interface OpenedProjectWorld extends GameCodeBuild {
     readonly id: string;
@@ -40,7 +47,7 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     announceMissedChanges(): Promise<void>;
 }
 
-export const NO_PROJECT_SERVER = "No project server answers here: the editor opens projects under jsengine edit";
+export const NO_PROJECT_SERVER = "No project server answers here: start jsengine edit and open the localhost address it prints";
 
 const PROBLEM_SEPARATOR = "; ";
 const LINE_BREAK = "\n";
@@ -55,7 +62,7 @@ async function attempt<T>(report: ProjectWorldReport, failure: string, work: () 
     }
 }
 
-export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projectPath: string, chooseTarget: ProjectWorldTargetChoice, report: ProjectWorldReport): Promise<OpenedProjectWorld | undefined> {
+export async function openProjectWorld({fetch, sharingRights}: ProjectServerReach, projectPath: string, chooseTarget: ProjectWorldTargetChoice, report: ProjectWorldReport): Promise<OpenedProjectWorld | undefined> {
     report("info", `Project: ${projectPath}`);
     report("info", "Connecting to the project server...");
     const server = await ProjectServerClient.connect(fetch);
@@ -82,7 +89,8 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     }
     const events = server.events(opened.id);
     const files = server.files(opened.id, name, events);
-    const services = projectServerServicesOf(server, opened.id, opened.path, name);
+    const sharing = server.sharedProjectOnly ? VISITOR : projectSharingAccessOf({fetch, events, projectId: opened.id}, sharingRights);
+    const services = projectServerServicesOf(server, {id: opened.id, path: opened.path, name}, sharing);
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files, services,
         role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,

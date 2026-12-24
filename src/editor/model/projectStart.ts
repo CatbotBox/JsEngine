@@ -27,7 +27,7 @@ export type ProjectStartPhase = "choosing" | "opening" | "opened";
 export type ProjectOpenedFrom = "startScreen" | "launch";
 
 export const FOLDER_PATH_NEEDED = "Type the project folder's path first";
-export const PAIRING_CODE_NEEDED = "Type the pairing code the sharing editor printed first";
+export const PAIRING_CODE_NEEDED = "Type the code the owner of the project gave you first";
 
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
 

@@ -3,6 +3,7 @@ import type {ProjectServer} from "../../editor/desktop";
 import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
+import {sharingRightsOf} from "../../editor/model/projectSharingAccess";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
 import type {WebSocketConstructor, WebSocketLike} from "../../engine/network";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
@@ -11,7 +12,9 @@ import type {StreamingFetch, StreamingResponse} from "../../editor/project/serve
 import {REPO_ROOT} from "../repoPaths";
 import type {PinnedTls} from "./pinnedServerTls";
 
-export type InProcessProjectServer = Pick<ProjectServer, "handle" | "bundlePathOf">;
+export interface InProcessProjectServer extends Pick<ProjectServer, "handle" | "bundlePathOf"> {
+    readonly ownerKey: Pick<ProjectServer["ownerKey"], "value">;
+}
 
 interface PinnedWebSocketOptions {
     readonly tls: PinnedTls;
@@ -85,5 +88,5 @@ function noCanvas(): OffscreenCanvas {
 }
 
 export function terminalProjectWorldHost(server: InProcessProjectServer, spawnBundle: BundleWorkerSpawner = bunModuleWorker): ProjectWorldHost {
-    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas};
+    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas, sharingRights: sharingRightsOf(server.ownerKey.value)};
 }

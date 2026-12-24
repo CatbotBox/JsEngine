@@ -21,7 +21,7 @@ export interface ServerTroubleCommandHost {
 export const PAIR_AGAIN_COMMAND_ID = "file.pairAgain";
 export const PAIR_AGAIN_LABEL = "Enter Pairing Code…";
 export const PAIRED_REASON = "This editor needs no pairing code";
-export const PAIRING_CODE_MISSING = "Type the code that jsengine edit --share printed last";
+export const PAIRING_CODE_MISSING = "Type the code that the owner's Network panel shows now";
 
 const SERVER_TROUBLE_TEXTS: Readonly<Record<ServerTrouble, string>> = {
     away: "The project server does not answer. Your changes stay in this editor, and it goes on as soon as the server is back.",

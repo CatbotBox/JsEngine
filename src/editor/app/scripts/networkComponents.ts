@@ -1,5 +1,8 @@
 import {EditorAppComponent} from "./editorAppComponent";
 
+export class EditorAppNetworkSharing extends EditorAppComponent {
+}
+
 export class EditorAppNetworkEmpty extends EditorAppComponent {
 }
 
