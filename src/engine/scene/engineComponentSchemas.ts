@@ -7,6 +7,7 @@ import {FRAME_LOOP_SETTINGS_SCHEMA_ENTRY} from "../core/schemas";
 import {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "../input/schemas";
 import * as motionSchemas from "../motion/schemas";
 import * as networkSchemas from "../network/schemas";
+import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "../particles/particleSchemas";
 import * as physicsSchemas from "../physics/schemas";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
 import * as spriteAnimationSchemas from "../animation/spriteAnimationSchemas";
@@ -74,6 +75,8 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     tweenSchemas.TWEEN_SPRITE_TINT_SCHEMA_ENTRY,
     tweenSchemas.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY,
     EASE_CURVE_ASSET_TYPE_ENTRY,
+    PARTICLE_EFFECT_SCHEMA_ENTRY,
+    PARTICLE_EMITTER_SCHEMA_ENTRY,
     TEXT_FILE_ASSET_TYPE_ENTRY,
     FONT_FILE_ASSET_TYPE_ENTRY,
     tweenSchemas.TWEEN_POSITION_CURVE_SCHEMA_ENTRY,

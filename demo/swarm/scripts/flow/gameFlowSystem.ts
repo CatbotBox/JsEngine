@@ -3,13 +3,15 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unc
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost, GhostOwner, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene, reloadDataAsset, SceneLoader, worldSceneLoading} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {BombShockwave, Bullet, Spark} from "../combat/combatComponents";
+import {ExplosionChain} from "../bosses/bossComponents";
+import {Bullet} from "../combat/combatComponents";
 import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
-import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
+import {ScorePopup} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
@@ -35,9 +37,7 @@ const DIFFICULTY_ROWS = {read: {command: ShipCommand, owner: GhostOwner}};
 export class SwarmGameFlowSystem extends System {
     private _enemies = this.createEntityQuery([Enemy]);
     private _bullets = this.createEntityQuery([Bullet]);
-    private _sparks = this.createEntityQuery([Spark]);
-    private _shockwaves = this.createEntityQuery([BombShockwave]);
-    private _effects = this.createEntityQuery([SwarmEffect]);
+    private _explosionChains = this.createEntityQuery([ExplosionChain]);
     private _enemyShots = this.createEntityQuery([EnemyShot]);
     private _popups = this.createEntityQuery([ScorePopup]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
@@ -219,11 +219,10 @@ export class SwarmGameFlowSystem extends System {
         const buffer = commandBufferOf(this.world);
         buffer.destroyQuery(this._enemies);
         buffer.destroyQuery(this._bullets);
-        buffer.destroyQuery(this._sparks);
-        buffer.destroyQuery(this._shockwaves);
-        buffer.destroyQuery(this._effects);
+        buffer.destroyQuery(this._explosionChains);
         buffer.destroyQuery(this._enemyShots);
         buffer.destroyQuery(this._popups);
+        particlesOf(this.world).clear();
         this.world.resources.tryGet(KillEffects)?.clearPopups();
     }
 }

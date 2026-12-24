@@ -79,10 +79,10 @@ export class GpuSpriteInstances {
         this._isReordered = true;
         const slots = this.slotsBackToFront();
         const floats = this._floats, words = this._words, entries = this._entries, sortedWords = this._spareWords, sortedEntries = this._spareEntries;
-        for (let position = 0, to = 0; position < this._count; position++) {
-            const slot = slots[position];
-            sortedEntries[position] = entries[slot];
-            for (let from = slot * SPRITE_INSTANCE_FLOATS, end = from + SPRITE_INSTANCE_FLOATS; from < end;) sortedWords[to++] = words[from++];
+        for (let start = 0, position = 0; start < this._count; start = position) {
+            const first = slots[start];
+            for (; position < this._count && slots[position] === first + position - start; position++) sortedEntries[position] = entries[slots[position]];
+            sortedWords.set(words.subarray(first * SPRITE_INSTANCE_FLOATS, (first + position - start) * SPRITE_INSTANCE_FLOATS), start * SPRITE_INSTANCE_FLOATS);
         }
         this._floats = this._spareFloats;
         this._words = sortedWords;

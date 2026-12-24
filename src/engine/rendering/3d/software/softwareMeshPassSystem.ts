@@ -8,6 +8,7 @@ import {WorldSpaceRenderBounds} from "../../worldSpaceRenderBounds";
 import {FieldOfView} from "../fieldOfView";
 import {SceneLights} from "../lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../lighting/sceneLightsGatherSystem";
+import {MeshCrowd} from "../meshCrowd";
 import {MeshRenderSettings} from "../meshRenderSettings";
 import {MeshRenderStats} from "../meshRenderStats";
 import type {RenderWalkCounter} from "../meshRenderStats";
@@ -58,8 +59,7 @@ export abstract class SoftwareMeshPassSystem extends System implements RedrawAwa
     protected override onCreate(): void {
         this._drawer = new MeshSceneDrawer({meshesWithoutBounds: this._meshesWithoutBounds, meshesWithBounds: this._meshesWithBounds}, this.world.platform.workers);
         this.world.resources.getOrCreate(MeshRenderStats);
-        this.requireAnyForUpdate(this._meshesWithoutBounds);
-        this.requireAnyForUpdate(this._meshesWithBounds);
+        this.requireQueryOrResourceForUpdate([RenderMesh, LocalToWorld], MeshCrowd);
         this.world.ensureSystemExists(RenderMeshBoundsSystem);
         this.world.ensureSystemExists(SceneLightsGatherSystem);
     }
@@ -85,7 +85,7 @@ export abstract class SoftwareMeshPassSystem extends System implements RedrawAwa
         camera: SoftwareMeshCamera, settings: SoftwareMeshPassSettings, lodTrianglesPerRasterPixel: number,
         target: RasterTarget, width: number, height: number, rasterPixelHeightPerWidth: number,
     ): void {
-        const meshSettings = this.meshSettings(), sceneLights = this.world.resources.tryGet(SceneLights);
+        const meshSettings = this.meshSettings(), sceneLights = this.world.resources.tryGet(SceneLights), crowd = this.world.resources.tryGet(MeshCrowd);
         const cameraMatrix = camera.localToWorld.matrix, fieldOfViewRadians = camera.fov.radians;
         this._drawer.draw({
             target,
@@ -99,11 +99,13 @@ export abstract class SoftwareMeshPassSystem extends System implements RedrawAwa
             lodTrianglesPerRasterPixel,
             lodBias: meshSettings.lodBias,
             sceneLights,
+            crowd,
         });
         this._drawnScene.rememberCamera(cameraMatrix, fieldOfViewRadians, rasterPixelHeightPerWidth);
         this._drawnScene.rememberSettings(settings, meshSettings);
         this._drawnScene.rememberLights(sceneLights);
         this._drawnScene.rememberMeshes();
+        this._drawnScene.rememberCrowd(crowd);
         this._drawnContent = DrawnContent.Scene;
     }
 
@@ -116,6 +118,7 @@ export abstract class SoftwareMeshPassSystem extends System implements RedrawAwa
         return drawn.hasSameCamera(localToWorld.matrix, fieldOfView.radians, this.rasterPixelHeightPerWidth(camera))
             && drawn.hasSameSettings(settings, this.meshSettings())
             && drawn.hasSameLights(this.world.resources.tryGet(SceneLights))
+            && drawn.hasSameCrowd(this.world.resources.tryGet(MeshCrowd))
             && drawn.hasSameMeshes();
     }
 

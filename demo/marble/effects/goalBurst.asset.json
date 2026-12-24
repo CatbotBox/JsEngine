@@ -1,0 +1,101 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": null,
+        "frames": null,
+        "facesCamera": false,
+        "mesh": {
+          "path": "models/looks/spark.obj"
+        },
+        "burst": 36,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 650,
+          "max": 1050
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Ring",
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 2.2,
+            "max": 5.2
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            2,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            4.5,
+            0
+          ]
+        },
+        "forces": {
+          "gravityUnitsPerSecondSquared": [
+            0,
+            -9,
+            0
+          ],
+          "dragPerSecond": 0,
+          "landsBelowUnits": null
+        },
+        "turn": {
+          "angleRad": {
+            "min": 0,
+            "max": 6.283185307179586
+          },
+          "spinRadiansPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "alongFlight": false
+        },
+        "scale": {
+          "min": 0.24,
+          "max": 0.4
+        },
+        "scaleOverLife": {
+          "path": "effects/shrink.curve.json"
+        },
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [
+          "#ffd24a",
+          "#ff8a3c",
+          "#ff5ca8",
+          "#7ce8ff",
+          "#ffffff"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

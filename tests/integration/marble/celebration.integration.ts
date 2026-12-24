@@ -2,7 +2,7 @@ import {NULL_ENTITY} from "../../../src/engine/core";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {FRAME_MS} from "../../support/marble/driver";
-import {goalPadColor, sparkleCount} from "../../support/marble/effects";
+import {goalPadColor, sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
@@ -21,7 +21,7 @@ async function main(): Promise<void> {
     expect(driver.state.celebrationRemainingMs > NOTHING_MS && driver.state.celebrationRemainingMs <= celebration.resultsDelayMs, `the goal starts a ${celebration.resultsDelayMs} ms celebration`);
     const speedAtGoal = Math.hypot(driver.marble().vx, driver.marble().vz);
     driver.step();
-    expect(sparkleCount(world) === celebration.burst.count, `the goal pad bursts into ${celebration.burst.count} sparkles (${sparkleCount(world)})`);
+    expect(sparkleCount(world) === sparklesIn(celebration.burst), `the goal pad bursts into ${sparklesIn(celebration.burst)} sparkles (${sparkleCount(world)})`);
 
     let waitedMs = FRAME_MS, pulsed = false, clockHeld = true, mostSparkles = sparkleCount(world);
     while (driver.button(MarbleMenuAction.NextLevel) === NULL_ENTITY && waitedMs < MAX_WAIT_FRAMES * FRAME_MS) {
@@ -36,7 +36,7 @@ async function main(): Promise<void> {
     expect(driver.button(MarbleMenuAction.NextLevel) !== NULL_ENTITY, "the results panel opens after the celebration");
     expect(pulsed, "the goal pad pulses during the celebration");
     expect(clockHeld, "the clock stays stopped at the goal moment through the celebration");
-    expect(mostSparkles === celebration.burst.count, "no sparkles are added after the burst");
+    expect(mostSparkles === sparklesIn(celebration.burst), "no sparkles are added after the burst");
     expect(Math.hypot(driver.marble().vx, driver.marble().vz) < speedAtGoal || speedAtGoal === NONE, "the marble slows into the pad");
     driver.awaitResults();
     expect(sparkleCount(world) === NONE, `every sparkle expires by the time the results show (${sparkleCount(world)} left)`);

@@ -3,6 +3,8 @@ import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSyst
 import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
+import {SpriteCrowd} from "../../../engine/rendering/2d/spriteCrowd";
+import type {CrowdSprite} from "../../../engine/rendering/2d/spriteCrowd";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
@@ -14,6 +16,7 @@ import {SpritePixelPassSettings} from "./spritePixelPassSettings";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 
 const NO_UNIT_YET = 0;
+const UNSCALED = 1;
 
 export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
     public static readonly renderPass: RenderPassKind = "sprites";
@@ -21,9 +24,9 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
     private readonly _rasterizer = new SpritePixelRasterizer();
     private readonly _drawList = new SpriteDrawList();
     private _unitPx = NO_UNIT_YET;
-    private readonly _blitSprite: SpriteBlit = ({image, tint, opacity}, xPx, yPx, depth) => {
+    private readonly _blitSprite: SpriteBlit = ({image, tint, opacity, scale = UNSCALED}, xPx, yPx, depth) => {
         const unitPx = this._unitPx;
-        if (image !== undefined) this._rasterizer.blitSprite(image, xPx, yPx, spritePixelsToPx(image.widthUnits, unitPx), spritePixelsToPx(image.heightUnits, unitPx), depth, tint, opacity);
+        if (image !== undefined) this._rasterizer.blitSprite(image, xPx, yPx, spritePixelsToPx(image.widthUnits * scale, unitPx), spritePixelsToPx(image.heightUnits * scale, unitPx), depth, tint, opacity);
     };
 
     public constructor() {
@@ -53,11 +56,12 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
         this._unitPx = framebuffer.pixelsPerScreenUnitX;
         this._drawList.begin();
         this.drawObjectsIn(view);
+        this.world.resources.tryGet(SpriteCrowd)?.paintInto(this, view);
         this._rasterizer.beginFrame(framebuffer, this.world.resources.get(SpritePixelPassSettings).toRasterizerConfig(), readyPicturesOf(this.world));
         this._drawList.blitBackToFront(this._blitSprite);
     }
 
-    protected override drawObject(sprite: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject(sprite: CrowdSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         const unitPx = this._unitPx;
         if (sprite.image !== undefined) this._drawList.add(sprite, Math.floor(xFromViewLeft * unitPx), Math.floor(yFromViewTop * unitPx), depth);
     }

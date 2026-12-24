@@ -604,7 +604,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
     const editor = new EditorWorld(project, "the Swarm editor");
     try {
         await verifyStartsInEditMode(editor, label);
-        await verifySchemas(editor, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "Spark", "SwarmHud", "Sprite"]);
+        await verifySchemas(editor, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "ExplosionChain", "SwarmHud", "Sprite"]);
         const config = await editor.ask({op: "getResource", typeName: SWARM_CONFIG_RESOURCE});
         expect(config.dataAssetPath === SWARM_CONFIG_PATH, `${label}: ${SWARM_CONFIG_RESOURCE} is loaded from ${SWARM_CONFIG_PATH} (${config.dataAssetPath})`);
         await openStartScene(editor, project, label, SWARM_GAMEPLAY_SCENE);

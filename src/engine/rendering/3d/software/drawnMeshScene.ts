@@ -1,10 +1,13 @@
 import type {ReadonlyVec16} from "../../../math/types/vec";
 import {SceneLights} from "../lighting/sceneLights";
+import type {MeshCrowd} from "../meshCrowd";
 import {DrawnCamera} from "./drawnCamera";
 import {DrawnMaterials} from "./drawnMaterials";
 import {DrawnMeshes} from "./drawnMeshes";
 import type {DrawnMeshQuery} from "./drawnMeshes";
 import {DrawnSettings} from "./drawnSettings";
+
+const NO_CROWD = -1;
 
 export class DrawnMeshScene {
     private readonly _camera = new DrawnCamera();
@@ -15,6 +18,7 @@ export class DrawnMeshScene {
     private readonly _meshesWithoutBounds: DrawnMeshes;
     private readonly _meshesWithBounds: DrawnMeshes;
     private _hadLights = false;
+    private _crowdVersion = NO_CROWD;
 
     public constructor(meshesWithoutBounds: DrawnMeshQuery, meshesWithBounds: DrawnMeshQuery) {
         this._meshesWithoutBounds = new DrawnMeshes(meshesWithoutBounds);
@@ -45,6 +49,14 @@ export class DrawnMeshScene {
 
     public hasSameLights(lightsOrNone: SceneLights | undefined): boolean {
         return lightsOrNone === undefined ? !this._hadLights : this._hadLights && lightsOrNone.sameLightsAs(this._lights);
+    }
+
+    public rememberCrowd(crowdOrNone: MeshCrowd | undefined): void {
+        this._crowdVersion = crowdOrNone?.version ?? NO_CROWD;
+    }
+
+    public hasSameCrowd(crowdOrNone: MeshCrowd | undefined): boolean {
+        return (crowdOrNone?.version ?? NO_CROWD) === this._crowdVersion;
     }
 
     public rememberMeshes(): void {

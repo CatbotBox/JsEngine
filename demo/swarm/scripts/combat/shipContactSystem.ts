@@ -2,6 +2,7 @@ import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine
 import {rumbleEveryPad} from "@jsengine/engine/input";
 import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {particlesOf} from "@jsengine/engine/particles";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Ship} from "../player/shipComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
@@ -12,7 +13,6 @@ import {startHitStop} from "../fx/impactFeel";
 import {bossOf} from "../bosses/bossActions";
 import {BombSystem} from "./bombSystem";
 import {liveEnemyOf, removeEnemy, spendShot} from "./enemyDamage";
-import {spawnShipHit, spawnSparks} from "./combatEffects";
 
 const SHIP_PLANE_Z = 0;
 const NEXT_COUNT = 1;
@@ -71,7 +71,7 @@ export class ShipContactSystem extends System {
     }
 
     private loseLife(state: SwarmState, config: SwarmConfig, ship: Ship): void {
-        const world = this.world, buffer = commandBufferOf(world), sparks = config.sparks, effects = presentsEffects(world), feel = config.feel;
+        const world = this.world, effects = presentsEffects(world), feel = config.feel;
         state.lives--;
         ship.hitsTaken += NEXT_COUNT;
         breakCombo(state);
@@ -83,13 +83,13 @@ export class ShipContactSystem extends System {
             ship.invulnerableRemainingMs = config.ship.invulnerabilityMs;
             if (!effects) return;
             shakeCamera(world, feel.shake.lifeLost);
-            spawnShipHit(buffer, world, ship.xUnits, ship.yUnits);
+            particlesOf(world).burst(config.effects.shipHit, ship.xUnits, ship.yUnits);
             return;
         }
         state.phase = SwarmPhase.GameOver;
         if (!effects) return;
         shakeCamera(world, feel.shake.gameOver);
         playGameOverSound(world);
-        spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
+        particlesOf(world).burst(config.effects.shipDestroyed, ship.xUnits, ship.yUnits);
     }
 }

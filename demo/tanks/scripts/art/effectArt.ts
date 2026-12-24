@@ -1,36 +1,25 @@
+import {LoopMode, SpriteAnimation, SpriteAnimationClip} from "@jsengine/engine/animation";
 import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
+import {drawTurnsOf, ParticleTurn} from "@jsengine/engine/particles";
+import type {ParticleEffect} from "@jsengine/engine/particles";
+import {WHITE_RGB} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {DIRECTIONS} from "../directions";
+import {EffectLook} from "../../generated/config";
 import {ArtCanvas} from "./artCanvas";
 import {disc, line, PIXEL_UNITS, polygon, ring} from "./artKit";
 import {paintParts, PLAIN_FRAME, SMOOTH_FRAME} from "./artParts";
 import type {ArtPart} from "./artParts";
 
-export const EffectLook = {
-    None: "none",
-    Flash: "flash",
-    Glow: "glow",
-    Smoke: "smoke",
-    Blast: "blast",
-    Shock: "shock",
-    Ember: "ember",
-    Spark: "spark",
-    Splinter: "splinter",
-    Shard: "shard",
-} as const;
+type EffectLayer = ParticleEffect["layers"][number];
 
-export type EffectLook = typeof EffectLook[keyof typeof EffectLook];
-
-export interface EffectSheet {
+interface EffectDrawing {
     readonly frames: number;
     readonly variants: number;
-    readonly turns: boolean;
-    readonly ownColours: boolean;
-    readonly fades: boolean;
-}
-
-interface EffectDrawing extends EffectSheet {
     readonly sizeUnits: number;
+    readonly pointed?: true;
+    readonly alone?: true;
+    readonly ownColours?: true;
+    readonly unfading?: true;
     readonly smooth?: true;
     readonly draw: (progress: number, random: Random) => readonly ArtPart[];
 }
@@ -47,9 +36,14 @@ const STONE_RGB = 0x7d756d;
 const VARIANT_SEED = 7919;
 const WHOLE = 1;
 const PUFF_SHADES = 3;
-const SHARD_VARIANTS = 3;
-const SMALLEST_SHARD_HALF_UNITS = 0.35;
-const LARGEST_SHARD_HALF_UNITS = 0.6;
+const SHARD_HALF_UNITS = 0.535;
+const RING_MARKS = 4;
+const SMALLEST_RING_UNITS = 2;
+const LARGEST_RING_UNITS = 6;
+const FRAME_MS = 1;
+const NOT_TURNED = 0;
+const ONE_PARTICLE = 1;
+const ALONG_FLIGHT = Object.assign(new ParticleTurn(), {alongFlight: true});
 
 interface Puff {
     readonly x: number;
@@ -104,53 +98,52 @@ function drawSplinter(progress: number, random: Random): readonly ArtPart[] {
     return [line([-x, -y + PIXEL_UNITS], [x, y + PIXEL_UNITS], 0, {rgb: WOOD_RGB, tone: 0.5}), line([-x, -y], [x, y], 0, {rgb: WOOD_RGB, tone: random.between(0.85, 1.2)})];
 }
 
-function shardOf(random: Random): {readonly turn: number; readonly halfUnits: number} {
-    return {turn: random.next(), halfUnits: random.between(SMALLEST_SHARD_HALF_UNITS, LARGEST_SHARD_HALF_UNITS)};
+function drawRing(progress: number): readonly ArtPart[] {
+    const radius = SMALLEST_RING_UNITS + (LARGEST_RING_UNITS - SMALLEST_RING_UNITS) * progress, marks = Array.from({length: RING_MARKS}, (_, mark) => {
+        const angle = (mark + 0.5) * FULL_TURN_RAD / RING_MARKS, x = Math.cos(angle), y = Math.sin(angle);
+        return line([x * (radius - 0.9), y * (radius - 0.9)], [x * (radius + 0.3), y * (radius + 0.3)], 0.16, {rgb: WHITE});
+    });
+    return [disc(0, 0, radius, {rgb: WHITE, opacity: 0.1}), ring(0, 0, radius, PIXEL_UNITS, {rgb: WHITE}), ...marks];
 }
 
-export function shardSizeFraction(variant: number): number {
-    return 2 * shardOf(variantRandom(variant % SHARD_VARIANTS)).halfUnits / (SMALLEST_SHARD_HALF_UNITS + LARGEST_SHARD_HALF_UNITS);
-}
-
-function drawShard(progress: number, random: Random): readonly ArtPart[] {
-    const {turn, halfUnits: half} = shardOf(random), angle = (turn + progress) * FULL_TURN_RAD, x = Math.cos(angle) * half, y = Math.sin(angle) * half;
-    return [polygon([[x, y], [-y * 0.8, x * 0.8], [-x, -y], [y * 0.6, -x * 0.6]], 0, {rgb: STONE_RGB, relief: 0.35})];
-}
-
-const DRAWINGS: Readonly<Record<EffectLook, EffectDrawing | undefined>> = {
-    none: undefined,
-    flash: {frames: 3, variants: 2, turns: true, ownColours: true, fades: false, sizeUnits: 8, draw: drawFlash},
-    glow: {frames: 1, variants: 1, turns: false, ownColours: false, fades: true, sizeUnits: 16, smooth: true, draw: () => [disc(0, 0, 3, {rgb: WHITE, soft: 4.4, opacity: 0.55})]},
-    smoke: {frames: 6, variants: 3, turns: false, ownColours: false, fades: true, sizeUnits: 5, draw: drawSmoke},
-    blast: {frames: 10, variants: 2, turns: false, ownColours: true, fades: false, sizeUnits: 11, draw: drawBlast},
-    shock: {frames: 7, variants: 1, turns: false, ownColours: false, fades: true, sizeUnits: 14, draw: progress => [ring(0, 0, 1.2 + progress * 4.8, 0.3 - progress * 0.2, {rgb: WHITE, opacity: 0.8})]},
-    ember: {frames: 1, variants: 2, turns: false, ownColours: false, fades: true, sizeUnits: 2, draw: (_, random) => [disc(0, 0, random.between(0.2, 0.32), {rgb: WHITE})]},
-    spark: {frames: 1, variants: 1, turns: true, ownColours: false, fades: true, sizeUnits: 2.4, draw: () => [line([-0.5, 0], [0.5, 0], 0, {rgb: WHITE})]},
-    splinter: {frames: 8, variants: 3, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawSplinter},
-    shard: {frames: 8, variants: SHARD_VARIANTS, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawShard},
+const DRAWINGS: Readonly<Record<EffectLook, EffectDrawing>> = {
+    flash: {frames: 3, variants: 2, sizeUnits: 8, pointed: true, ownColours: true, unfading: true, draw: drawFlash},
+    glow: {frames: 1, variants: 1, sizeUnits: 16, smooth: true, draw: () => [disc(0, 0, 3, {rgb: WHITE, soft: 4.4, opacity: 0.55})]},
+    smoke: {frames: 6, variants: 3, sizeUnits: 5, draw: drawSmoke},
+    blast: {frames: 10, variants: 2, sizeUnits: 11, ownColours: true, unfading: true, draw: drawBlast},
+    shock: {frames: 7, variants: 1, sizeUnits: 14, draw: progress => [ring(0, 0, 1.2 + progress * 4.8, 0.3 - progress * 0.2, {rgb: WHITE, opacity: 0.8})]},
+    ember: {frames: 1, variants: 2, sizeUnits: 2, draw: (_, random) => [disc(0, 0, random.between(0.2, 0.32), {rgb: WHITE})]},
+    spark: {frames: 1, variants: 1, sizeUnits: 2.4, pointed: true, draw: () => [line([-0.5, 0], [0.5, 0], 0, {rgb: WHITE})]},
+    splinter: {frames: 8, variants: 3, sizeUnits: 2.8, ownColours: true, draw: drawSplinter},
+    shard: {frames: 1, variants: 1, sizeUnits: 2.8, ownColours: true, draw: () => [polygon([[SHARD_HALF_UNITS, 0], [0, SHARD_HALF_UNITS * 0.8], [-SHARD_HALF_UNITS, 0], [0, -SHARD_HALF_UNITS * 0.6]], 0, {rgb: STONE_RGB, relief: 0.35})]},
+    ring: {frames: 13, variants: 1, sizeUnits: 14, alone: true, draw: drawRing},
+    trail: {frames: 1, variants: 1, sizeUnits: 2.4, pointed: true, draw: () => [line([-0.5, 0], [0.4, 0], 0.3, {rgb: WHITE, opacity: 0.45}), line([-0.4, 0], [0.4, 0], 0.1, {rgb: WHITE, opacity: 0.8})]},
 };
 
-export function effectSheetOf(look: EffectLook): EffectSheet | undefined {
-    return DRAWINGS[look];
+export const EFFECT_LOOKS = Object.values(EffectLook);
+
+export function drawnEffect(look: EffectLook, pixelsPerUnit: number): SpriteAnimation {
+    const {frames, variants, sizeUnits, smooth, draw} = DRAWINGS[look], durationsMs = new Array<number>(frames).fill(FRAME_MS);
+    const drawnFrame = (variant: number, frame: number, turnRad: number): SpriteImage => {
+        const canvas = new ArtCanvas(sizeUnits, sizeUnits, pixelsPerUnit);
+        paintParts(canvas, draw(frames === WHOLE ? 0 : frame / (frames - WHOLE), variantRandom(variant)), {...smooth === true ? SMOOTH_FRAME : PLAIN_FRAME, turnRad});
+        return canvas.toTrimmedImage();
+    };
+    const turnableFrame = (variant: number, frame: number): SpriteImage => {
+        const image = drawnFrame(variant, frame, NOT_TURNED);
+        drawTurnsOf(image, turnRad => drawnFrame(variant, frame, turnRad));
+        return image;
+    };
+    return new SpriteAnimation(Array.from({length: variants}, (_, variant) => new SpriteAnimationClip(`${variant}`, durationsMs.map((_ms, frame) => turnableFrame(variant, frame)), durationsMs, LoopMode.Once)));
 }
 
-export function drawnEffect(look: EffectLook, variant: number, frame: number, direction: number, pixelsPerUnit: number): SpriteImage | undefined {
-    const drawing = DRAWINGS[look];
-    if (drawing === undefined) return undefined;
-    const canvas = new ArtCanvas(drawing.sizeUnits, drawing.sizeUnits, pixelsPerUnit), progress = drawing.frames === WHOLE ? 0 : frame / (drawing.frames - WHOLE);
-    paintParts(canvas, drawing.draw(progress, variantRandom(variant)), {...drawing.smooth === true ? SMOOTH_FRAME : PLAIN_FRAME, turnRad: direction * FULL_TURN_RAD / DIRECTIONS});
-    return canvas.toTrimmedImage();
-}
-
-const RING_MARKS = 4;
-const RING_MARGIN_UNITS = 1;
-
-export function drawnSpawnRing(radiusUnits: number, pixelsPerUnit: number): SpriteImage {
-    const size = (radiusUnits + RING_MARGIN_UNITS) * 2, canvas = new ArtCanvas(size, size, pixelsPerUnit);
-    const marks = Array.from({length: RING_MARKS}, (_, mark) => {
-        const angle = (mark + 0.5) * FULL_TURN_RAD / RING_MARKS, x = Math.cos(angle), y = Math.sin(angle);
-        return line([x * (radiusUnits - 0.9), y * (radiusUnits - 0.9)], [x * (radiusUnits + 0.3), y * (radiusUnits + 0.3)], 0.16, {rgb: WHITE});
-    });
-    paintParts(canvas, [disc(0, 0, radiusUnits, {rgb: WHITE, opacity: 0.1}), ring(0, 0, radiusUnits, PIXEL_UNITS, {rgb: WHITE}), ...marks], PLAIN_FRAME);
-    return canvas.toTrimmedImage();
+export function finerLayer(layer: EffectLayer, look: EffectLook, frames: SpriteAnimation): EffectLayer {
+    const {pointed, alone, ownColours, unfading} = DRAWINGS[look];
+    return {
+        ...layer, frames,
+        ...(pointed === true ? {turn: ALONG_FLIGHT} : {}),
+        ...(alone === true ? {burst: ONE_PARTICLE, start: undefined} : {}),
+        ...(ownColours === true ? {colors: [WHITE_RGB], endColor: undefined} : {}),
+        ...(unfading === true ? {opacityOverLife: undefined} : {}),
+    };
 }

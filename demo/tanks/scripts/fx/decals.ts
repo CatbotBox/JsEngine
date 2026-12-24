@@ -11,10 +11,9 @@ import {TANKS_CONFIG_FILE} from "../session";
 
 export const DecalKind = {
     TreadMark: 0,
-    ShellTrail: 1,
-    Scorch: 2,
-    WallMark: 3,
-    Splinters: 4,
+    Scorch: 1,
+    WallMark: 2,
+    Splinters: 3,
 } as const;
 
 export type DecalKind = typeof DecalKind[keyof typeof DecalKind];
@@ -110,7 +109,7 @@ export class DecalPool {
 }
 
 export class Decals extends Resource {
-    public readonly pools: readonly DecalPool[] = [new DecalPool(DecalKind.TreadMark), new DecalPool(DecalKind.ShellTrail), new DecalPool(DecalKind.Scorch), new DecalPool(DecalKind.WallMark), new DecalPool(DecalKind.Splinters)];
+    public readonly pools: readonly DecalPool[] = [new DecalPool(DecalKind.TreadMark), new DecalPool(DecalKind.Scorch), new DecalPool(DecalKind.WallMark), new DecalPool(DecalKind.Splinters)];
 
     public of(kind: number): DecalPool {
         return this.pools[kind];
