@@ -12,6 +12,7 @@ import {columnLayout, rowLayout, textOf} from "./dialogTree";
 import type {EditorAppDataAssetsPanel} from "./dataAssetsPanelState";
 import {editorAppLookOf} from "./editorAppLook";
 import {FieldFormBuilder} from "./fieldFormBuilder";
+import {buildParticlePreview} from "./particlePreviewParts";
 import {SchemaSectionBuilder} from "./schemaSectionBuild";
 import {destroyUiTrees} from "./uiTrees";
 
@@ -64,6 +65,9 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
     };
     if (view.kind === "message") parts.push(builder.child(root, "dataAssets.message", [wrappedTextOf(view.text, view.warning ? look.warning : look.note)]));
     else header(view.draft);
+    const particles = view.kind === "fields" ? buildParticlePreview(world, buffer, builder, root, view.draft, panel.workspace.session.files) : undefined;
+    if (particles !== undefined) parts.push(particles.root);
+    state.particlePreview = particles?.parts;
     const warnings = view.kind === "unregistered" ? [view.text] : view.kind === "fields" ? view.warnings : [];
     warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, look.warning)])));
     if (view.kind !== "message") {
