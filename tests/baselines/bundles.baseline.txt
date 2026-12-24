@@ -47,14 +47,14 @@ demo/marble web pixels page: 71 modules, 78031 bytes minified
 demo/marble web pixels worker: 766 modules, 920702 bytes minified
 demo/marble web gpu page: 72 modules, 78523 bytes minified
 demo/marble web gpu worker: 819 modules, 1015808 bytes minified
-demo/shopkeeper terminal cells main: 626 modules, 709012 bytes minified
+demo/shopkeeper terminal cells main: 633 modules, 731912 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 71 modules, 84047 bytes minified
-demo/shopkeeper web cells worker: 623 modules, 713846 bytes minified
+demo/shopkeeper web cells worker: 630 modules, 736748 bytes minified
 demo/shopkeeper web pixels page: 71 modules, 78034 bytes minified
-demo/shopkeeper web pixels worker: 646 modules, 736278 bytes minified
+demo/shopkeeper web pixels worker: 653 modules, 759137 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78530 bytes minified
-demo/shopkeeper web gpu worker: 698 modules, 826714 bytes minified
+demo/shopkeeper web gpu worker: 705 modules, 849578 bytes minified
 demo/tanks terminal cells main: 828 modules, 999437 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 84037 bytes minified
@@ -331,6 +331,11 @@ src/editor/app web gpu worker: 1584 modules, 2051131 bytes minified
   demo/shopkeeper/scripts/effects.ts: 49,52,54,56
   demo/shopkeeper/scripts/emoteSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/eveningTips.ts: 49,52,54,56
+  demo/shopkeeper/scripts/fairAuction.ts: 49,52,54,56
+  demo/shopkeeper/scripts/fairAuctionSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/fairLetterPage.ts: 49,52,54,56
+  demo/shopkeeper/scripts/fairLotChoice.ts: 49,52,54,56
+  demo/shopkeeper/scripts/fairLotPage.ts: 49,52,54,56
   demo/shopkeeper/scripts/goalToast.ts: 49,52,54,56
   demo/shopkeeper/scripts/goalsPage.ts: 49,52,54,56
   demo/shopkeeper/scripts/goldCounter.ts: 49,52,54,56
@@ -345,6 +350,7 @@ src/editor/app web gpu worker: 1584 modules, 2051131 bytes minified
   demo/shopkeeper/scripts/look/daylightSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/look/doorSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/look/shopkeeperLookSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/lotPictures.ts: 49,52,54,56
   demo/shopkeeper/scripts/manners.ts: 49,52,54,56
   demo/shopkeeper/scripts/market.ts: 49,52,54,56
   demo/shopkeeper/scripts/marketSummary.ts: 49,52,54,56
@@ -385,6 +391,7 @@ src/editor/app web gpu worker: 1584 modules, 2051131 bytes minified
   demo/shopkeeper/scripts/touchLayout.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayoutSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchPlace.ts: 49,52,54,56
+  demo/shopkeeper/scripts/townFair.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitForms.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitParts.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitRolling.ts: 49,52,54,56
