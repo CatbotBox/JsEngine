@@ -4,6 +4,7 @@ import type {ShopConfig, ShopState} from "../generated/config";
 
 export const NO_ITEM = -1;
 
+const UNCOUNTED = "some";
 const NONE = 0;
 const ONE = 1;
 const FIRST_LETTER = 0;
@@ -78,8 +79,8 @@ export function goodsPhrase(config: ShopConfig, goods: Goods): string {
     return joinedWithAnd(parts);
 }
 
-export function pluralList(config: ShopConfig, names: readonly string[]): string {
-    return joinedWithAnd(names.map(name => config.items[itemNamed(config, name)].plural));
+export function wantedList(config: ShopConfig, names: readonly string[]): string {
+    return joinedWithAnd(names.map(name => config.items[itemNamed(config, name)]).map(({name, article, plural}) => article === UNCOUNTED ? name : plural));
 }
 
 export function goodsTally(config: ShopConfig, goods: Goods): string {

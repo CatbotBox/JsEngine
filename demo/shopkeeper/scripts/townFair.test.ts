@@ -2,7 +2,7 @@ import {Random} from "@jsengine/engine/math";
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {customersPerDayOf} from "./shopEvents";
 import {NO_SPECIAL, planSpecialDay, specialOn} from "./specialDays";
-import {auctionResultOf, dayOutsideFair, fairCrowdOn, isFairKnown, lotOnShelfOf, rollFair, sendLotOff} from "./townFair";
+import {auctionResultOf, bidderOf, dayOutsideFair, fairCrowdOn, isFairKnown, lotOnShelfOf, rollFair, sendLotOff} from "./townFair";
 import {AmountRange, CountRange, Difficulty, FairCrowd, FairLot, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState, SpecialDay, SpecialKind} from "../generated/config";
 
 const SEED = 20261224;
@@ -101,6 +101,13 @@ describe("the town fair", () => {
         expect(auctionResultOf(lotOf({limits, lowestGold: HIGHER_LIMIT + 1}))).toEqual({sold: false, gold: HIGHER_LIMIT});
         expect(auctionResultOf(lotOf({limits: [HIGHER_LIMIT], lowestGold: LOWER_LIMIT}))).toEqual({sold: true, gold: LOWER_LIMIT});
         expect(auctionResultOf(lotOf({limits: [HIGHER_LIMIT], lowestGold: HIGHER_LIMIT + 1}))).toEqual({sold: false, gold: HIGHER_LIMIT});
+    });
+
+    test("two bidders take turns, and a lone one answers the crier once", () => {
+        const fair = people(), bids = [LOWER_LIMIT, LOWER_LIMIT + 1, HIGHER_LIMIT], wizards = Object.assign(crowd(WIZARDS, [], false), {bidders: ["Quill", "Umbra"]}), callers = (limits: number[]): string[] => bids.map((_, bid) => bidderOf(fair, wizards, lotOf({limits, bids}), bid));
+        fair.fair.auction.crier = "Crier";
+        expect(callers([LOWER_LIMIT, HIGHER_LIMIT])).toEqual(["Quill", "Umbra", "Quill"]);
+        expect(callers([HIGHER_LIMIT])).toEqual(["Crier", "Crier", "Quill"]);
     });
 
     test("the bids of any lot rise to the final or highest one", () => {

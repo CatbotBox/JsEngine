@@ -1,7 +1,7 @@
 import type {Random} from "@jsengine/engine/math";
 import {formatHudText} from "@jsengine/engine/ui";
 import {PEOPLE_FILE} from "./configFile";
-import {goodsCountOf, goodsTally, listPriceOf, pluralList, requireItemNamed, stockChangedBy, stockOf} from "./goods";
+import {goodsCountOf, goodsTally, listPriceOf, requireItemNamed, stockChangedBy, stockOf, wantedList} from "./goods";
 import {amountIn, countIn, happens, pickedOf} from "./picking";
 import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/config";
 import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
@@ -45,11 +45,11 @@ export function crowdLooksFor(config: ShopConfig, {looksFor}: FairCrowd, item: n
 }
 
 export function crowdLineOf(config: ShopConfig, {fair}: ShopPeople, {name, looksFor}: FairCrowd): string {
-    return formatHudText(fair.crowdLine, {crowd: name, goods: pluralList(config, looksFor)});
+    return formatHudText(fair.crowdLine, {crowd: name, goods: wantedList(config, looksFor)});
 }
 
-export function bidderOf({bidders}: FairCrowd, {limits}: Readonly<FairLot>, bid: number): string {
-    return bidders[bid % limits.length];
+export function bidderOf({fair}: ShopPeople, {bidders}: FairCrowd, {limits, bids}: Readonly<FairLot>, bid: number): string {
+    return limits.length === ONE && bid < bids.length - ONE ? fair.auction.crier : bidders[bid % limits.length];
 }
 
 function shuffled<T>(choices: readonly T[], random: Random): T[] {
