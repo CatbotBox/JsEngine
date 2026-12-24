@@ -97,7 +97,7 @@
             "W##.......#....................##........##W",
             "W##..................c##.......#####..#####W",
             "W########............c##.......#####..#####W",
-            "W########............c##.................##W",
+            "W###...##............c##.................##W",
             "W#######################.................##W",
             "W#####........##########.................##W",
             "W#####........c#########.................##W",
@@ -117,6 +117,11 @@
         "PhysicsBody": {
           "motionType": "Static"
         },
+        "PathGrid": {
+          "cellUnits": 2,
+          "cellsPerStep": 20000
+        },
+        "PathTiles": {},
         "CaveRock": {}
       }
     },
@@ -183,6 +188,256 @@
           "y": 0,
           "anchorX": 0,
           "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "friend1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            18,
+            42,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#7ee07a",
+          "opacity": 1
+        },
+        "RenderBounds": {},
+        "SphereCollider": {
+          "radiusUnits": 1.1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "friction": 0,
+          "gravityFactor": 0,
+          "mass": 0.1,
+          "canSleep": false
+        },
+        "Velocity": {},
+        "PathFollower": {
+          "radiusUnits": 1.2,
+          "speedUnitsPerSecond": 20
+        },
+        "CaveFriend": {
+          "keepsUnits": 5
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "friend2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            26,
+            42,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#7ee07a",
+          "opacity": 1
+        },
+        "RenderBounds": {},
+        "SphereCollider": {
+          "radiusUnits": 1.1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "friction": 0,
+          "gravityFactor": 0,
+          "mass": 0.1,
+          "canSleep": false
+        },
+        "Velocity": {},
+        "PathFollower": {
+          "radiusUnits": 1.2,
+          "speedUnitsPerSecond": 20
+        },
+        "CaveFriend": {
+          "keepsUnits": 5
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "friend3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            26,
+            66,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#7ee07a",
+          "opacity": 1
+        },
+        "RenderBounds": {},
+        "SphereCollider": {
+          "radiusUnits": 1.1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "friction": 0,
+          "gravityFactor": 0,
+          "mass": 0.1,
+          "canSleep": false
+        },
+        "Velocity": {},
+        "PathFollower": {
+          "radiusUnits": 1.2,
+          "speedUnitsPerSecond": 20
+        },
+        "CaveFriend": {
+          "keepsUnits": 5
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "friend4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            106,
+            38,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#7ee07a",
+          "opacity": 1
+        },
+        "RenderBounds": {},
+        "SphereCollider": {
+          "radiusUnits": 1.1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "friction": 0,
+          "gravityFactor": 0,
+          "mass": 0.1,
+          "canSleep": false
+        },
+        "Velocity": {},
+        "PathFollower": {
+          "radiusUnits": 1.2,
+          "speedUnitsPerSecond": 20
+        },
+        "CaveFriend": {
+          "keepsUnits": 5
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "friend5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            122,
+            74,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#7ee07a",
+          "opacity": 1
+        },
+        "RenderBounds": {},
+        "SphereCollider": {
+          "radiusUnits": 1.1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "friction": 0,
+          "gravityFactor": 0,
+          "mass": 0.1,
+          "canSleep": false
+        },
+        "Velocity": {},
+        "PathFollower": {
+          "radiusUnits": 1.2,
+          "speedUnitsPerSecond": 20
+        },
+        "CaveFriend": {
+          "keepsUnits": 5
         }
       }
     }

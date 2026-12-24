@@ -17,6 +17,7 @@
         "frameMs": 100,
         "edges": true,
         "solid": true,
+        "walkCost": 1,
         "numbers": [
           {
             "name": "diggable",
@@ -32,6 +33,7 @@
         "frameMs": 100,
         "edges": false,
         "solid": false,
+        "walkCost": 1,
         "numbers": []
       },
       {
@@ -42,6 +44,7 @@
         "frameMs": 300,
         "edges": false,
         "solid": false,
+        "walkCost": 4,
         "numbers": []
       },
       {
@@ -52,6 +55,7 @@
         "frameMs": 100,
         "edges": false,
         "solid": true,
+        "walkCost": 1,
         "numbers": [
           {
             "name": "diggable",
@@ -67,6 +71,7 @@
         "frameMs": 100,
         "edges": false,
         "solid": false,
+        "walkCost": 1,
         "numbers": []
       },
       {
@@ -77,6 +82,7 @@
         "frameMs": 100,
         "edges": false,
         "solid": true,
+        "walkCost": 1,
         "numbers": []
       }
     ]

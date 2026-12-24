@@ -35,3 +35,9 @@ export class CaveWalker extends Component {
     public facingX = 1;
     public facingY = 0;
 }
+
+export class CaveFriend extends Component {
+    public static readonly category = DEMO_2D_CATEGORY;
+
+    public keepsUnits = 0;
+}
