@@ -7,6 +7,7 @@ import {CellsRenderBackend} from "../rendering/renderBackend";
 import type {WorldViewRect} from "../rendering/screenUnits";
 import {DrawnParticle} from "./particleCrowd";
 import type {ParticleSpot} from "./particleCrowd";
+import {isMeshInSpace} from "./particleEffectFields";
 import type {Particles} from "./particles";
 import {shownPicture} from "./shownPicture";
 import {turnedPicture} from "./turnedPicture";
@@ -31,7 +32,7 @@ export class ParticleSprites {
         this._onCells = this.world.resources.tryGet(CellsRenderBackend) !== undefined;
         this._used = 0;
         this.particles.visitCrowds((crowd, layer, origin, stepsBack, stepSeconds) => {
-            if (layer.mesh !== undefined || layer.facesCamera) return;
+            if (isMeshInSpace(layer)) return;
             const drawn = this._drawn;
             for (let index = 0; index < crowd.count; index++) {
                 if (!crowd.drawnInto(drawn, layer, index, stepsBack, stepSeconds)) continue;

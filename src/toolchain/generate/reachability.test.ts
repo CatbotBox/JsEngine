@@ -49,6 +49,7 @@ const LISTS_BY_COMPONENT: Readonly<Record<string, string>> = {
     UiGrid: "UI_INPUT UI_SCROLL_LAYOUT UI_GRID UI_LIST",
     UiToast: "UI_INPUT UI_TOAST",
     UiTextArea: "UI_INPUT UI_TEXT_AREA",
+    UiRichText: "UI_INPUT UI_RICH_TEXT",
     UiList: "UI_INPUT UI_SCROLL_LAYOUT UI_LIST",
     UiTreeView: "UI_INPUT UI_SCROLL_LAYOUT UI_LIST UI_TREE_VIEW UI_DRAG_DROP",
     UiDraggable: "UI_INPUT UI_DRAG_DROP",
@@ -85,7 +86,7 @@ const LISTS_BY_COMPONENT: Readonly<Record<string, string>> = {
     Velocity: "",
 };
 const LISTS_IN_ORDER = "PHYSICS CAPSULE_COLLIDER RIGID_BODY ANGULAR_MOTION PAN_CAMERA FLY_CAMERA UI_INPUT UI_SCROLL_LAYOUT UI_SCREEN_FIT UI_BUTTON UI_TOGGLE UI_SLIDER UI_NUMBER_FIELD UI_VECTOR_FIELD "
-    + "UI_POPUP UI_COLOR_FIELD UI_DROPDOWN UI_MODAL UI_TOOLTIP UI_GRID UI_TOAST UI_TEXT_AREA UI_LIST UI_TREE_VIEW UI_DRAG_DROP UI_MENU UI_SPLIT UI_TABS UI_DOCK UI_FOLDOUT UI_PICKER UI_BIND_BUTTON SPRITE_ANIMATION AUDIO "
+    + "UI_POPUP UI_COLOR_FIELD UI_DROPDOWN UI_MODAL UI_TOOLTIP UI_GRID UI_TOAST UI_TEXT_AREA UI_RICH_TEXT UI_LIST UI_TREE_VIEW UI_DRAG_DROP UI_MENU UI_SPLIT UI_TABS UI_DOCK UI_FOLDOUT UI_PICKER UI_BIND_BUTTON SPRITE_ANIMATION AUDIO "
     + "TWEEN_POSITION TWEEN_SCALE TWEEN_ROTATION TWEEN_SPRITE_TINT TWEEN_SPRITE_OPACITY TWEEN_UI_OFFSET TWEEN_UI_IMAGE_OPACITY TWEEN_UI_IMAGE_TINT GAMEPAD NETWORK LAG_COMPENSATION";
 const LISTS_BY_RESOURCE: Readonly<Record<string, string>> = {
     AudioMixer: "AUDIO",
@@ -99,7 +100,7 @@ const LISTS_BY_CODE_NAME: Readonly<Record<string, Readonly<Record<string, string
     "audio": {AudioOneShot: "AUDIO", AudioSource: "AUDIO"},
     "audio/music": {MusicPlayer: "AUDIO MUSIC_PLAYER"},
     "hostWindow": {HostWindow: "HOST_WINDOW"},
-    "hostedWorlds": {startHostedWorld: "TASK HOSTED_WORLD", HostedWorldTask: "TASK HOSTED_WORLD"},
+    "hostedWorlds": {startHostedWorld: "TASK HOSTED_WORLD", HostedWorldTask: "TASK HOSTED_WORLD", HostedWorldView: "UI_INPUT TASK HOSTED_WORLD HOSTED_WORLD_VIEW"},
     "input": {Gamepads: "GAMEPAD", TouchControls: "TOUCH_CONTROL", LastInputDevice: "LAST_INPUT_DEVICE", lastInputDeviceOf: "LAST_INPUT_DEVICE", Input: "", InputDevice: ""},
     "network": {NetworkClient: "NETWORK", NetworkServer: "NETWORK", ActionInput: "NETWORK", GhostOwner: "NETWORK", LagCompensated: "LAG_COMPENSATION", LagCompensatedPosition: "", lagCompensatedPositionOf: ""},
     "physics": {BoxCollider: "PHYSICS", ContactEvents: "PHYSICS", PhysicsCasts: "PHYSICS"},
@@ -185,6 +186,10 @@ describe("reachable engine and backend schemas", () => {
 });
 
 describe("reachable render passes", () => {
+    test("a project whose code shows a hosted world gets the passes that draw the view", () => {
+        expect(passesOf("pixels", {[CODE_FILE]: codeNaming("hostedWorlds", "HostedWorldView")})).toEqual(["...PIXELS_UI_PASSES", "...PIXELS_UI_WORLD_VIEW_PASSES"]);
+    });
+
     test("a backend creates only the passes whose types the project names, in the standard order", () => {
         expect(passesOf("pixels", {[SCENE_FILE]: sceneNaming("Sprite", "TextSprite")})).toEqual(["...PIXELS_SPRITE_PASSES", "...PIXELS_WORLD_TEXT_PASSES"]);
         const files = {[SCENE_FILE]: sceneNaming("Sprite", "TextSprite", "RenderMesh"), [PREFAB_FILE]: sceneNaming("UiText")};
@@ -245,5 +250,12 @@ describe("reachable engine system lists", () => {
         expect(broughtBy(mesh)).toEqual({lists: "PARTICLE PARTICLE_MESH", passes: ["...PIXELS_MESH_PASSES"], assetTypes: ["MESH_ASSET_TYPE_ENTRY"]});
         expect(broughtBy({...picture, facesCamera: true})).toEqual({lists: "PARTICLE PARTICLE_MESH", passes: ["...PIXELS_MESH_PASSES"], assetTypes: ["SPRITE_IMAGE_ASSET_TYPE_ENTRY"]});
         expect(broughtBy(picture, mesh).lists).toBe("PARTICLE PARTICLE_SPRITE PARTICLE_MESH");
+    });
+
+    test("a bound UiFonts asset brings its schema and the font file type, which no other project gets", () => {
+        const fonts = {[DATA_ASSET_FILE]: dataAssetText("UiFonts", {text: {family: "Body", files: [{file: {path: "fonts/body.woff2"}}]}})};
+        const fontEntries = (manifest: object, files: ProjectFiles = {}) => schemaEntries(files, manifest).filter(entry => entry.includes("FONT"));
+        expect(fontEntries({name: "Typeset", resources: [{type: "UiFonts", path: DATA_ASSET_FILE}]}, fonts).sort()).toEqual(["FONT_FILE_ASSET_TYPE_ENTRY", "UI_FONTS_SCHEMA_ENTRY"]);
+        expect(fontEntries({name: "Plain", keep: ["UiText", "UiRichText"]})).toEqual([]);
     });
 });

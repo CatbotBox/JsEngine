@@ -27,13 +27,13 @@ tanks/pixels pause ticks=47 frames=47 sha1=4acbf96d1242c75bffd764a2c08f03dd3c65a
 tanks/pixels stageClear ticks=420 frames=420 sha1=a79f3ea10d57f770618c4596af928c602da26e64
 tanks/pixels gameOver ticks=150 frames=150 sha1=c755b4780c471b8f9c7525eccb1ef87a7431b16c
 2d/cells start ticks=4 frames=2 sha1=31f1f5cadb9efecc995da6a930df5c6b8cf244cd
-2d/cells spawn ticks=20 frames=20 sha1=a7a46447fe273662b1108fcbedb3d6ec6dd1c96f
+2d/cells spawn ticks=20 frames=20 sha1=8d14cca302e8b8a74f3e6a617cb443f920db0162
 2d/cells player ticks=16 frames=16 sha1=e50375810a8698fe18176c6eb0f99c19eb54a149
 2d/cells camera ticks=14 frames=14 sha1=f42259cc894f5ed8a27b85942f430bd6e38cd5d8
 2d/cells toggles ticks=40 frames=32 sha1=9c9d654a9f80191829b8cbe38a6ee4b8fb714443
 2d/cells fade ticks=150 frames=150 sha1=6e04b2ca2b23613363f06d3561f04edd7d7b4544
 2d/pixels start ticks=4 frames=3 sha1=b00b98012dd1c9b69e5682711ae864194c86e999
-2d/pixels spawn ticks=20 frames=20 sha1=156b16754032ba486b6568e9e8f273d0b9faef11
+2d/pixels spawn ticks=20 frames=20 sha1=0370f06eb12fc8e11b5a348aaaf8045c8039b6f8
 2d/pixels player ticks=16 frames=16 sha1=db82b9491e1a407b3dc8883cc57fecf232d3b805
 2d/pixels camera ticks=14 frames=14 sha1=e7f827e8c4deaaeb7969de4d38cbc5b54ed5bb02
 2d/pixels toggles ticks=40 frames=36 sha1=88faacd4c525920797942970b2266349e2f1a4da

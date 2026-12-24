@@ -1,3 +1,4 @@
+import {UI_HEADING_FACE} from "../ui/text/textMetrics";
 import type {UiTextMetrics} from "../ui/text/textMetrics";
 
 const NARROW_CODE_POINT = 0x69;
@@ -7,6 +8,7 @@ export const NARROW_ADVANCE = 0.5;
 export const WIDE_ADVANCE = 1.5;
 export const PLAIN_ADVANCE = 1;
 export const FAKE_CARET_UNITS = 0.5;
+export const HEADING_ADVANCE = 2;
 
 export function fakeAdvanceOf(codePoint: number): number {
     if (codePoint === NARROW_CODE_POINT) return NARROW_ADVANCE;
@@ -14,6 +16,8 @@ export function fakeAdvanceOf(codePoint: number): number {
 }
 
 export const FAKE_TEXT_METRICS: UiTextMetrics = {advanceOf: fakeAdvanceOf, caretUnits: FAKE_CARET_UNITS};
+
+export const FAKE_TWO_FACE_METRICS: UiTextMetrics = {advanceOf: (codePoint, face) => face === UI_HEADING_FACE ? HEADING_ADVANCE : fakeAdvanceOf(codePoint), caretUnits: FAKE_CARET_UNITS};
 
 const FIRST_VERSION = 0;
 const UNSCALED = 1;

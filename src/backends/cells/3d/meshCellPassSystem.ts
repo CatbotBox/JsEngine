@@ -3,7 +3,7 @@ import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderCameraEntity} from "../../../engine/rendering/renderCameraOverride";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
 import {CellAspectRatio, DEFAULT_CELL_HEIGHT_PER_WIDTH} from "../cellAspectRatio";
@@ -11,6 +11,8 @@ import {SoftwareMeshPassSystem} from "../../../engine/rendering/3d/software/soft
 import {CellResolveTarget} from "./cellResolveTarget";
 import {MeshCellPassSettings} from "./meshCellPassSettings";
 import {UiCellPassSystem} from "../uiCellPassSystem";
+import type {Entity} from "../../../engine/core";
+import {ComponentLookup} from "../../../engine/core/componentLookup";
 import type {System, SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {
@@ -19,12 +21,13 @@ const CAMERA_SPEC = {
     localToWorld: LocalToWorld,
     fov: FieldOfView,
 };
-const CELL_RATIO_SPEC = {cellAspectRatio: CellAspectRatio};
+const READ_ONLY = true;
 
 export class MeshCellPassSystem extends SoftwareMeshPassSystem {
     public static readonly renderPass: RenderPassKind = "meshes";
 
-    private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld, FieldOfView]);
+    protected override readonly cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld, FieldOfView]);
+    private readonly _cellAspectRatios = new ComponentLookup(this, CellAspectRatio);
     private _resolveTarget = new CellResolveTarget();
 
     override systemGroup() {
@@ -38,26 +41,28 @@ export class MeshCellPassSystem extends SoftwareMeshPassSystem {
     protected override onCreate() {
         super.onCreate();
         this.requireResourceForUpdate(MeshCellPassSettings);
-        this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
+        this.requireQueryOrResourceForUpdate(this.cameraQuery, RenderCameraOverride);
+    }
+
+    protected override passSettings(): MeshCellPassSettings | undefined {
+        return this.world.resources.tryGet(MeshCellPassSettings);
+    }
+
+    protected override rasterPixelHeightPerWidth(camera: Entity): number {
+        return this._cellAspectRatios.tryGetComponent(camera, READ_ONLY)?.value ?? DEFAULT_CELL_HEIGHT_PER_WIDTH;
     }
 
     protected override draw(): void {
         const settings = this.world.resources.get(MeshCellPassSettings);
-        const camera = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
-        if (camera === undefined) return;
+        const camera = renderCameraComponents(this.world, this.cameraQuery, CAMERA_SPEC), cameraEntity = renderCameraEntity(this.world, this.cameraQuery);
+        if (camera === undefined || cameraEntity === undefined) return;
 
         const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
         if (!dualScreenBuffer) return;
 
         this._resolveTarget.begin(dualScreenBuffer.screenBuffer, settings);
         const {x: columns, y: rows} = camera.screenSize;
-        this.drawScene(camera, settings, settings.lodTrianglesPerCell, this._resolveTarget, columns | 0, rows | 0, this.cellHeightPerWidth());
-    }
-
-    private cellHeightPerWidth(): number {
-        const camera = renderCameraEntity(this.world, this._cameraQuery);
-        if (camera === undefined) return DEFAULT_CELL_HEIGHT_PER_WIDTH;
-        return cameraComponentsOf(this.world, camera, CELL_RATIO_SPEC)?.cellAspectRatio.value ?? DEFAULT_CELL_HEIGHT_PER_WIDTH;
+        this.drawScene(camera, settings, settings.lodTrianglesPerCell, this._resolveTarget, columns | 0, rows | 0, this.rasterPixelHeightPerWidth(cameraEntity));
     }
 }
 

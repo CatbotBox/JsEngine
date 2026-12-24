@@ -47,6 +47,10 @@ export interface HostFeatureMain {
     readonly inEditor?: HostFeatureInEditor;
 }
 
+function usesPixelUiFont(manifest: ProjectManifest): boolean {
+    return manifest.uiFont === PROJECT_UI_FONTS.pixel;
+}
+
 export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     {
         name: "audio",
@@ -111,8 +115,16 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     {
         name: "ui font",
         broughtByTypes: UI_NODE_TYPE_NAMES,
-        skippedFor: manifest => manifest.uiFont === PROJECT_UI_FONTS.pixel,
+        skippedFor: usesPixelUiFont,
         worker: {entryPoint: "engine/ui/font", name: "installDefaultUiFontText"},
+        workerBackends: ["pixels", "gpu"],
+        call: HostFeatureCall.WithWorld,
+    },
+    {
+        name: "ui fonts",
+        broughtByTypes: ["UiFonts"],
+        skippedFor: usesPixelUiFont,
+        worker: {entryPoint: "engine/ui/font", name: "installUiFonts"},
         workerBackends: ["pixels", "gpu"],
         call: HostFeatureCall.WithWorld,
     },

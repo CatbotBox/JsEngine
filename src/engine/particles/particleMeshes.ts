@@ -8,6 +8,7 @@ import {facingPicture} from "./facingPicture";
 import {DrawnParticle} from "./particleCrowd";
 import type {ParticleSpot} from "./particleCrowd";
 import type {ParticleLayer} from "./particleEffect";
+import {isMeshInSpace} from "./particleEffectFields";
 import type {Particles} from "./particles";
 import {shownPicture} from "./shownPicture";
 
@@ -39,7 +40,7 @@ export class ParticleMeshes {
     private placeAll(camera: Float32Array): void {
         this._meshes.length = this._colors.length = 0;
         this.particles.visitCrowds((crowd, layer, origin, stepsBack, stepSeconds) => {
-            if (layer.mesh === undefined && !layer.facesCamera) return;
+            if (!isMeshInSpace(layer)) return;
             for (let index = 0; index < crowd.count; index++) if (crowd.drawnInto(this._drawn, layer, index, stepsBack, stepSeconds)) this.place(layer, origin, camera);
         });
     }

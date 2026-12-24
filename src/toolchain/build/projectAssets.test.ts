@@ -7,6 +7,7 @@ import {inflate, meshCachePathFor} from "../../engine/rendering/3d";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {SceneDocument} from "../../engine/scene";
+import {dataAssetText} from "../../engine/testing/sceneDocuments";
 import {engineRegistry} from "../../engine/testing/engineRegistry";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
 import type {SyncFileSystem} from "../../engine/testing/fsFileSource";
@@ -187,6 +188,19 @@ describe("buildProjectAssetManifest", () => {
             expect(() => buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry()))
                 .toThrow(`could not read the files that ${PROJECT_DIRECTORY}/${ANIMATION_PATH} names: `);
         });
+    });
+
+    test("font files are listed wherever they stand in the project and fetched when a game loads them, named by an asset or not", () => {
+        const root = mkdtempSync(join(tmpdir(), "jsengine-assets-"));
+        try {
+            for (const path of ["fonts/body.woff2", "fonts/title.TTF", "art/mono.otf", "fonts/LICENSE.txt", "node_modules/other/font.ttf"]) writeProjectFile(root, path, "font");
+            const text = {family: "Body", files: [{file: {path: "fonts/body.woff2"}, weight: "normal", style: "normal"}], fallbackFamilies: []};
+            writeProjectFile(root, "assets/fonts.asset.json", dataAssetText("UiFonts", {text}));
+            expect(flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry())))
+                .toEqual(Object.fromEntries(["art/mono.otf", "fonts/body.woff2", "fonts/title.TTF"].map(path => [`${PROJECT_DIRECTORY}/${path}`, "lazy"])));
+        } finally {
+            rmSync(root, {recursive: true, force: true});
+        }
     });
 
     test("an ease curve file a scene names is copied up front", () => {

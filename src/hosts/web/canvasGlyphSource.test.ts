@@ -113,6 +113,13 @@ describe("CanvasGlyphSource", () => {
         }
     });
 
+    test("the same source with another family rasterises in that family and keeps its own glyphs", () => {
+        const factory = new FakeCanvasFactory(), source = new CanvasGlyphSource(factory.create), {widthPx, heightPx} = HEIGHT_BOUND_BOX;
+        const own = source.coverage(LETTER_A, widthPx, heightPx), other = source.withFamily("Fake Mono").coverage(LETTER_A, widthPx, heightPx);
+        expect(factory.contexts.map(context => context.filled[0].font.split("px ")[1])).toEqual([DEFAULT_GLYPH_FONT_FAMILY, "Fake Mono"]);
+        expect([other === own, source.coverage(LETTER_A, widthPx, heightPx) === own]).toEqual([false, true]);
+    });
+
     test("caches one mask per code point and size, and one canvas per size", () => {
         const factory = new FakeCanvasFactory();
         const source = new CanvasGlyphSource(factory.create);

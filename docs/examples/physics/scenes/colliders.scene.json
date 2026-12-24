@@ -1,0 +1,304 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Box",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "friction": 0.1
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -2.2,
+            3.368,
+            5.938
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            -0.173648,
+            0.0,
+            0.0,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ffcf3a"
+        },
+        "FallsAgain": {
+          "everySeconds": 4
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Ball",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {},
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            0,
+            3.556,
+            5.87
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff5d9e"
+        },
+        "FallsAgain": {
+          "everySeconds": 4
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Capsule",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {},
+        "CapsuleCollider": {
+          "radiusUnits": 0.4,
+          "halfHeightUnits": 0.4
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            2.2,
+            3.274,
+            5.973
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            0.707107,
+            0.707107
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/capsule.obj"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {
+          "everySeconds": 4
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Slope",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.5,
+            3
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            -0.173648,
+            0.0,
+            0.0,
+            0.984808
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            7.5,
+            0.4,
+            9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#8f7fd6"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            4.6,
+            -9
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.121869,
+            0.0,
+            0.0,
+            0.992546
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.593412
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Directional Light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.382207,
+            0.312451,
+            -0.139112,
+            0.858452
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.5
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.5,
+            4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            40,
+            1,
+            24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#54439c"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}
