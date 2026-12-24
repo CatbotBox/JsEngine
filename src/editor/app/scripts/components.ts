@@ -17,6 +17,12 @@ export class EditorAppGameView extends EditorAppComponent {
 export class EditorAppGameCameraNotice extends EditorAppComponent {
 }
 
+export class EditorAppWorldTroubleNotice extends EditorAppComponent {
+}
+
+export class EditorAppWorldTroubleText extends EditorAppComponent {
+}
+
 export class EditorAppSceneView extends EditorAppComponent {
     public view = DEFAULT_SCENE_VIEW;
 }

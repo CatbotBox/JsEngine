@@ -47,7 +47,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
     private readonly _targetStates = new Map<PixelRenderTarget, PixelTargetState>();
     private readonly _targetBacklogs = new Set<PresentationBacklog>();
     private _drawnPresenter: PixelPresenter | undefined;
-    private _stopWakingOnResize: (() => void) | undefined;
+    private _stopFollowingResizes: (() => void) | undefined;
     private readonly _drawnPasses = new DrawnPasses();
     private _drawnWidthPx = NOTHING_DRAWN;
     private _drawnHeightPx = NOTHING_DRAWN;
@@ -253,13 +253,18 @@ export class PixelRenderSystemGroup extends SystemGroup {
         this.unregisterTargetBacklogs();
     }
 
+    private readonly redrawAfterResize = (): void => {
+        this.forgetDrawn();
+        this.world.wake();
+    };
+
     override onEnable(): void {
         this.forgetDrawn();
         this.world.renderers.add("cpu");
         super.onEnable();
         const presenter = PixelPresenterResource.presenterOf(this.world);
         presenter.start();
-        this._stopWakingOnResize = presenter.onResize(() => this.world.wake());
+        this._stopFollowingResizes = presenter.onResize(this.redrawAfterResize);
         if (reportsPresentation(presenter)) {
             this._presenterBacklog = presenter;
             this.world.presenterBacklogs.add(presenter);
@@ -269,8 +274,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     override onDisable(): void {
         PixelPresenterResource.presenterOf(this.world).stop();
-        this._stopWakingOnResize?.();
-        this._stopWakingOnResize = undefined;
+        this._stopFollowingResizes?.();
+        this._stopFollowingResizes = undefined;
         if (this._presenterBacklog !== undefined) {
             this.world.presenterBacklogs.remove(this._presenterBacklog);
             this._presenterBacklog = undefined;

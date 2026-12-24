@@ -12,6 +12,7 @@ const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_CONFLICT = 409;
 
 let savesDirectory = "";
 
@@ -52,5 +53,13 @@ describe("desktop save data responses", () => {
         expect((await respondToSaveData(request(desktopSaveDataUrl("Swarm"), "PUT", "x"), savesDirectory)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
         expect((await respondToSaveData(request(desktopSaveDataUrl("Swarm", "unlocks"), "PATCH", "x"), savesDirectory)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
         expect(fs.readdirSync(savesDirectory)).toEqual([]);
+    });
+
+    test("POST holds a document unless another running program does", async () => {
+        const hold = () => respondToSaveData(request(desktopSaveDataUrl("Swarm", "unlocks"), "POST"), savesDirectory);
+        expect((await hold()).status).toBe(HTTP_NO_CONTENT);
+        const holder = join(savesDirectory, "Swarm", "unlocks.holder"), mark = JSON.parse(fs.readFileSync(holder, "utf8")) as {pid: number};
+        fs.writeFileSync(holder, JSON.stringify({...mark, pid: process.ppid}));
+        expect((await hold()).status).toBe(HTTP_CONFLICT);
     });
 });

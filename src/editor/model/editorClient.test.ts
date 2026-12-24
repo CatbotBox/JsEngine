@@ -4,7 +4,7 @@ import {NULL_ENTITY} from "../../engine/core";
 import {errorFrames} from "../../engine/debugging/errorStack";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorRequestMessage} from "../editorProtocol";
-import {EditorClient, EditorClientClosedError, EditorRequestTimeoutError} from "./editorClient";
+import {EditorClient, EditorClientClosedError, EditorRequestTimeoutError, LONG_REQUEST_AFTERMATH_MS} from "./editorClient";
 import type {EditorChannel} from "./editorClient";
 
 const SHORT_TIMEOUT_MS = 5;
@@ -43,6 +43,23 @@ describe("EditorClient", () => {
         expect(await second).toEqual({entities: []});
         expect(await first).toEqual({mode: "paused", gameplayTicks: 1});
         expect(client.pendingCount).toBe(0);
+    });
+
+    test("it is busy with a long request like loading a scene until shortly after its answer, and never with a short one", () => {
+        let nowMs = 0;
+        const channel = new RecordingChannel(), client = new EditorClient(channel, {now: () => nowMs});
+        void client.request({op: "listEntities"});
+        expect(client.busyWithLongRequest).toBe(false);
+        void client.request({op: "setMode", mode: "play"});
+        nowMs = 2 * LONG_REQUEST_AFTERMATH_MS;
+        expect(client.busyWithLongRequest).toBe(true);
+        channel.answer({type: EDITOR_MESSAGE_TYPE, requestId: 2, ok: true, result: {}});
+        nowMs += LONG_REQUEST_AFTERMATH_MS - 1;
+        expect(client.busyWithLongRequest).toBe(true);
+        nowMs++;
+        expect(client.busyWithLongRequest).toBe(false);
+        channel.answer({type: EDITOR_MESSAGE_TYPE, requestId: 1, ok: true, result: {entities: []}});
+        expect(client.busyWithLongRequest).toBe(false);
     });
 
     test("an error response carrying the world's stack keeps it as the rejection's frames", async () => {

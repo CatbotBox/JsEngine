@@ -13,12 +13,13 @@ import {ProjectSceneViews} from "./projectSceneViews";
 import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
+import type {WorldTrouble} from "./worldTrouble";
 
 const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0, entityCount: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker";
+type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting";
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
     public running = true;
@@ -35,6 +36,9 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
     public readonly switchedTo: GameTarget[] = [];
     public state: EditorServiceState = {mode: "edit", gameplayTicks: 0, worldStoppedError: null};
     public editorSession: EditorSession | undefined = undefined;
+    public trouble: WorldTrouble | undefined = undefined;
+    public restarts = 0;
+    public waits = 0;
     public services: ProjectServerServices | undefined = undefined;
     public gameTarget: GameTarget;
     public pixelScale: number | undefined = undefined;
@@ -44,6 +48,14 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
         this.sceneViews = new ProjectSceneViews(backend, () => FAKE_PROJECT_NAME, () => undefined);
         this.clientViews = new ProjectClientViews(backend);
         this.gameTarget = projectWorldTarget(backend);
+    }
+
+    public restart(): void {
+        this.restarts++;
+    }
+
+    public keepWaiting(): void {
+        this.waits++;
     }
 
     public switchTarget(gameTarget: GameTarget): Promise<void> {

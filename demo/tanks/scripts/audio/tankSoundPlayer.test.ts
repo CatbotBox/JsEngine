@@ -2,16 +2,16 @@ import {describe, expect, MemoryHostCommandPlayer, MemoryPlatform, test} from "@
 import {createSystems, World} from "@jsengine/engine/core";
 import {AUDIO_CHANNEL_NAME, AUDIO_SYSTEMS, AudioBus, AudioClip, AudioMixer, readAudioCommand} from "@jsengine/engine/audio";
 import {HostCommandReader, HostCommands} from "@jsengine/engine/hostCommands";
-import {Random} from "@jsengine/engine/math";
-import {TanksConfig, TankSound, VariedTankSound} from "../../generated/config";
+import {TanksConfig, VariedSound} from "../../generated/config";
 import {EFFECTS_BUS, TankSoundPlayer} from "./tankSoundPlayer";
 
-const PLAYS = 60;
-const TAKES = 3;
+const ASKS = 3;
+const VOLUME = 0.5;
 const NOWHERE = 0;
 
-function clip(take: number): AudioClip {
-    return new AudioClip(`sounds/take${take}.wav`, new Uint8Array([take]));
+interface Play {
+    readonly rate: number;
+    readonly gain: number;
 }
 
 function audioWorld(player: MemoryHostCommandPlayer): World {
@@ -24,58 +24,38 @@ function audioWorld(player: MemoryHostCommandPlayer): World {
     return world;
 }
 
-function clipsPlayed(sound: TankSound, inspect: (world: World) => void = () => {}): number[] {
-    const player = new MemoryHostCommandPlayer(), world = audioWorld(player), sounds = world.resources.getOrCreate(TankSoundPlayer);
-    for (let play = 0; play < PLAYS; play++) {
-        sounds.playInMenu(world, sound);
-        world.step();
-    }
-    inspect(world);
-    const reader = new HostCommandReader(), clips: number[] = [];
-    for (const batch of player.batches) {
-        reader.reset(batch);
-        while (reader.next()) {
-            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
-            const command = readAudioCommand(reader);
-            if (command.kind === "play") clips.push(command.clip);
-        }
-    }
-    return clips;
+function soundOf(volume: number): VariedSound {
+    return Object.assign(new VariedSound(), {clips: [new AudioClip("sounds/clang.wav", new Uint8Array([1]))], volume});
 }
 
-function firstPlayOf(player: MemoryHostCommandPlayer): {readonly rate: number; readonly gain: number} {
-    const reader = new HostCommandReader();
+function playsOf(player: MemoryHostCommandPlayer): Play[] {
+    const reader = new HostCommandReader(), plays: Play[] = [];
     for (const batch of player.batches) {
         reader.reset(batch);
         while (reader.next()) {
             const command = reader.channel === AUDIO_CHANNEL_NAME ? readAudioCommand(reader) : undefined;
-            if (command?.kind === "play") return command;
+            if (command?.kind === "play") plays.push(command);
         }
     }
-    throw new Error("nothing was played");
+    return plays;
 }
 
 describe("tank sound player", () => {
-    test("a varied sound uses every take and never the same one twice in a row", () => {
-        const sound = Object.assign(new VariedTankSound(), {clip: clip(0), variations: [clip(1), clip(2)], volume: 1});
-        const clips = clipsPlayed(sound, world => expect(world.resources.tryGet(Random)).toBeUndefined());
-        expect(new Set(clips).size).toBe(TAKES);
-        expect(clips.length).toBeGreaterThan(TAKES);
-        expect(clips.every((played, index) => index === 0 || played !== clips[index - 1])).toBe(true);
-    });
-
     test("a bigger thing sounds lower and louder", () => {
         const [small, usual, big] = [0.75, 1, 1.25].map(sizeFraction => {
             const player = new MemoryHostCommandPlayer(), world = audioWorld(player);
-            world.resources.getOrCreate(TankSoundPlayer).playAt(world, Object.assign(new TankSound(), {clip: clip(0), volume: 0.5}), NOWHERE, NOWHERE, sizeFraction);
+            world.resources.getOrCreate(TankSoundPlayer).playAt(world, soundOf(VOLUME), NOWHERE, NOWHERE, sizeFraction);
             world.step();
-            return firstPlayOf(player);
+            return playsOf(player)[0];
         });
         expect(small.rate > usual.rate && usual.rate > big.rate).toBe(true);
         expect(small.gain < usual.gain && usual.gain < big.gain).toBe(true);
     });
 
-    test("a plain sound always plays its one clip", () => {
-        expect(new Set(clipsPlayed(Object.assign(new TankSound(), {clip: clip(0), volume: 1}))).size).toBe(1);
+    test("a sound is heard once in a frame, however often it is asked for", () => {
+        const player = new MemoryHostCommandPlayer(), world = audioWorld(player), sound = soundOf(VOLUME);
+        for (let ask = 0; ask < ASKS; ask++) world.resources.getOrCreate(TankSoundPlayer).playInMenu(world, sound);
+        world.step();
+        expect(playsOf(player).length).toBe(1);
     });
 });

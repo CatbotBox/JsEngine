@@ -297,21 +297,21 @@ export function refuseCustomer(world: World, customer: Customer): DealOutcome {
     const deal = dealIn(world), {config, state, visit} = deal;
     if (visit.form === VisitForm.Special) return refuseSpecial(world, customer, visit);
     const buys = sellsGoods(visit), ready = hasGoods(state, visit.goods);
-    let clip = config.sounds.walkOut;
+    let sound = config.sounds.walkOut;
     if (visit.form === VisitForm.Collect) {
         const line = missOrder(deal), told = disappoint(deal);
         record(world, told === "" ? line : `${line} ${told}`, "An order was not ready.");
-        clip = config.sounds.orderMissed;
+        sound = config.sounds.orderMissed;
     } else {
         const line = turnDownLine(deal), sentAway = buys && ready, told = sentAway ? disappoint(deal) : "";
         meetRegular(state, visit.regular);
         if (sentAway) state.today.sentAway++;
         else if (buys) state.today.missed = state.stock.map((held, item) => (state.today.missed[item] ?? NONE) + Math.max(NONE, countOf(visit.goods, item) - held));
         record(world, told === "" ? line : `${line} ${told}`, line);
-        if (told !== "") clip = config.sounds.trustLost;
+        if (told !== "") sound = config.sounds.trustLost;
     }
     react(customer, CustomerMood.Sad);
-    playShopSound(world, clip);
+    playShopSound(world, sound);
     finishDeal(world);
     return DealOutcome.WalkedOut;
 }
