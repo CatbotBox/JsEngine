@@ -84,7 +84,7 @@ describe("componentSchema builder", () => {
             .nullableStruct("maybeSpread", RANGE_FIELDS, {typeName: "Range", create})
             .list("targets", {kind: "entity", nullable: true})
             .nullableNumber("limit", {uncapped: true})
-            .dataAsset("tuning", Tuning)
+            .dataAsset("tuning", Tuning, "Tuning")
             .prefab("spawn")
             .mesh("model")
             .build();

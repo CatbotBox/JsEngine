@@ -1,0 +1,15 @@
+{
+  "name": "Figure example",
+  "startScene": "scenes/move.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    }
+  ],
+  "systems": {
+    "include": [
+      "MotionSystem"
+    ]
+  }
+}

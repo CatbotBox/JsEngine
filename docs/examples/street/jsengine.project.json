@@ -1,0 +1,10 @@
+{
+  "name": "Street example",
+  "startScene": "scenes/street.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    }
+  ]
+}

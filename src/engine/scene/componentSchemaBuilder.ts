@@ -5,7 +5,7 @@ import type {TextColor} from "../rendering/textColor";
 import type {Mesh} from "../rendering/3d/mesh";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
-import {DEFAULT_COMPONENT_CATEGORY, MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME, STATIC_SCHEMA_KEY} from "./fieldSchema";
+import {DEFAULT_COMPONENT_CATEGORY, MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME} from "./fieldSchema";
 import type {
     ComponentPersistence,
     ComponentSchema,
@@ -129,12 +129,6 @@ function structFieldType(nullable: boolean, fields: readonly FieldSchema[], {typ
     };
 }
 
-function dataAssetTypeNameOf(type: ResourceCtor<Resource>): string {
-    if (!Object.prototype.hasOwnProperty.call(type, STATIC_SCHEMA_KEY)) return type.name;
-    const schema = (type as unknown as Record<string, unknown>)[STATIC_SCHEMA_KEY] as {readonly name?: unknown} | undefined;
-    return typeof schema?.name === "string" ? schema.name : type.name;
-}
-
 export abstract class FieldListBuilder<T extends object> {
     protected readonly _fields: FieldSchema[] = [];
 
@@ -227,7 +221,7 @@ export abstract class FieldListBuilder<T extends object> {
         return this.asset(key, PREFAB_ASSET_TYPE_NAME, options);
     }
 
-    public dataAsset<R extends Resource>(key: FieldKey<T, R | undefined>, type: ResourceCtor<R>, typeName: string = dataAssetTypeNameOf(type)): this {
+    public dataAsset<R extends Resource>(key: FieldKey<T, R | undefined>, _type: ResourceCtor<R>, typeName: string): this {
         return this.asset(key, typeName);
     }
 

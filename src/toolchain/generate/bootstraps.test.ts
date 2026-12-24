@@ -384,11 +384,18 @@ describe("mains generator host features", () => {
         ]});
     });
 
+    test("a game that only uses the shared co-op menu gets a local game server and a save store, the server only with a server target", () => {
+        const menu = prefabNaming("CoopMenuPlace"), installsOf = (targets: object): string[] => Object.keys(mainsNaming(generateFixture(MAINS_GENERATOR, {name: "Together", targets}, menu).output, "installLocalGameServer("));
+        expect(installsOf({server: {port: HOSTED_PORT}})).toEqual([TERMINAL_MAIN_FILE]);
+        expect(installsOf({terminal: {}})).toEqual([]);
+        expect(Object.keys(mainsNaming(generateFixture(MAINS_GENERATOR, {name: "Together"}, menu).output, "installSaveData")).sort()).toEqual([...GAME_WORKERS, TERMINAL_MAIN_FILE].sort());
+    });
+
     test("installs shared by several features run once, and those of unreachable features not at all", () => {
         const table: readonly HostFeatureMain[] = [
-            {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
-            {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
-            {name: "unreachable", systemList: PHYSICS_SYSTEMS, terminal: {entryPoint: "hosts/terminal", name: "installPhysicsHost"}},
+            {name: "network", systemLists: [AUDIO_SYSTEMS], terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
+            {name: "network again", systemLists: [AUDIO_SYSTEMS], terminal: NETWORK_INSTALL},
+            {name: "unreachable", systemLists: [PHYSICS_SYSTEMS], terminal: {entryPoint: "hosts/terminal", name: "installPhysicsHost"}},
         ];
         const {output} = generateFixture({...MAINS_GENERATOR, generate: sources => mainsOf(sources, table)}, {name: "Loud", resources: [AUDIO_BINDING]});
         expect(mainsNaming(output, "installNetworkClient")[TERMINAL_MAIN_FILE]).toEqual([`import {installNetworkClient, runTerminalGame} from "@jsengine/hosts/terminal";`, "    installNetworkClient(world);"]);

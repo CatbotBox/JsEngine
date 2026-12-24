@@ -5,13 +5,16 @@ import type {UiRichTextFont} from "@jsengine/engine/ui/richText";
 import type {BoxRun, FlowRun} from "../flow/flowRun";
 import {FlowText, UNSCALED} from "../flow/flowText";
 import {NO_WORLD} from "../flow/inlineText";
-import {LiveKey, pressLook, valueLook} from "../live/liveKey";
-import type {KeyPlace, KeyRole} from "../live/liveKey";
+import {pressLook, valueLook} from "../live/keyLook";
+import type {KeyPlace} from "../live/keyLook";
+import {LiveKey} from "../live/liveKey";
+import type {KeyRole} from "../live/liveKey";
 import type {LivePage} from "../live/livePage";
 import type {FontWidths} from "../look/textWidth";
 import type {UiNodes} from "../look/uiNodes";
 import type {LiveName} from "../text/exampleMarker";
 import type {ReaderPage} from "../text/pageTexts";
+import type {ValueScope} from "../text/valueScope";
 import type {DocsPalette} from "../../generated/config";
 import {scopeNear, worldForNames, worldNear} from "./pageWorlds";
 import {sentenceRuns} from "./sentenceRuns";
@@ -79,7 +82,7 @@ export class PageParts {
         });
     }
 
-    public valueRun(name: LiveName, scope: readonly string[], place: KeyPlace, text?: string): BoxRun {
+    public valueRun(name: LiveName, scope: ValueScope, place: KeyPlace, text?: string): BoxRun {
         return this.keyRun({kind: "value", value: this.plan.live.worlds[this._world].valueFor(name, scope, text)}, place);
     }
 

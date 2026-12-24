@@ -45,7 +45,7 @@ class Everything extends Component {
         .struct("falloff", [], {typeName: "Curve"})
         .mesh("model")
         .prefab("spawn")
-        .dataAsset("tuning", Tuning)
+        .dataAsset("tuning", Tuning, "Tuning")
         .build();
 
     public limit: number | undefined = undefined;
