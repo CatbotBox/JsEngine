@@ -1,20 +1,28 @@
 import type {System, SystemCtor} from "../core/system";
-import type {World} from "../core/world";
-import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
+import {joinSpriteCrowd, leaveSpriteCrowd} from "../rendering/2d/spriteCrowdSources";
 import {ParticleCrowdSystem} from "./particleCrowdSystem";
 import type {ParticleLayer} from "./particleEffect";
 import {isMeshInSpace} from "./particleEffectFields";
-import type {Particles} from "./particles";
 import {ParticleSprites} from "./particleSprites";
 
-export class ParticleSpriteSystem extends ParticleCrowdSystem<SpriteCrowd> {
-    protected override crowdOf(world: World, particles: Particles): SpriteCrowd {
-        const sprites = new ParticleSprites(world, particles);
-        return Object.assign(new SpriteCrowd(), {paintInto: sprites.paintInto.bind(sprites)});
+export class ParticleSpriteSystem extends ParticleCrowdSystem {
+    private _sprites!: ParticleSprites;
+
+    protected override onCreate(): void {
+        super.onCreate();
+        this._sprites = new ParticleSprites(this.world, this.particles);
     }
 
     protected override shows(layer: ParticleLayer): boolean {
         return !isMeshInSpace(layer);
+    }
+
+    protected override show(): void {
+        joinSpriteCrowd(this.world, this._sprites);
+    }
+
+    protected override hide(): void {
+        leaveSpriteCrowd(this.world, this._sprites);
     }
 }
 
