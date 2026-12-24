@@ -1,0 +1,173 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Figure",
+      "enabled": true,
+      "components": {
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/figure.spriteanim.json"
+          },
+          "clip": "walk",
+          "speed": 1,
+          "playing": true
+        },
+        "Stride": {
+          "unitsPerLoop": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "Meadow",
+      "enabled": true,
+      "components": {
+        "Passing": {
+          "share": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            13,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/meadow.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Hills",
+      "enabled": true,
+      "components": {
+        "Passing": {
+          "share": 0.4
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -2,
+            3
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/hills.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Clouds",
+      "enabled": true,
+      "components": {
+        "Passing": {
+          "share": 0.15
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -9,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/cloud.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            135,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#6652c0"
+              }
+            ],
+            "pixelsPerUnit": 0.004
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "SpritePixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    }
+  }
+}
