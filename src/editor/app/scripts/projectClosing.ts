@@ -9,18 +9,20 @@ export function editorAppHasUnsavedDocuments(project: EditorAppProject): boolean
     return project.workspace?.scenes.dirty === true || project.dataAssets?.dirty === true || project.projectSettings?.dirty === true || project.blueprints.editors()?.anyDirty === true;
 }
 
-function unsavedDocumentsOf(project: EditorAppProject): UnsavedDocuments {
+export async function saveUnsavedDocuments(project: EditorAppProject): Promise<void> {
     const workspace = project.workspace, dataAssets = project.dataAssets, settings = project.projectSettings, blueprints = project.blueprints.editors();
+    await dataAssets?.saveAll();
+    if (settings?.dirty === true) await settings.save();
+    await blueprints?.saveAll();
+    await workspace?.scenes.saveAll();
+}
+
+function unsavedDocumentsOf(project: EditorAppProject): UnsavedDocuments {
     return {
         get dirty(): boolean {
             return editorAppHasUnsavedDocuments(project);
         },
-        save: async () => {
-            if (dataAssets?.dirty === true) await dataAssets.save();
-            if (settings?.dirty === true) await settings.save();
-            await blueprints?.saveAll();
-            await workspace?.scenes.saveAll();
-        },
+        save: () => saveUnsavedDocuments(project),
     };
 }
 

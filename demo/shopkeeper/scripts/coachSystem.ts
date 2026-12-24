@@ -1,15 +1,15 @@
 import {Ease, TweenUiOffset} from "@jsengine/engine/animation";
 import {commandBufferOf, INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import {Vec2} from "@jsengine/engine/math";
-import {formatHudText, UiOffset} from "@jsengine/engine/ui";
+import {formatHudText, showUiNode, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import {CoachTip, markCoachTipSeen, shopCoachingOf} from "./coaching";
+import {CoachTip, markCoachTipSeen, shopCoachingOf, startTipsOverOnceAllSeen} from "./coaching";
 import {ShopDaySummary, ShopUi} from "./components";
-import {hintTextFor} from "./controlHints";
 import {ShopCustomerSystem} from "./customerSystem";
 import {eveningTipOf} from "./eveningTips";
+import {loadedSettingsOf} from "./loadedSettings";
 import {marketTipOf} from "./marketSummary";
 import {marketCostOf, restockCostOf} from "./market";
 import {listPriceOf, missingGoodsOf, NO_ITEM, supplierCostOf} from "./goods";
@@ -22,9 +22,8 @@ import {itemName, rentDueOn} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopTouchLayoutSystem} from "./touchLayoutSystem";
 import {slideEndOrPlace} from "./touchPlace";
-import {setUiShown, showUiText} from "./uiWrites";
 import {canHaggle, wantsGoods} from "./visitForms";
-import {ShopConfig, ShopPeople, ShopPhase, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopSettings, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
 import type {Visit} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
@@ -54,6 +53,7 @@ export class ShopCoachSystem extends ShopSystem {
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _unfinished = new Set<CoachTip>();
     private _shownTip: CoachTip | undefined;
+    private _tipsWereOff = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopActionSystem, ShopCustomerSystem, ShopTouchLayoutSystem];
@@ -62,24 +62,28 @@ export class ShopCoachSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
+        this.requireResourceForUpdate(ShopSettings);
     }
 
     onUpdate(): void {
+        const {tips} = loadedSettingsOf(this.world);
+        if (tips && this._tipsWereOff) startTipsOverOnceAllSeen(this.world);
+        this._tipsWereOff = !tips;
         const state = this.world.resources.get(ShopState);
         if (state.phase === ShopPhase.Title) {
             this._unfinished.clear();
             this._shownTip = undefined;
             return;
         }
-        const shown = shopCoachingOf(this.world).on ? this.tipToShow(this.fittingTips(state)) : undefined;
+        const shown = tips ? this.tipToShow(this.fittingTips(state)) : undefined;
         const text = shown === undefined ? "" : this.textOf(shown);
         const inSummary = shown !== undefined && SUMMARY_TIPS.includes(shown.tip);
         this.showInShop(inSummary ? undefined : shown?.tip, text);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
         if (summary === undefined) return;
         const tip = inSummary ? text : this.usualTipOf(state.phase);
-        setUiShown(this.world, summary.tip, tip !== "");
-        showUiText(this.world, summary.tip, tip);
+        showUiNode(this.world, summary.tip, tip !== "");
+        writeUiText(this.world, summary.tip, tip);
     }
 
     private usualTipOf(phase: ShopPhase): string {
@@ -141,12 +145,12 @@ export class ShopCoachSystem extends ShopSystem {
     private showInShop(tipOrUndefined: CoachTip | undefined, text: string): void {
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (shopUi === undefined) return;
-        setUiShown(this.world, shopUi.coach, tipOrUndefined !== undefined);
+        showUiNode(this.world, shopUi.coach, tipOrUndefined !== undefined);
         if (tipOrUndefined === undefined) {
             this._shownTip = undefined;
             return;
         }
-        showUiText(this.world, shopUi.coachText, text);
+        writeUiText(this.world, shopUi.coachText, text);
         if (tipOrUndefined !== this._shownTip) this.slideIn(shopUi.coach);
         this._shownTip = tipOrUndefined;
     }

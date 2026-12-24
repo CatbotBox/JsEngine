@@ -1,21 +1,21 @@
 import {SpriteAnimator} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
+import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input, PointerButton} from "@jsengine/engine/input";
+import type {InputAction} from "@jsengine/engine/input";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, UiTabs, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {GameMenu, MenuStep} from "@jsengine/engine/ui/gameMenu";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
 import {DealOutcome} from "./dealEnds";
 import {askCustomer, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeOffer} from "./dealRules";
 import {NO_ITEM} from "./goods";
-import {moveFocusAmong} from "./menuButtons";
-import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
-import {quitWhereOffered} from "./quitting";
 import {shopRunRequestsOf} from "./runRequests";
 import {pickedItemIn} from "./pickedItem";
 import {buyStock, buyUpgrade, openNextDay, openShop, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {wrappedIndex} from "./wrappedIndex";
 import {availableUpgradesOf, soldItemsOf, unlockedItemsOf} from "./shopUpgrades";
 import {awaitsAdvice} from "./visitForms";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -35,13 +35,10 @@ const FIRST_ITEM = 0;
 const STOCK_TAB = 0;
 const LAST_OFFSET = 1;
 const NO_GUARD = 0;
-const SUMMARY_BUTTON_COUNT = 2;
 const UPGRADE_BUTTONS = {read: {upgradeButton: ShopUpgradeButton}};
 
-function isEnabledShopButton(world: World, entity: Entity): boolean {
-    const entityManager = world.entityManager;
-    if (entity === NULL_ENTITY || !entityManager.exists(entity) || !entityManager.isEnabled(entity) || !entityManager.hasComponent(entity, ShopButton)) return false;
-    return entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true;
+function pressedOverModal(input: Input, action: InputAction): boolean {
+    return input.actionPressed(action) || input.events.some(event => event.type === "keyDown" && !event.repeat && input.isActionEvent(event, action));
 }
 
 function leavesAfter(outcome: DealOutcome): boolean {
@@ -53,9 +50,8 @@ export class ShopActionSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer, SpriteAnimator]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _upgradeButtons = this.createEntityQuery([ShopUpgradeButton]);
-    private readonly _summaryOrder: Entity[] = [];
+    private readonly _summaryMenu = new GameMenu(this, ShopButton);
     private _actions!: ProjectInputActions;
-    private _highlightedSummaryButton: Entity = NULL_ENTITY;
     private _repeatGuardMs = NO_GUARD;
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -78,12 +74,12 @@ export class ShopActionSystem extends ShopSystem {
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, ENTITIES_INCLUDING_DISABLED);
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (summary !== undefined) this.runSummary(input, summary.summary, summary.entity);
-        else if (shopUi !== undefined) this.runShopKeys(input, shopUi);
-        const events = this.world.resources.getOrCreate(UiEvents);
-        const clicks = events.of("click");
-        for (let i = 0; i < clicks.length; i++) {
-            if (clicks[i].button === PointerButton.Left) this.press(clicks[i].target);
-        }
+        else this.runShop(input, shopUi);
+    }
+
+    private runShop(input: Input, shopUiOrUndefined: ShopUi | undefined): void {
+        if (shopUiOrUndefined !== undefined) this.runShopKeys(input, shopUiOrUndefined);
+        for (const {button, target} of this.world.resources.getOrCreate(UiEvents).of("click")) if (button === PointerButton.Left) this.press(target);
     }
 
     private runShopKeys(input: Input, shopUi: ShopUi): void {
@@ -101,21 +97,15 @@ export class ShopActionSystem extends ShopSystem {
     }
 
     private runSummary(input: Input, summary: ShopDaySummary, summaryRoot: Entity): void {
-        const actions = this._actions, focus = this.world.resources.getOrCreate(UiFocus);
-        if (summary.button !== this._highlightedSummaryButton && this.entityManager.exists(summary.button)) {
-            focus.focus(summary.button);
-            this._highlightedSummaryButton = summary.button;
-        }
-        const rowSteps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
-        const sideSteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
-        if (rowSteps !== NO_MENU_STEP) moveFocusAmong(this.world, summaryRoot, rowSteps, this._summaryOrder, isEnabledShopButton);
-        else if (sideSteps % SUMMARY_BUTTON_COUNT !== NO_MENU_STEP) focus.focus(focus.focused === summary.button ? summary.backButton : summary.button);
-        if (pressedOverPanel(this.world, actions.back)) {
-            if (focus.focused === summary.backButton) this.press(summary.backButton);
-            else focus.focus(summary.backButton);
+        const actions = this._actions, menu = this._summaryMenu, isNew = menu.root !== summaryRoot;
+        menu.adopt(summaryRoot);
+        if (isNew || menu.focusedButton() === undefined) menu.focus((_, entity) => entity === summary.button);
+        if (pressedOverModal(input, actions.menuBack)) {
+            if (menu.backsOutThrough(ShopAction.BackToTitle)) this.press(summary.backButton);
             return;
         }
-        if (input.actionPressed(actions.confirm)) this.press(isEnabledShopButton(this.world, focus.focused) ? focus.focused : summary.button);
+        if (menu.run() !== undefined) this.press(menu.chosen);
+        else if (pressedOverModal(input, actions.navigateLeft) || pressedOverModal(input, actions.navigateRight)) menu.step(MenuStep.Next, ({action}) => action !== ShopAction.BuyUpgrade);
     }
 
     private press(button: Entity): void {

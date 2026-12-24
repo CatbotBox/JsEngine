@@ -4,6 +4,7 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiDropValidators, UiEvents, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
 import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
+import {showDisabled} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
@@ -83,10 +84,11 @@ export class EditorAppHierarchySystem extends EditorAppSystem {
     }
 
     private createOnClicks(): void {
-        const events = this.world.resources.tryGet(UiEvents);
-        if (events === undefined) return;
+        const events = this.world.resources.tryGet(UiEvents), {createEmpty} = this._project.commands.entity;
+        const {enabled} = createEmpty.stateAlone();
         this._creates.stream(CREATE_COMPONENTS, CLICKABLE).consume(({entity}) => {
-            if (events.clicked(entity)) this._project.commands.entity.createEmpty.runAlone();
+            showDisabled(this.world, entity, !enabled);
+            if (events?.clicked(entity) === true) createEmpty.runAlone();
         });
     }
 }

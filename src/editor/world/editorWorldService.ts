@@ -45,6 +45,7 @@ import type {
     AddResourceRequest,
     EditorComponentValues,
     EditorEntityDetails,
+    EditorEntitySummary,
     EditorEvent,
     EditorMode,
     EditorOp,
@@ -67,6 +68,8 @@ import type {
     NetworkServerState,
     InstantiateEntitiesResult,
     ListEntitiesResult,
+    ListEntityChangesResult,
+    LoadedScenesState,
     LoadSceneRequest,
     LoadSceneResult,
     ReloadDataAssetResult,
@@ -91,6 +94,7 @@ import {entitySystems} from "./entitySystems";
 import {SystemOrderCheck} from "./systemOrderCheck";
 import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
+import {EntityListing} from "./entityListing";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
@@ -228,6 +232,7 @@ export class EditorWorldService {
     private readonly scenes: SceneManager;
     private readonly membership: SceneMembership;
     private readonly recordIds: SceneRecordIds;
+    private readonly listing: EntityListing;
     private readonly sceneResources: EditorSceneResources;
     private readonly editedScenes = new Set<number>();
     private readonly assets: SceneAssetLoader;
@@ -252,6 +257,11 @@ export class EditorWorldService {
         this.scenes = options.scenes ?? editorSceneManager(world, registry, options.preloadAssets);
         this.membership = new SceneMembership(world, this.scenes);
         this.recordIds = new SceneRecordIds(world, this.membership);
+        this.listing = new EntityListing(world, {
+            summaries: () => this.listedSummaries(),
+            activeSceneId: () => this.membership.activeSceneId(),
+            recordIdsVersion: () => this.recordIds.version,
+        });
         this.sceneResources = new EditorSceneResources(world, registry);
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
@@ -460,6 +470,8 @@ export class EditorWorldService {
                 return describeSchemas(world, registry);
             case "listEntities":
                 return this.listEntities();
+            case "listEntityChanges":
+                return this.listEntityChanges(request.since);
             case "getEntity":
                 return this.details(request.entity);
             case "getField":
@@ -564,6 +576,8 @@ export class EditorWorldService {
                 const {document, entities} = this.prefabs.apply(request.entity);
                 return {documentText: sceneDocumentText(document), entities};
             }
+            case "checkPrefabInstances":
+                return {outdated: this.prefabs.rememberUnlessOutdated(request.sourcePath, parseSceneDocument(request.documentText))};
             case "updatePrefabInstances":
                 return await this.updatePrefabInstances(request);
             case "pickEntities":
@@ -892,9 +906,22 @@ export class EditorWorldService {
     }
 
     private listEntities(): ListEntitiesResult {
+        const entities = this.listedSummaries();
+        return {entities, ...this.loadedScenesState()};
+    }
+
+    private listEntityChanges(since: number | null): ListEntityChangesResult {
+        const changes = this.listing.changesSince(since);
+        return {...changes, ...this.loadedScenesState()};
+    }
+
+    private listedSummaries(): EditorEntitySummary[] {
         this.assignMissingRecordIds();
+        return entitySummaries(this.world, this.registry, this.membership.sceneLookup(), entity => this.recordIds.recordIdOf(entity));
+    }
+
+    private loadedScenesState(): LoadedScenesState {
         return {
-            entities: entitySummaries(this.world, this.registry, this.membership.sceneLookup(), entity => this.recordIds.recordIdOf(entity)),
             scenes: this.membership.loadedScenes(),
             nextRecordIds: this.recordIds.nextRecordIds(),
             activeSceneId: this.membership.activeSceneId(),

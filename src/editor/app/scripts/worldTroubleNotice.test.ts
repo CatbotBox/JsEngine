@@ -3,7 +3,7 @@ import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UI_INPUT_SYSTEMS, UiInteractable} from "@jsengine/engine/ui";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
-import {GAME_STOPPED_TEXT} from "../../model/worldTrouble";
+import {GAME_STOPPED_TEXT, NEW_CODE_WAITS_TEXT} from "../../model/worldTrouble";
 import type {WorldTrouble} from "../../model/worldTrouble";
 import {loadAppPanel} from "./appPanelLoading";
 import {AppUiTestWorld} from "./appUiTestWorld";
@@ -19,8 +19,8 @@ const SCHEMAS = [
     ...[EditorAppWorldTroubleNotice, EditorAppWorldTroubleText].map(ctor => ({kind: "component" as const, ctor, name: ctor.name, fields: []})),
     {kind: "component" as const, ctor: EditorAppCommandButton, name: EditorAppCommandButton.name, fields: COMMAND_FIELDS},
 ];
-const HANGS_WHILE_EDITING: WorldTrouble = {kind: "hangs", silentMs: 5_900, restartsItself: true, systemOrNone: undefined};
-const HANGS_DURING_PLAY: WorldTrouble = {kind: "hangs", silentMs: 65_000, restartsItself: false, systemOrNone: "LoopingSystem"};
+const HANGS_WHILE_EDITING: WorldTrouble = {kind: "hangs", silentMs: 5_900, restartsItself: true, systemOrNone: undefined, newCodeWaits: false, noticeIsDue: true};
+const HANGS_DURING_PLAY: WorldTrouble = {kind: "hangs", silentMs: 65_000, restartsItself: false, systemOrNone: "LoopingSystem", newCodeWaits: false, noticeIsDue: true};
 
 describe("the editor app's notice for a game that hangs or stopped", () => {
     let ui: AppUiTestWorld;
@@ -52,6 +52,8 @@ describe("the editor app's notice for a game that hangs or stopped", () => {
         expect(await troubleIs(undefined)).toBe(false);
         expect([await troubleIs(HANGS_WHILE_EDITING), ui.shownTexts().some(text => text.includes("has not answered for 5 s. It is started again soon"))]).toEqual([true, true]);
         expect([await troubleIs(HANGS_DURING_PLAY), ui.shownTexts().includes("The game has not answered for 65 s, LoopingSystem is still running.")]).toEqual([true, true]);
+        expect([await troubleIs({...HANGS_DURING_PLAY, newCodeWaits: true}), ui.shownTexts().some(text => text.endsWith(NEW_CODE_WAITS_TEXT))]).toEqual([true, true]);
+        expect(await troubleIs({...HANGS_DURING_PLAY, noticeIsDue: false})).toBe(false);
         expect([await troubleIs({kind: "stopped"}), ui.shownTexts().includes(GAME_STOPPED_TEXT)]).toEqual([true, true]);
         expect(await troubleIs(undefined)).toBe(false);
     });

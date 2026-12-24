@@ -27,6 +27,7 @@ export function projectSettingsServicesOf(project: EditorAppProject): ProjectSet
     const networkPlay = project.session?.networkPlaySettings;
     return {
         files: () => workspace().session.files,
+        prompts: project.prompts,
         report: (level, text) => project.notice(level, text),
         manifestSaved: () => workspace().scenes.manifestChanged(),
         ...(server === undefined ? {} : {generate: () => server.generate()}),

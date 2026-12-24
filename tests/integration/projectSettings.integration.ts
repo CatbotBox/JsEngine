@@ -26,6 +26,7 @@ import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {importSnapshotRequest} from "../../src/editor/model/hotReload";
 import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
+import {RecordingEditorPrompts} from "../../src/editor/model/editorWorkspaceTestHarness";
 import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
 import {createBuildingProjectServer, postJson, serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
@@ -153,6 +154,7 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
         const reports: {level: EditorNoticeLevel, text: string}[] = [];
         const model = new ProjectSettingsModel({
             files: () => files,
+            prompts: new RecordingEditorPrompts(),
             report: (level, text) => reports.push({level, text}),
             generate: () => postJson<GenerateProjectReport>(server, `${id}/${PROJECT_GENERATE_ROUTE}`, {}),
         });

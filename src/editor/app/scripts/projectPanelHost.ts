@@ -1,4 +1,5 @@
 import {ProjectPanel} from "../../model/projectPanel";
+import {openDocumentsOf} from "./changedDocuments";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectItems} from "./projectComponents";
@@ -33,6 +34,7 @@ export class EditorAppProjectPanelSystem extends EditorAppSystem {
             panel?.dispose();
             panel = project.projectPanel = new ProjectPanel(workspace, {
                 prompts: project.prompts,
+                documents: openDocumentsOf(project, workspace),
                 openBlueprint: path => project.blueprints.open(path),
             });
             this.follow(panel, shown);
