@@ -10,23 +10,16 @@ import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
 import {MS_PER_SECOND} from "../../engine/math/units";
 import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen, restoredGameWindowPlacement, toggleFullscreenOnShortcut} from "./gameWindowHost";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
-import {FINGERPRINT_PARAMETER} from "../project/projectServerApi";
+import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../project/projectServerApi";
 import {certificateFingerprint, sameFingerprint} from "./certificateFingerprints";
-import {createProjectServer, SharedBuilds} from "./projectServer";
+import {keptOthersWrites} from "./othersWrites";
+import {ownerKeyScript} from "./ownerKey";
+import {createProjectServer} from "./projectServer";
 import {distSiteResponder} from "./projectShareListener";
-import {
-    DEFAULT_SHARE_HOST,
-    LaterPairingCodes,
-    SHARE_BUILDS_FLAG,
-    SHARE_HOST_FLAG,
-    SHARE_PAGE_FLAG,
-    SHARE_PORT_FLAG,
-    SHARE_PROJECT_FLAG,
-    SHARE_TLS_CERT_FLAG,
-    SHARE_TLS_KEY_FLAG,
-    startProjectSharing,
-} from "./projectSharing";
-import type {ProjectSharingSettings, ShareTlsFiles} from "./projectSharing";
+import {LaterPairingCodes, shareAndPrint} from "./projectSharing";
+import {ProjectSharingControl} from "./projectSharingControl";
+import {sharingOfFlags} from "./shareTerms";
+import type {EditorSharing} from "./shareTerms";
 import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./pageBackend";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
@@ -136,6 +129,7 @@ const BITMAP_BYTES_PER_PIXEL = 4;
 const DISPLAY_CANVAS_SELECTOR = "#terminal canvas";
 const repoRoot = flagValue("repo");
 const remotePage = flagValue("remote-page");
+const editorSharing = remotePage === undefined ? sharingOfFlags(flagValue) : undefined;
 const pinnedFingerprint = flagValue(FINGERPRINT_PARAMETER);
 const devicePixelRatioChange = flagValue("device-pixel-ratio");
 const requestedSmokeSteps = flagValue("smoke-steps");
@@ -200,6 +194,8 @@ const projectServer = createProjectServer({
         return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
     },
     showInFolder: async path => shell.showItemInFolder(path),
+    nestedProjectOrNone: flagValue(NESTED_PROJECT_PARAMETER),
+    othersWrites: keptOthersWrites(),
 });
 
 protocol.registerSchemesAsPrivileged([
@@ -423,6 +419,7 @@ async function openWindow(): Promise<void> {
         if (smoke) keepRendererConsoleLine(`${event.level}: ${event.message}`);
     });
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
+    if (editorSharing !== undefined) giveOwnerKey(window);
     if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
     await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${page}`);
@@ -431,19 +428,10 @@ async function openWindow(): Promise<void> {
     if (smoke) await smokeTest(window, pageErrors);
 }
 
-function shareTlsOrUndefined(): ShareTlsFiles | undefined {
-    const certificatePath = flagValue(SHARE_TLS_CERT_FLAG);
-    const privateKeyPath = flagValue(SHARE_TLS_KEY_FLAG);
-    return certificatePath === undefined || privateKeyPath === undefined ? undefined : {certificatePath, privateKeyPath};
-}
-
-function sharingOrUndefined(): ProjectSharingSettings | undefined {
-    const port = flagValue(SHARE_PORT_FLAG);
-    const projectFolder = flagValue(SHARE_PROJECT_FLAG);
-    if (port === undefined || projectFolder === undefined) return undefined;
-    const builds = args.includes(`--${SHARE_BUILDS_FLAG}`) ? SharedBuilds.Allowed : SharedBuilds.Refused;
-    const tlsOrNone = shareTlsOrUndefined();
-    return {host: flagValue(SHARE_HOST_FLAG) ?? DEFAULT_SHARE_HOST, port: Number(port), builds, projectFolder, pagePathOrNone: flagValue(SHARE_PAGE_FLAG), ...(tlsOrNone === undefined ? {} : {tlsOrNone})};
+function giveOwnerKey(window: BrowserWindow): void {
+    window.webContents.on("dom-ready", () => {
+        if (window.webContents.getURL().startsWith(`${SCHEME}://${HOST}/`)) void window.webContents.executeJavaScript(ownerKeyScript(projectServer.ownerKey));
+    });
 }
 
 function matchesPin(certificatePem: string, fingerprint: string): boolean {
@@ -466,18 +454,20 @@ function pinRemoteCertificate(page: string, fingerprint: string): void {
     });
 }
 
-async function shareProject(sharing: ProjectSharingSettings): Promise<void> {
+async function offerSharing({terms, sharedFolderOrNone}: EditorSharing): Promise<void> {
+    const control = new ProjectSharingControl({server: projectServer, terms, respondToSite: distSiteResponder(distDirectory)});
+    projectServer.offerSharing(control);
+    app.on("will-quit", () => void control.stop());
+    if (sharedFolderOrNone === undefined) return;
     try {
-        const started = await startProjectSharing(projectServer, sharing, distSiteResponder(distDirectory), {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
-        app.on("will-quit", () => started.listener.close());
+        await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
     } catch (error) {
-        console.error(`could not share on ${sharing.host} port ${sharing.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>`);
+        console.error(`could not share on ${terms.host} port ${terms.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>`);
     }
 }
 
 async function openWindowSharing(): Promise<void> {
-    const sharing = sharingOrUndefined();
-    if (sharing !== undefined) await shareProject(sharing);
+    if (editorSharing !== undefined) await offerSharing(editorSharing);
     if (remotePage !== undefined && pinnedFingerprint !== undefined) pinRemoteCertificate(remotePage, pinnedFingerprint);
     await openWindow();
 }

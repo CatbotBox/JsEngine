@@ -1,9 +1,9 @@
 import {existsSync} from "fs";
 import {join} from "path";
-import {distSiteResponder, LaterPairingCodes, startProjectSharing} from "../../editor/desktop";
-import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
+import {distSiteResponder, LaterPairingCodes, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
+import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {provideProjectWorldHost} from "../../editor/model/providedProjectWorldHost";
-import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
 import type {LaunchParameters} from "../../engine/project/launchParameters";
 import {launchParametersFromArguments} from "../../hosts/terminal/launchParameters";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
@@ -36,21 +36,24 @@ function enterPressed(): Promise<void> {
     });
 }
 
-async function shareFromTerminal(server: ProjectServer, sharing: ProjectSharingSettings): Promise<void> {
+async function offerSharing(server: ProjectServer, {terms, sharedFolderOrNone}: EditorSharing): Promise<void> {
+    const control = new ProjectSharingControl({server, terms, respondToSite: webSiteResponder()});
+    server.offerSharing(control);
+    if (sharedFolderOrNone === undefined) return;
     try {
-        await startProjectSharing(server, sharing, webSiteResponder(), {print: line => console.log(line), laterCodes: LaterPairingCodes.OnRestart});
+        await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.InNetworkPanel});
     } catch (error) {
-        process.stderr.write(`could not share on ${sharing.host} port ${sharing.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>\n`);
+        process.stderr.write(`could not share on ${terms.host} port ${terms.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>\n`);
         process.exit(LAUNCH_FAILED_EXIT_CODE);
     }
     await enterPressed();
 }
 
 async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
-    const server = createTerminalProjectServer();
+    const server = createTerminalProjectServer({nestedProjectOrNone: parameters.get(NESTED_PROJECT_PARAMETER)});
     process.once(EXIT_EVENT, () => server.close());
     const sharing = terminalSharingOf(parameters, WEB_DIST);
-    if (sharing !== undefined) await shareFromTerminal(server, sharing);
+    if (sharing !== undefined) await offerSharing(server, sharing);
     provideProjectWorldHost(terminalProjectWorldHost(server));
 }
 

@@ -26,13 +26,15 @@ async function settled(): Promise<void> {
 }
 
 describe("the command that pairs an open editor again", () => {
-    test("is there only while the server asks for a code", () => {
+    test("is there only while a code helps", () => {
         const {session, command} = fixture(CODE);
         expect(command.stateAlone().reason).toBe(PAIRED_REASON);
         session.serverTrouble = "away";
         expect(command.stateAlone().reason).toBe(PAIRED_REASON);
-        session.serverTrouble = "unpaired";
-        expect(command.stateAlone().reason).toBeUndefined();
+        for (const trouble of ["unpaired", "sharingEnded"] as const) {
+            session.serverTrouble = trouble;
+            expect([trouble, command.stateAlone().reason]).toEqual([trouble, undefined]);
+        }
     });
 
     test("hands the typed code on and says why it was refused", async () => {

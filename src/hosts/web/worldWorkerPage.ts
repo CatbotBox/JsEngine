@@ -21,6 +21,7 @@ export interface WorldWorker {
 
 export interface PageUiHost {
     setCopyText(text: string): void;
+    writeClipboardText(text: string): void;
     setTextInput(caretRect: UiScreenRect | null): void;
     setPointerShape(shape: UiPointerShape): void;
 }
@@ -29,9 +30,11 @@ export interface WorldWorkerPageOptions {
     readonly name: string;
     readonly requestedRasterWorkers?: number;
     readonly query?: string;
+    readonly launchKeyOrNone?: string;
     readonly onReady?: () => void;
     readonly onFramesSettled?: () => void;
     readonly onQuit?: () => void;
+    readonly onForgetQueryParameter?: (name: string) => void;
     readonly onGpuDeviceLost?: (message: string) => void;
     readonly onGpuStartupFailure?: (message: string) => void;
     readonly uiHost?: PageUiHost;
@@ -40,6 +43,7 @@ export interface WorldWorkerPageOptions {
 export interface WorldWorkerPage {
     readonly input: InputEventSink;
     exit(): void;
+    stop(): void;
     requestQuit(): boolean;
     reloadDataAssets(paths: readonly string[]): boolean;
     onHostCommands(listener: (message: HostCommandsMessage) => void): () => void;
@@ -189,6 +193,12 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             case "clipboardText":
                 options.uiHost?.setCopyText(message.text);
                 break;
+            case "forgetQueryParameter":
+                options.onForgetQueryParameter?.(message.name);
+                break;
+            case "writeClipboard":
+                options.uiHost?.writeClipboardText(message.text);
+                break;
             case "textInputState":
                 options.uiHost?.setTextInput(message.caretRect);
                 break;
@@ -239,7 +249,8 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     });
 
     display.showStatus(startingStatus(options.name));
-    const init = {type: "init", surface: display.surfaceSize(), requestedRasterWorkers: options.requestedRasterWorkers, query: options.query} as const;
+    const launchKey = options.launchKeyOrNone;
+    const init = {type: "init", surface: display.surfaceSize(), requestedRasterWorkers: options.requestedRasterWorkers, query: options.query, ...(launchKey === undefined ? {} : {launchKey})} as const;
     if (isGpuDisplay(display)) {
         const canvas = display.transferCanvas();
         post({...init, canvas}, [canvas]);
@@ -251,6 +262,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     return {
         input,
         exit: () => post({type: "exit"}),
+        stop: close,
         requestQuit: () => {
             post({type: "requestQuit"});
             return !closed;

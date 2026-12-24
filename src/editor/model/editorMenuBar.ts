@@ -115,6 +115,7 @@ function windowMenu(commands: EditorCommands): MenuEntry[] {
     const {view, window} = commands;
     return [
         ...GAME_VIEW_OPTIONS.map(option => commandEntry(view.gameViewOptions[option])),
+        commandEntry(view.othersSelections),
         MENU_SEPARATOR,
         ...VIEW_PANELS.flatMap(panel => panel === SCENE_PANEL ? [commandEntry(window.panels[panel]), commandEntry(window.newSceneView)] : [commandEntry(window.panels[panel])]),
         MENU_SEPARATOR,

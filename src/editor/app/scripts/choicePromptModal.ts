@@ -44,7 +44,7 @@ export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unkn
         choices.set(button, choice.value);
         if (choice.primary === true) primaryOrNone = button;
     }
-    const cancel = tree.add(buttons, "cancel", buttonParts(CANCEL_TEXT));
+    const cancel = tree.add(buttons, "cancel", buttonParts(options.dismissText ?? CANCEL_TEXT));
     tree.finish();
     return {modal, cancel, choices, primary: primaryOrNone ?? cancel};
 }

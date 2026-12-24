@@ -20,6 +20,12 @@ describe("connectWorldWorker (the page's end)", () => {
         expect([worker.transfers[0], "canvas" in worker.posted[0]]).toEqual([[], false]);
     });
 
+    test("the key of the page's server goes with init and nothing else", () => {
+        const {display, worker} = connectedPage({launchKeyOrNone: "a-key"});
+        display.resize(RESIZED);
+        expect(worker.posted.map(message => "launchKey" in message ? message.launchKey : undefined)).toEqual(["a-key", undefined]);
+    });
+
     test("a gpu display transfers its canvas in init and receives screen units", () => {
         const {display, worker} = connectedPage({}, new FakeGpuDisplay());
         expect([worker.posted[0], worker.transfers[0]]).toEqual([{type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: undefined, query: undefined, canvas: display.canvas}, [display.canvas]]);
@@ -78,6 +84,12 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(surfaceMismatchMessage(PAGE_NAME, "cells", "pixels")).toBe("the demo sent cells frames, but this page shows pixels");
     });
 
+    test("a query parameter the world is done with is forgotten by the page", () => {
+        const forgotten: string[] = [], {worker} = connectedPage({onForgetQueryParameter: name => forgotten.push(name)});
+        worker.emit({type: "forgetQueryParameter", name: "code"});
+        expect(forgotten).toEqual(["code"]);
+    });
+
     test("quit says it stopped, runs onQuit once, terminates the worker and forwards nothing more either way", async () => {
         const shownAtQuit: (string | undefined)[] = [], {display, worker, page} = connectedPage({onQuit: () => shownAtQuit.push(display.shown.at(-1))});
         worker.emit({type: "status", text: "Loading assets: 3/9 files"});
@@ -105,12 +117,13 @@ describe("connectWorldWorker (the page's end)", () => {
 
     test("copy text, the text input state and pointer shapes reach the page's UI host; ending the worker resets all three", () => {
         const calls: unknown[] = [], caretRect = {x: 4, y: 2, width: 1, height: 1};
-        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
+        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), writeClipboardText: text => calls.push(["clipboard", text]), setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
         worker.emit({type: "clipboardText", text: "sel"});
+        worker.emit({type: "writeClipboard", text: "now"});
         worker.emit({type: "textInputState", caretRect});
         worker.emit({type: "pointerShape", shape: "pointer"});
         worker.emit({type: "quit"});
-        expect(calls).toEqual([["copy", "sel"], ["caret", caretRect], ["shape", "pointer"], ["caret", null], ["copy", ""], ["shape", "default"]]);
+        expect(calls).toEqual([["copy", "sel"], ["clipboard", "now"], ["caret", caretRect], ["shape", "pointer"], ["caret", null], ["copy", ""], ["shape", "default"]]);
     });
 
     test("quit answers and leave confirmations from the world reach their listeners until the page closes", () => {

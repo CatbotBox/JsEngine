@@ -11,6 +11,7 @@ export interface ViewCommands {
     readonly views: Readonly<Record<FocusableView, Command<void>>>;
     readonly gameViewAspect: Command<string>;
     readonly gameViewOptions: Readonly<Record<GameViewOption, Command<void>>>;
+    readonly othersSelections: Command<void>;
 }
 
 export interface GameViewAspectHost {
@@ -27,6 +28,8 @@ export interface ViewCommandHooks {
 
 export const VIEW_CATEGORY = "View";
 export const GAME_VIEW_CATEGORY = "Game View";
+export const SCENE_VIEW_CATEGORY = "Scene View";
+export const OTHERS_SELECTIONS_LABEL = "Others' Selections";
 export const GAME_VIEW_ASPECT_LABEL = "Aspect";
 
 const SCENE_VIEW_HIDDEN_REASON = "The Scene view is hidden while the game view is maximized";
@@ -58,5 +61,11 @@ export function registerViewCommands(scope: WorkspaceCommandScope, hooks: ViewCo
             checked: () => scope.workspaceOrNone()?.gameViewOptions[option] === true,
             disabledReason: () => scope.sessionProblem(),
         })),
+        othersSelections: scope.action("view.othersSelections", SCENE_VIEW_CATEGORY, OTHERS_SELECTIONS_LABEL, workspace => {
+            workspace.setOthersSelectionsShown(!workspace.othersSelections.shown);
+        }, {
+            checked: () => scope.workspaceOrNone()?.othersSelections.shown === true,
+            disabledReason: () => scope.sessionProblem(),
+        }),
     };
 }

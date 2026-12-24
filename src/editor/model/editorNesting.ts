@@ -1,9 +1,8 @@
 import type {LaunchParameters} from "../../engine/project/launchParameters";
-import {PROJECT_QUERY_PARAMETER} from "../project/projectServerApi";
+import {NESTED_PROJECT_PARAMETER, PROJECT_QUERY_PARAMETER} from "../project/projectServerApi";
 
 export type LaunchParameterLookup = Pick<LaunchParameters, "get">;
 
-export const NESTED_PROJECT_PARAMETER = "nested-project";
 export const NESTING_DEPTH_PARAMETER = "nesting-depth";
 export const MAX_NESTING_DEPTH = 2;
 

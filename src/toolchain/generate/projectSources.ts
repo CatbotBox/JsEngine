@@ -7,6 +7,7 @@ import {CliError} from "../cliArguments";
 import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
 import {ENGINE_IMPORT_PREFIX, GENERATED_FOLDER} from "../projectLayout";
 import {PROJECT_COMPILER_SETTINGS} from "../projectPackage";
+import {ProjectReach} from "../projectReach";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
 import type {GeneratedSource} from "./generatedHeader";
 import {overlaidCompilerHost, overlayKey} from "./programOverlay";
@@ -157,6 +158,7 @@ export class ProjectSources {
         public readonly repoRoot: string,
         discoveredFiles: readonly string[],
         private readonly programHost: ProjectProgramHost,
+        private readonly reach: ProjectReach,
     ) {
         this.sourceFiles = [...discoveredFiles];
         this.engineDirectory = join(repoRoot, ...ENGINE_SOURCE_PATH);
@@ -166,13 +168,15 @@ export class ProjectSources {
     public static read(projectFolder: string, repoRoot: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): ProjectSources {
         const folder = resolve(projectFolder);
         const root = resolve(repoRoot);
+        const reach = new ProjectReach(folder, root);
+        reach.refuseLinksLeadingOut();
         const files = discoverProjectFiles(folder);
         const options = projectCompilerOptions();
         if (!resolvesEngine(folder, options)) {
             throw new CliError(`${displayPath(folder)} does not resolve ${ENGINE_IMPORT_PREFIX}${ENGINE_ROOT_ENTRY_POINT}; `
                 + `run jsengine link --project ${displayPath(folder)} to add this checkout's engine packages to its package.json and install them`);
         }
-        return new ProjectSources(folder, root, files, programHost);
+        return new ProjectSources(folder, root, files, programHost, reach);
     }
 
     public get files(): readonly string[] {
@@ -196,7 +200,7 @@ export class ProjectSources {
     }
 
     public snapshot(): ProjectSources {
-        const copy = new ProjectSources(this.folder, this.repoRoot, this.sourceFiles, this.programHost);
+        const copy = new ProjectSources(this.folder, this.repoRoot, this.sourceFiles, this.programHost, this.reach);
         for (const [key, source] of this.generatedSources) copy.generatedSources.set(key, source);
         return copy;
     }
@@ -208,6 +212,8 @@ export class ProjectSources {
             throw new CliError(`${displayPath(this.folder)} imports the engine of ${displayPath(otherEngine)}, but this jsengine runs from ${displayPath(this.repoRoot)}; `
                 + `run that checkout's jsengine, or jsengine link --project ${displayPath(this.folder)} to use this one`);
         }
+        const outside = program.getSourceFiles().map(file => resolve(file.fileName)).filter(file => !this.reach.holds(file));
+        if (outside.length > 0) throw new CliError(`${displayPath(this.folder)} uses files that are not its own:`, outside.map(file => this.reach.refusalOf(file)));
         this.builtProgram = program;
         return program;
     }

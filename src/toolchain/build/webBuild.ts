@@ -59,6 +59,7 @@ const WEB = join(SOURCE_ROOT, "hosts", "web");
 type BundleRole = "game" | "editor";
 
 interface EntryPoint {
+    readonly projectFolder: string;
     readonly source: string;
     readonly output: string;
     readonly siteFolder: string;
@@ -191,13 +192,13 @@ function worldWorkerRoleOf(project: SiteProject): BundleRole {
 }
 
 function projectEntries(project: SiteProject): EntryPoint[] {
-    const siteFolder = project.slug;
+    const siteFolder = project.slug, projectFolder = project.folder;
     const workerRole = worldWorkerRoleOf(project);
     return [
-        {source: join(project.folder, WEB_PAGE_BOOTSTRAP_FILE), output: webPageBootstrapBundle(project.slug), siteFolder},
+        {projectFolder, source: join(projectFolder, WEB_PAGE_BOOTSTRAP_FILE), output: webPageBootstrapBundle(project.slug), siteFolder},
         ...RENDER_BACKEND_KINDS.flatMap((backend): EntryPoint[] => [
-            {source: join(project.folder, webPageMainFile(backend)), output: webPageBundle(project.slug, backend), siteFolder, backend},
-            {source: join(project.folder, webWorkerMainFile(backend)), output: webWorkerBundle(project.slug, backend), siteFolder, backend, role: workerRole},
+            {projectFolder, source: join(projectFolder, webPageMainFile(backend)), output: webPageBundle(project.slug, backend), siteFolder, backend},
+            {projectFolder, source: join(projectFolder, webWorkerMainFile(backend)), output: webWorkerBundle(project.slug, backend), siteFolder, backend, role: workerRole},
         ]),
     ];
 }
@@ -546,7 +547,7 @@ class WebSiteBuild {
     }
 
     private async bundled(entry: EntryPoint, config: MetafileBuildConfig): Promise<BundleMetafile> {
-        const result = await bundleProjectCode(config);
+        const result = await bundleProjectCode(entry.projectFolder, config);
         if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
         return requireMetafile(result, this.siteRelative(this.bundlePath(entry)));
     }

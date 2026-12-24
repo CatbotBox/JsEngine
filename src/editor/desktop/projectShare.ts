@@ -1,4 +1,4 @@
-import {randomBytes} from "crypto";
+import {randomBytes, randomUUID} from "crypto";
 import {ISOLATION_HEADERS} from "../../hosts/desktop";
 import {
     AUTHORIZATION_HEADER,
@@ -11,6 +11,7 @@ import {
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
 import {CollabRole} from "../project/collabProtocol";
+import {SHARING_ENDED} from "../project/sharingApi";
 import type {NetworkTransportAcceptor} from "../../engine/network";
 import {HttpError} from "./httpError";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
@@ -24,7 +25,7 @@ export interface IssuedPairingCode {
     readonly expiresAtMs: number;
 }
 
-export type PairingCodeRenewal = "used" | "expired" | "guessed";
+export type PairingCodeRenewal = "used" | "expired" | "guessed" | "replaced";
 
 export interface ProjectShareOptions {
     readonly server: SharedProjectServer;
@@ -35,6 +36,11 @@ export interface ProjectShareOptions {
     readonly nowMs?: () => number;
     readonly randomBytes?: (count: number) => Uint8Array;
     readonly pairingBodyTimeLimitMs?: number;
+}
+
+interface PairedVisitor {
+    readonly role: CollabRole;
+    readonly visitorId: string;
 }
 
 const MS_PER_MINUTE = 60_000;
@@ -48,8 +54,8 @@ export const MAX_WRONG_CODES = 5;
 export const MAX_PAIRING_BODY_BYTES = 4096;
 export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
-export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs the pairing code that jsengine edit --share printed last";
-export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
+export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs a code from the owner's Network panel";
+export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the one their Network panel shows now";
 export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 
 const TOKEN_BYTES = 32;
@@ -63,6 +69,7 @@ const IGNORED_CODE_CHARACTERS = /[\s-]+/g;
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const NO_STORE = "no-store";
 const BASE64_URL = "base64url";
+const VISITOR_ID_PREFIX = "visitor-";
 
 function nodeRandomBytes(count: number): Uint8Array {
     return new Uint8Array(randomBytes(count));
@@ -106,12 +113,13 @@ function typedCodeOf(text: string): string | undefined {
 }
 
 export class ProjectShare {
-    private readonly tokens = new Map<string, CollabRole>();
+    private readonly paired = new Map<string, PairedVisitor>();
     private readonly issued = new Map<CollabRole, IssuedPairingCode>();
     private readonly nowMs: () => number;
     private readonly random: (count: number) => Uint8Array;
     private readonly pairingBodyLimits: RequestBodyLimits;
     private wrongCodes = 0;
+    private ended = false;
 
     public constructor(private readonly options: ProjectShareOptions) {
         this.nowMs = options.nowMs ?? Date.now;
@@ -136,6 +144,19 @@ export class ProjectShare {
         return this.options.projectId;
     }
 
+    public renewExpiredCodes(): void {
+        for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
+    }
+
+    public replaceCodes(): void {
+        for (const role of PAIRING_ROLES) this.renew(role, "replaced");
+    }
+
+    public end(): void {
+        this.ended = true;
+        this.paired.clear();
+    }
+
     public async handle(request: Request, clientAddress: string): Promise<Response> {
         const url = new URL(request.url);
         if (url.pathname === PROJECT_API_PREFIX + PROJECT_PAIR_ROUTE) return await this.pairOrRefuse(request, clientAddress);
@@ -153,8 +174,8 @@ export class ProjectShare {
 
     private accessOf(request: Request, url: URL): ProjectAccess | undefined {
         const token = bearerTokenOf(request, url);
-        const role = token === undefined ? undefined : this.tokens.get(token);
-        return role === undefined ? undefined : {kind: "shared", projectId: this.options.projectId, builds: this.options.builds, role};
+        const visitor = token === undefined ? undefined : this.paired.get(token);
+        return visitor === undefined ? undefined : {kind: "shared", projectId: this.options.projectId, builds: this.options.builds, ...visitor};
     }
 
     private unpaired(): Response {
@@ -173,13 +194,14 @@ export class ProjectShare {
     private async pair(request: Request, clientAddress: string): Promise<Response> {
         if (request.method !== PAIR_METHOD) return failure(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${PAIR_METHOD}`);
         const typed = typedCodeOf(await requestTextWithin(request, this.pairingBodyLimits));
+        if (this.ended) return failure(HTTP_FORBIDDEN, SHARING_ENDED);
         if (typed === undefined) return failure(HTTP_BAD_REQUEST, `send {"${CODE_FIELD}": "<pairing code>"} as JSON`);
-        for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
+        this.renewExpiredCodes();
         const normalized = normalizedPairingCode(typed);
         const role = PAIRING_ROLES.find(candidate => this.pairingCodeOf(candidate).code === normalized);
         if (role === undefined) return this.wrongCode();
         const token = Buffer.from(this.random(TOKEN_BYTES)).toString(BASE64_URL);
-        this.tokens.set(token, role);
+        this.paired.set(token, {role, visitorId: `${VISITOR_ID_PREFIX}${randomUUID()}`});
         this.wrongCodes = 0;
         this.renew(role, "used");
         this.options.onPaired?.(clientAddress, role);

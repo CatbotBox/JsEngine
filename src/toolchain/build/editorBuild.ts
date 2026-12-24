@@ -37,7 +37,7 @@ interface BundleResult {
     readonly errors: readonly EditorBuildError[];
 }
 
-async function bundle(entryModule: string, outFile: string, plugins: readonly BunPlugin[], define: Readonly<Record<string, string>> = NO_DEFINES): Promise<BundleResult> {
+async function bundle(projectFolder: string, entryModule: string, outFile: string, plugins: readonly BunPlugin[], define: Readonly<Record<string, string>> = NO_DEFINES): Promise<BundleResult> {
     const config: MetafileBuildConfig = {
         entrypoints: [entryModule],
         target: "browser",
@@ -48,7 +48,7 @@ async function bundle(entryModule: string, outFile: string, plugins: readonly Bu
         define,
         plugins: [...plugins],
     };
-    const result = await bundleProjectCode(config);
+    const result = await bundleProjectCode(projectFolder, config);
     if (!result.success) return {ok: false, inputs: [], errors: result.logs.filter(log => log.level === "error").map(buildError)};
     mkdirSync(dirname(outFile), {recursive: true});
     writeFileSync(outFile, await result.outputs[0].text());
@@ -57,7 +57,7 @@ async function bundle(entryModule: string, outFile: string, plugins: readonly Bu
 
 async function bundleEditorExtensions(projectFolder: string, entryModule: string, outFile: string): Promise<BundleResult & {readonly warning?: string}> {
     rmSync(outFile, {force: true});
-    const built = await bundle(entryModule, outFile, EDITOR_EXTENSION_PLUGINS);
+    const built = await bundle(projectFolder, entryModule, outFile, EDITOR_EXTENSION_PLUGINS);
     if (built.ok) return built;
     const module = projectDisplayPath(projectFolder, entryModule);
     const errors = built.errors.map(error => describeExtensionError(projectFolder, error));
@@ -96,7 +96,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         const details = error instanceof CliError ? error.details : [];
         return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${errorText(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
     }
-    const worker = await bundle(editorMain, bundlePath, GAME_CODE_PLUGINS, editorWorkerDefines(simulation.target));
+    const worker = await bundle(folder, editorMain, bundlePath, GAME_CODE_PLUGINS, editorWorkerDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};
     if (manifest.editorExtensions === undefined) return {ok: true, bundlePath, inputs: worker.inputs, warnings, ...typeDiagnostics, generatedFiles};
     const extensionsPath = join(directory, EDITOR_EXTENSIONS_BUNDLE_FILE);
@@ -104,7 +104,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
     return {
         ok: true,
         bundlePath,
-        ...(extensions.ok ? {editorExtensionsPath: extensionsPath} : {}),
+        ...(extensions.ok ? {editorExtensions: {bundlePath: extensionsPath, inputs: extensions.inputs}} : {}),
         inputs: [...worker.inputs, ...extensions.inputs],
         warnings: extensions.warning === undefined ? warnings : [...warnings, extensions.warning],
         ...typeDiagnostics,

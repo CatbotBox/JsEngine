@@ -31,7 +31,7 @@ export async function checkTerminalBuild(projectFolder: string): Promise<TargetF
         define: {...TERMINAL_BUNDLE_DEFINES, ...featureDefines(TERMINAL_TARGET)},
         plugins: [ENGINE_IMPORT_CHECK],
     };
-    const result = await bundleProjectCode(config);
+    const result = await bundleProjectCode(folder, config);
     if (!result.success) throw new CliError(`bundling ${displayPath(entry)} for the ${TERMINAL_TARGET} failed:`, result.logs.map(String));
     const inputs = bundleInputsOf(entry, requireMetafile(result, bundle));
     return targetFeatureReport(TERMINAL_TARGET, checkBundleFeatures([{...inputs, name: bundle, target: TERMINAL_TARGET}]));

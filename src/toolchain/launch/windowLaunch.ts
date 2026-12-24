@@ -1,6 +1,6 @@
-import {SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PAGE_FLAG, SHARE_PORT_FLAG, SHARE_PROJECT_FLAG, SHARE_TLS_CERT_FLAG, SHARE_TLS_KEY_FLAG, SharedBuilds} from "../../editor/desktop";
-import type {ProjectSharingSettings} from "../../editor/desktop";
-import {FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
+import {sharingFlags} from "../../editor/desktop";
+import type {EditorSharing} from "../../editor/desktop";
+import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
 import {buildWebSite} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
@@ -20,7 +20,8 @@ export interface WindowLaunchOptions {
     readonly smokeSteps?: string;
     readonly smokeTitle?: string;
     readonly devicePixelRatio?: string;
-    readonly sharing?: ProjectSharingSettings;
+    readonly sharing?: EditorSharing;
+    readonly nestedProjectOrNone?: string;
     readonly remotePage?: string;
     readonly fingerprint?: string;
 }
@@ -55,18 +56,6 @@ async function checkedWindowSite(project: string | undefined): Promise<string> {
     return built.mainProcess;
 }
 
-function sharingFlags(sharing: ProjectSharingSettings | undefined): string[] {
-    if (sharing === undefined) return [];
-    return [
-        `--${SHARE_HOST_FLAG}=${sharing.host}`,
-        `--${SHARE_PORT_FLAG}=${sharing.port}`,
-        `--${SHARE_PROJECT_FLAG}=${sharing.projectFolder}`,
-        ...(sharing.pagePathOrNone === undefined ? [] : [`--${SHARE_PAGE_FLAG}=${sharing.pagePathOrNone}`]),
-        ...(sharing.builds === SharedBuilds.Allowed ? [`--${SHARE_BUILDS_FLAG}`] : []),
-        ...(sharing.tlsOrNone === undefined ? [] : [`--${SHARE_TLS_CERT_FLAG}=${sharing.tlsOrNone.certificatePath}`, `--${SHARE_TLS_KEY_FLAG}=${sharing.tlsOrNone.privateKeyPath}`]),
-    ];
-}
-
 export async function launchWindow(options: WindowLaunchOptions): Promise<number> {
     const buildsSite = options.build && options.remotePage === undefined;
     const mainProcess = buildsSite ? await checkedWindowSite(options.project) : await bundleMainProcess();
@@ -78,7 +67,8 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.smokeSteps === undefined ? [] : [`--smoke-steps=${options.smokeSteps}`]),
         ...(options.smokeTitle === undefined ? [] : [`--smoke-title=${options.smokeTitle}`]),
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
-        ...sharingFlags(options.sharing),
+        ...(options.sharing === undefined ? [] : sharingFlags(options.sharing)),
+        ...(options.nestedProjectOrNone === undefined ? [] : [`--${NESTED_PROJECT_PARAMETER}=${options.nestedProjectOrNone}`]),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
         ...(options.fingerprint === undefined ? [] : [`--${FINGERPRINT_PARAMETER}=${options.fingerprint}`]),
     ];

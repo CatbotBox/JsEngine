@@ -6,6 +6,7 @@ import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, 
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import type {ProjectServerServices} from "../../model/projectServerServices";
+import {VISITOR} from "../../model/projectSharingAccess";
 import {SPLASH_MODES} from "../../model/projectManifestEdits";
 import {CLIENT_COUNT_HINT, NETWORK_UNAVAILABLE_TEXT, PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
@@ -239,6 +240,7 @@ describe("the editor app's Network tab with a project server", () => {
             path: "/repo/fixture",
             name: "Fixture",
             buildUnavailableReason: undefined,
+            sharing: VISITOR,
             generate: () => Promise.reject(new Error("not used")),
             targetReport: () => Promise.reject(new Error("not used")),
             packageProject: () => Promise.reject(new Error("not used")),

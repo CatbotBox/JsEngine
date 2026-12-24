@@ -88,7 +88,7 @@ async function buildEditor(projectOption: string | undefined, simulation: Editor
     const report = await buildEditorWorker(projectFolderOf(projectOption), simulation);
     if (!report.ok) throw new CliError("the editor build failed:", report.errors);
     for (const warning of report.warnings) console.warn(`warning: ${warning}`);
-    const extensions = report.editorExtensionsPath === undefined ? "" : ` and ${repoRelative(report.editorExtensionsPath)}`;
+    const extensions = report.editorExtensions === undefined ? "" : ` and ${repoRelative(report.editorExtensions.bundlePath)}`;
     console.log(`built ${repoRelative(report.bundlePath)}${extensions}, simulating the ${simulation.target} target with the ${simulation.backend} backend`);
     return EXIT_SUCCESS;
 }

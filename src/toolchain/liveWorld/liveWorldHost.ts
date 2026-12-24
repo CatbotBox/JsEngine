@@ -106,7 +106,7 @@ export class LiveWorldHost {
         const {projectFolder, backend, scenePathOrNull} = this.options;
         const server = this.projectServer = createTerminalProjectServer();
         const host = terminalProjectWorldHost(server);
-        const opened = this.opened = await openProjectWorld(host.fetch, projectFolder, projectWorldTargetChoice(backend), (level, text) => this.log(`${level}: ${text}`));
+        const opened = this.opened = await openProjectWorld(host, projectFolder, projectWorldTargetChoice(backend), (level, text) => this.log(`${level}: ${text}`));
         if (opened === undefined || this.abandoned()) return false;
         const frames = new ProjectWorldFrames(backend);
         frames.show(SURFACES[backend].width, SURFACES[backend].height);

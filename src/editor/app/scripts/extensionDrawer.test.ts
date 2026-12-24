@@ -5,6 +5,7 @@ import {Key} from "@jsengine/engine/input";
 import {steppedNumber, UiButton, UiFoldout, UiNumberField, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {EditorFieldDescription} from "../../editorProtocol";
 import type {FieldDrawer, FieldDrawerContext, FieldDrawerFactory} from "../../project/editorExtensions";
+import {NO_FIELD_DRAWERS} from "../../model/fieldDrawerExtensions";
 import {EditorAppFieldDrawers} from "./fieldDrawers";
 import {schema} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
@@ -102,6 +103,16 @@ describe("a field whose type has a drawer from the project's editor extensions",
         await inspector.workspace.undoLast();
         await inspector.settle();
         expect([stored("gradient"), shows("blue to white, black to blue")]).toEqual([DAY, true]);
+    });
+
+    test("changes between the editor's own controls and the extension's as soon as the drawers change, without a new selection", async () => {
+        await show(GRADIENT_STRUCT, gradientDrawer, [DAY]);
+        const drawers = inspector.world.resources.getOrCreate(EditorAppFieldDrawers), factories = drawers.factories;
+        for (const [shown, expected] of [[NO_FIELD_DRAWERS, false], [factories, true]] as const) {
+            drawers.factories = shown;
+            await inspector.settle();
+            expect([shows("blue to white"), shows("from")]).toEqual([expected, !expected]);
+        }
     });
 
     test("is drawn the same way for each item of a list", async () => {

@@ -15,8 +15,10 @@ import type {ProjectServer} from "./projectServer";
 import {MAX_PAIRING_BODY_BYTES, ProjectShare} from "./projectShare";
 import {distSiteResponder, HTTPS_SCHEME, listenForSharedEditors} from "./projectShareListener";
 import type {ShareListener} from "./projectShareListener";
-import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines, shareBaseUrls, shareTlsCredentialsOf} from "./projectSharing";
+import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines} from "./projectSharing";
 import {HTTP_PAYLOAD_TOO_LARGE, HTTP_REQUEST_TIMEOUT} from "./requestBodies";
+import {shareBaseUrls} from "./shareAddresses";
+import {shareTlsCredentialsOf} from "./shareTerms";
 
 const fs = require("fs") as typeof Fs;
 const https = require("https") as typeof Https;
@@ -84,7 +86,7 @@ const EDITOR_PAGE_TEXT = "<!doctype html><title>editor</title>";
 const EVENT_TIMEOUT_MS = 5_000;
 const CODE = {code: "ABCDEFGHJKMN", expiresAtMs: 0};
 const GUEST_CODE = {code: "PQRSTUVWXYZ2", expiresAtMs: 0};
-const NO_RENEWALS = LaterPairingCodes.OnRestart;
+const NO_RENEWALS = LaterPairingCodes.InNetworkPanel;
 
 let folder = "";
 let dist = "";
@@ -233,7 +235,7 @@ describe("the share banner", () => {
         expect(lines.some(line => line.includes("--tls-cert <pem> --tls-key <pem>") && line.includes("mkcert"))).toBe(true);
         const terminal = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Allowed, laterCodes: NO_RENEWALS});
         expect(terminal.some(line => line.includes("web editor"))).toBe(false);
-        expect(terminal.some(line => line.includes("restart with --share for a new code"))).toBe(true);
+        expect(terminal.some(line => line.includes("the Network panel shows the next one"))).toBe(true);
         expect(terminal.some(line => line.includes("may build, generate and package"))).toBe(true);
     });
 
@@ -258,7 +260,7 @@ describe("the share banner", () => {
 
     test("a renewed code and a pairing say which kind of code and client", () => {
         expect(renewedCodeLine(CODE, "used")).toBe("the last pairing code was used; new pairing code: ABCD-EFGH-JKMN (one use, for 10 minutes)");
-        expect(renewedCodeLine(GUEST_CODE, "expired", CollabRole.Guest)).toBe("someone tried the expired guest code; new guest code: PQRS-TUVW-XYZ2 (one use, for 10 minutes)");
+        expect(renewedCodeLine(GUEST_CODE, "expired", CollabRole.Guest)).toBe("the last guest code expired; new guest code: PQRS-TUVW-XYZ2 (one use, for 10 minutes)");
         expect([pairedLine("192.168.1.30", CollabRole.Editor), pairedLine("192.168.1.31", CollabRole.Guest)]).toEqual(["paired an editor at 192.168.1.30", "paired a read-only guest at 192.168.1.31"]);
     });
 });

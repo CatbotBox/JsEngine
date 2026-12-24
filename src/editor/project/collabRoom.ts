@@ -30,7 +30,9 @@ import type {
 } from "./collabProtocol";
 import type {UnsavedEdits} from "./projectFileUses";
 
-export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole>;
+export const VISITORS = "visitors";
+
+export type CollabJoinOptions = Omit<NetworkRoomJoinOptions<CollabRole>, "groups"> & {readonly visitorIdOrNone?: string};
 
 export interface CollabRoomOptions {
     readonly nowMs?: () => number;
@@ -62,6 +64,7 @@ const LINK_FRAME_KIND_BYTES = 1;
 const BASE_KNOWN = true;
 const BASE_UNKNOWN = false;
 const NO_SEQ = 0;
+const NO_GROUPS: readonly string[] = [];
 const SMALLEST_ALLOCATION = 1;
 
 const ROOM_SETTINGS: NetworkRoomSettings<CollabPresence, CollabRole> = {
@@ -94,6 +97,10 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
         return this.room.members;
     }
 
+    public get visitors(): readonly CollabMember[] {
+        return this.room.membersOf(VISITORS);
+    }
+
     public get memberCount(): number {
         return this.room.memberCount;
     }
@@ -104,6 +111,11 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
 
     public loggedOperationCount(path: string): number {
         return this.scenes.get(path)?.ops.length ?? 0;
+    }
+
+    public unsavedFilesOf({id, presence}: CollabMember): readonly string[] {
+        const scenes = [...this.scenes].filter(([, {ops}]) => ops.some(({stamped}) => stamped.memberId === id)).map(([path]) => path);
+        return [...new Set([...scenes, ...presence.unsavedFiles])];
     }
 
     public unsavedEditsIn(paths: Iterable<string>): UnsavedEdits[] {
@@ -122,8 +134,17 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
         }
     }
 
-    public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {
-        return roomAcceptor(this.room, options, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+    public visitorNameOrNone(visitorId: string): string | undefined {
+        return this.room.membersOf(visitorId).at(0)?.name;
+    }
+
+    public acceptor({visitorIdOrNone, ...member}: CollabJoinOptions): NetworkTransportAcceptor {
+        const groups = visitorIdOrNone === undefined ? NO_GROUPS : [VISITORS, visitorIdOrNone];
+        return roomAcceptor(this.room, {...member, groups}, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+    }
+
+    public refuseVisitors(reason: string): void {
+        this.room.refuseGroup(VISITORS, reason);
     }
 
     public close(): void {

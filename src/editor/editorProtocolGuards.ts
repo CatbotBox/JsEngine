@@ -190,6 +190,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
             return isEntityHandle(value.entity) && isAssignedRecordIdList(value.recordIds);
         case "serializeEntities":
         case "setSelection":
+        case "setOthersSelection":
         case "startTweenPreview":
             return isEntityList(value.entities);
         case "captureEntities":

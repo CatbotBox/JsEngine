@@ -8,7 +8,7 @@ export type PairedConnection =
     | {readonly kind: "needsPairing"; readonly problem: string}
     | {readonly kind: "absent"};
 
-export const PAIRING_NEEDED = "This project server is shared from another machine: type the pairing code its jsengine edit --share printed";
+export const PAIRING_NEEDED = "This project is shared from another computer: type the code its owner gave you (it is in their Network panel)";
 
 export const PAIRING_SERVER_AWAY = "The sharing editor does not answer; try again when it is back";
 export const GUEST_CODE_FOR_EDITOR = "That is the guest code, and this editor was opened to edit; type the pairing code";

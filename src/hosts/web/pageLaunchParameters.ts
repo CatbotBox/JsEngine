@@ -1,9 +1,11 @@
 import type {World} from "../../engine/core/world";
+import {LaunchKey} from "../../engine/project/launchKey";
 import {LaunchParameters} from "../../engine/project/launchParameters";
 import type {PageConnection} from "./worldWorkerPlatform";
 
-export type LaunchParametersPage = Pick<PageConnection, "query">;
+export type LaunchParametersPage = Pick<PageConnection, "query"> & Partial<Pick<PageConnection, "launchKeyOrNone" | "forgetQueryParameter">>;
 
 export function installLaunchParameters(world: World, page: LaunchParametersPage): LaunchParameters {
-    return world.resources.insert(LaunchParameters.fromQuery(page.query));
+    if (page.launchKeyOrNone !== undefined) world.resources.insert(new LaunchKey(page.launchKeyOrNone));
+    return world.resources.insert(LaunchParameters.fromQuery(page.query, name => page.forgetQueryParameter?.(name)));
 }

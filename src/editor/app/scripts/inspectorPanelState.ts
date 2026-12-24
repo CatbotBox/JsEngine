@@ -2,6 +2,8 @@ import {Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorComponentDescription, EditorFieldValue} from "../../editorProtocol";
 import type {SelectionDetails} from "../../model/editorRefresh";
+import {NO_FIELD_DRAWERS} from "../../model/fieldDrawerExtensions";
+import type {FieldDrawerFactories} from "../../model/fieldDrawerExtensions";
 import {fieldValuesOf, sharedComponents} from "../../model/multiSelection";
 import {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {CommandUiMenu} from "./commandMenuItems";
@@ -41,6 +43,7 @@ export class EditorAppInspectorPanel extends Resource implements FoldoutStates {
     public shownKey = NOTHING_SHOWN_KEY;
     public shownDetails: SelectionDetails | undefined = undefined;
     public shownSchemas: ReadonlyMap<string, EditorComponentDescription> | undefined = undefined;
+    public shownDrawers: FieldDrawerFactories = NO_FIELD_DRAWERS;
     public shownName = "";
     public rebuildPending = false;
     public menu: CommandUiMenu | undefined = undefined;

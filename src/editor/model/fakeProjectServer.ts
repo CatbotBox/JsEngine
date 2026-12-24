@@ -1,5 +1,7 @@
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import {PROJECT_ALLOW_CONTROLS_ROUTE} from "../project/heldControls";
+import type {AllowControlsRequest, AllowControlsResult} from "../project/heldControls";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {CollabRoom} from "../project/collabRoom";
@@ -9,7 +11,7 @@ import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFil
 import type {ProjectFileContents, ProjectFileUses} from "../project/projectFileUses";
 import {IF_MATCH_HEADER, projectFileBytes, projectFileVersionOf, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
-import {EDITOR_SETTINGS_UPDATE_METHOD, isBuildSuccess, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED, PROJECT_FILE_USES_ROUTE, PROJECT_LATEST_BUILD_ROUTE} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, isBuildSuccess, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED, PROJECT_FILE_USES_ROUTE, PROJECT_LATEST_BUILD_ROUTE, PROJECT_SHARED_ROUTE} from "../project/projectServerApi";
 import type {BuildProjectResult, FilesChangedEvent, FileUsesRequest, ProjectCapabilities, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {projectWorldTarget} from "./projectWorldTargets";
@@ -25,6 +27,7 @@ const FILE_ROUTE_PREFIX = `${FAKE_PROJECT_ID}/file/`;
 const PATH_SEPARATOR = "/";
 const NO_MTIME_MS = 0;
 const FIRST_VERSION = 1;
+const NOTHING_HELD: AllowControlsResult = {heldOrNull: null};
 const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: FAKE_PROJECT_NAME}};
 
@@ -89,6 +92,7 @@ export class FakeProjectServer {
     public validation: ProjectManifestValidation = VALID;
     public buildResult: BuildProjectResult = {workerUrl: fakeWorkerUrl(FIRST_VERSION), gameTarget: FAKE_PROJECT_WORLD_TARGET, warnings: []};
     public readonly builtTargets: unknown[] = [];
+    public readonly allowedControls: string[] = [];
     public editorSettings: EditorSettings = {};
     public knowsProject = true;
     public room: CollabRoom | undefined;
@@ -110,6 +114,11 @@ export class FakeProjectServer {
         if (route === "open") {
             this.knowsProject = true;
             return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
+        }
+        if (route === PROJECT_SHARED_ROUTE) return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: FAKE_PROJECT_NAME, validation: this.validation});
+        if (route === `${FAKE_PROJECT_ID}/${PROJECT_ALLOW_CONTROLS_ROUTE}`) {
+            this.allowedControls.push((body as AllowControlsRequest).revision);
+            return response(HTTP_OK, NOTHING_HELD);
         }
         if (route === `${FAKE_PROJECT_ID}/build`) {
             this.builtTargets.push(body.gameTarget);

@@ -229,6 +229,24 @@ describe("editor views", () => {
         expect([empty.service.sceneFrameInfo("scene"), empty.service.sceneCamera]).toEqual([undefined, undefined]);
     });
 
+    test("a scene view's frame info also carries the bounds of what the others selected, once each and without their colliders, until they select something else", async () => {
+        const scene = {} as Scene2d;
+        const harnessed = editorWorld(world => scene2d(world, scene));
+        const {service} = harnessed;
+        expect(await framesPass(harnessed)).toBe(true);
+        const framed = (): readonly Entity[] | undefined => service.sceneFrameInfo("scene")?.bounds.map(bounds => bounds.entity);
+        await ask(harnessed, {op: "setSelection", entities: [scene.small]});
+        expect((await ask(harnessed, {op: "setOthersSelection", entities: [scene.large, scene.small, scene.large]})).entities).toEqual([scene.large, scene.small]);
+        expect(framed()).toEqual([scene.small, scene.large]);
+        for (const entity of [scene.small, scene.large]) harnessed.world.entityManager.addComponent(entity, new SphereCollider(1));
+        expect(service.sceneFrameInfo("scene")?.colliders.map(collider => collider.entity)).toEqual([scene.small]);
+        await ask(harnessed, {op: "destroyEntity", entity: scene.large});
+        expect(framed()).toEqual([scene.small]);
+        await ask(harnessed, {op: "setOthersSelection", entities: []});
+        await ask(harnessed, {op: "setSelection", entities: []});
+        expect(framed()).toEqual([]);
+    });
+
     test("view info reports each entity's world pivot and world rotation through its parents", async () => {
         const scene = {} as Scene2d;
         const harnessed = editorWorld(world => scene2d(world, scene));

@@ -4,6 +4,9 @@ import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {UiModal, UiRect, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {ChoiceOptions, TextPromptOptions} from "../../model/editorPrompts";
+import {changedControlsQuestion, KEEP_CONTROLS_OFF_ANSWER, LOAD_CONTROLS_ANSWER} from "../../model/changedControlsQuestion";
+import {stopSharingQuestion} from "../../model/stopSharingQuestion";
+import {CollabRole} from "../../project/collabProtocol";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
 import {CANCEL_TEXT} from "./textPromptModal";
 
@@ -105,6 +108,30 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect([modalCount(), [CHOICE.title, CHOICE.message, KEEP_LABEL, DELETE_LABEL, CANCEL_TEXT].every(text => shownTexts().includes(text))]).toEqual([1, true]);
         await key(Key.Enter);
         expect([answer, modalCount()]).toEqual([DELETE_VALUE, 0]);
+    });
+
+    test("a question that starts on No shows No in place of Cancel, and Enter answers nothing", async () => {
+        const answered = app.project.prompts.askForChoice(changedControlsQuestion({revision: "r1", changes: [{who: "Ana", path: "editor/controls.ts"}]}));
+        await app.settle();
+        expect([KEEP_CONTROLS_OFF_ANSWER, LOAD_CONTROLS_ANSWER, CANCEL_TEXT].map(text => shownTexts().includes(text))).toEqual([true, true, false]);
+        await key(Key.Enter);
+        expect([await answered, modalCount()]).toEqual([undefined, 0]);
+    });
+
+    async function answerOfEnterToStop(unsavedFiles: readonly string[]): Promise<unknown> {
+        const answered = app.project.prompts.askForChoice(stopSharingQuestion([{name: "Vic", role: CollabRole.Editor, unsavedFiles}]));
+        await app.settle();
+        await key(Key.Enter);
+        expect(modalCount()).toBe(0);
+        return await answered;
+    }
+
+    test("Enter keeps the sharing when somebody has unsaved changes", async () => {
+        expect(await answerOfEnterToStop(["scenes/main.scene.json"])).toBe(undefined);
+    });
+
+    test("Enter stops the sharing when nobody has unsaved changes", async () => {
+        expect(await answerOfEnterToStop([])).toBe(true);
     });
 
     function promptRect(name: string): PromptBox {

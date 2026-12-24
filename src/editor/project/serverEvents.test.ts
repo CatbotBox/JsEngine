@@ -130,6 +130,40 @@ describe("ServerEventStream", () => {
         stream.close();
     });
 
+    test("asks no more once told to stop, whether it reads or waits then, until it is told to try now", async () => {
+        let fetches = 0;
+        const stream = new ServerEventStream("/events", {fetch: async () => {
+            fetches++;
+            return scriptedResponse(["event: ended\ndata: {}\n\n"]);
+        }, retryDelayMs: RETRY_DELAY_MS});
+        stream.on("ended", () => stream.stopRetrying());
+        await new Promise(done => setTimeout(done, RETRY_DELAY_MS * 20));
+        expect(fetches).toBe(1);
+        stream.stopRetrying();
+        stream.retryNow();
+        await waitFor(() => fetches === 2);
+        await new Promise(done => setTimeout(done, RETRY_DELAY_MS * 20));
+        expect(fetches).toBe(2);
+        stream.close();
+    });
+
+    test("a wait that has begun ends too when it is told to stop, and trying now brings the retries back", async () => {
+        let fetches = 0;
+        const stream = new ServerEventStream("/events", {fetch: async () => {
+            fetches++;
+            return REFUSED;
+        }, retryDelayMs: SILENCE_CHECK_MS});
+        stream.on("ended", () => undefined);
+        await waitFor(() => fetches === 1);
+        await new Promise(done => setTimeout(done, 0));
+        stream.stopRetrying();
+        await new Promise(done => setTimeout(done, SILENCE_CHECK_MS * 5));
+        expect(fetches).toBe(1);
+        stream.retryNow();
+        await waitFor(() => fetches >= 3);
+        stream.close();
+    });
+
     test("retryNow ends the wait before the next attempt", async () => {
         let fetches = 0;
         const stream = new ServerEventStream("/events", {fetch: async () => {

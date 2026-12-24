@@ -44,6 +44,11 @@ const UI_VIEW_UI_ENABLED = true;
 const UI_VIEW_WORLD_ENABLED = false;
 const NO_SCREEN: UiViewScreen = {width: 0, height: 0};
 
+interface ReportedEntities {
+    readonly entities: readonly Entity[];
+    readonly outlined: readonly Entity[];
+}
+
 interface PickCandidate {
     readonly entity: Entity;
     readonly distance: number;
@@ -120,6 +125,7 @@ export class EditorViews {
     private readonly uiView: EditorUiView;
     private sceneTargets: CellRenderTargets | PixelRenderTargets | undefined;
     private selection: readonly Entity[] = NOTHING_SELECTED;
+    private othersSelection: readonly Entity[] = NOTHING_SELECTED;
     private readonly colliders: EditorColliders;
 
     public constructor(private readonly world: World) {
@@ -207,11 +213,17 @@ export class EditorViews {
         this.slots.clear();
         this.slots.set(FIRST_SCENE_VIEW, emptySlot());
         this.selection = NOTHING_SELECTED;
+        this.othersSelection = NOTHING_SELECTED;
     }
 
     public setSelection(entities: readonly Entity[]): readonly Entity[] {
         this.selection = [...new Set(entities)];
         return this.selection;
+    }
+
+    public setOthersSelection(entities: readonly Entity[]): readonly Entity[] {
+        this.othersSelection = [...new Set(entities)];
+        return this.othersSelection;
     }
 
     public setEditorCamera(view: SceneViewId, position: EditorVec3, rotation: EditorQuaternion, fieldOfViewDegrees: number | undefined): void {
@@ -266,16 +278,16 @@ export class EditorViews {
     }
 
     public viewInfo(view: EditorView, entities: readonly Entity[]): EditorViewInfo {
-        return this.viewInfoThrough(view, this.cameraFor(view), entities, worldMatrixOf);
+        return this.viewInfoThrough(view, this.cameraFor(view), {entities, outlined: NOTHING_SELECTED}, worldMatrixOf);
     }
 
     public frameInfo(view: SceneViewId): EditorViewInfo | undefined {
         const slot = this.slots.get(view);
         const camera = slot === undefined ? undefined : this.liveCamera(slot);
-        return camera === undefined ? undefined : this.viewInfoThrough(view, camera, this.selection, drawnMatrixOf);
+        return camera === undefined ? undefined : this.viewInfoThrough(view, camera, {entities: this.selection, outlined: this.othersSelection}, drawnMatrixOf);
     }
 
-    private viewInfoThrough(view: EditorView, camera: Entity, entities: readonly Entity[], matrixOf: MatrixSource): EditorViewInfo {
+    private viewInfoThrough(view: EditorView, camera: Entity, {entities, outlined}: ReportedEntities, matrixOf: MatrixSource): EditorViewInfo {
         const cameraMatrix = mat4FromVec16(matrixOf(this.world, camera));
         const screen = this.screenExtent(camera);
         const fieldOfView = untrackedComponentOf<FieldOfView>(this.world, camera, ComponentType.of(FieldOfView));
@@ -292,7 +304,7 @@ export class EditorViews {
             screenWidth: screen.width,
             screenHeight: screen.height,
             camera: pose,
-            bounds: this.boundsOf(entities, matrixOf),
+            bounds: this.boundsOf([...entities, ...outlined], matrixOf),
             colliders: this.colliders.shapesOf(entities, matrixOf),
             sceneViews: this.sceneViews,
             ...(presenter === undefined ? {} : {presentedFrames: presenter.presentedFrames()}),
