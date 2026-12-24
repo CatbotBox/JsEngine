@@ -78,14 +78,14 @@ export class ShopFairAuctionSystem extends ShopSystem {
         const {auction} = this.world.resources.get(ShopPeople).fair, deltaMs = this.world.time.deltaTimeMs, pressed = this.world.resources.get(Input).events.some(isPress);
         if (this._isDecided) {
             this._resultMs += deltaMs;
-            if (this._resultMs >= auction.resultMs || pressed && this._resultMs >= this.world.resources.get(ShopConfig).repeatGuardMs) settleAuction(this.world);
+            if (this._resultMs >= auction.resultMs || pressed && this._resultMs >= auction.pressGuardMs) settleAuction(this.world);
             return;
         }
         this._biddingMs += deltaMs;
-        const msPerBid = auction.bidsMs / (lot.bids.length + ONE), called = pressed ? lot.bids.length : Math.min(lot.bids.length, Math.floor(this._biddingMs / msPerBid));
+        const skips = pressed && this._biddingMs >= auction.pressGuardMs, msPerBid = auction.bidsMs / (lot.bids.length + ONE), called = skips ? lot.bids.length : Math.min(lot.bids.length, Math.floor(this._biddingMs / msPerBid));
         this.showLot(panel, lot, crowd);
-        if (called > this._shownBids) this.callBids(lot, crowd, called, pressed);
-        if (pressed || this._biddingMs >= auction.bidsMs) this.decide(panel, lot);
+        if (called > this._shownBids) this.callBids(lot, crowd, called, skips);
+        if (skips || this._biddingMs >= auction.bidsMs) this.decide(panel, lot);
     }
 
     private showLot(panel: Readonly<ShopAuctionPage>, lot: Readonly<FairLot>, crowd: FairCrowd): void {

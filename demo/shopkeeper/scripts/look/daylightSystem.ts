@@ -10,7 +10,7 @@ import {lightOn} from "./daylight";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../generated/config";
 
 const SURFACES = {read: {daylight: ShopDaylight}, write: {sprite: Sprite}};
-const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Auction, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const EVENING = 1;
 const STEPS_PER_DAY = 48;
 
