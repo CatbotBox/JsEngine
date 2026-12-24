@@ -143,6 +143,17 @@ describe("particles", () => {
         expect(xsIn(world)).toEqual([6, 6, 6]);
     });
 
+    test("a world can hold every layer to fewer particles than its effect allows", () => {
+        const world = newWorld(), particles = particlesOf(world), effect = effectOf({burst: 5}, {maxPerLayer: 4});
+        particles.burst(effect, 1, 0);
+        const alive = [particles.aliveCount()];
+        particles.mostPerLayer = 2;
+        particles.burst(effect, 2, 0);
+        alive.push(particles.aliveCount());
+        world.step(FRAME_MS);
+        expect([alive, xsIn(world)]).toEqual([[4, 2], [2, 2]]);
+    });
+
     test("a falling particle lands once, lies where it landed and reports its end", () => {
         const world = newWorld(), particles = particlesOf(world);
         const effect = effectOf({forces: Object.assign(new ParticleForces(), {gravityUnitsPerSecondSquared: DOWN_2D, landsBelowUnits: 0.5}), lifetimeMs: new ParticleRange(550), scale: new ParticleRange(2), reports: true});
