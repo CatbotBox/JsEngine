@@ -1,5 +1,6 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../scene/fieldSchema";
+import {hostedProjectsProblems, PROJECTS_MANIFEST_KEY} from "./hostedProjectPaths";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
 import {SPLASH_MANIFEST_KEY, splashProblems} from "./projectSplash";
 import type {ProjectSplash} from "./projectSplash";
@@ -51,6 +52,7 @@ export interface ProjectManifest {
     readonly uiFont?: ProjectUiFont;
     readonly splash?: ProjectSplash;
     readonly editorExtensions?: string;
+    readonly projects?: readonly string[];
 }
 
 export type ProjectManifestValidation =
@@ -204,7 +206,8 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const uiFont = uiFontProblems(parsed[UI_FONT_MANIFEST_KEY]);
     const splash = splashProblems(parsed[SPLASH_MANIFEST_KEY], entryExists);
     const editorExtensions = editorExtensionsProblems(parsed.editorExtensions, entryExists);
-    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems);
+    const projects = hostedProjectsProblems(parsed[PROJECTS_MANIFEST_KEY], PROJECT_MANIFEST_FILE, entryExists);
+    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems, ...projects.problems);
     if (problems.length > 0) return {ok: false, problems};
     const manifest: ProjectManifest = {
         name: (name as string).trim(),
@@ -218,6 +221,7 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
         ...(uiFont.uiFont === undefined ? {} : {uiFont: uiFont.uiFont}),
         ...(splash.splash === undefined ? {} : {splash: splash.splash}),
         ...(editorExtensions.editorExtensions === undefined ? {} : {editorExtensions: editorExtensions.editorExtensions}),
+        ...(projects.projects === undefined ? {} : {projects: projects.projects}),
     };
     return {ok: true, manifest};
 }

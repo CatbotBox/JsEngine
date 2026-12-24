@@ -1,5 +1,6 @@
 import {ContactManifolds} from "../contacts/contactManifolds";
 import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
+import type {SolverBodies} from "./solverBodies";
 
 export const WARM_START_MATCH_UNITS = 0.05;
 
@@ -44,13 +45,14 @@ export class SolverContacts {
         this.partB[manifold] = partB;
     }
 
-    public warmStartFrom(previous: SolverContacts): void {
+    public warmStartFrom(previous: SolverContacts, bodies: SolverBodies): void {
         this.ensurePointCapacity();
         const count = this.manifolds.count, previousCount = previous.manifolds.count;
         let match = 0;
         for (let m = 0; m < count; m++) {
             while (match < previousCount && keyOrder(previous, match, this, m) === BEFORE) match++;
-            if (match < previousCount && keyOrder(previous, match, this, m) === SAME) this.copyMatchingImpulses(m, previous, match++);
+            const reweighed = bodies.hasNewInverseMass(this.bodyA[m]) || bodies.hasNewInverseMass(this.bodyB[m]);
+            if (!reweighed && match < previousCount && keyOrder(previous, match, this, m) === SAME) this.copyMatchingImpulses(m, previous, match++);
             else this.zeroImpulses(m);
         }
     }

@@ -15,7 +15,8 @@ import type {UiGlyphSink} from "../../engine/ui/text/textPainter";
 export function selectedUiGlyphSource(world: World, pixelFontGlyphs: GlyphSource): GlyphSource {
     const settings = world.resources.tryGet(UiDisplaySettings);
     if (settings?.glyphSource !== UI_GLYPH_SOURCES.host) return pixelFontGlyphs;
-    return world.resources.tryGet(HostGlyphSource)?.source ?? pixelFontGlyphs;
+    const host = world.resources.tryGet(HostGlyphSource);
+    return host?.familySource ?? host?.source ?? pixelFontGlyphs;
 }
 
 export function placeUiGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, cellGlyphs: GlyphSource, sink: UiGlyphSink): void {

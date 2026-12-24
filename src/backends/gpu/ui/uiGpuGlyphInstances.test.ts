@@ -5,6 +5,7 @@ import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyp
 import {TextColor} from "../../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {UiFontTextPainter} from "../../../engine/ui/font/uiFontTextPainter";
+import {UI_HEADING_FACE, UI_PROSE_FACE} from "../../../engine/ui/text/textMetrics";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import type {UiGlyphSink} from "../../../engine/ui/text/textPainter";
 import {placeUiGlyphs} from "../../pixels/uiGlyphPlacement";
@@ -18,6 +19,7 @@ import {UI_GPU_GLYPH} from "./uiGpuInstances";
 const CODE_A = "a".codePointAt(0)!;
 const LOOK_DEFAULT_RGB = 0xd8dee9;
 const SIZE_ROWS = 0.75;
+const HEADING_SIZE_ROWS = 0.5;
 const PIXEL_FONT = new PixelFontGlyphSource();
 
 function texelsUnder(mirror: UiGpuAtlasMirror, {rect, atlasOrigin}: DecodedUiGpuInstance): number[] {
@@ -61,6 +63,23 @@ describe("UiGpuInstanceBuilder text", () => {
         const builder = new UiGpuInstanceBuilder(), instances = builtInstances(list, builder);
         expect(instances.map(({rect, color}) => [rect, decodedRgbOf(color)])).toEqual(placed.map(rect => [rect, LOOK_DEFAULT_RGB]));
         expect(texelsUnder(new UiGpuAtlasMirror().mirror(builder.atlas), instances[0])).toEqual([...face.glyph(CODE_A, SIZE_ROWS * 16).mask]);
+    });
+
+    test("the same letter in the normal and the heading face keeps two masks in the atlas, each on its own face's baseline", () => {
+        const [face, headingFace] = [SIZE_ROWS, HEADING_SIZE_ROWS].map(sizeRows => new CanvasFontFace(new BarGlyphCanvas().create, "Fake Sans", sizeRows));
+        const drawnWith = (painter: UiFontTextPainter) => {
+            const builder = new UiGpuInstanceBuilder(), instances = builtInstances(drawListOf(drawn => {
+                for (const shownFace of [UI_PROSE_FACE, UI_HEADING_FACE]) {
+                    drawn.beginProseText(shownFace, 0, TextColor.RED, TextColor.DEFAULT, shownFace);
+                    drawn.addGlyph(CODE_A, 1);
+                }
+            }, 1, painter), builder);
+            return {glyphs: builder.atlas.glyphCount, heights: instances.map(({rect}) => rect.bottom - rect.top)};
+        };
+        expect(drawnWith(new UiFontTextPainter(face)).glyphs).toBe(1);
+        const two = drawnWith(new UiFontTextPainter(face, LOOK_DEFAULT_RGB, headingFace)), sameSize = new CanvasFontFace(new BarGlyphCanvas().create, "Fake Title", SIZE_ROWS);
+        expect([two.glyphs, two.heights]).toEqual([2, [SIZE_ROWS, HEADING_SIZE_ROWS].map(sizeRows => face.glyph(CODE_A, sizeRows * 16).heightPx)]);
+        expect(drawnWith(new UiFontTextPainter(face, LOOK_DEFAULT_RGB, sameSize)).glyphs).toBe(2);
     });
 
     test("building the same text again places the same glyphs, adds none and uploads nothing", () => {

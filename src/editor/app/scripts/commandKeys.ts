@@ -31,9 +31,13 @@ export class EditorAppCommandKeys implements UiKeyHandler {
         if (this.yieldsTo(event, focused)) return NOT_CONSUMED;
         this._commands.entityKeysFocused = focused === NULL_ENTITY || this.isWithin(focused, EditorAppHierarchy);
         const inTextEntry = focused !== NULL_ENTITY && this._world.entityManager.hasComponent(focused, UiTextField);
+        if (!inTextEntry && this._commands.refusedRename.takesNameKey(event, this._world.platform.now())) return CONSUMED;
         const resolution = this._commands.registry.resolveKey(keyChordOf(commandKeyOf(event)), {inTextEntry, textEdited: TEXT_EDITS_UNKNOWN});
         if (resolution.kind !== "bound") return NOT_CONSUMED;
-        if (!resolution.command.runAlone() && !event.repeat && resolution.command.explainsWhenDisabled()) this.explainUnavailable(resolution.command);
+        const {command} = resolution;
+        if (command.runAlone() || event.repeat) return CONSUMED;
+        if (command === this._commands.edit.rename) this._commands.refusedRename.begin(command.stateAlone(), this._workspaceOrNone(), this._world.platform.now());
+        else if (command.explainsWhenDisabled()) this.explainUnavailable(command);
         return CONSUMED;
     }
 

@@ -65,7 +65,7 @@ export function menuPrefabText(menu: MenuName): string {
         },
         children: [heading, ...lines],
     };
-    addNode(records, {name: menu, components: {UiSortOrder: {order: MENU_ORDER}, UiBlocksGameInput: {}, UiLayout: {direction: "column", justify: "center", align: "center"}}, children: [panel]}, {});
+    addNode(records, {name: menu, components: {MenuRoot: {}, UiSortOrder: {order: MENU_ORDER}, UiBlocksGameInput: {}, UiLayout: {direction: "column", justify: "center", align: "center"}}, children: [panel]}, {});
     return sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: records});
 }
 
@@ -78,13 +78,14 @@ export function starterConfigText(): string {
     }, null, JSON_INDENT_SPACES) + "\n";
 }
 
-const MENUS_SCRIPT = `import {BeforeTranslationSystemGroup, HeldSystems, System} from "@jsengine/engine/core";
+const MENUS_SCRIPT = `import {BeforeTranslationSystemGroup, commandBufferOf, Component, ENTITIES_INCLUDING_DISABLED, HeldSystems, Resource, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {resetGameSettings, useGameSettings} from "@jsengine/engine/gameSettings";
 import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
+import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {GameMenu, MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {GameConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -111,7 +112,23 @@ export class MenuButton extends MenuButtonComponent {
     public action: MenuAction = MenuAction.Play;
 }
 
+export class MenuRoot extends Component {
+}
+
+export const OpenMenu = {
+    None: "None",
+    Title: "Title",
+    Pause: "Pause",
+} as const;
+
+export type OpenMenu = typeof OpenMenu[keyof typeof OpenMenu];
+
+export class MenuState extends Resource {
+    public open: OpenMenu = OpenMenu.Title;
+}
+
 export class MenuSystem extends System {
+    private readonly _menuRoots = this.createEntityQuery([MenuRoot]);
     private readonly _title = new GameMenu(this, MenuButton);
     private readonly _pause = new GameMenu(this, MenuButton);
     private readonly _settings = new GameMenu(this, MenuButton);
@@ -137,14 +154,23 @@ export class MenuSystem extends System {
         else if (this._settings.isOpen) this.choose(this._settings.run(MenuAction.Back));
         else if (this._title.isOpen) this.choose(this._title.run());
         else if (this._pause.isOpen) this.choose(this._pause.run(MenuAction.Play));
-        else if (this.world.resources.get(Input).actionPressed(this._actions.pause)) this._pause.open(this.prefabOf("pauseMenu"));
+        else if (this.world.resources.get(Input).actionPressed(this._actions.pause)) this.show(OpenMenu.Pause);
         this._held.holdOnly(this.world, this._title.isOpen || this._pause.isOpen ? GAME_SYSTEMS : NO_SYSTEMS);
     }
 
     private start(): void {
         this._started = true;
         useGameSettings(this.world, this.world.resources.get(GameConfig), this.prefabOf("settingsMenu"));
-        this._title.open(this.prefabOf("titleMenu"));
+        this._menuRoots.stream({}, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => destroyWithDescendants(this.world, commandBufferOf(this.world), entity));
+        this.show(this.world.resources.getOrCreate(MenuState).open);
+    }
+
+    private show(menu: OpenMenu): void {
+        this._title.close();
+        this._pause.close();
+        if (menu === OpenMenu.Title) this._title.open(this.prefabOf("titleMenu"));
+        if (menu === OpenMenu.Pause) this._pause.open(this.prefabOf("pauseMenu"));
+        this.world.resources.getOrCreate(MenuState).open = menu;
     }
 
     private prefabOf(menu: "titleMenu" | "pauseMenu" | "settingsMenu"): PrefabAsset {
@@ -154,15 +180,13 @@ export class MenuSystem extends System {
     private choose(action: MenuAction | undefined): void {
         switch (action) {
             case MenuAction.Play:
-                this._title.close();
-                this._pause.close();
+                this.show(OpenMenu.None);
                 return;
             case MenuAction.Settings:
                 this._settings.openOver(this.prefabOf("settingsMenu"));
                 return;
             case MenuAction.Title:
-                this._pause.close();
-                this._title.open(this.prefabOf("titleMenu"));
+                this.show(OpenMenu.Title);
                 return;
             case MenuAction.Quit:
                 quitWhereOffered(this.world);

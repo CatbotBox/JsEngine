@@ -40,8 +40,17 @@ export class Random extends Resource implements RandomSource {
     }
 }
 
-export function seededRandomOf(world: World, seed: number | undefined): Random {
-    const random = world.resources.getOrCreate(Random);
-    random.reseedIfChanged(seed);
-    return random;
+class OtherSeeds extends Resource {
+    private readonly _randoms = new Map<number | undefined, Random>();
+
+    public randomOf(seed: number | undefined): Random {
+        let random = this._randoms.get(seed);
+        if (random === undefined) this._randoms.set(seed, random = new Random(seed));
+        return random;
+    }
+}
+
+export function seededRandomOf({resources}: World, seed: number | undefined): Random {
+    const shared = resources.tryGet(Random) ?? resources.insert(new Random(seed));
+    return shared.seed === seed ? shared : resources.getOrCreate(OtherSeeds).randomOf(seed);
 }

@@ -39,7 +39,7 @@ export interface KeptSceneTab {
 
 export interface KeptSettingsFile<D> {
     readonly path: string;
-    readonly baseText: string;
+    readonly baseVersion: ProjectFileVersion;
     readonly draft: D;
 }
 

@@ -53,6 +53,11 @@ export interface ListEntitiesRequest {
     readonly op: "listEntities";
 }
 
+export interface ListEntityChangesRequest {
+    readonly op: "listEntityChanges";
+    readonly since: number | null;
+}
+
 export interface GetEntityRequest {
     readonly op: "getEntity";
     readonly entity: Entity;
@@ -198,6 +203,12 @@ export interface ApplyPrefabInstanceRequest {
 export interface PrefabUpdateScene {
     readonly sceneId: number;
     readonly recordIds: readonly number[];
+}
+
+export interface CheckPrefabInstancesRequest {
+    readonly op: "checkPrefabInstances";
+    readonly sourcePath: string;
+    readonly documentText: string;
 }
 
 export interface UpdatePrefabInstancesRequest {
@@ -380,6 +391,7 @@ export interface ClearBlueprintDebugRequest {
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
+    | ListEntityChangesRequest
     | GetEntityRequest
     | GetFieldRequest
     | SetFieldRequest
@@ -401,6 +413,7 @@ export type EditorRequest =
     | GetSystemRequest
     | RevertPrefabInstanceRequest
     | ApplyPrefabInstanceRequest
+    | CheckPrefabInstancesRequest
     | UpdatePrefabInstancesRequest
     | PickEntitiesRequest
     | SetEditorCameraRequest
@@ -559,13 +572,25 @@ export interface EditorNextRecordId {
     readonly nextRecordId: number;
 }
 
-export interface ListEntitiesResult {
-    readonly entities: readonly EditorEntitySummary[];
+export interface LoadedScenesState {
     readonly scenes: readonly EditorSceneRef[];
     readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly activeSceneId: number;
     readonly editedSceneIds: readonly number[];
 }
+
+export interface ListEntitiesResult extends LoadedScenesState {
+    readonly entities: readonly EditorEntitySummary[];
+}
+
+export interface EntityListChanges {
+    readonly listing: number;
+    readonly complete: boolean;
+    readonly changed: readonly EditorEntitySummary[];
+    readonly removed: readonly Entity[];
+}
+
+export type ListEntityChangesResult = LoadedScenesState & EntityListChanges;
 
 export interface InlineSpriteImageSummary {
     readonly inline: {readonly width: number, readonly height: number};
@@ -770,6 +795,10 @@ export interface ApplyPrefabInstanceResult {
     readonly entities: readonly EditorPrefabEntity[];
 }
 
+export interface CheckPrefabInstancesResult {
+    readonly outdated: readonly Entity[];
+}
+
 export interface UpdatePrefabInstancesResult {
     readonly updated: readonly Entity[];
 }
@@ -968,6 +997,7 @@ export interface BlueprintDebugState {
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
+    readonly listEntityChanges: ListEntityChangesResult;
     readonly getEntity: EditorEntityDetails;
     readonly getField: GetFieldResult;
     readonly setField: SetFieldResult;
@@ -989,6 +1019,7 @@ export interface EditorResultByOp {
     readonly getSystem: EditorSystemDetails;
     readonly revertPrefabInstance: PrefabOverridesResult;
     readonly applyPrefabInstance: ApplyPrefabInstanceResult;
+    readonly checkPrefabInstances: CheckPrefabInstancesResult;
     readonly updatePrefabInstances: UpdatePrefabInstancesResult;
     readonly pickEntities: PickEntitiesResult;
     readonly setEditorCamera: EditorViewInfo;

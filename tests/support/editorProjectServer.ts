@@ -4,7 +4,7 @@ import {errorText} from "../../src/engine/debugging/errorText";
 import type {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {createProjectServer} from "../../src/editor/desktop";
-import type {ProjectServer} from "../../src/editor/desktop";
+import type {ProjectServer, ProjectServerOptions} from "../../src/editor/desktop";
 import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import type {ProjectWorldSessionOptions} from "../../src/editor/model/projectWorldSession";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
@@ -120,8 +120,8 @@ export function copyProjectSources(sourceProject: string, folder: string): void 
     cpSync(sourceProject, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source)) && !source.endsWith(TEST_SUFFIX)});
 }
 
-export function createBuildingProjectServer(): ProjectServer {
-    return createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
+export function createBuildingProjectServer(options: Pick<ProjectServerOptions, "startToolchainServer"> = {}): ProjectServer {
+    return createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false, ...options});
 }
 
 export async function withProjectFolder({prefix, label, fill}: ProjectFolderOptions, verify: (folder: string) => Promise<void>): Promise<void> {

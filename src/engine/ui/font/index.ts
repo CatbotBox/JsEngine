@@ -1,3 +1,8 @@
+export {loadFontFiles} from "./fontFiles";
+export type {FontFaceFile, FontFaceRegistry, FontFaceScope, LoadableFontFace} from "./fontFiles";
+export {UiFontFace, UiFontFaceFile, UiFonts} from "./uiFonts";
+export {UI_FONTS_SCHEMA_ENTRY} from "./uiFontsSchema";
+export {installUiFonts, UiFontsSystem} from "./uiFontsSystem";
 export {FONT_CARET_UNITS, UiFontTextMetrics} from "./uiFontTextMetrics";
 export {centredBaselinePx, UiFontTextPainter} from "./uiFontTextPainter";
 export {DEFAULT_UI_FONT_FAMILY, DEFAULT_UI_FONT_SIZE_ROWS, UiFontTextSettings} from "./uiFontTextSettings";

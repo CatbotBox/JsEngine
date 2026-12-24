@@ -1,0 +1,55 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiFonts",
+  "fields": {
+    "text": {
+      "family": "Atkinson Hyperlegible Next",
+      "files": [
+        {
+          "file": {
+            "path": "assets/fonts/atkinson-hyperlegible-next-regular.woff2"
+          },
+          "weight": "normal",
+          "style": "normal"
+        }
+      ],
+      "fallbackFamilies": [
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "heading": {
+      "family": "Gabarito",
+      "files": [
+        {
+          "file": {
+            "path": "assets/fonts/gabarito-extrabold.woff2"
+          },
+          "weight": "800",
+          "style": "normal"
+        }
+      ],
+      "fallbackFamilies": [
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "code": {
+      "family": "Atkinson Hyperlegible Mono",
+      "files": [
+        {
+          "file": {
+            "path": "assets/fonts/atkinson-hyperlegible-mono-regular.woff2"
+          },
+          "weight": "normal",
+          "style": "normal"
+        }
+      ],
+      "fallbackFamilies": [
+        "monospace"
+      ]
+    },
+    "sizeRows": 0.875
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Crate 1",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "friction": 0.6,
+          "canSleep": false
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -2.761,
+            2.871,
+            1.4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            -0.173648,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "Crate 2",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "friction": 0.6,
+          "canSleep": false
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -1.539,
+            2.426,
+            2.9
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            -0.173648,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ffcf3a"
+        },
+        "FallsAgain": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "Crate 3",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "friction": 0.6,
+          "canSleep": false
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -0.318,
+            1.982,
+            1.4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            -0.173648,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "Crate 4",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "friction": 0.6,
+          "canSleep": false
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            0.904,
+            1.537,
+            2.9
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            -0.173648,
+            0.984808
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ffcf3a"
+        },
+        "FallsAgain": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "Slope",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.1,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.0,
+            -0.173648,
+            0.984808
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            9,
+            0.4,
+            4.6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#8f7fd6"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            4,
+            -8
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.113203,
+            0.0,
+            0.0,
+            0.993572
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.593412
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Directional Light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.382207,
+            0.312451,
+            -0.139112,
+            0.858452
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 1
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.5
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.5,
+            4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            40,
+            1,
+            24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#54439c"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

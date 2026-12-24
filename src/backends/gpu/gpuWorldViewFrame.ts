@@ -1,5 +1,14 @@
+import type {HostedPicture} from "../../engine/hostedWorlds/hostedPictureFrames";
+
+export interface GpuDrawnPicture {
+    readonly texture: GPUTexture;
+    readonly width: number;
+    readonly height: number;
+    readonly drawing: number;
+}
+
 export interface GpuWorldViewFrame {
-    readonly bitmap: ImageBitmap;
+    readonly bitmap: ImageBitmap | HostedPicture | GpuDrawnPicture;
     readonly widthPx: number;
     readonly heightPx: number;
 }

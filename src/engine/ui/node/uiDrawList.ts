@@ -4,7 +4,7 @@ import type {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "../layout/imageUnits";
-import {COLUMN_METRICS, measuresColumns} from "../text/textMetrics";
+import {COLUMN_METRICS, measuresColumns, UI_PROSE_FACE} from "../text/textMetrics";
 import type {SnappedUiRect} from "./uiSnapping";
 
 export const UI_DRAW_FILL = 0;
@@ -70,6 +70,7 @@ export class UiDrawList extends Resource {
     private _scaleSlots: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _colors: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _borders: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
+    private _faces: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
     private _glyphStarts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _glyphCounts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _tints: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
@@ -111,6 +112,10 @@ export class UiDrawList extends Resource {
 
     public get borders(): Uint8Array {
         return this._borders;
+    }
+
+    public get faces(): Uint8Array {
+        return this._faces;
     }
 
     public get glyphStarts(): Int32Array {
@@ -215,9 +220,10 @@ export class UiDrawList extends Resource {
         this.openText(UI_DRAW_TEXT, x, y, foreground);
     }
 
-    public beginProseText(x: number, y: number, foreground: TextColor, background: TextColor = TextColor.DEFAULT): void {
+    public beginProseText(x: number, y: number, foreground: TextColor, background: TextColor = TextColor.DEFAULT, face: number = UI_PROSE_FACE): void {
         this._openFill = TextColor.isDefault(background) ? NO_OPEN_FILL : this.append(UI_DRAW_FILL, x, y, 0, TEXT_HEIGHT_UNITS, background);
         this.openText(measuresColumns(this.textMetrics) ? UI_DRAW_TEXT : UI_DRAW_FONT_TEXT, x, y, foreground);
+        this._faces[this._openText] = face;
     }
 
     public addGlyph(codePoint: number, advanceUnits: number): void {
@@ -241,6 +247,7 @@ export class UiDrawList extends Resource {
         this._scaleSlots[command] = this._slot;
         this._colors[command] = color as number;
         this._borders[command] = UI_BORDER_NONE;
+        this._faces[command] = UI_PROSE_FACE;
         this._glyphStarts[command] = this._glyphTotal;
         this._glyphCounts[command] = NO_GLYPHS;
         this._tints[command] = NO_TINT;
@@ -268,6 +275,7 @@ export class UiDrawList extends Resource {
         this._scaleSlots = grownInt32(this._scaleSlots, capacity);
         this._colors = grownInt32(this._colors, capacity);
         this._borders = grownUint8(this._borders, capacity);
+        this._faces = grownUint8(this._faces, capacity);
         this._glyphStarts = grownInt32(this._glyphStarts, capacity);
         this._glyphCounts = grownInt32(this._glyphCounts, capacity);
         this._tints = grownInt32(this._tints, capacity);

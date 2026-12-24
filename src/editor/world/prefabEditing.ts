@@ -125,13 +125,26 @@ export class PrefabLibrary {
         if (!this.knows(sourcePath)) this.remember(sourcePath, document);
     }
 
+    public rememberUnlessOutdated(sourcePath: string, document: SceneDocument): Entity[] {
+        const roots = this.instancesOf(sourcePath).filter(root => !lacksPrefabIds(this.requireInstance(root)));
+        const outdated = this.outdatedOf(roots, this.normalize(document));
+        if (outdated.length > 0) return outdated;
+        this.remember(sourcePath, document);
+        for (const root of roots) this.unsyncedBases.delete(root);
+        return outdated;
+    }
+
+    private outdatedOf(roots: readonly Entity[], prefab: SceneDocument): Entity[] {
+        const snapshots = this.snapshotsOf(roots);
+        return roots.filter((_, index) => isOutdated(prefab, snapshots[index].document, this.registry));
+    }
+
     public check(sourcePath: string, document: SceneDocument): CheckedPrefabInstances {
         const prefab = this.remember(sourcePath, document);
         const roots = this.instancesOf(sourcePath);
         const withoutIds = roots.filter(root => lacksPrefabIds(this.requireInstance(root)));
         const withIds = roots.filter(root => !withoutIds.includes(root));
-        const snapshots = this.snapshotsOf(withIds);
-        const outdated = withIds.filter((_, index) => isOutdated(prefab, snapshots[index].document, this.registry));
+        const outdated = this.outdatedOf(withIds, prefab);
         for (const root of withIds) this.unsyncedBases.delete(root);
         for (const root of outdated) this.unsyncedBases.set(root, UNKNOWN_BASE);
         return {outdated, withoutIds};

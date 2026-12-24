@@ -1,0 +1,125 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "Player",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "####",
+              "####",
+              "####",
+              "####"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#66ccff",
+          "opacity": 1
+        },
+        "PlayerMovement": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "Coin",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            20,
+            10,
+            0
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              " ## ",
+              "####",
+              "####",
+              " ## "
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffcc33"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "Coin": {
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Score text",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "default",
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "LocalToWorld": {},
+        "ScoreText": {}
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {},
+    "SpritePixelPassSettings": {},
+    "PixelRenderSettings": {
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 48,
+      "backgroundColor": "#1b1e24"
+    }
+  }
+}

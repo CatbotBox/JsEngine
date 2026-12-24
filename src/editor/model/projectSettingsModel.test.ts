@@ -6,6 +6,9 @@ import {CachedNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsBackend, NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
+import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {FILE_CONFLICT_TITLE} from "./fileConflicts";
+import type {FileConflictChoice} from "./fileConflicts";
 import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
 import type {KeptProjectSettings} from "./keptChanges";
 import {networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
@@ -24,6 +27,8 @@ const SCENE_PATH = "scenes/main.scene.json";
 const SPLASH_IMAGE = "art/logo.png";
 const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
 const INPUT_TEXT = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
+const CHANGED_MANIFEST = MANIFEST.replace("\"Game\"", "\"Outside\"");
+const CHANGED_INPUT_TEXT = inputMapText({fields: {actions: []}, actions: []});
 const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts"], unchanged: ["generated/schemas.ts"], warnings: ["schemas.exclude names Nothing, which matches no type"]};
 const TWO_SLOW_CLIENTS: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 50, jitterMs: 12.5, lossFraction: 0.05, retransmitDelayMs: 150};
 
@@ -45,6 +50,7 @@ interface Harness {
     readonly model: ProjectSettingsModel;
     readonly reports: {level: EditorNoticeLevel, text: string}[];
     readonly events: string[];
+    readonly prompts: RecordingEditorPrompts;
 }
 
 async function opened(
@@ -55,9 +61,10 @@ async function opened(
 ): Promise<Harness> {
     const memory = projectTreeOf(files);
     const reports: {level: EditorNoticeLevel, text: string}[] = [];
-    const events: string[] = [];
+    const events: string[] = [], prompts = new RecordingEditorPrompts();
     const model = new ProjectSettingsModel({
         files: () => memory,
+        prompts,
         report: (level, text) => reports.push({level, text}),
         ...(networkPlay === undefined ? {} : {networkPlay}),
         ...(generate === null ? {} : {generate: () => {
@@ -70,7 +77,7 @@ async function opened(
         },
     }, keptOrNone);
     await model.load();
-    return {files: memory, model, reports, events};
+    return {files: memory, model, reports, events, prompts};
 }
 
 function loadedManifest(model: ProjectSettingsModel) {
@@ -168,6 +175,57 @@ describe("project settings model", () => {
         files.put(INPUT_PATH, inputMapText({fields: {actions: []}, actions: []}));
         await model.filesChanged([`./${INPUT_PATH}`]);
         expect(model.changedOnDisk.has("inputMap") && model.inputMapDirty).toBe(true);
+        files.put(PROJECT_MANIFEST_FILE, MANIFEST);
+        await model.filesChanged([PROJECT_MANIFEST_FILE]);
+        expect([loadedManifest(model).draft.name, model.inputMapDirty]).toEqual(["Game", true]);
+    });
+
+    async function savedOverChangedFiles(choice: FileConflictChoice | undefined) {
+        const harness = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [INPUT_PATH]: INPUT_TEXT}), {files, model, prompts} = harness;
+        model.setManifestDraft({...loadedManifest(model).draft, name: "Mine"});
+        model.setInputMapDraft(withNewAction(loadedInputMap(model).draft, "fire"));
+        files.put(PROJECT_MANIFEST_FILE, CHANGED_MANIFEST);
+        files.put(INPUT_PATH, CHANGED_INPUT_TEXT);
+        prompts.choiceAnswer = choice;
+        const saved = await model.save();
+        return {...harness, saved};
+    }
+
+    test("a save over files that changed on disk asks for each, and overwrites them when told to", async () => {
+        const {files, model, prompts, saved} = await savedOverChangedFiles("overwrite");
+        expect([saved, model.dirty, model.changedOnDisk.size, prompts.askedTitles]).toEqual([true, false, 0, [FILE_CONFLICT_TITLE, FILE_CONFLICT_TITLE]]);
+        expect([files.text(INPUT_PATH)!.includes("\"fire\""), files.text(PROJECT_MANIFEST_FILE)!.includes("\"Mine\"")]).toEqual([true, true]);
+        model.setManifestDraft({...loadedManifest(model).draft, name: "Mine again"});
+        expect([await model.save(), prompts.askedTitles.length]).toEqual([true, 2]);
+    });
+
+    test("reloading theirs drops the changes in that file only, and stops the save", async () => {
+        const {files, model, prompts, saved} = await savedOverChangedFiles("reload");
+        expect([saved, prompts.askedTitles.length, files.text(INPUT_PATH), files.text(PROJECT_MANIFEST_FILE)]).toEqual([false, 1, CHANGED_INPUT_TEXT, CHANGED_MANIFEST]);
+        expect([model.inputMapDirty, loadedInputMap(model).draft.actions.length, loadedManifest(model).draft.name]).toEqual([false, 0, "Mine"]);
+        expect([await model.save(), model.dirty, loadedManifest(model).draft.name]).toEqual([false, false, "Outside"]);
+    });
+
+    test("cancelling keeps the changes unsaved and says that the file changed", async () => {
+        const {files, model, reports, saved} = await savedOverChangedFiles(undefined);
+        expect([saved, files.text(INPUT_PATH), files.text(PROJECT_MANIFEST_FILE), files.log]).toEqual([false, CHANGED_INPUT_TEXT, CHANGED_MANIFEST, []]);
+        expect([model.inputMapDirty, model.manifestDirty, [...model.changedOnDisk], reports.at(-1)?.level]).toEqual([true, true, ["inputMap"], "info"]);
+    });
+
+    test("changes kept over two page reloads still ask before they replace a file that changed in between", async () => {
+        const before = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}), changed = {[PROJECT_MANIFEST_FILE]: CHANGED_MANIFEST};
+        before.model.setManifestDraft({...loadedManifest(before.model).draft, name: "Mine"});
+        const second = await opened(changed, null, undefined, before.model.changesToKeep());
+        const third = await opened(changed, null, undefined, second.model.changesToKeep());
+        expect([third.model.changedOnDisk.has("manifest"), await third.model.save(), third.prompts.askedTitles]).toEqual([true, false, [FILE_CONFLICT_TITLE]]);
+    });
+
+    test("binding a new input map asks before it replaces a manifest that changed on disk", async () => {
+        const unbound = JSON.stringify({name: "Fresh"}), theirs = JSON.stringify({name: "Theirs"});
+        const {files, model, prompts} = await opened({[PROJECT_MANIFEST_FILE]: unbound});
+        files.put(PROJECT_MANIFEST_FILE, theirs);
+        await model.createInputMap();
+        expect([prompts.askedTitles, files.text(PROJECT_MANIFEST_FILE), loadedManifest(model).draft.name]).toEqual([[FILE_CONFLICT_TITLE], theirs, "Theirs"]);
     });
 
     test("an unbound project gets a new input map bound in its manifest, which runs generate", async () => {

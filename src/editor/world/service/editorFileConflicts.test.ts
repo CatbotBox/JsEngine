@@ -45,7 +45,7 @@ async function editorOn(server: FakeProjectServer): Promise<Editor> {
     const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
     const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
     const prompts = new RecordingEditorPrompts(), workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, prompts});
-    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
+    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change));
     cleanups.push(() => {
         stopReacting();
         events.close();

@@ -1,9 +1,10 @@
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {CollabRole} from "../project/collabProtocol";
+import {sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
-import {isBuildSuccess} from "../project/projectServerApi";
+import {isBuildSuccess, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
 import type {BuildProjectResult} from "../project/projectServerApi";
 import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream, StreamingFetch} from "../project/serverEvents";
@@ -31,6 +32,12 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     readonly role: CollabRole;
 
     build(gameTarget: GameTarget): Promise<BuildProjectResult>;
+
+    openAgain(): Promise<void>;
+
+    currentBuildOrNone(gameTarget: GameTarget): Promise<BuildProjectResult | undefined>;
+
+    announceMissedChanges(): Promise<void>;
 }
 
 export const NO_PROJECT_SERVER = "No project server answers here: the editor opens projects under jsengine edit";
@@ -74,11 +81,24 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
         return undefined;
     }
     const events = server.events(opened.id);
+    const files = server.files(opened.id, name, events);
     const services = projectServerServicesOf(server, opened.id, opened.path, name);
     return {
-        id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
+        id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files, services,
         role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
         ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
         build: target => server.build(opened.id, target),
+        openAgain: async () => {
+            await server.openOrShared(projectPath);
+        },
+        currentBuildOrNone: async target => {
+            const latest = await server.latestBuild(opened.id).catch(() => undefined);
+            if (latest !== undefined && isBuildSuccess(latest) && sameGameTarget(latest.gameTarget, target)) return latest;
+            return server.capabilities.build ? await server.build(opened.id, target) : undefined;
+        },
+        announceMissedChanges: async () => {
+            const paths = await files.changedSinceListed();
+            if (paths.length > 0) events.deliver(PROJECT_EVENT_FILES_CHANGED, {paths});
+        },
     };
 }

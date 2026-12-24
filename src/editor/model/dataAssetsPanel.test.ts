@@ -75,6 +75,18 @@ describe("the data assets panel", () => {
         expect(panel.openDrafts.get(TUNING_PATH)?.fields).toEqual({[SPEED]: 5});
     });
 
+    test("Save All writes every asset with unsaved fields, not only the shown one", async () => {
+        const {files, panel} = await opened(), other = "assets/other.asset.json";
+        await files.write(other, dataAssetText({type: TUNING}, {[SPEED]: 2}));
+        panel.editField(TUNING_PATH, SPEED, 5);
+        await panel.open(other);
+        expect(panel.unsavedPaths).toEqual([TUNING_PATH]);
+        panel.editField(other, SPEED, 6);
+        await panel.saveAll();
+        expect([TUNING_PATH, other].map(path => JSON.parse(files.text(path)!).fields)).toEqual([{[SPEED]: 5}, {[SPEED]: 6}]);
+        expect([panel.dirty, panel.selectedPath, panel.unsavedPaths]).toEqual([false, other, []]);
+    });
+
     test("a change on disk reloads a clean draft and warns about a dirty one", async () => {
         const {files, panel} = await opened();
         await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 3}));

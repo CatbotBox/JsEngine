@@ -1,7 +1,12 @@
+import type {FileMove} from "../project/projectFileMoves";
+import type {FoundFileUses} from "../project/projectFileUses";
 import {filePathsOf, movesTo, withAssetsOfSettings, withSettingsFiles} from "./assetSettingsFiles";
 import {captureFileTree, FileExistenceCommand, FileMoveCommand, relocatedSnapshot, restoreFileTree, treeSizeBytes} from "./fileUndo";
-import type {FileMove, FileTreeSnapshot} from "./fileUndo";
-import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, parentFolderOf, renamedPath} from "./projectFiles";
+import type {FileTreeSnapshot} from "./fileUndo";
+import {askAboutUses, isShared, othersProblem, unsavedProblem} from "./fileMoveQuestion";
+import type {MoveQuestion} from "./fileMoveQuestion";
+import {countText, usedByList} from "./fileUseTexts";
+import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, parentFolderOf, renamedPath, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectItemRef} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
@@ -16,26 +21,36 @@ export const PERMANENT_DELETE_TEXT = "This cannot be undone.";
 export const PLAYING_DELETE_REASON = "File changes made while the game runs are not undoable.";
 export const TOO_LARGE_DELETE_REASON = `More than ${MAX_UNDOABLE_DELETE_BYTES / BYTES_PER_MEGABYTE} MB, so it is not kept for undo.`;
 export const DELETE_TITLE = "Delete";
+export const STARTED_MEANWHILE_TEXT = "The game was started in the meantime; nothing was renamed or moved";
 
 function itemCountText(count: number, single: string): string {
     return count === SINGLE_ITEM ? single : `${count} items`;
 }
 
-async function moveProjectFiles(panel: ProjectPanelState, label: string, moves: readonly FileMove[]): Promise<void> {
-    const workspace = panel.workspace;
+function reportUpdates(panel: ProjectPanelState, moves: readonly FileMove[], updatedCount: number, codeLines: readonly string[]): void {
+    const names = moves.map(({from}) => from).join(", ");
+    if (codeLines.length > 0) panel.workspace.notice("warn", `Still named in the code: ${names}, in ${codeLines.join(", ")}`);
+    if (updatedCount > 0) panel.workspace.notice("info", `Updated ${countText(updatedCount, "file")} that used ${names}`);
+}
+
+async function moveProjectFiles(panel: ProjectPanelState, label: string, question: MoveQuestion): Promise<void> {
+    const decision = await askAboutUses(panel, question);
+    if (decision === undefined) return;
+    const {workspace} = panel, {moves} = question, {expectedOrNone, codeLines} = decision;
     const before = panel.selection, inspected = workspace.inspectedFile;
-    const done: FileMove[] = [];
-    await workspace.run(async () => {
-        try {
-            for (const move of moves) {
-                await workspace.files.rename(move.from, move.to);
-                done.push(move);
-            }
-        } finally {
-            if (done.length > 0) workspace.record(new FileMoveCommand(label, done));
-        }
+    const updated = await workspace.run(async () => {
+        if (expectedOrNone !== undefined && !workspace.recording) throw new Error(STARTED_MEANWHILE_TEXT);
+        const problem = isShared(workspace) ? await othersProblem(panel, moves) : undefined;
+        if (problem !== undefined) throw new Error(problem);
+        const result = await workspace.files.move(expectedOrNone === undefined ? {moves} : {moves, updates: {expectedOrAny: expectedOrNone}});
+        workspace.record(new FileMoveCommand(label, moves, expectedOrNone === undefined
+            ? {problemOf: reversed => othersProblem(panel, reversed)}
+            : {updatedOrNone: result.updated, problemOf: reversed => unsavedProblem(panel, reversed)}));
+        return result.updated;
     });
-    const renamed = new Map(done.map(move => [move.from, move.to]));
+    if (updated === undefined) return;
+    reportUpdates(panel, moves, updated.length, codeLines);
+    const renamed = new Map(moves.map(move => [move.from, move.to]));
     panel.followMoves(before, renamed);
     await panel.reload();
     const inspectedNow = inspected === undefined ? undefined : renamed.get(inspected.path);
@@ -52,7 +67,8 @@ export async function renameProjectPath(panel: ProjectPanelState, path: string):
         validate: value => value.trim() === current ? undefined : problem(value),
     });
     if (name === undefined || name.trim() === current) return;
-    await moveProjectFiles(panel, "Rename", movesTo(renamedPath(path, name), renamed));
+    const target = renamedPath(path, name);
+    await moveProjectFiles(panel, "Rename", {verb: "Rename", text: `Rename ${path} to ${baseNameOf(target)}?`, moves: movesTo(target, renamed)});
 }
 
 export async function moveProjectPathsInto(panel: ProjectPanelState, paths: readonly string[], folder: string): Promise<void> {
@@ -64,12 +80,20 @@ export async function moveProjectPathsInto(panel: ProjectPanelState, paths: read
         if (taken === undefined) movedItems.push(moves);
         else panel.workspace.notice("warn", `${taken.to} already exists`);
     }
-    if (movedItems.length > 0) await moveProjectFiles(panel, movedItems.length === SINGLE_ITEM ? "Move" : `Move ${movedItems.length} items`, movedItems.flat());
+    if (movedItems.length === 0) return;
+    const what = itemCountText(movedItems.length, movedItems[0][0].from), target = folder === ROOT_FOLDER_PATH ? "the project folder" : folder;
+    await moveProjectFiles(panel, movedItems.length === SINGLE_ITEM ? "Move" : `Move ${what}`, {verb: "Move", text: `Move ${what} into ${target}?`, moves: movedItems.flat()});
+}
+
+function holdsNoOtherProject(panel: ProjectPanelState, path: string): boolean {
+    const inner = panel.entries.find(entry => entry.isOtherProject === true && isAncestorFolder(path, entry.path));
+    if (inner !== undefined) panel.workspace.notice("warn", `${path} is not duplicated: ${inner.path} is another project`);
+    return inner === undefined;
 }
 
 export async function duplicateProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
-    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing);
+    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing).filter(item => holdsNoOtherProject(panel, item.path));
     if (items.length === 0) return;
     const targets = duplicatePaths(withAssetsOfSettings(existing), items.map((item): ProjectItemRef => ({path: item.path, kind: panel.kindOf(item.path)})));
     const created: FileTreeSnapshot[] = [];
@@ -95,15 +119,23 @@ export function deleteQuestion(targets: readonly string[], undoable: boolean, re
     return `Delete ${named}? ${consequence}`;
 }
 
+function usesOutside({dataFiles, codeLines}: FoundFileUses, removed: readonly string[]): FoundFileUses {
+    const stays = (path: string): boolean => !removed.some(each => isAncestorFolder(each, path));
+    return {dataFiles: dataFiles.filter(({path}) => stays(path)), codeLines: codeLines.filter(({path}) => stays(path))};
+}
+
 export async function removeProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
     const items = withSettingsFiles(paths, panel.existingPaths()), targets = items.flatMap(filePathsOf);
     if (targets.length === 0) return;
+    const uses = await workspace.run(() => workspace.session.files.usesOf(targets));
+    if (uses === undefined) return;
     const bytes = targets.reduce((total, path) => total + treeSizeBytes(panel.entries, path), 0);
     const undoable = workspace.recording && bytes <= MAX_UNDOABLE_DELETE_BYTES;
     const confirmed = await panel.services.prompts.askForChoice({
         title: DELETE_TITLE,
         message: deleteQuestion(targets, undoable, workspace.recording),
+        list: usedByList(usesOutside(uses, targets)),
         choices: [{label: DELETE_TITLE, value: true, primary: true}],
     });
     if (confirmed !== true) return;

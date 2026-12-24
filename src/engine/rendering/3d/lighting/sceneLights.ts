@@ -21,6 +21,11 @@ export const LIGHT_CASTS_SHADOWS = 1;
 export const LIGHT_CASTS_NO_SHADOWS = 0;
 
 const INITIAL_CAPACITY = 8;
+const SCALAR_FLOATS = 1;
+const GATHERED_ROWS = [
+    ["kind", SCALAR_FLOATS], ["position", VEC3_FLOATS], ["direction", VEC3_FLOATS], ["color", RGB_CHANNELS], ["range", SCALAR_FLOATS], ["axisX", VEC3_FLOATS], ["axisY", VEC3_FLOATS],
+    ["extentX", SCALAR_FLOATS], ["extentY", SCALAR_FLOATS], ["radius", SCALAR_FLOATS], ["coneCosInner", SCALAR_FLOATS], ["coneCosOuter", SCALAR_FLOATS], ["castsShadows", SCALAR_FLOATS],
+] as const;
 
 export function coneScaleOf(coneCosInner: number, coneCosOuter: number): number {
     return 1 / Math.max(coneCosInner - coneCosOuter, SMALLEST_CONE_COSINE_SPAN);
@@ -57,6 +62,23 @@ export class SceneLights extends Resource {
         this.hasHemisphere = false;
         this.ambient.fill(0);
         this.hemisphereGradient.fill(0);
+    }
+
+    public copyFrom(source: SceneLights): void {
+        while (this.capacity < source.count) this.grow();
+        this.count = source.count;
+        this.hasAnyLight = source.hasAnyLight;
+        this.hasHemisphere = source.hasHemisphere;
+        this.ambient.set(source.ambient);
+        this.hemisphereGradient.set(source.hemisphereGradient);
+        for (const [name, width] of GATHERED_ROWS) this[name].set(source[name].subarray(0, source.count * width));
+    }
+
+    public sameLightsAs(other: SceneLights): boolean {
+        if (this.count !== other.count || this.hasAnyLight !== other.hasAnyLight || this.hasHemisphere !== other.hasHemisphere) return false;
+        if (!startsSame(this.ambient, other.ambient, RGB_CHANNELS) || !startsSame(this.hemisphereGradient, other.hemisphereGradient, HEMISPHERE_GRADIENT_FLOATS)) return false;
+        for (const row of GATHERED_ROWS) if (!startsSame(this[row[0]], other[row[0]], this.count * row[1])) return false;
+        return true;
     }
 
     public addAmbient(r: number, g: number, b: number): void {
@@ -163,6 +185,11 @@ export class SceneLights extends Resource {
         this.coneCosOuter = growTypedArray(this.coneCosOuter, new Float32Array(newCapacity));
         this.castsShadows = growTypedArray(this.castsShadows, new Uint8Array(newCapacity));
     }
+}
+
+function startsSame(a: ArrayLike<number>, b: ArrayLike<number>, length: number): boolean {
+    for (let i = 0; i < length; i++) if (a[i] !== b[i]) return false;
+    return true;
 }
 
 function addScaled(out: Float32Array, offset: number, scale: number, x: number, y: number, z: number): void {
