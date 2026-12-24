@@ -80,8 +80,7 @@
       "SwarmQuitConfirm",
       "ShipPreviewImages",
       "ArenaPulses",
-      "SwarmControls",
-      "Motes"
+      "SwarmControls"
     ]
   },
   "targets": {

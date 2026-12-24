@@ -8,14 +8,14 @@ import {maskCorners} from "../look/roundedLines";
 import type {PictureFinder} from "../look/pictures";
 import {AT_START, filledBox, fixedSize} from "../look/uiNodes";
 import {codeMarkerOf} from "../text/codeMarker";
+import type {CodeMarker} from "../text/codeMarker";
 import {columnWidths} from "../text/columnWidths";
 import {liveCodeValues} from "../text/liveCode";
-import type {LiveName} from "../text/exampleMarker";
 import {pathFrom} from "../text/linkTarget";
+import {scopeOfCode} from "../text/valueScope";
 import {NO_WORLD} from "../flow/inlineText";
 import {codeRuns} from "./codeRuns";
 import type {PageParts} from "./pageParts";
-import {scopeOfCode} from "./pageWorlds";
 import {SpanWidths} from "./spanWidths";
 
 export type CodeFrame = "ownBox" | "joined";
@@ -33,8 +33,8 @@ const NOTHING_ROWS = 0;
 const TITLE_GAP = "  ";
 const HEADING_LINE_GAP_ROWS = 0;
 
-export function liveNamesBefore(before: MarkdownBlock | undefined): readonly LiveName[] {
-    return before?.kind === "comment" ? codeMarkerOf(before.text)?.live ?? [] : [];
+export function markerBefore(before: MarkdownBlock | undefined): CodeMarker | undefined {
+    return before?.kind === "comment" ? codeMarkerOf(before.text) : undefined;
 }
 
 export class BlockBuilder {
@@ -49,7 +49,7 @@ export class BlockBuilder {
         switch (block.kind) {
             case "heading": return this.heading(parent, block, columns);
             case "paragraph": return void nodes.name(this.parts.sentence(parent, block.spans, columns, {colour: palette.text}), "paragraph text");
-            case "code": return this.code(parent, block, liveNamesBefore(before), columns, "ownBox");
+            case "code": return this.code(parent, block, markerBefore(before), columns, "ownBox");
             case "list": return this.list(parent, block, columns);
             case "table": return this.table(parent, block, columns);
             case "quote": return this.quote(parent, block, columns);
@@ -59,12 +59,12 @@ export class BlockBuilder {
         }
     }
 
-    public code(parent: Entity, {language, text}: MarkdownCode, live: readonly LiveName[], columns: number, frame: CodeFrame): void {
-        const {parts} = this, {nodes, palette} = parts.plan, {codePaddingColumns, codePaddingRows} = nodes.metrics;
+    public code(parent: Entity, code: MarkdownCode, marker: CodeMarker | undefined, columns: number, frame: CodeFrame): void {
+        const {parts} = this, {language, text} = code, {nodes, palette} = parts.plan, {codePaddingColumns, codePaddingRows} = nodes.metrics;
         const outer = frame === "ownBox" ? this.edgedBox(parent, columns) : {entity: parent, columns};
         const box = nodes.name(nodes.column(outer.entity, outer.columns, {paddingLeft: codePaddingColumns, paddingTop: codePaddingRows, paddingBottom: codePaddingRows}, frame === "ownBox" ? [this.innerFill()] : []), "code box");
         const inner = outer.columns - SIDES * codePaddingColumns;
-        const boxes = parts.world === NO_WORLD ? [] : liveCodeValues(language, text, live).map(place => ({place, run: parts.valueRun(place.name, scopeOfCode(language, text, place.name), "code", text.slice(place.start, place.end))}));
+        const boxes = parts.world === NO_WORLD || marker === undefined ? [] : liveCodeValues(language, text, marker.live).map(place => ({place, run: parts.valueRun(place.name, scopeOfCode(marker, code, place.name), "code", text.slice(place.start, place.end))}));
         nodes.name(parts.lines(box, codeRuns(language, text, {columns: Math.floor(inner), palette, namesWorld: parts.namesWorld, boxes}), inner), "code text");
     }
 

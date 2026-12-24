@@ -1,11 +1,11 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import {copyFields, NetworkClient} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "../player/shipComponents";
 import {SCOREBOARD_FIELDS, SwarmScoreboard} from "./flowComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import {spawnSparks} from "../combat/combatEffects";
 import {isConnectedClient} from "../session";
 import {playGameOverSound} from "../audio/sounds";
 import {playWaveStartSoundFor} from "../bosses/bossWaves";
@@ -69,11 +69,9 @@ export class ScoreboardMirrorSystem extends System {
     }
 
     private presentGameOver(): void {
-        const world = this.world, buffer = commandBufferOf(world), config = world.resources.get(SwarmConfig), sparks = config.sparks;
+        const world = this.world, config = world.resources.get(SwarmConfig);
         shakeCamera(world, config.feel.shake.gameOver);
         playGameOverSound(world);
-        this._ships.stream(SHIP_POSITION_ROWS).consume(({position}) => {
-            spawnSparks(buffer, world, sparks, position.x, position.y, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
-        });
+        this._ships.stream(SHIP_POSITION_ROWS).consume(({position}) => particlesOf(world).burst(config.effects.shipDestroyed, position.x, position.y));
     }
 }

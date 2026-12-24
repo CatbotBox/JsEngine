@@ -1,0 +1,10 @@
+{
+  "name": "Light example",
+  "startScene": "scenes/lamp.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    }
+  ]
+}

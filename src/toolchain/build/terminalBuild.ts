@@ -6,8 +6,8 @@ import {displayPath} from "../project";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
 import {featureDefines} from "../targets";
 import type {RunTarget} from "../targets";
-import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
-import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
+import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
+import type {MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
@@ -31,7 +31,7 @@ export async function checkTerminalBuild(projectFolder: string): Promise<TargetF
         define: {...TERMINAL_BUNDLE_DEFINES, ...featureDefines(TERMINAL_TARGET)},
         plugins: [ENGINE_IMPORT_CHECK],
     };
-    const result: MetafileBuildOutput = await Bun.build(config);
+    const result = await bundleProjectCode(config);
     if (!result.success) throw new CliError(`bundling ${displayPath(entry)} for the ${TERMINAL_TARGET} failed:`, result.logs.map(String));
     const inputs = bundleInputsOf(entry, requireMetafile(result, bundle));
     return targetFeatureReport(TERMINAL_TARGET, checkBundleFeatures([{...inputs, name: bundle, target: TERMINAL_TARGET}]));

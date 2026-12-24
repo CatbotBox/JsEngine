@@ -4,7 +4,6 @@ import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import {SphereCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {ExplosionChain} from "./bossComponents";
-import {SwarmEffect} from "../fx/fxComponents";
 import {SwarmConfig, SwarmState} from "../../generated/config";
 import {isNetworked} from "../session";
 import {playBossDefeatedSound} from "../audio/sounds";
@@ -23,7 +22,7 @@ export function presentBossDefeat(buffer: EntityCommandBuffer, world: World, x: 
     chain.radiusUnits = radiusUnits;
     chain.remaining = Math.max(MIN_EXPLOSIONS, defeat.explosions);
     chain.intervalMs = defeat.durationMs / chain.remaining;
-    buffer.createEntity(CHAIN_ENTITY_NAME, [chain, new SwarmEffect()]);
+    buffer.createEntity(CHAIN_ENTITY_NAME, [chain]);
     shakeCamera(world, defeat.shake);
     if (!isNetworked(world)) startHitStop(world.resources.get(SwarmState), defeat.hitStopMs);
     playBossDefeatedSound(world);

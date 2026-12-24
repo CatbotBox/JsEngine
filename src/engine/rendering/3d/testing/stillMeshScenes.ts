@@ -11,9 +11,11 @@ import {PhysicsBody} from "../../../physics/physicsBody";
 import {PHYSICS_SYSTEMS} from "../../../physics/physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "../../../physics/rigidBodySystems";
 import {Sleeping} from "../../../physics/sleeping";
+import {PARTICLE_MESH_SYSTEMS, PARTICLE_SYSTEMS, ParticleEffect, ParticleLayer, ParticleRange, ParticleStart, ParticleSystem, particlesOf} from "../../../particles";
 import {STEP_MS} from "../../../testing/physicsTestRig";
 import {describe, expect, test} from "../../../testing/harness";
 import {LocalPosition, LocalRotation, LocalToWorld} from "../../../translation";
+import {SpriteImage} from "../../2d/spriteImage";
 import {FrameRedraw} from "../../frameRedraw";
 import type {RenderWalkCounter} from "../meshRenderStats";
 import {createUnitCubeMesh} from "../meshAssetType";
@@ -94,6 +96,32 @@ export function describeStillMeshScenes(name: string, openRig: () => StillMeshRi
                 expect(drawingsDuring(rig, () => step(rig, 1))).toBe(NO_DRAWING);
             });
         }
+
+        test("is drawn while a mesh particle moves, once more when the last one ends, and not while it hangs still or none is left", () => {
+            const rig = openRig(), {world} = rig, mesh = createUnitCubeMesh(), start = Object.assign(new ParticleStart(), {speedUnitsPerSecond: new ParticleRange(PUSH_UNITS_PER_SECOND)});
+            createSystems(world, [...PARTICLE_SYSTEMS, ...PARTICLE_MESH_SYSTEMS]);
+            new MeshScene(world, rig.camera, rig.passSettings);
+            step(rig, SETTLE_STEPS);
+            const without = rig.picture(), layer = Object.assign(new ParticleLayer(), {mesh, start, lifetimeMs: new ParticleRange(FALLING_STEPS * STEP_MS)});
+            particlesOf(world).burst(Object.assign(new ParticleEffect(), {layers: [layer]}), 0, 1, BOXES_Z);
+            expect(drawingsDuring(rig, () => step(rig, SETTLE_STEPS))).toBe(SETTLE_STEPS);
+            world.tryGetSystem(ParticleSystem)!.enabled = false;
+            step(rig, 1);
+            const held = rig.picture();
+            expect(drawingsDuring(rig, () => step(rig, STILL_STEPS))).toBe(NO_DRAWING);
+            expect([redrawn(rig), JSON.stringify(held) === JSON.stringify(without)]).toEqual([held, false]);
+            world.tryGetSystem(ParticleSystem)!.enabled = true;
+            expect(drawingsDuring(rig, () => step(rig, FALLING_STEPS))).toBeGreaterThan(FALLING_STEPS - SETTLE_STEPS - 1);
+            expect([particlesOf(world).aliveCount(), rig.picture()]).toEqual([0, without]);
+            expect(drawingsDuring(rig, () => step(rig, STILL_STEPS))).toBe(NO_DRAWING);
+        });
+
+        test("is not drawn again for particles that are no meshes", () => {
+            const {rig} = settled(), layers = [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(1, 1, BOX_RGB)})];
+            createSystems(rig.world, [...PARTICLE_SYSTEMS, ...PARTICLE_MESH_SYSTEMS]);
+            particlesOf(rig.world).burst(Object.assign(new ParticleEffect(), {layers}), 0, 0);
+            expect([drawingsDuring(rig, () => step(rig, SETTLE_STEPS)), particlesOf(rig.world).aliveCount()]).toEqual([NO_DRAWING, 1]);
+        });
 
         test("is drawn while boxes fall, not once they sleep, and again when one is pushed", () => {
             const rig = openRig(), {world} = rig;

@@ -9,7 +9,7 @@ import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {MarbleAudioSystem} from "./marbleAudio";
 import {JumpPad} from "./pieceComponents";
-import {spawnSparkles} from "./sparkles";
+import {burstSparkles} from "./effectsLevel";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {JumpPads} from "../generated/config";
@@ -106,7 +106,7 @@ export class JumpPadSystem extends System {
 
     private land(config: MarbleConfig): void {
         const landing = this._tuning.landing;
-        spawnSparkles(this.world, landing.burst, this.landing);
+        burstSparkles(this.world, landing.burst, this.landing);
         startShake(this.world, landing.shake);
         playEffect(this.world, config.sounds.jumpLanding);
     }
@@ -130,7 +130,7 @@ export class JumpPadSystem extends System {
         this.landing.xUnits = this._padX;
         this.landing.yUnits = this._padY;
         this.landing.zUnits = this._padZ;
-        spawnSparkles(this.world, this._tuning.burst, this.landing);
+        burstSparkles(this.world, this._tuning.burst, this.landing);
         playEffect(this.world, config.sounds.jump);
     }
 

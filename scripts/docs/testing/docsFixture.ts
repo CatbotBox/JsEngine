@@ -80,7 +80,11 @@ const DEFAULT_FILES: FixtureFiles = {
     "README.md": "# Repository\n",
 };
 
-export function withDocs(files: FixtureFiles, use: (fixture: DocsFixture) => void): void {
+export interface KeptDocsFixture extends DocsFixture {
+    remove(): void;
+}
+
+export function writeDocs(files: FixtureFiles): KeptDocsFixture {
     const folder = mkdtempSync(FIXTURE_PREFIX);
     const write = (written: FixtureFiles) => {
         for (const [path, contents] of Object.entries(written)) {
@@ -89,10 +93,21 @@ export function withDocs(files: FixtureFiles, use: (fixture: DocsFixture) => voi
             writeFileSync(full, contents);
         }
     };
+    const remove = (): void => rmSync(folder, {recursive: true, force: true});
     try {
         write({...DEFAULT_FILES, ...files});
-        use({docsFolder: join(folder, "docs"), outputFolder: join(folder, "site"), write});
+    } catch (error) {
+        remove();
+        throw error;
+    }
+    return {docsFolder: join(folder, "docs"), outputFolder: join(folder, "site"), write, remove};
+}
+
+export function withDocs(files: FixtureFiles, use: (fixture: DocsFixture) => void): void {
+    const fixture = writeDocs(files);
+    try {
+        use(fixture);
     } finally {
-        rmSync(folder, {recursive: true, force: true});
+        fixture.remove();
     }
 }

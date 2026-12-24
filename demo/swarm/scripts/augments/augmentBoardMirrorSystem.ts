@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {NetworkClient} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import type {Int} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {NO_AUGMENT_CHOICE, Ship} from "../player/shipComponents";
@@ -11,11 +12,9 @@ import {isConnectedClient} from "../session";
 import {ScoreboardMirrorSystem} from "../flow/scoreboardMirrorSystem";
 import {ShipCommandSystem} from "../player/shipCommandSystem";
 import {augmentsOwned, isOffered, sameChoices, samePicks} from "./augmentPicks";
-import {presentPickBursts} from "./pickBursts";
-import type {ShipSpot} from "./pickBursts";
 
 const NOT_PICKED = 0;
-const SHIP_ROWS = {read: {ship: Ship, position: LocalPosition}};
+const AT_THE_SHIP = 0;
 const BOARD_READ_ROWS = {read: {board: SwarmAugment}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -24,7 +23,6 @@ export class AugmentBoardMirrorSystem extends System {
     private _ships = this.createEntityQuery([Ship, LocalPosition]);
     private readonly _picks: Int[] = [];
     private readonly _choices: Int[] = [];
-    private readonly _spots: ShipSpot[] = [];
     private _shownOwned = UNSEEN_COUNT;
 
     override networkRoles(): NetworkRoles {
@@ -71,10 +69,7 @@ export class AugmentBoardMirrorSystem extends System {
     }
 
     private presentPick(): void {
-        this._spots.length = 0;
-        this._ships.stream(SHIP_ROWS, WITH_ENTITIES).consume(({entity, position}) => {
-            this._spots.push({entity, x: position.x, y: position.y});
-        });
-        presentPickBursts(this.world, this._spots);
+        const particles = particlesOf(this.world), burst = this.world.resources.get(SwarmConfig).effects.augmentPicked;
+        this._ships.stream({}, WITH_ENTITIES).consume(({entity}) => particles.burst(burst, AT_THE_SHIP, AT_THE_SHIP, AT_THE_SHIP, {follow: entity}));
     }
 }

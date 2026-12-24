@@ -1,17 +1,14 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
+import {particlesOf} from "@jsengine/engine/particles";
 import {ExplosionChain} from "./bossComponents";
 import {SwarmConfig} from "../../generated/config";
-import {spawnEffectAt} from "../fx/effects";
-import {scatterDebris} from "../looks/motes";
 import {BossLookSystem} from "./bossLookSystem";
 import {playBurstSound} from "../audio/sounds";
 
 const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
 const FIRST_EXPLOSION = 1;
 const EXPLOSIONS_PER_BURST_SOUND = 3;
-const BOSS_EXPLOSION_FIELD = "SwarmConfig.explosion.bossPrefab";
 const CHAIN_ROWS = {write: {chain: ExplosionChain}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -50,9 +47,8 @@ export class ExplosionChainSystem extends System {
         const total = chain.fired + chain.remaining;
         const distance = chain.radiusUnits * Math.sqrt((chain.fired + FIRST_EXPLOSION) / total);
         const angle = chain.fired * GOLDEN_ANGLE_RAD;
-        const x = chain.xUnits + Math.cos(angle) * distance, y = chain.yUnits + Math.sin(angle) * distance, config = this.world.resources.get(SwarmConfig);
-        spawnEffectAt(this._buffer, this.world, config.explosion.bossPrefab, BOSS_EXPLOSION_FIELD, x, y);
-        scatterDebris(this.world, x, y, config.motes.shardsPerBossExplosion, WHITE_RGB);
+        const x = chain.xUnits + Math.cos(angle) * distance, y = chain.yUnits + Math.sin(angle) * distance;
+        particlesOf(this.world).burst(this.world.resources.get(SwarmConfig).effects.bossExplosion, x, y);
         chain.fired++;
         if (chain.fired % EXPLOSIONS_PER_BURST_SOUND === 0) playBurstSound(this.world);
         chain.remaining--;

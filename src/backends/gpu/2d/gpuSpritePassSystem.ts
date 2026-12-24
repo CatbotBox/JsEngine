@@ -3,6 +3,8 @@ import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSyst
 import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
+import {SpriteCrowd} from "../../../engine/rendering/2d/spriteCrowd";
+import type {CrowdSprite} from "../../../engine/rendering/2d/spriteCrowd";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
 import type {WorldViewRect} from "../../../engine/rendering/screenUnits";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
@@ -44,6 +46,7 @@ const FIRST_VERTEX = 0;
 const FIRST_INSTANCE = 0;
 const FRAME_Y = 1;
 const NO_OPACITY = 0;
+const UNSCALED = 1;
 const NEARER_OR_LATER: GPUCompareFunction = "less-equal";
 
 const ALPHA_BLENDING: GPUBlendState = {
@@ -152,11 +155,12 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
         this._isBackToFront = true;
         this._instances.begin();
         this.drawObjectsIn(view);
+        this.world.resources.tryGet(SpriteCrowd)?.paintInto(this, view);
         if (!this._isBackToFront) this._instances.sortBackToFront();
         this._instances.writeAtlasPlacements();
     }
 
-    protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject({image, tint, opacity, scale = UNSCALED}: CrowdSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         if (image === undefined || opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) return;
         if (depth > this._lastDepth) this._isBackToFront = false;
         this._lastDepth = depth;
@@ -165,8 +169,8 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
             this._atlas.ensure(image, this._frameNumber),
             Math.floor(xFromViewLeft * unitPx),
             Math.floor(yFromViewTop * unitPx),
-            spritePixelsToPx(image.widthUnits, unitPx),
-            spritePixelsToPx(image.heightUnits, unitPx),
+            spritePixelsToPx(image.widthUnits * scale, unitPx),
+            spritePixelsToPx(image.heightUnits * scale, unitPx),
             depth,
             tint,
             opacity,

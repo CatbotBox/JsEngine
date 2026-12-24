@@ -1,8 +1,8 @@
-import {TweenSpriteOpacitySystem, TweenSpriteTintSystem} from "@jsengine/engine/animation";
 import {BeforeTranslationSystemGroup, HeldSystems, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {ParticleSystem} from "@jsengine/engine/particles";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TanksPhase, TanksState} from "../../generated/config";
 import {Pickup, Shell, Tank} from "../components";
@@ -35,7 +35,7 @@ type FreezeLevel = typeof FreezeLevel[keyof typeof FreezeLevel];
 
 function heldSystemsOf(): Readonly<Record<FreezeLevel, readonly SystemCtor<System>[]>> {
     const gameplay = [PredictedSimulationGroup, TankBotSystem, PlayerTankSystem, SurvivalWaveSystem, RoundSystem, ShellHitSystem, PickupSystem];
-    const motion = [MotionSystem, LifetimeSystem, TweenSpriteTintSystem, TweenSpriteOpacitySystem, PhysicsSystemGroup];
+    const motion = [MotionSystem, LifetimeSystem, ParticleSystem, PhysicsSystemGroup];
     return {[FreezeLevel.None]: [], [FreezeLevel.Gameplay]: gameplay, [FreezeLevel.Everything]: [...gameplay, ...motion]};
 }
 

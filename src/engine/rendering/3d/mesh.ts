@@ -14,6 +14,10 @@ const NO_SOURCE_FILE: string | undefined = undefined;
 
 export class Mesh {
     public readonly data: Vec3Array;
+    public readonly vertices: Vec3Array;
+    public readonly normals: Vec3Array;
+    public readonly uvs: Vec3Array;
+    public readonly triangles: Vec3Array;
     public readonly vertCount: number;
     public readonly triangleCount: number;
     public readonly materials: readonly Material[];
@@ -62,38 +66,6 @@ export class Mesh {
         return this._bounds;
     }
 
-    private get verticesIndexStart(): number {
-        return 0;
-    }
-
-    private get normalsIndexStart(): number {
-        return this.verticesIndexStart + this.vertCount;
-    }
-
-    private get uvsIndexStart(): number {
-        return this.normalsIndexStart + this.vertCount;
-    }
-
-    private get triangleIndexStart(): number {
-        return this.uvsIndexStart + this.vertCount;
-    }
-
-    public get vertices(): Vec3Array {
-        return this.data.subarray(this.verticesIndexStart, this.verticesIndexStart + this.vertCount)
-    }
-
-    public get normals(): Vec3Array {
-        return this.data.subarray(this.normalsIndexStart, this.normalsIndexStart + this.vertCount)
-    }
-
-    public get uvs(): Vec3Array {
-        return this.data.subarray(this.uvsIndexStart, this.uvsIndexStart + this.vertCount);
-    }
-
-    public get triangles(): Vec3Array {
-        return this.data.subarray(this.triangleIndexStart, this.triangleIndexStart + this.triangleCount);
-    }
-
     public materialOfTriangle(triangleIndex: number): Material {
         const firstCorner = this.triangles.raw[triangleIndex * 3] | 0;
         return this.materials[this.vertexMaterial[firstCorner]];
@@ -118,6 +90,11 @@ export class Mesh {
             this.materials = source.materials.length > 0 ? [...source.materials] : [Material.default()];
             this.vertexMaterial = new Uint16Array(source.vertexMaterial);
         }
+        const {data, vertCount} = this, normalsStart = vertCount, uvsStart = normalsStart + vertCount, trianglesStart = uvsStart + vertCount;
+        this.vertices = data.subarray(0, normalsStart);
+        this.normals = data.subarray(normalsStart, uvsStart);
+        this.uvs = data.subarray(uvsStart, trianglesStart);
+        this.triangles = data.subarray(trianglesStart, trianglesStart + this.triangleCount);
     }
 
     public static fromFile(filePath: string, options: MeshLoadOptions): Mesh {

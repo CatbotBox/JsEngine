@@ -2,7 +2,8 @@ import {App, EntityQuery} from "../../../src/engine/core";
 import type {Entity, World} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {GhostOwner, NetworkClient, NetworkClientState} from "../../../src/engine/network";
-import {LocalPosition} from "../../../src/engine/translation";
+import {particlesOf} from "../../../src/engine/particles";
+import type {ParticleSpot} from "../../../src/engine/particles";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -15,10 +16,10 @@ import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {ServerMode, TanksPhase} from "../../../demo/tanks/generated/config";
+import {particleSpots} from "../../support/particleSpots";
+import {EffectLook, ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import {DESTROYED, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
-import {FlyingPiece} from "../../../demo/tanks/scripts/look/lookComponents";
 import {HitStop} from "../../../demo/tanks/scripts/fx/hitStop";
 
 const FRAMES_PER_SECOND = 60;
@@ -43,26 +44,20 @@ const NEVER_RESPAWNS = 1e6;
 
 recordConsole();
 
-interface PieceSighting {
-    readonly x: number;
-    readonly y: number;
-    readonly landed: boolean;
-}
-
 interface WreckFrame {
-    readonly pieces: ReadonlyMap<Entity, PieceSighting>;
-    readonly landings: number;
+    readonly pieces: readonly ParticleSpot[];
+    readonly landed: readonly ParticleSpot[];
     readonly heard: number;
     readonly bangs: number;
 }
 
-function piecesIn(world: World): Map<Entity, PieceSighting> {
-    const pieces = new Map<Entity, PieceSighting>(), query = new EntityQuery(world, [FlyingPiece, LocalPosition]);
-    query.stream({read: {piece: FlyingPiece, position: LocalPosition}}, {includeEntity: true}).forEach(({entity, piece, position}) => {
-        pieces.set(entity, {x: position.x, y: position.y, landed: piece.landed});
-    });
-    query.dispose();
-    return pieces;
+function piecesIn(world: World): ParticleSpot[] {
+    const {effect, looks} = world.resources.get(TanksConfig).effects.tankExplosion;
+    return particleSpots(world, effect, looks.indexOf(EffectLook.Shard));
+}
+
+function sameSpot(one: ParticleSpot, other: ParticleSpot | undefined): boolean {
+    return one.x === other?.x && one.y === other.y;
 }
 
 function destroyTanks(world: World, chosen: (tank: Readonly<Tank>, owner: number) => boolean, most: number = Infinity): number {
@@ -84,12 +79,17 @@ function isBot({playerNumber}: Readonly<Tank>): boolean {
 
 class WreckWatch {
     public readonly frames: WreckFrame[] = [];
-    private last: ReadonlyMap<Entity, PieceSighting>;
+    private landed: ParticleSpot[] = [];
     private heardBefore: number;
     private bangsBefore: number;
 
     public constructor(private readonly world: World, private readonly sounds: TankSoundLog, private readonly step: () => Promise<void>) {
-        this.last = piecesIn(world);
+        const particles = particlesOf(world), takeLanded = particles.takeLanded.bind(particles);
+        particles.takeLanded = effect => {
+            const landed = takeLanded(effect);
+            this.landed.push(...landed);
+            return landed;
+        };
         this.heardBefore = sounds.playsOf(LANDING).length;
         this.bangsBefore = sounds.playsOf(BANG).length;
     }
@@ -97,11 +97,10 @@ class WreckWatch {
     public async run(frames: number): Promise<readonly WreckFrame[]> {
         const from = this.frames.length;
         for (let frame = 0; frame < frames; frame++) {
+            this.landed = [];
             await this.step();
-            const pieces = piecesIn(this.world), heard = this.sounds.playsOf(LANDING).length, bangs = this.sounds.playsOf(BANG).length;
-            const landings = [...pieces].filter(([entity, {landed}]) => landed && this.last.get(entity)?.landed !== true).length;
-            this.frames.push({pieces, landings, heard: heard - this.heardBefore, bangs: bangs - this.bangsBefore});
-            this.last = pieces;
+            const heard = this.sounds.playsOf(LANDING).length, bangs = this.sounds.playsOf(BANG).length;
+            this.frames.push({pieces: piecesIn(this.world), landed: this.landed, heard: heard - this.heardBefore, bangs: bangs - this.bangsBefore});
             this.heardBefore = heard;
             this.bangsBefore = bangs;
         }
@@ -109,7 +108,7 @@ class WreckWatch {
     }
 }
 
-function total(frames: readonly WreckFrame[], count: "landings" | "heard" | "bangs"): number {
+function total(frames: readonly WreckFrame[], count: "heard" | "bangs"): number {
     return frames.reduce((sum, frame) => sum + frame[count], NONE);
 }
 
@@ -118,27 +117,25 @@ function framesLate(frames: readonly WreckFrame[]): number {
     frames.forEach((frame, index) => {
         if (frame.heard === NONE) return;
         let landedAt = index;
-        while (landedAt >= NONE && frames[landedAt].landings === NONE) landedAt--;
+        while (landedAt >= NONE && frames[landedAt].landed.length === NONE) landedAt--;
         latest = Math.max(latest, landedAt < NONE ? Infinity : index - landedAt);
     });
     return latest;
 }
 
 function restingPiecesStay(frames: readonly WreckFrame[]): boolean {
-    return frames.every((frame, index) => index === NONE || [...frames[index - ONE].pieces].every(([entity, before]) => {
-        const now = frame.pieces.get(entity);
-        return !before.landed || now === undefined || now.x === before.x && now.y === before.y;
-    }));
+    return frames.every(({landed, pieces}, index) => landed.every(spot =>
+        frames.slice(index).filter(later => later.pieces.length === pieces.length).every(later => later.pieces.some(piece => sameSpot(piece, spot)))));
 }
 
-function isStill(before: ReadonlyMap<Entity, PieceSighting>, after: ReadonlyMap<Entity, PieceSighting>): boolean {
-    return before.size > NONE && [...before].every(([entity, {x, y}]) => after.get(entity)?.x === x && after.get(entity)?.y === y);
+function isStill(before: readonly ParticleSpot[], after: readonly ParticleSpot[]): boolean {
+    return before.length > NONE && before.every((piece, index) => sameSpot(piece, after[index]));
 }
 
 function expectWreck(name: string, frames: readonly WreckFrame[], wrecks: number): void {
-    const landings = total(frames, "landings"), heard = total(frames, "heard"), late = framesLate(frames);
-    const bangAt = frames.findIndex(({bangs}) => bangs > NONE), firstPiecesAt = frames.findIndex(({pieces}) => pieces.size > NONE), firstLandingAt = frames.findIndex(frame => frame.landings > NONE), firstHeardAt = frames.findIndex(frame => frame.heard > NONE);
-    log(`${name}: bang in frame ${bangAt}, landings in frames ${frames.flatMap((frame, index) => frame.landings > NONE ? [index] : []).join(", ")}, heard in ${frames.flatMap((frame, index) => frame.heard > NONE ? [index] : []).join(", ")}`);
+    const landings = frames.flatMap(({landed}) => landed).length, heard = total(frames, "heard"), late = framesLate(frames);
+    const bangAt = frames.findIndex(({bangs}) => bangs > NONE), firstPiecesAt = frames.findIndex(({pieces}) => pieces.length > NONE), firstLandingAt = frames.findIndex(({landed}) => landed.length > NONE), firstHeardAt = frames.findIndex(frame => frame.heard > NONE);
+    log(`${name}: bang in frame ${bangAt}, landings in frames ${frames.flatMap(({landed}, index) => landed.length > NONE ? [index] : []).join(", ")}, heard in ${frames.flatMap((frame, index) => frame.heard > NONE ? [index] : []).join(", ")}`);
     expect(landings === wrecks * PIECES, `${name}: every blown piece lands (${landings} of ${wrecks * PIECES})`);
     expect(bangAt >= NONE && Math.abs(bangAt - firstPiecesAt) <= ONE && bangAt < firstLandingAt, `${name}: the bang comes with the pieces flying off (frames ${bangAt} and ${firstPiecesAt}), before the first landing (${firstLandingAt})`);
     expect(late === NONE && firstHeardAt === firstLandingAt, `${name}: each clink is heard in the frame a piece lands (at most ${late} frames late), from the first landing on`);

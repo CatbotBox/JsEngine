@@ -189,13 +189,13 @@ describe("jsengine inspect", () => {
         expect(await inspectCommand(["schemas", "--project", DEMO_2D, "--no-generate"])).toBe(EXIT_SUCCESS);
         const summary = printed.lines();
         expect(summary.includes("component PanCamera [Camera]: stepXUnits, stepYUnits")).toBe(true);
-        expect(summary.some(line => line.startsWith("resource Demo2dConfig: randomSeed, pixelPrefab"))).toBe(true);
+        expect(summary.some(line => line.startsWith("resource Demo2dConfig: randomSeed, pixelBurst"))).toBe(true);
         printed.clear();
         expect(await inspectCommand(["schemas", "PanCamera", "Demo2dConfig", "--project", DEMO_2D, "--no-generate"])).toBe(EXIT_SUCCESS);
         const detail = printed.lines();
         expect(detail.slice(0, 3)).toEqual(["component PanCamera [Camera]", "  stepXUnits: number = 1", "  stepYUnits: number = 1"]);
         expect(detail.includes("  randomSeed: integer? = null")).toBe(true);
-        expect(detail.includes("  pixelPrefab: asset<prefab> = null")).toBe(true);
+        expect(detail.includes("  pixelBurst: asset<ParticleEffect> = null")).toBe(true);
     });
 
     test("an unknown schema names close matches", async () => {

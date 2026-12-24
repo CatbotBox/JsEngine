@@ -8,7 +8,7 @@ import {filledBox} from "../look/uiNodes";
 import type {NodeSize} from "../look/uiNodes";
 import type {TextArea} from "../shell/shellLayout";
 import {setShown} from "../shell/shellSize";
-import {liveNamesBefore} from "./blockBuilder";
+import {markerBefore} from "./blockBuilder";
 import type {BlockBuilder} from "./blockBuilder";
 import {codeAreaOf} from "./codeArea";
 import type {PageParts} from "./pageParts";
@@ -67,6 +67,6 @@ export class WorldObjectBuilder {
 
     private joinedCode(body: Entity, {code, before, block}: JoinedCode, columns: number): void {
         this.parts.startBlock(block);
-        this.blocks.code(body, code, liveNamesBefore(before), columns, "joined");
+        this.blocks.code(body, code, markerBefore(before), columns, "joined");
     }
 }

@@ -4,6 +4,7 @@ import {LocalPosition, LocalToWorld, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y} fro
 import {Lifetime} from "@jsengine/engine/motion";
 import {asFloat32Array} from "@jsengine/engine/math";
 import {ticksPerSnapshotOf} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {HIDDEN_OPACITY} from "../componentConventions";
 import {SwarmConfig} from "../../generated/config";
@@ -11,12 +12,12 @@ import {isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {splitIfSplitter} from "../enemies/enemySpawning";
 import {HitFlashes} from "../fx/hitFlashes";
 import {presentDefeatIfBoss} from "../bosses/bossDefeat";
-import {spawnExplosionAt} from "./combatEffects";
 import {debrisTintOf} from "../looks/turningArt";
 
 const DEFEATED_HIT_POINTS = 0;
 const EXPIRY_MARGIN_TICKS = 1;
 const NO_ARMOUR = 0;
+const SHIP_PLANE_Z = 0;
 
 export function liveEnemyOf(world: World, entity: Entity): Enemy | undefined {
     const enemy = world.entityManager.getComponent<Enemy>(entity, Enemy);
@@ -27,11 +28,11 @@ function spriteOf(world: World, entity: Entity): Sprite | undefined {
     return world.entityManager.getComponent<Sprite>(entity, Sprite);
 }
 
-function spawnExplosionAtEntity(buffer: EntityCommandBuffer, world: World, entity: Entity): void {
+function explodeAt(world: World, entity: Entity): void {
     const localToWorld = world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld);
     if (localToWorld === undefined) return;
     const matrix = asFloat32Array(localToWorld.matrix);
-    spawnExplosionAt(buffer, world, matrix[MAT4_TRANSLATION_X], matrix[MAT4_TRANSLATION_Y], debrisTintOf(world, entity));
+    particlesOf(world).burst(world.resources.get(SwarmConfig).effects.enemyExplosion, matrix[MAT4_TRANSLATION_X], matrix[MAT4_TRANSLATION_Y], SHIP_PLANE_Z, {color: debrisTintOf(world, entity)});
 }
 
 function expireAfterNextSnapshot(buffer: EntityCommandBuffer, world: World, entity: Entity): void {
@@ -70,7 +71,7 @@ export function removeEnemy(buffer: EntityCommandBuffer, world: World, entity: E
         expireAfterNextSnapshot(buffer, world, entity);
         return;
     }
-    spawnExplosionAtEntity(buffer, world, entity);
+    explodeAt(world, entity);
     buffer.destroyEntity(entity);
 }
 
