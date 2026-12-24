@@ -59,6 +59,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     defaultResourceFields: "keeps",
     startTweenPreview: "ends",
     stopTweenPreview: "ends",
+    controlEmitterPreview: "keeps",
     startNetworkServer: "ends",
     getNetworkStats: "keeps",
     setBlueprintDebug: "keeps",

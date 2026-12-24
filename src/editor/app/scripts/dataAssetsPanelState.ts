@@ -6,6 +6,7 @@ import {dataAssetGroupsOf, dataAssetsEmptyText} from "../../model/dataAssetsPane
 import type {DataAssetItemView} from "../../model/dataAssetsPanelView";
 import type {SchemaAction, SchemaLine, SchemaSections} from "../../model/schemaSections";
 import {FieldForm} from "./fieldForm";
+import type {ParticlePreviewParts} from "./particlePreviewParts";
 
 export type DataAssetLine =
     | {readonly kind: "heading", readonly text: string, readonly unregistered: boolean}
@@ -39,6 +40,7 @@ export class EditorAppDataAssetsPanel extends Resource {
     public detailsKey = NOTHING_SHOWN;
     public detailsDescription: EditorResourceDescription | undefined = undefined;
     public details: Entity[] = [];
+    public particlePreview: ParticlePreviewParts | undefined = undefined;
     public schemaSectionsOrNone: SchemaSections | undefined = undefined;
     public readonly schemaButtons = new Map<Entity, SchemaButton>();
     public readonly schemaMenuButtons = new Map<Entity, SchemaLine>();
@@ -46,6 +48,8 @@ export class EditorAppDataAssetsPanel extends Resource {
 
     public forgetDetails(): void {
         this.form.clear();
+        this.particlePreview?.preview.dispose();
+        this.particlePreview = undefined;
         this.details = [];
         this.schemaButtons.clear();
         this.schemaMenuButtons.clear();

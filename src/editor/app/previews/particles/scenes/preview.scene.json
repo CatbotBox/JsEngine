@@ -1,0 +1,87 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {
+          "farPlaneDistance": 1000
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.383022,
+            0.321394,
+            -0.139173,
+            0.854842
+          ]
+        },
+        "LocalToWorld": {},
+        "DirectionalLight": {
+          "castsShadows": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Sky",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "intensity": 0.45
+        }
+      }
+    }
+  ],
+  "resources": {
+    "PixelRenderSettings": {
+      "backgroundColor": "#1b1f27"
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "backgroundColor": "#1b1f27"
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "backgroundColor": "#1b1f27"
+    }
+  }
+}

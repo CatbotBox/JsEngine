@@ -97,6 +97,7 @@ const BUNDLER_CALLERS = ["src/toolchain/build/bundleMetafile.ts", "src/toolchain
 const TOP_LEVEL_STATEMENT_ALLOWLIST: readonly string[] = [];
 const LINE_BREAK = /\r?\n/;
 const GENERATED_FOLDER = "generated";
+const GENERATED_HOSTED_PROJECTS = /^generated\/projects[./]/;
 const SOURCE_SCAN_TIMEOUT_MS = 60_000;
 const DECLARATION_STATEMENT_KINDS: ReadonlySet<TypeScript.SyntaxKind> = new Set([
     ts.SyntaxKind.ImportDeclaration,
@@ -170,20 +171,22 @@ function linesMatching(files: readonly string[], pattern: RegExp): string[] {
         pattern.test(line) ? [`${fromRoot(file)}:${index + 1}: ${line.trim()}`] : []));
 }
 
-function editorAppLayerOf(folder: string | undefined, file: string | undefined): string {
-    if (folder !== GENERATED_FOLDER || file === undefined || file === GENERATED_INPUT_ACTIONS_FILE) return EDITOR_APP;
+function editorAppLayerOf(pathInApp: readonly string[]): string {
+    const file = pathInApp.at(-1)!;
+    if (!pathInApp.slice(0, -1).includes(GENERATED_FOLDER) || file === GENERATED_INPUT_ACTIONS_FILE) return EDITOR_APP;
+    if (GENERATED_HOSTED_PROJECTS.test(pathInApp.join("/"))) return EDITOR_APP_GENERATED;
     const generatedBackend = GENERATED_BACKEND_FILE.exec(file)?.[1];
     return generatedBackend === undefined ? EDITOR_APP_GENERATED : `${EDITOR_APP} backend ${generatedBackend}`;
 }
 
 function layerOf(file: string): string | undefined {
-    const [top, second, third, fourth, fifth] = fromRoot(file).split("/");
+    const [top, second, third, ...rest] = fromRoot(file).split("/"), [fourth] = rest;
     if (top === "src" && (second === "hosts" || second === "backends")) return `${second}/${third}`;
     if (top === "src" && second === "editor" && third === EDITOR_LAUNCH_FOLDER) return "editor launch";
     if (top === "src" && second === "editor" && third === EDITOR_PROJECT_FOLDER) return "editor project";
     if (top === "src" && second === "editor" && third === EDITOR_DESKTOP_FOLDER) return "editor desktop";
     if (top === "src" && second === "editor" && third === EDITOR_MODEL_FOLDER) return EDITOR_MODEL;
-    if (top === "src" && second === "editor" && third === EDITOR_APP_FOLDER) return editorAppLayerOf(fourth, fifth);
+    if (top === "src" && second === "editor" && third === EDITOR_APP_FOLDER) return editorAppLayerOf(rest);
     if (top === "src" && second === "editor" && fourth === undefined && EDITOR_PROTOCOL_FILES.includes(third)) return EDITOR_PROTOCOL;
     if (top === "src") return second;
     if (top === "demo" && third === DEMO_BACKEND_FOLDER) return `demo backend ${fourth}`;
