@@ -33,7 +33,8 @@ export const STOP_SHARING = "Stop Sharing";
 export const NEW_CODES = "New Codes";
 export const NETWORK_CAN_JOIN = "Other people on your network can join with a code.";
 export const ONLY_THIS_COMPUTER_CAN_JOIN = "Only this computer can join, with a code.";
-export const EDITORS_ARE_TRUSTED = "Editors can change every file, also code that runs on this computer: invite only people you trust with that. Guests only look.";
+export const INVITE_TRUSTED_PEOPLE = "Invite only people you trust with your computer.";
+export const EDITORS_ARE_TRUSTED = `Editors can change every file, also code that runs on this computer. ${INVITE_TRUSTED_PEOPLE} Guests only look.`;
 export const EDITORS_CAN_BUILD = "Editors can also start builds on this computer (--share-builds).";
 export const NOT_ENCRYPTED = "The connection is not encrypted: share only on a network you trust.";
 export const ENCRYPTED = "The connection is encrypted.";
@@ -137,6 +138,7 @@ function rowsWhileSharing(state: SharingState, running: RunningSharingState): re
         ]),
         ...running.pageUrls.map((pageUrl, index) => pageRow(pageUrl, index, running, state)),
         codeRow("editorCode", "Editor code", running.editorCode),
+        line("trust", INVITE_TRUSTED_PEOPLE, "text"),
         codeRow("guestCode", "Guest code", running.guestCode),
         ...chosenTermRows(state),
         line("goesOn", SHARING_GOES_ON, "note"),
