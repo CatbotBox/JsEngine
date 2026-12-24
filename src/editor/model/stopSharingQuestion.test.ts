@@ -15,6 +15,10 @@ describe("the question before sharing stops", () => {
         expect(question.list).toEqual({heading: UNSAVED_HEADING, lines: ["Vic: scenes/main.scene.json", "Vic: data/tuning.asset.json"]});
     });
 
+    test("offers Stop Sharing as the first answer only when nobody's changes would be lost", () => {
+        expect([[ANN], [ANN, GUS], [ANN, VIC]].map(visitors => stopSharingQuestion(visitors).choices.map(({primary}) => primary))).toEqual([[true], [true], [false]]);
+    });
+
     test("speaks of unsaved changes only when somebody could make some, whatever a guest claims", () => {
         const question = stopSharingQuestion([GUS]);
         expect([question.message, question.list]).toEqual(["Gus (guest) is in, and their session ends at once.", undefined]);

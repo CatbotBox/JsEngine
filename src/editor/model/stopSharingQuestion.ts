@@ -34,6 +34,6 @@ export function stopSharingQuestion(visitors: readonly SharingVisitor[]): Choice
         title: STOP_QUESTION_TITLE,
         message: [whoIsIn, ...editors.length === 0 ? [] : [UNSAVED_CHANGES_STAY]].join(SENTENCE_SEPARATOR),
         ...(lines.length === 0 ? {} : {list: {heading: UNSAVED_HEADING, lines}}),
-        choices: [{label: STOP_ANSWER, value: true, primary: true}],
+        choices: [{label: STOP_ANSWER, value: true, primary: lines.length === 0}],
     };
 }

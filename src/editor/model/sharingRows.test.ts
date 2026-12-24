@@ -5,7 +5,7 @@ import {ShareReach} from "../project/sharingApi";
 import {FAKE_PROJECT_ID, FakeProjectSharing, fakeRunning, HOME_ADDRESS, INTERNET_ADDRESS, NOT_SHARED} from "./fakeProjectSharing";
 import {NOTHING_KNOWN} from "./projectSharing";
 import {VISITOR} from "./projectSharingAccess";
-import {EDITORS_CAN_BUILD, ENCRYPTED, NETWORK_CAN_JOIN, NO_ADDRESS, NOT_ENCRYPTED, ONLY_THIS_COMPUTER_CAN_JOIN, SHARE_HEADING, SHARING_GOES_ON, sharingRows} from "./sharingRows";
+import {EDITORS_CAN_BUILD, ENCRYPTED, INVITE_TRUSTED_PEOPLE, NETWORK_CAN_JOIN, NO_ADDRESS, NOT_ENCRYPTED, ONLY_THIS_COMPUTER_CAN_JOIN, SHARE_HEADING, SHARING_GOES_ON, sharingRows} from "./sharingRows";
 import type {SharingRow} from "./sharingRows";
 
 const OWNER = new FakeProjectSharing();
@@ -31,7 +31,7 @@ describe("what the panel says about sharing", () => {
         expect(textsOf(rows)).toEqual([
             "Share this project",
             "Other people on your network can join with a code.",
-            "Editors can change every file, also code that runs on this computer: invite only people you trust with that. Guests only look.",
+            "Editors can change every file, also code that runs on this computer. Invite only people you trust with your computer. Guests only look.",
             "The connection is not encrypted: share only on a network you trust.",
             "This computer's addresses: 192.168.1.20 (wlan0), 100.64.1.5 (tailscale0)",
             "[Start Sharing]",
@@ -69,6 +69,7 @@ describe("what the panel says about sharing", () => {
             `Sharing "Marble" since 14:05 [Stop Sharing] [New Codes]`,
             `Address ${PAGE} [Copy] [Copy Invitation]`,
             "Editor code EDIT-CODE-1  one use, until 14:15 [Copy]",
+            INVITE_TRUSTED_PEOPLE,
             "Guest code LOOK-CODE-1  one use, until 14:15 [Copy]",
             SHARING_GOES_ON,
         ]);
