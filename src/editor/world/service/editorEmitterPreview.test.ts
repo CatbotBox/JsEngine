@@ -14,6 +14,7 @@ import {CollabRoom} from "../../project/collabRoom";
 import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {CollabSession} from "../../model/collabSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {MOST_PREVIEWED_PER_LAYER} from "../../model/previewLimits";
 import {ask, byName, disposeEditorWorlds, editorWorld, framesPass, LEVEL_PATH, waitUntil, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
@@ -26,6 +27,8 @@ const LONG_LIFE_MS = 60_000;
 const SHORT_LIFE_MS = 50;
 const STEPS = 3;
 const FRAMES_UNTIL_REPEAT = 60;
+const HUGE = 1_000_000_000;
+const GAMES_LIMIT = 50_000;
 const NOTHING_PLAYS = {emitters: 0, paused: false};
 const EFFECT_TEXT = JSON.stringify({format: "jsengine-asset", version: 1, type: "ParticleEffect", fields: {seed: 1, maxPerLayer: 100, layers: [{burst: BURST, lifetimeMs: {min: LONG_LIFE_MS, max: LONG_LIFE_MS}}]}});
 const SYSTEMS = [...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS];
@@ -133,6 +136,16 @@ describe("an emitter in the Scene view", () => {
         const held = agesOf(particles);
         for (let save = 0; save < STEPS; save++) await ask(harnessed, {op: "serializeEntities", entities: [torch]});
         expect(agesOf(particles)).toEqual(held);
+    });
+
+    test("an effect without a sensible limit is held to one while it is shown here, and the game keeps its own", async () => {
+        const scene = emitterScene(), {harnessed, particles, torch} = scene, {effect} = harnessed.world.entityManager.getComponent<ParticleEmitter>(torch, ParticleEmitter)!;
+        effect!.maxPerLayer = effect!.layers[0].burst = effect!.layers[0].perSecond = HUGE;
+        particles.mostPerLayer = GAMES_LIMIT;
+        await selected(scene, torch);
+        const shown = particles.aliveCount();
+        await selected(scene);
+        expect([shown, particles.mostPerLayer]).toEqual([MOST_PREVIEWED_PER_LAYER, GAMES_LIMIT]);
     });
 
     test("Play starts without the particles of the Scene view, and Stop leaves none of the game's behind", async () => {
