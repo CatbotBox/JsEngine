@@ -1,7 +1,7 @@
 import type {World} from "../core/world";
 import {HALF} from "../math/units";
 import {Sprite} from "../rendering/2d/sprite";
-import type {CrowdPainter, CrowdSprite} from "../rendering/2d/spriteCrowd";
+import type {CrowdPainter, CrowdSource, CrowdSprite} from "../rendering/2d/spriteCrowd";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import {CellsRenderBackend} from "../rendering/renderBackend";
 import type {WorldViewRect} from "../rendering/screenUnits";
@@ -19,7 +19,7 @@ class ParticleSprite extends Sprite implements CrowdSprite {
     public scale = UNSCALED;
 }
 
-export class ParticleSprites {
+export class ParticleSprites implements CrowdSource {
     private readonly _sprites: ParticleSprite[] = [];
     private readonly _drawn = new DrawnParticle();
     private _used = 0;

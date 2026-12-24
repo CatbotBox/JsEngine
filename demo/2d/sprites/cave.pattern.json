@@ -1,0 +1,77 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "llllllldlrrrrrrdlllllllllrrrrrrrllllllldlrrrrrrdlllllllllrrrrrrrllllllldrrrrrrrdllllllllrrrrrrrrllllllldrrrrrrrdllllllllrrrrrrrrffffffffwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbfffffffftttnssss",
+    "lrrrrdrdlrrrrdrdlrrrrdrrlrrrrdrrlrrrrdrdlrrrrdrdlrrrrdrrlrrrrdrrrrrrrdrdrrrrrdrdrrrrrdrrrrrrrdrrrrrrrdrdrrrrrdrdrrrrrdrrrrrrrdrrfgffffffwwuwwwwwwwwwwwwwwwwwwwwwbbccccbbfgfffbffsssnssss",
+    "ldrrrrrdldrrrrrdldrrrrrrldrrrrrrldrrrrrdldrrrrrdldrrrrrrldrrrrrrrdrrrrrdrdrrrrrdrdrrrrrrrdrrrrrrrdrrrrrdrdrrrrrdrdrrrrrrrdrrrrrrffffffffwwvvvvwwvvvwwvvvwwvvvvwwbcbccbcbfqqfffffsssnssss",
+    "lrrrrrrdlrrrrrrdlrrrrrrrlrrrrrrrlrrrrrrdlrrrrrrdlrrrrrrrlrrrrrrrrrrrrrrdrrrrrrrdrrrrrrrrrrrrrrrrrrrrrrrdrrrrrrrdrrrrrrrrrrrrrrrrffffffgfvvwwwwvvwwwvvwwwvvwwwwvvbccbbccbffffffgfnnnnnnnn",
+    "lrrrrrrdlrrrrrrdlrrrrrrrlrrrrrrrlrrrrrrdlrrrrrrdlrrrrrrrlrrrrrrrrrrrrrrdrrrrrrrdrrrrrrrrrrrrrrrrrrrrrrrdrrrrrrrdrrrrrrrrrrrrrrrrffffffffwwwwwwwwwwwwwuwwwwwwwwwwbccbbccbffffqfffsssssssn",
+    "lrrdrrrdlrrdrrrdlrrdrrrrlrrdrrrrlrrdrrrdlrrdrrrdlrrdrrrrlrrdrrrrrrrdrrrdrrrdrrrdrrrdrrrrrrrdrrrrrrrdrrrdrrrdrrrdrrrdrrrrrrrdrrrrffffffffwwwwwwwwwwwwwwwwwwwwwwwwbcbccbcbfffffbqfsssssssn",
+    "ddddddddddddddddddddddddddddddddlrdrrrddlrdrrrddlrdrrrdrlrdrrrdrddddddddddddddddddddddddddddddddrrdrrrddrrdrrrddrrdrrrdrrrdrrrdrfffgffffwwvvvvwwvvvwwvvvwwvvvvwwbbccccbbffbgffffsssssssn",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkklrrrrrrdlrrrrrrdlrrrrrrrlrrrrrrrkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkrrrrrrrdrrrrrrrdrrrrrrrrrrrrrrrrffffffffvvwwwwvvwwwvvwwwuvwwwwvvbbbbbbbbffffffffnnnnnnnn"
+  ],
+  "palette": [
+    {
+      "char": "r",
+      "rgb": "#6e5b4b"
+    },
+    {
+      "char": "l",
+      "rgb": "#9a8468"
+    },
+    {
+      "char": "d",
+      "rgb": "#43372f"
+    },
+    {
+      "char": "k",
+      "rgb": "#2b2422"
+    },
+    {
+      "char": "f",
+      "rgb": "#26232d"
+    },
+    {
+      "char": "g",
+      "rgb": "#302c39"
+    },
+    {
+      "char": "w",
+      "rgb": "#2f6db0"
+    },
+    {
+      "char": "v",
+      "rgb": "#4b91d1"
+    },
+    {
+      "char": "u",
+      "rgb": "#a9d6f5"
+    },
+    {
+      "char": "c",
+      "rgb": "#b07b3c"
+    },
+    {
+      "char": "b",
+      "rgb": "#7d5427"
+    },
+    {
+      "char": "s",
+      "rgb": "#5c5866"
+    },
+    {
+      "char": "t",
+      "rgb": "#7b7787"
+    },
+    {
+      "char": "n",
+      "rgb": "#3c3945"
+    },
+    {
+      "char": "q",
+      "rgb": "#8a7a66"
+    }
+  ],
+  "pixelsPerUnit": 2
+}

@@ -271,6 +271,9 @@ const DEMO_2D_ARROW_REPEATS = 2;
 const DEMO_2D_CAMERA_REPEATS = 3;
 const DEMO_2D_SPAWN_TICKS = 10;
 const DEMO_2D_FADE_TICKS = 150;
+const DEMO_2D_CAVE_LOAD_TICKS = 10;
+const DEMO_2D_CAVE_WALK_TICKS = 90;
+const DEMO_2D_CAVE_DIG_TICKS = 15;
 
 const DEMO_2D_SCRIPT: readonly ScriptPhase[] = [
     {segment: "start", ticks: DEMO_2D_START_TICKS},
@@ -294,6 +297,12 @@ const DEMO_2D_SCRIPT: readonly ScriptPhase[] = [
     tapping("toggles", Key.Enter, TOGGLE_TICKS),
     tapping("toggles", Key.Enter, TOGGLE_TICKS),
     {segment: "fade", ticks: DEMO_2D_FADE_TICKS},
+    {segment: "cave", ticks: DEMO_2D_CAVE_LOAD_TICKS, yieldsToPendingWork: true, atStart: keys => keys.tap(Key.C)},
+    {segment: "cave", ticks: DEMO_2D_CAVE_WALK_TICKS, atStart: keys => keys.press(Key.Right)},
+    {segment: "cave", ticks: DEMO_2D_CAVE_WALK_TICKS, atStart: keys => keys.press(Key.Down)},
+    tapping("cave", Key.E, DEMO_2D_CAVE_DIG_TICKS),
+    tapping("cave", Key.E, DEMO_2D_CAVE_DIG_TICKS),
+    tapping("cave", Key.E, DEMO_2D_CAVE_DIG_TICKS),
 ];
 
 const DEMO_3D_START_TICKS = 4;
