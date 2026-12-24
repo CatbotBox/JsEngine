@@ -1,6 +1,6 @@
 export const PARTICLE_EFFECT_TYPE_NAME = "ParticleEffect";
 
-interface LayerFields {
+export interface LayerFields {
     readonly mesh?: unknown;
     readonly facesCamera?: unknown;
 }
@@ -10,7 +10,7 @@ function layersIn(effectFields: unknown): readonly LayerFields[] {
     return Array.isArray(layers) ? layers as readonly LayerFields[] : [];
 }
 
-function isMeshInSpace({mesh, facesCamera}: LayerFields): boolean {
+export function isMeshInSpace({mesh, facesCamera}: LayerFields): boolean {
     return facesCamera === true || mesh !== undefined && mesh !== null;
 }
 

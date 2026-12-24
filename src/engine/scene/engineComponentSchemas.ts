@@ -1,5 +1,7 @@
 import * as tweenSchemas from "../animation/tweenSchemas";
 import {EASE_CURVE_ASSET_TYPE_ENTRY} from "../animation/easeCurveAssetType";
+import {FONT_FILE_ASSET_TYPE_ENTRY} from "../assets/fontFile";
+import {TEXT_FILE_ASSET_TYPE_ENTRY} from "../assets/textFile";
 import {FLY_CAMERA_SCHEMA_ENTRY, PAN_CAMERA_SCHEMA_ENTRY} from "../cameraControllers/schemas";
 import {FRAME_LOOP_SETTINGS_SCHEMA_ENTRY} from "../core/schemas";
 import {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "../input/schemas";
@@ -22,6 +24,7 @@ import {CONTROL_HINT_TEXT_SCHEMA_ENTRY} from "../ui/controlHint/controlHintTextS
 import {QUIT_OFFER_SCHEMA_ENTRY} from "../ui/gameMenu/quitOfferSchema";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
+import {UI_RICH_TEXT_LINK_PIECE_SCHEMA_ENTRY, UI_RICH_TEXT_LINK_SCHEMA_ENTRY, UI_RICH_TEXT_SCHEMA_ENTRY, UI_RICH_TEXT_STATE_SCHEMA_ENTRY} from "../ui/richText/uiRichTextSchema";
 import {UI_TEXT_AREA_SCHEMA_ENTRY, UI_TEXT_AREA_STATE_SCHEMA_ENTRY} from "../ui/textArea/uiTextAreaSchema";
 import {UI_TOAST_SCHEMA_ENTRY, UI_TOAST_STACK_SCHEMA_ENTRY} from "../ui/notice/uiToastSchema";
 import {UI_SCREEN_FIT_SCHEMA_ENTRY} from "../ui/node/uiScreenFitSchema";
@@ -74,6 +77,8 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     EASE_CURVE_ASSET_TYPE_ENTRY,
     PARTICLE_EFFECT_SCHEMA_ENTRY,
     PARTICLE_EMITTER_SCHEMA_ENTRY,
+    TEXT_FILE_ASSET_TYPE_ENTRY,
+    FONT_FILE_ASSET_TYPE_ENTRY,
     tweenSchemas.TWEEN_POSITION_CURVE_SCHEMA_ENTRY,
     tweenSchemas.TWEEN_SCALE_CURVE_SCHEMA_ENTRY,
     tweenSchemas.TWEEN_ROTATION_CURVE_SCHEMA_ENTRY,
@@ -154,6 +159,10 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY,
     UI_TEXT_AREA_SCHEMA_ENTRY,
     UI_TEXT_AREA_STATE_SCHEMA_ENTRY,
+    UI_RICH_TEXT_SCHEMA_ENTRY,
+    UI_RICH_TEXT_STATE_SCHEMA_ENTRY,
+    UI_RICH_TEXT_LINK_SCHEMA_ENTRY,
+    UI_RICH_TEXT_LINK_PIECE_SCHEMA_ENTRY,
     UI_TOAST_SCHEMA_ENTRY,
     UI_TOAST_STACK_SCHEMA_ENTRY,
     uiSchemas.UI_SHORTCUT_SCHEMA_ENTRY,

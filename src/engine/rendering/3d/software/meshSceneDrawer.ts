@@ -63,6 +63,10 @@ export class MeshSceneDrawer {
         return this._rasterizer.activeWorkerCount;
     }
 
+    public get lostWorkerPool(): boolean {
+        return this._rasterizer.lostWorkerPool;
+    }
+
     public resetStats(): void {
         this.trianglesDrawn = 0;
         this.lodLevelCounts.fill(0);

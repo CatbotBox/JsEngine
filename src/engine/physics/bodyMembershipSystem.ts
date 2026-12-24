@@ -37,8 +37,8 @@ function changedSince(archetypes: IterableIterator<EntityArchetype<AnyCT>>, colu
     return false;
 }
 
-function hasPositiveFiniteMass(body: PhysicsBody): boolean {
-    return Number.isFinite(body.mass) && body.mass > NO_MASS;
+function hasUsableMass({mass}: PhysicsBody): boolean {
+    return mass > NO_MASS && Number.isFinite(Math.fround(mass));
 }
 
 export class BodyMembershipSystem extends System {
@@ -93,7 +93,7 @@ export class BodyMembershipSystem extends System {
             if (body.motionType !== BodyMotionType.Dynamic) continue;
             if (parented) this.throwBodyRule(entities[i], "has a Parent: dynamic bodies must be roots; make it Kinematic or Static to keep it parented (colliders under a body stay its parts)");
             if (!moving) this.throwBodyRule(entities[i], "has no Velocity: add Velocity so physics can move it, or make it Kinematic or Static");
-            if (!hasPositiveFiniteMass(body)) this.throwBodyRule(entities[i], `has mass ${body.mass}: set a positive mass, or make it Kinematic or Static`);
+            if (!hasUsableMass(body)) this.throwBodyRule(entities[i], `has mass ${body.mass}: set a positive mass up to 3.4e+38, or make it Kinematic or Static`);
         }
     };
 

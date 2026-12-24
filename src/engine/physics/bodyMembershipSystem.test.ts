@@ -18,7 +18,8 @@ const COLLIDER = true, NO_COLLIDER = false;
 const TRIGGER = true, NO_TRIGGER = false;
 const ROOT = null;
 const MASSLESS = 0, NEGATIVE_MASS = -1;
-const INVALID_MASSES: readonly number[] = [MASSLESS, NEGATIVE_MASS, Number.NaN, Number.POSITIVE_INFINITY];
+const LARGEST_FLOAT32 = (2 - 2 ** -23) * 2 ** 127;
+const INVALID_MASSES: readonly number[] = [MASSLESS, NEGATIVE_MASS, Number.NaN, Number.POSITIVE_INFINITY, 2 * LARGEST_FLOAT32, Number.MAX_VALUE];
 
 function spawn(world: World, x: number, parentOrNull: Entity | null, body: boolean, collider: boolean, trigger: boolean = NO_TRIGGER): Entity {
     const components: Component[] = [new LocalPosition(x, 0, 0), new LocalToWorld()];
@@ -136,7 +137,7 @@ const BODY_RULES: readonly Rule[] = [
     ["created without Velocity", world => bodyIn(world, BodyMotionType.Dynamic, []), unchanged, "has no Velocity"],
     ["losing its Velocity", world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity()]), (world, body) => world.entityManager.removeComponent(body, Velocity), "has no Velocity"],
     ...INVALID_MASSES.map((mass): Rule => [`whose mass is set to ${mass}`, world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity()]),
-        (world, body) => physicsBodyOf(world, body).mass = mass, `has mass ${mass}: set a positive mass, or make it Kinematic or Static`]),
+        (world, body) => physicsBodyOf(world, body).mass = mass, `has mass ${mass}: set a positive mass up to 3.4e+38, or make it Kinematic or Static`]),
 ];
 
 function unchanged(): void {
@@ -163,6 +164,12 @@ describe("BodyMembershipSystem body rules", () => {
             expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${body}) ${problem}`);
         });
     }
+
+    test("a dynamic body may have the largest mass of a 32-bit float", () => {
+        const world = newWorldWithRigidBodies();
+        physicsBodyOf(world, bodyIn(world, BodyMotionType.Dynamic, [new Velocity()])).mass = LARGEST_FLOAT32;
+        world.step();
+    });
 
     test("static and kinematic bodies may have a Parent, no mass and no Velocity", () => {
         const world = newWorldWithRigidBodies();

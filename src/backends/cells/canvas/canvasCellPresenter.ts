@@ -104,6 +104,8 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
     private fillStyleRgb = FILL_STYLE_UNKNOWN;
     private stored: StoredFrame | undefined;
 
+    private paintedCells = 0;
+
     private glyphCells = new Int32Array(0);
     private glyphCodePoints = new Int32Array(0);
     private glyphColors = new Int32Array(0);
@@ -169,6 +171,10 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         if (ratio === this.ratio) return;
         this.ratio = ratio;
         this.geometry = this.geometryFor(ratio);
+        this.restoreCanvases();
+    }
+
+    public restoreCanvases(): void {
         this.atlas = new CanvasGlyphAtlas(this.atlasCanvas, this.geometry, this.colors);
         this.applyCanvasSize();
     }
@@ -187,6 +193,12 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
             this.paint(frame, "full");
         }
         this.remember(frame);
+    }
+
+    public takePaintedCells(): number {
+        const {paintedCells} = this;
+        this.paintedCells = 0;
+        return paintedCells;
     }
 
     private repaintFor(frame: CellFrame, requested: CellRepaint): CellRepaint {
@@ -321,6 +333,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
                     runStart = NO_RUN;
                     continue;
                 }
+                this.paintedCells++;
                 this.describeCell(frame, index);
                 const top = this.cellTop, bottom = this.cellBottom;
                 if (runStart === NO_RUN || top !== runTop || bottom !== runBottom) {

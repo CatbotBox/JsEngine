@@ -14,6 +14,7 @@ const WHOLE_BURST = 1;
 const NO_TICK = -1;
 const ONE_STEP = 1;
 const AT_LAST_STEP = 0;
+const VERSIONS_PER_CHANGE = 2;
 
 export interface BurstOptions {
     readonly color?: number;
@@ -38,6 +39,7 @@ export class Particles extends Resource {
     private _shown: ShownEffect[] = [];
     private _steppedTick = NO_TICK;
     private _stepSeconds = 0;
+    private _changes = 0;
 
     public constructor(private readonly world: World) {
         super();
@@ -56,6 +58,10 @@ export class Particles extends Resource {
         return interpolatingTicks && tickCount === this._steppedTick ? ONE_STEP - tickAlpha : AT_LAST_STEP;
     }
 
+    public get version(): number {
+        return this._changes * VERSIONS_PER_CHANGE + this.stepsBack;
+    }
+
     public burst(effect: ParticleEffect | undefined, x: number, y: number, z = 0, options: BurstOptions = PLAIN_BURST): void {
         const layers = effect?.layers ?? [], fraction = options.countFraction ?? WHOLE_BURST;
         for (let index = 0; index < layers.length; index++) this.emit(effect!, index, Math.round(layers[index].burst * fraction), x, y, z, options);
@@ -65,6 +71,7 @@ export class Particles extends Resource {
         if (!this.simulated || count <= 0 || repeatsPredictedStep(this.world)) return;
         let shown = this._shown.find(each => each.effect === effect && each.followed === follow);
         if (shown === undefined) this._shown.push(shown = new ShownEffect(effect, follow));
+        this._changes++;
         shown.give(layerIndex, {count, mostAlive: effect.maxPerLayer, color, direction, ...(follow === undefined ? {x, y, z} : WORLD_ORIGIN)});
     }
 
@@ -90,6 +97,7 @@ export class Particles extends Resource {
     }
 
     public clear(): void {
+        this._changes++;
         this._shown = [];
     }
 
@@ -98,6 +106,7 @@ export class Particles extends Resource {
         this._steppedTick = this.world.time.tickCount;
         this._shown = this._shown.filter(shown => shown.followed === undefined || shown.count > 0);
         for (const shown of this._shown) shown.step(this._stepSeconds);
+        this._changes++;
     }
 }
 

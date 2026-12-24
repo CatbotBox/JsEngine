@@ -1,0 +1,15 @@
+# JsEngine documentation
+
+JsEngine is a TypeScript game engine. Its games run in a terminal, a browser or a desktop window.
+
+## Start here
+
+- [Your first game](start/first-game.md): make a small game step by step, and run it.
+
+## Ideas
+
+- [Entities, components and systems](ideas/entities-components-systems.md): how a game is put together from data and the code that changes it.
+
+## Guides
+
+- [Physics](guides/physics.md): bodies that fall, collide and stack.

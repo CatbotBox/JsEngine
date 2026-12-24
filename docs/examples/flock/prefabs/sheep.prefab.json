@@ -1,0 +1,54 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "sheep",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              " www ",
+              "wwwwk",
+              "wwwwk",
+              " l l "
+            ],
+            "palette": [
+              {
+                "char": "w",
+                "rgb": "#f4f1e8"
+              },
+              {
+                "char": "k",
+                "rgb": "#4a4038"
+              },
+              {
+                "char": "l",
+                "rgb": "#4a4038"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "Wandering": {},
+        "Afraid": {}
+      }
+    }
+  ]
+}
