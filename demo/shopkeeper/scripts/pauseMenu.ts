@@ -1,33 +1,36 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
+import {SpriteAnimationSystem, TweenPositionSystem, TweenUiOffsetSystem} from "@jsengine/engine/animation";
+import {HeldSystems} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {ShopDaySummary, ShopMenuAction, ShopPauseMenu, ShopUi} from "./components";
+import {requirePrefab} from "@jsengine/engine/scene";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
+import {ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopUi} from "./components";
 import {CONFIG_FILE} from "./configFile";
-import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
-import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {ShopCustomerSystem} from "./customerSystem";
+import {ShopEmoteSystem} from "./emoteSystem";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
-import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
-import {SimulationFreeze} from "./simulationFreeze";
+import {clickedComponent} from "./stepArrows";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const PAUSE_PREFAB_FIELD = "ShopConfig.pauseMenuPrefab";
 const PAUSABLE_PHASES: readonly ShopPhase[] = [ShopPhase.Waiting, ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving];
-const NO_MENU_ENTITIES: readonly Entity[] = [];
+const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
+
+function shopSystems(): readonly SystemCtor<System>[] {
+    return [ShopCustomerSystem, ShopEmoteSystem, SpriteAnimationSystem, TweenPositionSystem, TweenUiOffsetSystem];
+}
 
 export class ShopPauseSystem extends ShopSystem {
     private readonly _shopUis = this.createEntityQuery([ShopUi]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
-    private readonly _freeze = new SimulationFreeze();
-    private readonly _buttonOrder: Entity[] = [];
+    private readonly _menu = new GameMenu(this, ShopMenuButton);
+    private readonly _held = new HeldSystems();
+    private readonly _heldWhilePaused = shopSystems();
     private _actions!: ProjectInputActions;
-    private _menuRoot: Entity = NULL_ENTITY;
-    private _menuEntities: readonly Entity[] = NO_MENU_ENTITIES;
-    private _focusPending = false;
     private _resumePending = false;
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -41,73 +44,51 @@ export class ShopPauseSystem extends ShopSystem {
     }
 
     onUpdate(): void {
-        const state = this.world.resources.get(ShopState), input = this.world.resources.get(Input);
+        const state = this.world.resources.get(ShopState);
         if (this._resumePending) {
             this._resumePending = false;
             state.paused = false;
         }
-        if (this._menuRoot !== NULL_ENTITY) this.runMenu(state, input);
-        else if (this.pausable(state) && (input.actionPressed(this._actions.pause) || clickedMenuAction(this.world) === ShopMenuAction.Pause)) this.open(state);
-        this._freeze.apply(this.world, state.paused);
+        if (this._menu.isOpen) this.runMenu(state);
+        else if (this.pausable(state) && this.pausePressed()) this.open(state);
+        this._held.holdOnly(this.world, state.paused ? this._heldWhilePaused : NO_SYSTEMS);
     }
 
     private pausable(state: ShopState): boolean {
         return this._shopUis.hasEntity() && !this._summaries.hasEntity() && PAUSABLE_PHASES.includes(state.phase);
     }
 
+    private pausePressed(): boolean {
+        return this.world.resources.get(Input).actionPressed(this._actions.pause) || clickedComponent(this.world, ShopMenuButton)?.action === ShopMenuAction.Pause;
+    }
+
     private open(state: ShopState): void {
-        const prefab = requirePrefab(this.world.resources.get(ShopConfig).pauseMenuPrefab, PAUSE_PREFAB_FIELD, CONFIG_FILE);
-        const spawner = this.world.resources.get(PrefabSpawner);
-        if (spawner.templateOf(prefab).rootComponentDefaults(ShopPauseMenu) === undefined) {
-            throw new Error(`Prefab "${prefab.sourcePath}" (${PAUSE_PREFAB_FIELD}) needs a ShopPauseMenu on its root entity`);
-        }
-        const spawned = spawner.spawn(commandBufferOf(this.world), prefab);
-        this._menuRoot = spawned.root;
-        this._menuEntities = spawned.entities;
-        this._focusPending = true;
+        this._menu.open(requirePrefab(this.world.resources.get(ShopConfig).pauseMenuPrefab, PAUSE_PREFAB_FIELD, CONFIG_FILE));
         state.paused = true;
     }
 
     private close(): void {
-        const buffer = commandBufferOf(this.world), entityManager = this.entityManager;
-        for (const entity of this._menuEntities) {
-            if (entityManager.exists(entity)) buffer.destroyEntity(entity);
-        }
-        this._menuEntities = NO_MENU_ENTITIES;
-        this._menuRoot = NULL_ENTITY;
-        this._focusPending = false;
+        this._menu.leave();
         this._resumePending = true;
     }
 
-    private runMenu(state: ShopState, input: Input): void {
+    private runMenu(state: ShopState): void {
         const requests = shopRunRequestsOf(this.world);
         if (requests.page !== ShopPage.None) return;
-        const actions = this._actions;
-        if (!this.pausable(state) || input.actionPressed(actions.pause) || input.actionPressed(actions.back)) {
-            this.close();
-            return;
+        switch (this.pausable(state) ? this._menu.run(ShopMenuAction.Resume) : ShopMenuAction.Resume) {
+            case ShopMenuAction.Resume:
+                this.close();
+                return;
+            case ShopMenuAction.BackToTitle:
+                this.close();
+                requests.returnToTitle = true;
+                return;
+            case ShopMenuAction.HowToPlay:
+                requests.page = ShopPage.HowToPlay;
+                return;
+            case ShopMenuAction.Settings:
+                requests.page = ShopPage.Settings;
+                return;
         }
-        if (this._focusPending && focusFirstMenuButton(this.world, this._menuRoot, this._buttonOrder)) this._focusPending = false;
-        const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
-        if (action !== undefined) playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
-        if (action === ShopMenuAction.Resume) {
-            this.close();
-            return;
-        }
-        if (action === ShopMenuAction.BackToTitle) {
-            this.close();
-            requests.returnToTitle = true;
-            return;
-        }
-        if (action === ShopMenuAction.HowToPlay) {
-            requests.page = ShopPage.HowToPlay;
-            return;
-        }
-        if (action === ShopMenuAction.Settings) {
-            requests.page = ShopPage.Settings;
-            return;
-        }
-        const steps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
-        if (steps !== NO_MENU_STEP) moveMenuFocus(this.world, this._menuRoot, steps, this._buttonOrder);
     }
 }
