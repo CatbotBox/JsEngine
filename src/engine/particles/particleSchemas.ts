@@ -57,6 +57,6 @@ export const PARTICLE_EFFECT_SCHEMA_ENTRY: SchemaEntry = {
 
 export const PARTICLE_EMITTER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(ParticleEmitter, "ParticleEmitter").dataAsset("effect", ParticleEffect).boolean("playing").boolean("followed")
+    build: () => componentSchema(ParticleEmitter, "ParticleEmitter").dataAsset("effect", ParticleEffect, PARTICLE_EFFECT_TYPE_NAME).boolean("playing").boolean("followed")
         .category(ENGINE_COMPONENT_CATEGORIES.rendering).build(),
 };
