@@ -84,6 +84,12 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(surfaceMismatchMessage(PAGE_NAME, "cells", "pixels")).toBe("the demo sent cells frames, but this page shows pixels");
     });
 
+    test("a query parameter the world is done with is forgotten by the page", () => {
+        const forgotten: string[] = [], {worker} = connectedPage({onForgetQueryParameter: name => forgotten.push(name)});
+        worker.emit({type: "forgetQueryParameter", name: "code"});
+        expect(forgotten).toEqual(["code"]);
+    });
+
     test("quit says it stopped, runs onQuit once, terminates the worker and forwards nothing more either way", async () => {
         const shownAtQuit: (string | undefined)[] = [], {display, worker, page} = connectedPage({onQuit: () => shownAtQuit.push(display.shown.at(-1))});
         worker.emit({type: "status", text: "Loading assets: 3/9 files"});

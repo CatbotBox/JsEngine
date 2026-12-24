@@ -244,6 +244,10 @@ export class PageConnection {
         this.scope.postMessage({type: "hostCommands", channels: [...batch.channels], records, payloads}, [records.buffer, ...payloads]);
     }
 
+    public forgetQueryParameter(name: string): void {
+        this.scope.postMessage({type: "forgetQueryParameter", name});
+    }
+
     public showStatus(text: string): void {
         this.scope.postMessage({type: "status", text});
     }

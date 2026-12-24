@@ -115,6 +115,11 @@ export interface TextInputStateMessage {
     readonly caretRect: UiScreenRect | null;
 }
 
+export interface ForgetQueryParameterMessage {
+    readonly type: "forgetQueryParameter";
+    readonly name: string;
+}
+
 export interface PointerShapeMessage {
     readonly type: "pointerShape";
     readonly shape: UiPointerShape;
@@ -145,6 +150,7 @@ export type WorldToPageMessage =
     | ClipboardTextMessage
     | WriteClipboardMessage
     | TextInputStateMessage
+    | ForgetQueryParameterMessage
     | PointerShapeMessage
     | HostCommandsMessage
     | QuitAnswerMessage
@@ -158,7 +164,7 @@ export type WorldToPageMessage =
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "gpuCanvas", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "writeClipboard", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "writeClipboard", "textInputState", "forgetQueryParameter", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
 ]);
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
@@ -241,7 +247,7 @@ export function isPageToWorldMessage(message: unknown): message is PageToWorldMe
 export function isWorldToPageMessage(message: unknown): message is WorldToPageMessage {
     if (!hasType(message, WORLD_TO_PAGE_TYPES)) return false;
     const fields = message as {
-        type: string, frame?: unknown, text?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
+        type: string, frame?: unknown, text?: unknown, name?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
         caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown, answer?: unknown, confirmation?: unknown,
     };
     switch (fields.type) {
@@ -249,6 +255,8 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
             return isCellFrame(fields.frame);
         case "pixelFrame":
             return isPixelFrame(fields.frame);
+        case "forgetQueryParameter":
+            return typeof fields.name === "string";
         case "status":
         case "clipboardText":
         case "writeClipboard":

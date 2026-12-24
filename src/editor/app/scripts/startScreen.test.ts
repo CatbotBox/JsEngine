@@ -148,6 +148,13 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([opener.asked, app.shownTexts().includes(NEW_PROJECT_TITLE)]).toEqual([[], true]);
     });
 
+    test("the code of an invitation is used once and leaves the launch parameters", async () => {
+        opener.shared = true;
+        start(`?pairing-code=${TYPED_CODE}`);
+        await app.settle();
+        expect([opener.codes, app.world.resources.get(LaunchParameters).get("pairing-code")]).toEqual([[TYPED_CODE], undefined]);
+    });
+
     test("a shared server that wants pairing brings the screen with the pairing row, and a typed code opens the shared project", async () => {
         opener.shared = true;
         start("");

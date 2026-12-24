@@ -77,6 +77,7 @@ describe("messages from the world to the page", () => {
         ["pixel frames are checked", "pixelFrame", [{frame: image}], [{}, {frame: {...image, widthPx: 4}}, {frame}]],
         ["a status has text", "status", [{text: "Loading"}], [{}, {text: 7}]],
         ["copy text is text, also when empty", "clipboardText", [{text: "copied"}, {text: ""}], [{}]],
+        ["a query parameter to forget has a name", "forgetQueryParameter", [{name: "code"}], [{}, {name: 7}]],
         ["text for the clipboard is text", "writeClipboard", [{text: "copied"}], [{}, {text: 7}]],
         ["an error has a message", "error", [{message: "boom"}], [{}]],
         ["a WebGPU failure has a message", "gpuUnavailable", [{message: "no adapter"}], [{}]],
