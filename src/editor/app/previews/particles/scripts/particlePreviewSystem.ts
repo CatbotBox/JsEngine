@@ -2,21 +2,20 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {HostedProject} from "@jsengine/engine/hostedWorlds";
 import {Vec3} from "@jsengine/engine/math";
-import {emitFrom, ParticleEmitter, particleEffectShowsMeshes, particlesOf, ParticleSystem} from "@jsengine/engine/particles";
-import type {ParticleEffect, Particles} from "@jsengine/engine/particles";
+import {ParticleEmitter, particleEffectShowsMeshes, particlesOf, ParticleSystem} from "@jsengine/engine/particles";
+import type {ParticleEffect} from "@jsengine/engine/particles";
 import {Camera} from "@jsengine/engine/rendering";
 import {FieldOfView} from "@jsengine/engine/rendering/3d";
 import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
 import {boundsCenter, degreesToRadians, focusOrbitCamera, poseOfOrbitCamera} from "../../../../model/editorCameraMath";
 import type {CameraPose, OrbitCamera} from "../../../../model/editorCameraMath";
-import {flows, particleReachOf} from "./particleReach";
+import {EmitterPlayback} from "../../../../model/emitterPlayback";
+import {particleReachOf} from "./particleReach";
 import type {ParticleReach} from "./particleReach";
 import {PreviewedEffect} from "./previewedEffect";
 
 const PIXEL_SETTINGS_TYPE_NAME = "PixelRenderSettings";
 const EMITTER_SPOT = Vec3.alloc();
-const MS_PER_SECOND = 1000;
-const PAUSE_BEFORE_REPEAT_MS = 400;
 const TICKS_BEFORE_FRAMING_A_CHANGE = 20;
 const MOST_REPLAYED_TICKS = 600;
 const NOTHING_SHOWN = -1;
@@ -35,18 +34,16 @@ interface FittedView {
 export class ParticlePreviewSystem extends System {
     private readonly _cameras = this.createEntityQuery([Camera, LocalPosition, LocalRotation]);
     private readonly _emitter = new ParticleEmitter();
-    private _particles!: Particles;
+    private _playback!: EmitterPlayback;
     private _shownChanges = NOTHING_SHOWN;
     private _framedChanges = NOTHING_SHOWN;
     private _restarts = 0;
     private _steps = 0;
-    private _playedTicks = 0;
     private _ticksSinceChange = 0;
-    private _emptyMs = 0;
 
     protected override onCreate(): void {
         this.world.getOrCreateSystem(ParticleSystem).enabled = false;
-        this._particles = particlesOf(this.world);
+        this._playback = new EmitterPlayback(particlesOf(this.world));
     }
 
     onUpdate(): void {
@@ -55,53 +52,31 @@ export class ParticlePreviewSystem extends System {
         const isOpened = this._emitter.effect !== effect;
         if (isOpened) {
             this._emitter.effect = effect;
-            this.restart();
+            this._playback.open([{entity: NULL_ENTITY, emitter: this._emitter, position: () => EMITTER_SPOT}]);
         }
         if (previewed.changes !== this._shownChanges) this.replay(previewed.changes);
         else this._ticksSinceChange++;
         if (previewed.restarts !== this._restarts) {
             this._restarts = previewed.restarts;
-            this.restart();
+            this._playback.restart();
         }
-        this.play(previewed, effect);
-        previewed.aliveCount = this._particles.aliveCount();
+        this.play(previewed);
+        previewed.aliveCount = particlesOf(this.world).aliveCount();
         if (isOpened || this._framedChanges !== this._shownChanges && this._ticksSinceChange >= TICKS_BEFORE_FRAMING_A_CHANGE) this.frame(effect);
     }
 
-    private play(previewed: PreviewedEffect, effect: ParticleEffect): void {
-        if (!previewed.paused) {
-            this.repeatWhenOver(effect);
-            this.advance();
-        }
-        for (; this._steps < previewed.steps; this._steps++) this.advance();
-    }
-
-    private restart(): void {
-        this._particles.clear();
-        this._emitter.restart();
-        this._playedTicks = 0;
-        this._emptyMs = 0;
+    private play(previewed: PreviewedEffect): void {
+        const {tickDeltaMs} = this.world.loopTiming;
+        if (!previewed.paused) this._playback.play(tickDeltaMs);
+        for (; this._steps < previewed.steps; this._steps++) this._playback.advance(tickDeltaMs);
     }
 
     private replay(changes: number): void {
-        const ticks = Math.min(this._playedTicks, MOST_REPLAYED_TICKS);
+        const ticks = Math.min(this._playback.ticks, MOST_REPLAYED_TICKS);
         this._shownChanges = changes;
         this._ticksSinceChange = 0;
-        this.restart();
-        for (let tick = 0; tick < ticks; tick++) this.advance();
-    }
-
-    private advance(): void {
-        const {tickDeltaMs} = this.world.loopTiming;
-        emitFrom(this._particles, this._emitter, NULL_ENTITY, EMITTER_SPOT, tickDeltaMs / MS_PER_SECOND);
-        this._particles.step(tickDeltaMs);
-        this._playedTicks++;
-    }
-
-    private repeatWhenOver(effect: ParticleEffect): void {
-        const isOver = this._emitter.started && !flows(effect) && this._particles.aliveCount() === 0;
-        this._emptyMs = isOver ? this._emptyMs + this.world.loopTiming.tickDeltaMs : 0;
-        if (this._emptyMs >= PAUSE_BEFORE_REPEAT_MS) this.restart();
+        this._playback.restart();
+        for (let tick = 0; tick < ticks; tick++) this._playback.advance(this.world.loopTiming.tickDeltaMs);
     }
 
     private frame(effect: ParticleEffect): void {

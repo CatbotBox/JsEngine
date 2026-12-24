@@ -3,7 +3,7 @@ import type {EditorOp} from "../editorProtocol";
 const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
     "describeSchemas", "listEntities", "listEntityChanges", "getEntity", "getField", "serializeEntities", "captureEntities", "getPrefabOverrides", "checkPrefabInstances", "getEntitySystems", "listSystems", "getSystem",
     "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "setOthersSelection", "exportSnapshot", "readScene", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
-    "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
+    "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug", "controlEmitterPreview",
 ]);
 
 const SCENE_EDIT_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([

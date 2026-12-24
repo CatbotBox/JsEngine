@@ -20,6 +20,8 @@ import {registerGameTargetCommand} from "../../model/gameTargetCommand";
 import type {GameTargetCommand, GameTargetCommandOptions} from "../../model/gameTargetCommand";
 import {registerHelpCommands} from "../../model/helpCommands";
 import type {HelpCommands} from "../../model/helpCommands";
+import {registerParticleCommands} from "../../model/particleCommands";
+import type {ParticleCommands} from "../../model/particleCommands";
 import {registerPlayCommands} from "../../model/playCommands";
 import type {PlayCommands, PlayControls} from "../../model/playCommands";
 import {registerPrefabCommands} from "../../model/prefabCommands";
@@ -83,6 +85,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly assets: AssetCommands;
     public readonly entity: EntityCommands;
     public readonly play: PlayCommands;
+    public readonly particles: ParticleCommands;
     public readonly worldTrouble: WorldTroubleCommands;
     public readonly pairAgain: Command<void>;
     public readonly tools: ToolCommands;
@@ -123,6 +126,7 @@ export class EditorAppCommands implements EditorCommands {
         this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
         this.play = registerPlayCommands(scope, () => sources.play());
+        this.particles = registerParticleCommands(scope);
         this.worldTrouble = registerWorldTroubleCommands(this.registry, () => sources.worldTroubleOrNone());
         this.pairAgain = registerPairAgainCommand(this.registry, sources.serverTrouble);
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});

@@ -39,6 +39,9 @@ export class EditorAppSceneView extends EditorAppComponent {
 export class EditorAppSceneProblem extends EditorAppComponent {
 }
 
+export class EditorAppEmitterButtons extends EditorAppComponent {
+}
+
 export class EditorAppUiView extends EditorAppComponent {
 }
 
