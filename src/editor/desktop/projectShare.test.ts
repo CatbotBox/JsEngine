@@ -10,7 +10,7 @@ import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
-import {MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
+import {MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, SHARING_ENDED, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
 import {projectSessionRoute} from "../project/sessionRoutes";
 import {StreamedSessionTransport} from "../project/streamedSessionTransport";
@@ -128,6 +128,16 @@ describe("a shared project server", () => {
         expect([capabilities.browse, capabilities.sharedProjectOnly]).toEqual([false, true]);
         expect((await remote("browse", authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_FORBIDDEN);
         expect((await remote(`${shared.id}/${SCENE_ROUTE}`, authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_OK);
+    });
+
+    test("a share that has ended takes no code and lets nobody in, however they got in before", async () => {
+        const token = await pairedToken();
+        expect((await remote("capabilities", authorized(token))).status).toBe(HTTP_OK);
+        const code = share.pairingCode.code;
+        share.end();
+        expect((await remote("capabilities", authorized(token))).status).toBe(HTTP_UNAUTHORIZED);
+        const late = await remote("pair", pairRequest(code));
+        expect([late.status, await errorOf(late)]).toEqual([HTTP_FORBIDDEN, SHARING_ENDED]);
     });
 
     test("every project route and the event stream answer 401 to an unpaired remote client", async () => {

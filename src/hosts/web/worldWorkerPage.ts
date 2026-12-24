@@ -29,6 +29,7 @@ export interface WorldWorkerPageOptions {
     readonly name: string;
     readonly requestedRasterWorkers?: number;
     readonly query?: string;
+    readonly launchKeyOrNone?: string;
     readonly onReady?: () => void;
     readonly onFramesSettled?: () => void;
     readonly onQuit?: () => void;
@@ -239,7 +240,8 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     });
 
     display.showStatus(startingStatus(options.name));
-    const init = {type: "init", surface: display.surfaceSize(), requestedRasterWorkers: options.requestedRasterWorkers, query: options.query} as const;
+    const launchKey = options.launchKeyOrNone;
+    const init = {type: "init", surface: display.surfaceSize(), requestedRasterWorkers: options.requestedRasterWorkers, query: options.query, ...(launchKey === undefined ? {} : {launchKey})} as const;
     if (isGpuDisplay(display)) {
         const canvas = display.transferCanvas();
         post({...init, canvas}, [canvas]);

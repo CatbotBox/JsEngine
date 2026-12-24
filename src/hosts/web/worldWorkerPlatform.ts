@@ -77,6 +77,7 @@ export type GpuDeviceLossHandler = (message: string) => void;
 export class PageConnection {
     public readonly platform: Platform;
     public readonly query: string;
+    public readonly launchKeyOrNone: string | undefined;
 
     private surface: SurfaceSize;
     private canvas: OffscreenCanvas | undefined;
@@ -103,6 +104,7 @@ export class PageConnection {
         this.surface = init.surface;
         this.canvas = init.canvas;
         this.query = init.query ?? NO_QUERY;
+        this.launchKeyOrNone = init.launchKey;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
         const scheduling = frameSchedulingOf(scope, init, now);
