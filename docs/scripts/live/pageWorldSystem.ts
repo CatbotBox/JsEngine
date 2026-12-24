@@ -18,7 +18,7 @@ import type {GroundLook, SolidPlace} from "./pageGround";
 import {GO_ON, pageSurfaceRowOf, PAUSE} from "./pageWorldPlace";
 import type {SceneRun} from "./sceneRun";
 import {stripRowsOf} from "./strip";
-import {numberTypedByTouch} from "./typingByTouch";
+import {valueTypedByTouch} from "./typingByTouch";
 import {ReaderWordSystem} from "./wordSystem";
 import type {StripNodes, WorldPlace} from "./worldPlace";
 
@@ -71,7 +71,7 @@ export class ReaderPageWorldSystem extends ReaderSystem {
         const {world} = this, {pause, strip} = controls;
         writeInto(world, pause.label, UiText, {text: live.isPaused ? GO_ON : PAUSE});
         if (strip === undefined) return;
-        const isInTheWay = numberTypedByTouch(world, {built}) !== undefined;
+        const isInTheWay = valueTypedByTouch(world, {built}) !== undefined;
         setShown(world, strip.body, !isInTheWay && !live.isFolded);
         setShown(world, strip.bar, !isInTheWay && live.isFolded);
         writeInto(world, scroller, UiSize, {height: page.height - (isInTheWay ? NO_ROWS : stripRowsOf(live))});
