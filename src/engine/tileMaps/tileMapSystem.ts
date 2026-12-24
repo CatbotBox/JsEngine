@@ -1,6 +1,8 @@
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y} from "../math/mat4Layout";
+import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
@@ -12,7 +14,11 @@ export class TileMapSystem extends System {
     private readonly _maps = this.createEntityQuery([TileMap, LocalToWorld]);
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
+        return [TranslationSystemGroup, AfterPhysicsSystemGroup];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TransformInterpolationCaptureSystem];
     }
 
     protected override onCreate(): void {
