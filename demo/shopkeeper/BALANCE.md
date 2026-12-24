@@ -191,7 +191,7 @@ table is the share of runs that reached each goal.
 | Spotless | reader: Easy 34%, Normal 37%, Hard 55% |
 | Collector | collector 87% on Easy, 97% on Normal; reader 47% on Hard |
 | The deed | see the results above |
-| Quick deed (Normal, 12 days) | reader 77% |
+| Quick deed (Normal, 11 days) | reader 46% |
 | No frills (no upgrade) | a reader who never buys one: 100% on Easy |
 
 ## Known gaps

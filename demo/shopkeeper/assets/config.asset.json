@@ -1838,7 +1838,7 @@
         "name": "Quick deed",
         "description": "Normal deed in {amount} days or less",
         "rule": "Deed",
-        "amount": 12,
+        "amount": 11,
         "difficulty": "Normal",
         "item": null,
         "kind": null
