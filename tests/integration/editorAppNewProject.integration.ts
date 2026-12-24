@@ -1,4 +1,4 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join, resolve} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
@@ -104,7 +104,7 @@ async function verifyNewProjectFlow(server: ProjectServer, parent: string): Prom
 
 async function main(): Promise<void> {
     if (skippedWithoutProjectBuilds()) return;
-    const parent = mkdtempSync(join(tmpdir(), PARENT_PREFIX));
+    const parent = realpathSync(mkdtempSync(join(tmpdir(), PARENT_PREFIX)));
     const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
     try {
         await verifyNewProjectFlow(server, parent);
