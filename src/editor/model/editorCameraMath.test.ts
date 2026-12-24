@@ -6,6 +6,7 @@ import {
     dollyCamera,
     flyCamera,
     focusCamera2d,
+    fitOrbitCamera,
     focusOrbitCamera,
     forwardOf,
     lookAround,
@@ -101,6 +102,18 @@ describe("orbit camera", () => {
         expect(focused.distance).toBeGreaterThan(Math.sqrt(3));
         const point = focusOrbitCamera(LOOKING_ALONG_Z, [1, 1, 1], [1, 1, 1], 60);
         expect(point.distance).toBeGreaterThan(MIN_CAMERA_DISTANCE);
+    });
+});
+
+describe("fitting an orbit camera", () => {
+    test("the nearest face of the bounds fills the view, by its height or, in a narrow view, by its width", () => {
+        const distanceAt = (widthPerHeight: number): number => fitOrbitCamera(LOOKING_ALONG_Z, [0, 0, 0], [4, 2, 6], 90, widthPerHeight).distance;
+        expect([distanceAt(2), distanceAt(4), distanceAt(1)].map(distance => Math.round(distance * 100) / 100)).toEqual([4, 4, 5]);
+        expectVector(fitOrbitCamera(LOOKING_ALONG_Z, [0, 0, 0], [4, 2, 6], 90, 1).pivot, [2, 1, 3]);
+    });
+
+    test("bounds without a size are seen from a small distance", () => {
+        expect(fitOrbitCamera(LOOKING_ALONG_Z, [1, 1, 1], [1, 1, 1], 90, 1).distance).toBeGreaterThan(MIN_CAMERA_DISTANCE);
     });
 });
 

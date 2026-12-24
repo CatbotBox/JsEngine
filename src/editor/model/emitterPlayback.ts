@@ -55,6 +55,11 @@ export class EmitterPlayback {
         this.advance(tickMs);
     }
 
+    public step(tickMs: number): void {
+        if (this.isOver()) this.restart();
+        this.advance(tickMs);
+    }
+
     public advance(tickMs: number): void {
         for (const {emitter, entity, position} of this._emitters) emitFrom(this.particles, emitter, entity, position(), tickMs / MS_PER_SECOND);
         this.particles.step(tickMs);
