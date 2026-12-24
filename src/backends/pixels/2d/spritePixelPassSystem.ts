@@ -23,10 +23,10 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
 
     private readonly _rasterizer = new SpritePixelRasterizer();
     private readonly _drawList = new SpriteDrawList();
-    private _unitPx = NO_UNIT_YET;
-    private readonly _blitSprite: SpriteBlit = ({image, tint, opacity, scale = UNSCALED}, xPx, yPx, depth) => {
-        const unitPx = this._unitPx;
-        if (image !== undefined) this._rasterizer.blitSprite(image, xPx, yPx, spritePixelsToPx(image.widthUnits * scale, unitPx), spritePixelsToPx(image.heightUnits * scale, unitPx), depth, tint, opacity);
+    public unitPx = NO_UNIT_YET;
+    private readonly _blitSprite: SpriteBlit = ({image, tint, opacity, scale = UNSCALED, widthPx, heightPx}, xPx, yPx, depth) => {
+        const unitPx = this.unitPx;
+        if (image !== undefined) this._rasterizer.blitSprite(image, xPx, yPx, widthPx ?? spritePixelsToPx(image.widthUnits * scale, unitPx), heightPx ?? spritePixelsToPx(image.heightUnits * scale, unitPx), depth, tint, opacity);
     };
 
     public constructor() {
@@ -53,7 +53,7 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
         const view = this.cameraViewOrUndefined();
         if (view === undefined) return;
 
-        this._unitPx = framebuffer.pixelsPerScreenUnitX;
+        this.unitPx = framebuffer.pixelsPerScreenUnitX;
         this._drawList.begin();
         this.drawObjectsIn(view);
         this.world.resources.tryGet(SpriteCrowd)?.paintInto(this, view);
@@ -62,7 +62,7 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
     }
 
     public override drawObject(sprite: CrowdSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
-        const unitPx = this._unitPx;
+        const unitPx = this.unitPx;
         if (sprite.image !== undefined) this._drawList.add(sprite, Math.floor(xFromViewLeft * unitPx), Math.floor(yFromViewTop * unitPx), depth);
     }
 }

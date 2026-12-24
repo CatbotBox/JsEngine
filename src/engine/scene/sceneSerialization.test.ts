@@ -47,6 +47,7 @@ const FILE_PATHS: Readonly<Record<string, string>> = {
     prefab: "prefabs/row.prefab.json",
     spriteAnimation: "anim/coin.spriteanim.json",
     ParticleEffect: "effects/puff.asset.json",
+    TileSet: "assets/cave.asset.json",
     fontFile: "fonts/body.woff2",
 };
 const FILE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
@@ -74,6 +75,7 @@ function newPlatform(): MemoryPlatform {
             format: "jsengine-sprite-animation", version: 1, source: {sheet: FILE_PATHS.spriteImage, frameWidth: 1, frameHeight: 1}, clips: [{name: "spin", frames: [0], frameMs: 100, loop: "Loop"}],
         }),
         [FILE_PATHS.ParticleEffect]: dataAssetDocumentText(newDataAssetDocument("ParticleEffect", {})),
+        [FILE_PATHS.TileSet]: dataAssetDocumentText(newDataAssetDocument("TileSet", {})),
     }});
 }
 

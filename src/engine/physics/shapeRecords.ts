@@ -26,6 +26,7 @@ export class ShapeRecords {
     public bounds: Float64Array;
     public boxes: Float64Array;
     public radius: Float64Array;
+    public readonly extras: unknown[] = [];
 
     public constructor(capacity: number) {
         this.kind = new Uint8Array(capacity);

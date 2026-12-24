@@ -1,6 +1,5 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
 import {collidePartsInto} from "../contacts/collideParts";
-import {NO_MANIFOLD} from "../contacts/contactManifolds";
 import type {OwnerPartTrees} from "../ownerPartTrees";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import {aabbOverlapsAabb} from "../shapes/aabb";
@@ -55,9 +54,9 @@ export class OwnerContactFinder {
     private collideParts(snapshot: OwnerSnapshot, contacts: SolverContacts, a: number, b: number, ordinalA: number, partA: number, ordinalB: number, partB: number): void {
         const parts = snapshot.parts;
         if (!aabbOverlapsAabb(parts.bounds, partA * AABB_STRIDE, parts.bounds, partB * AABB_STRIDE)) return;
-        const manifold = collidePartsInto(contacts.manifolds, parts, partA, parts, partB, snapshot.ignoreZ);
-        if (manifold === NO_MANIFOLD) return;
-        contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
+        const manifolds = contacts.manifolds, first = manifolds.count;
+        collidePartsInto(manifolds, parts, partA, parts, partB, snapshot.ignoreZ);
+        for (let manifold = first; manifold < manifolds.count; manifold++) contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
     }
 
     private collidePartLists(snapshot: OwnerSnapshot, contacts: SolverContacts, a: number, b: number): void {
@@ -70,9 +69,9 @@ export class OwnerContactFinder {
             for (let ordinalB = 0; ordinalB < countB; ordinalB++) {
                 const partB = byOwner[firstB + ordinalB];
                 if (!aabbOverlapsAabb(partBounds, boundsA, partBounds, partB * AABB_STRIDE)) continue;
-                const manifold = collidePartsInto(manifolds, parts, partA, parts, partB, planar);
-                if (manifold === NO_MANIFOLD) continue;
-                contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
+                const first = manifolds.count;
+                collidePartsInto(manifolds, parts, partA, parts, partB, planar);
+                for (let manifold = first; manifold < manifolds.count; manifold++) contacts.keyManifold(manifold, a, b, ordinalA, ordinalB);
             }
         }
     }
