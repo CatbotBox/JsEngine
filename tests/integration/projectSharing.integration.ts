@@ -65,7 +65,7 @@ interface Shared {
 
 async function shareOf(server: ProjectServer, folder: string): Promise<Shared> {
     const opened = await server.openProject(folder);
-    const share = new ProjectShare({server, projectId: opened.id, builds: SharedBuilds.Refused, isLocalAddress: () => false});
+    const share = new ProjectShare({server, projectId: opened.id, builds: SharedBuilds.Refused});
     const listener = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: async () => new Response("Not found", {status: HTTP_NOT_FOUND})});
     return {server, share, listener, origin: `http://${LOOPBACK}:${listener.port}`};
 }
