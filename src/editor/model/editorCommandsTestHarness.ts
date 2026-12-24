@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import type {EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import {registerAssetCommands} from "./assetCommands";
 import type {ProjectOperations} from "./assetCommands";
 import {MENU_SEPARATOR, withTidySeparators} from "./commandMenuEntries";
@@ -12,6 +13,7 @@ import type {EditorWorkspace} from "./editorWorkspace";
 import {registerEntityCommands} from "./entityCommands";
 import {registerFileCommands} from "./fileCommands";
 import {registerHelpCommands} from "./helpCommands";
+import {registerParticleCommands} from "./particleCommands";
 import {registerPlayCommands} from "./playCommands";
 import type {PlayControls} from "./playCommands";
 import {pauseToggleTarget, playToggleProblem, playToggleTarget, worldStoppedReason} from "./playModeRules";
@@ -98,6 +100,7 @@ export interface FakeWorkspace {
     projectSelection: readonly string[];
     handleModes: HandleModes;
     tweenPreviewing: boolean;
+    emitterPreview: EmitterPreviewState;
     selectionHasTween: boolean;
     readOnly: boolean;
 }
@@ -121,7 +124,7 @@ export function fakeEditor(): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, othersSelectionsShown: true, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false, readOnly: false,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, othersSelectionsShown: true, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, emitterPreview: {emitters: 0, paused: false}, selectionHasTween: false, readOnly: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -189,8 +192,10 @@ export function fakeEditor(): FakeEditor {
         select: (entities: readonly Entity[]) => calls.push(`select ${entities.join(",")}`),
         setMode: (mode: string) => calls.push(`setMode ${mode}`),
         get tweenPreviewing() { return workspace.tweenPreviewing; },
+        get emitterPreview() { return workspace.emitterPreview; },
         get selectionHasTween() { return workspace.selectionHasTween; },
         toggleTweenPreview: () => calls.push("toggleTweenPreview"),
+        controlEmitterPreview: (action: EmitterPreviewAction) => calls.push(`${action} emitters`),
         setTool: (tool: string) => calls.push(`setTool ${tool}`),
         setSnapStep: (choice: SnapStepChoice) => workspace.snapSteps = withSnapStep(workspace.snapSteps, choice),
         get snapEnabled() { return workspace.snapEnabled; },
@@ -241,6 +246,7 @@ export function fakeEditor(): FakeEditor {
         assets: registerAssetCommands(scope, () => mounted ? project : undefined),
         entity: registerEntityCommands(scope),
         play: registerPlayCommands(scope, () => playControls),
+        particles: registerParticleCommands(scope),
         tools: registerToolCommands(scope, {capturesKeys: () => false, selectionRotated: () => workspace.selectionRotated}),
         view: registerViewCommands(scope, {
             focusView: view => calls.push(`focusView ${view}`),

@@ -84,6 +84,28 @@ describe("the editor app's Scene view", () => {
         expect(shown()).toBe(false);
     });
 
+    test("shows Restart, Pause and Step in its lower right corner while a selected emitter plays, and a click there leaves the selection alone", async () => {
+        const {scene, editorWorld, box, workspace, showFrame} = await opened(), row = scene.entity("sceneViewEmitters");
+        const shown = (): boolean => scene.world.entityManager.isEnabled(row);
+        await showFrame();
+        expect(shown()).toBe(false);
+        workspace.select([box]);
+        workspace.emitterPreview = editorWorld.emitterPreview = {emitters: 1, paused: false};
+        await scene.settle();
+        const view = scene.component(scene.view, UiRect), corner = scene.component(row, UiRect);
+        expect([shown(), corner.x + corner.width, corner.y + corner.height]).toEqual([true, view.x + view.width, view.y + view.height]);
+        const texts = [], textOf = (name: string): string => scene.component(scene.entity(name), UiText).text;
+        for (const name of ["restartParticles", "pauseParticles", "stepParticles", "pauseParticles"]) {
+            await scene.click(scene.entity(name));
+            texts.push(textOf("pauseParticles"));
+        }
+        expect([texts, editorWorld.emitterActions]).toEqual([["Pause", "Play", "Play", "Pause"], ["restart", "pause", "step", "play"]]);
+        expect(workspace.selection).toEqual([box]);
+        workspace.emitterPreview = {emitters: 0, paused: false};
+        await scene.settle();
+        expect(shown()).toBe(false);
+    });
+
     test("draws at the project's pixel scale", async () => {
         const {scene, session} = await opened();
         session.pixelScale = PROJECT_PIXEL_SCALE;

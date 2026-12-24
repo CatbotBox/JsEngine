@@ -133,6 +133,10 @@ export class EditorViews {
         this.uiView = new EditorUiView(world);
     }
 
+    public get selected(): readonly Entity[] {
+        return this.selection;
+    }
+
     public get uiCamera(): Entity | undefined {
         return this.liveCamera(this.uiSlot);
     }

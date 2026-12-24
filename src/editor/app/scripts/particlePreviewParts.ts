@@ -53,7 +53,7 @@ export function buildParticlePreview(world: World, buffer: EntityCommandBuffer, 
     const root = builder.child(parent, NAME_PREFIX, [columnLayout(ROWS_GAP), fillWidth()]);
     const view = builder.child(root, `${NAME_PREFIX}.view`, viewParts(preview));
     const row = builder.child(root, `${NAME_PREFIX}.buttons`, [rowLayout(BUTTONS_GAP), fillWidth()]);
-    const restart = builder.child(row, `${NAME_PREFIX}.restart`, buttonWithTooltip(RESTART_TEXT, "Play the effect from its start"));
+    const restart = builder.child(row, `${NAME_PREFIX}.restart`, buttonWithTooltip(RESTART_TEXT, "Start the effect again"));
     const pause = builder.child(row, `${NAME_PREFIX}.pause`, buttonWithTooltip(PAUSE_TEXT, "Hold the particles where they are, or let them go on"));
     const step = builder.child(row, `${NAME_PREFIX}.step`, buttonWithTooltip(STEP_TEXT, "Pause and move the particles on by one step of the game"));
     const status = builder.child(row, `${NAME_PREFIX}.status`, [textOf(NO_TEXT, editorAppLookOf(world).note)]);

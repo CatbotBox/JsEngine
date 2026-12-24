@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {keyChordOf} from "./commandRegistry";
 import type {KeyEventLike, RegisteredCommand} from "./commandRegistry";
 import {NO_RECENT_SCENES_REASON} from "./fileCommands";
+import {NO_EMITTER_PLAYS_REASON, PLAY_PARTICLES_LABEL} from "./particleCommands";
 import {NO_TWEEN_SELECTED_REASON, PREVIEW_TWEENS_LABEL, PREVIEW_WHILE_PLAYING_REASON, STOP_TWEEN_PREVIEW_LABEL} from "./playCommands";
 import {PANEL_CLOSED_REASON, PANEL_DOCKED_REASON, PANEL_HAS_OWN_WINDOW_REASON} from "./windowCommands";
 import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "./startSceneCommand";
@@ -182,6 +183,20 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menuBarItems(editor), "Edit"), STOP_TWEEN_PREVIEW_LABEL).checked).toBe(true);
         expect(boundCommand(editor, key("p", {ctrlKey: true, altKey: true})).runAlone()).toBe(true);
         expect(editor.calls).toEqual(["toggleTweenPreview", "toggleTweenPreview"]);
+    });
+
+    test("the particle commands need a playing emitter, a guest may use them, and Pause turns into Play", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        const {restart, pause, step} = editor.commands.particles;
+        expect([restart, pause, step].map(command => command.stateAlone().reason)).toEqual([NO_EMITTER_PLAYS_REASON, NO_EMITTER_PLAYS_REASON, NO_EMITTER_PLAYS_REASON]);
+        editor.workspace.readOnly = true;
+        editor.workspace.emitterPreview = {emitters: 1, paused: false};
+        for (const command of [restart, pause, step]) expect(command.runAlone()).toBe(true);
+        editor.workspace.emitterPreview = {emitters: 1, paused: true};
+        expect(pause.stateAlone().label).toBe(PLAY_PARTICLES_LABEL);
+        pause.runAlone();
+        expect(editor.calls).toEqual(["restart emitters", "pause emitters", "step emitters", "play emitters"]);
     });
 
     test("Preview Tweens is unavailable while the game runs or after the world stopped, and says why", () => {

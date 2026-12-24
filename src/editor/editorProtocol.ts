@@ -373,6 +373,13 @@ export interface StopTweenPreviewRequest {
     readonly op: "stopTweenPreview";
 }
 
+export type EmitterPreviewAction = "restart" | "play" | "pause" | "step";
+
+export interface ControlEmitterPreviewRequest {
+    readonly op: "controlEmitterPreview";
+    readonly action: EmitterPreviewAction;
+}
+
 export interface StartNetworkServerRequest {
     readonly op: "startNetworkServer";
 }
@@ -448,6 +455,7 @@ export type EditorRequest =
     | DefaultResourceFieldsRequest
     | StartTweenPreviewRequest
     | StopTweenPreviewRequest
+    | ControlEmitterPreviewRequest
     | StartNetworkServerRequest
     | GetNetworkStatsRequest
     | SetBlueprintDebugRequest
@@ -972,6 +980,11 @@ export interface TweenPreviewState {
     readonly previewing: boolean;
 }
 
+export interface EmitterPreviewState {
+    readonly emitters: number;
+    readonly paused: boolean;
+}
+
 export interface NetworkServerState {
     readonly listening: boolean;
 }
@@ -1055,6 +1068,7 @@ export interface EditorResultByOp {
     readonly defaultResourceFields: DefaultResourceFieldsResult;
     readonly startTweenPreview: TweenPreviewState;
     readonly stopTweenPreview: TweenPreviewState;
+    readonly controlEmitterPreview: EmitterPreviewState;
     readonly startNetworkServer: NetworkServerState;
     readonly getNetworkStats: NetworkStatsResult;
     readonly setBlueprintDebug: BlueprintDebugState;
@@ -1101,6 +1115,10 @@ export interface EditorTweenPreviewChangedEvent extends TweenPreviewState {
     readonly kind: "tweenPreviewChanged";
 }
 
+export interface EditorEmitterPreviewChangedEvent extends EmitterPreviewState {
+    readonly kind: "emitterPreviewChanged";
+}
+
 export type EditorBlueprintTraceValue = number | boolean | string | null | readonly number[];
 
 export interface EditorBlueprintNodeTrace {
@@ -1137,6 +1155,7 @@ export type EditorEvent =
     | EditorModeChangedEvent
     | EditorGameCameraChangedEvent
     | EditorTweenPreviewChangedEvent
+    | EditorEmitterPreviewChangedEvent
     | EditorBlueprintTraceEvent;
 
 export interface EditorRequestMessage {

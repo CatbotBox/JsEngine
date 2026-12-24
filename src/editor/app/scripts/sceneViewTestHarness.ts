@@ -4,13 +4,14 @@ import {NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import type {Platform} from "@jsengine/engine/platform";
 import type {SchemaEntry} from "@jsengine/engine/scene";
-import {UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";
 import {SCENE_OVERLAY_UNITS_PER_ROW} from "../../model/sceneViewArea";
 import type {ScreenPoint} from "../../model/viewProjection";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppSceneProblem, EditorAppSceneView} from "./components";
+import {EditorAppCommandButton, EditorAppEmitterButtons, EditorAppSceneProblem, EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppEmitterButtonsSystem} from "./sceneViewEmitters";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneOverlaySystem} from "./sceneViewOverlay";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
@@ -19,11 +20,17 @@ import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs, EditorAppSelectionName} f
 import {EditorAppSelectionNamesSystem} from "./selectionNames";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
 import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
+import {EditorAppToolbarSystem} from "./toolbar";
 
 const SCENE_PANEL_NAME = "scenePanel";
-export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
+export const SCENE_VIEW_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
-    ...[EditorAppSceneProblem, EditorAppSceneTabs, EditorAppPrefabBreadcrumb, EditorAppSelectionName, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    {kind: "component", ctor: EditorAppCommandButton, name: EditorAppCommandButton.name, fields: [{key: "command", kind: "string", nullable: false}]},
+    ...[EditorAppSceneProblem, EditorAppEmitterButtons].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+];
+export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
+    ...SCENE_VIEW_SCHEMAS,
+    ...[EditorAppSceneTabs, EditorAppPrefabBreadcrumb, EditorAppSelectionName, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
 ];
 const SCENE_VIEW_NAME = "sceneView";
 const SCENE_PROBLEM_NAME = "sceneViewProblem";
@@ -35,13 +42,14 @@ export class SceneViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly view: Entity;
     public readonly problem: Entity;
+    private readonly named: ReadonlyMap<string, Entity>;
 
     public constructor(platform: Platform, sharedProjectOrNone?: EditorAppProject) {
         super(new World({platform}));
         const world = this.world;
         if (sharedProjectOrNone !== undefined) world.resources.insert(sharedProjectOrNone);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSelectionNamesSystem, EditorAppSceneProblemSystem]);
-        const named = loadAppPanel(world, {
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppToolbarSystem, EditorAppEmitterButtonsSystem, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSelectionNamesSystem, EditorAppSceneProblemSystem]);
+        const named = this.named = loadAppPanel(world, {
             panelName: SCENE_PANEL_NAME,
             schemas: SCENE_PANEL_SCHEMAS,
             screenWidth: SCENE_SCREEN_WIDTH,
@@ -52,6 +60,12 @@ export class SceneViewTestWorld extends AppUiTestWorld {
         this.view = view;
         this.problem = named.get(SCENE_PROBLEM_NAME)!;
         this.project = world.resources.getOrCreate(EditorAppProject);
+    }
+
+    public entity(name: string): Entity {
+        const found = this.named.get(name);
+        if (found === undefined) throw new Error(`the Scene panel has no entity named ${name}`);
+        return found;
     }
 
     public get bound(): BoundSceneView | undefined {

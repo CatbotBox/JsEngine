@@ -5,6 +5,7 @@ import {emitFrom, ParticleEmitter, Particles} from "@jsengine/engine/particles";
 import type {ParticleEffect, ParticleLayer} from "@jsengine/engine/particles";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Vector3} from "../../../../model/editorCameraMath";
+import {flows} from "../../../../model/emitterPlayback";
 
 export interface ParticleReach {
     readonly min: Vector3;
@@ -20,10 +21,6 @@ const AT_LAST_STEP = 0;
 const HALF = 0.5;
 const NO_SIZE = 0;
 const EMITTER_SPOT = Vec3.alloc();
-
-export function flows(effect: ParticleEffect): boolean {
-    return effect.layers.some(layer => layer.perSecond > 0);
-}
 
 function measuredMs(effect: ParticleEffect): number {
     const longest = Math.max(0, ...effect.layers.map(({lifetimeMs}) => Math.max(lifetimeMs.min, lifetimeMs.max)));

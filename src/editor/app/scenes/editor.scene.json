@@ -1864,6 +1864,101 @@
       }
     },
     {
+      "id": 164,
+      "name": "sceneViewEmitters",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
+        },
+        "EditorAppEmitterButtons": {}
+      }
+    },
+    {
+      "id": 165,
+      "name": "restartParticles",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 164
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Restart"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "particles.restart"
+        }
+      }
+    },
+    {
+      "id": 166,
+      "name": "pauseParticles",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 164
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Pause"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "particles.pause"
+        }
+      }
+    },
+    {
+      "id": 167,
+      "name": "stepParticles",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 164
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Step"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "particles.step"
+        }
+      }
+    },
+    {
       "id": 138,
       "name": "blueprintPanel",
       "enabled": true,
