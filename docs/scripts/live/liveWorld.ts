@@ -11,6 +11,7 @@ import type {PageForm} from "../page/pageForm";
 import type {PageWorld} from "../page/pageWorlds";
 import {setShown} from "../shell/shellSize";
 import type {LiveName} from "../text/exampleMarker";
+import type {ValueScope} from "../text/valueScope";
 import {ONE_BAND} from "./bandEdges";
 import type {BandEdges} from "./bandEdges";
 import {drawingsSideBySide} from "./drawings";
@@ -116,7 +117,7 @@ export class LiveWorld {
         return this._plan.drawings;
     }
 
-    public valueFor(name: LiveName, scope: readonly string[], writtenText?: string): LiveValue {
+    public valueFor(name: LiveName, scope: ValueScope, writtenText?: string): LiveValue {
         const key = liveValueKey(name, scope);
         let value = this._values.get(key);
         if (value === undefined) {

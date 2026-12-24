@@ -5,7 +5,7 @@ import type {UiTextMetrics} from "@jsengine/engine/ui";
 import {provideDrawers} from "../live/drawings";
 import {liveWorldsOf} from "../live/liveWorlds";
 import {stripRowsOf} from "../live/strip";
-import {numberTypedByTouch} from "../live/typingByTouch";
+import {valueTypedByTouch} from "../live/typingByTouch";
 import {deviceGridOf} from "../look/deviceGrid";
 import {pictureFinderOf} from "../look/pictures";
 import {paletteOf, readerLookOf} from "../look/readerLook";
@@ -89,7 +89,7 @@ export class ReaderPageSystem extends ReaderSystem {
 
     private sizeWhileTyping(shown: ShownPage, size: ShellSize): ShellSize {
         const {size: before} = shown.layout;
-        return size.columns === before.columns && numberTypedByTouch(this.world, shown) !== undefined ? before : size;
+        return size.columns === before.columns && valueTypedByTouch(this.world, shown) !== undefined ? before : size;
     }
 
     private moveWithin(reader: Reader, drawn: Drawing, entry: HistoryEntry): void {
