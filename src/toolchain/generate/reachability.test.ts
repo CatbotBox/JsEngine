@@ -173,8 +173,8 @@ describe("reachable engine and backend schemas", () => {
     });
 
     test("the keep list makes a type reachable, and a kept name nothing provides is a warning", () => {
-        const manifest = {name: "Reach", keep: ["PointLight", "Nothing"]};
-        expect(schemaEntries({}, manifest)).toEqual(["POINT_LIGHT_SCHEMA_ENTRY"]);
+        const manifest = {name: "Reach", keep: ["PointLight", "spriteImage", "Nothing"]};
+        expect(schemaEntries({}, manifest)).toEqual(["SPRITE_IMAGE_ASSET_TYPE_ENTRY", "POINT_LIGHT_SCHEMA_ENTRY"]);
         expect(schemasOf({}, manifest).warnings).toEqual([`keep: "Nothing" ${UNMATCHED_KEEP_WARNING}; remove it from ${PROJECT_MANIFEST_FILE}`]);
     });
 

@@ -43,6 +43,7 @@ interface NamedType {
 type JsonObject = {readonly [key: string]: unknown};
 
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
+const ASSET_TYPE_NAMES: ReadonlySet<string> = new Set(ALL_CATALOG_SCHEMAS.filter(schema => schema.role === "assetType").map(schema => schema.name));
 const RESOURCES_WITH_FIELDS: readonly CatalogSchema[] = ALL_CATALOG_SCHEMAS.filter(schema => schema.resourceFields !== undefined);
 const NO_CODE_NAMES: readonly string[] = [];
 const NO_DATA_RULES: readonly DataTypeRule[] = [];
@@ -162,7 +163,7 @@ class ReachabilityAnalysis {
 
     private addKeptName(name: string): void {
         this.names.add(name);
-        if (!this.knownNames.has(name)) this.warnings.push(`${KEEP_MANIFEST_KEY}: "${name}" ${UNMATCHED_KEEP_WARNING}; remove it from ${PROJECT_MANIFEST_FILE}`);
+        if (!this.knownNames.has(name) && !ASSET_TYPE_NAMES.has(name)) this.warnings.push(`${KEEP_MANIFEST_KEY}: "${name}" ${UNMATCHED_KEEP_WARNING}; remove it from ${PROJECT_MANIFEST_FILE}`);
     }
 
     private addCodeName(name: string): void {
