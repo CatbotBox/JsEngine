@@ -1,6 +1,8 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {ActionInput, PredictedSimulationGroup, writeActionInputValue} from "@jsengine/engine/network";
+import {PathGrid} from "@jsengine/engine/pathfinding";
+import type {Waypoint} from "@jsengine/engine/pathfinding";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
@@ -15,8 +17,6 @@ import {botScalingOf} from "../campaign";
 import {seededNoiseOf} from "../seededNoise";
 import {simulatedTickOf} from "../flow/heldTicks";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
-import {BotPaths} from "./botPaths";
-import type {Waypoint} from "./botPaths";
 
 const RELEASED = 0;
 const PRESSED = 1;
@@ -39,6 +39,7 @@ export class TankBotSystem extends System {
     private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, AABBCollider, ActionInput]);
     private _targets = this.createEntityQuery([Tank, LocalPosition]);
     private _pickups = this.createEntityQuery([Pickup, LocalPosition]);
+    private _grids = this.createEntityQuery([PathGrid]);
     private readonly _targetXs: number[] = [];
     private readonly _targetYs: number[] = [];
     private readonly _targetTeams: number[] = [];
@@ -47,9 +48,8 @@ export class TankBotSystem extends System {
     private readonly _intent: BotIntent = {drive: RELEASED, turn: RELEASED, fire: RELEASED};
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
-    private _paths!: BotPaths;
+    private _paths: PathGrid | undefined;
     private readonly _waypoint: Waypoint = {x: 0, y: 0};
-    private _config!: TanksConfig;
     private _tuning!: BotConfig;
     private readonly _scaling = new BotScaling();
     private _style!: BotStyle;
@@ -84,11 +84,10 @@ export class TankBotSystem extends System {
         this.requireAnyForUpdate(this._bots);
         this._actions = projectInputActionsOf(this.world);
         this._blocks = this.world.resources.getOrCreate(ArenaBlocks);
-        this._paths = this.world.resources.getOrCreate(BotPaths);
     }
 
     onUpdate(): void {
-        const config = this._config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
+        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
         this._tick = this.world.time.tickCount;
         this._noiseTick = simulatedTickOf(this.world);
         this._shellRadiusUnits = config.shell.radiusUnits;
@@ -98,6 +97,7 @@ export class TankBotSystem extends System {
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
         this._fetchRangeUnits = config.powerUps.botFetchRangeUnits;
         this._fighting = !isCoop(this.world) || this.world.resources.get(TanksState).phase === TanksPhase.Playing;
+        this._paths = this._grids.tryGetSingleton({grid: PathGrid})?.grid;
         this.gatherVulnerableTargets();
         this.gatherLivePickups();
         this._bots.stream(BOT_ROWS).consume(({tank, position, collider, bot, input}) => {
@@ -228,9 +228,7 @@ export class TankBotSystem extends System {
     }
 
     private pathWaypoint(x: number, y: number, targetX: number, targetY: number, halfUnits: number): boolean {
-        const config = this._config, tuning = this._tuning;
-        this._paths.prepare(this._blocks, config.viewWidthUnits, config.viewHeightUnits, tuning.pathCellUnits, halfUnits);
-        return this._paths.waypointToward(this._blocks, x, y, targetX, targetY, tuning.pathLookaheadCells, this._waypoint);
+        return this._paths?.waypointToward(x, y, targetX, targetY, halfUnits, this._waypoint) === true;
     }
 
     private nearestTargetTo(x: number, y: number, team: number): number {

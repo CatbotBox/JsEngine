@@ -9,6 +9,7 @@ import {TileKind, TileNumber, TileSet} from "./tileSet";
 const TILE_SET_TYPE_NAME = "TileSet";
 const AT_LEAST_ONE = {min: 1};
 const NON_NEGATIVE = {min: 0};
+const WALK_COST = {min: 1, max: 100};
 
 function tileNumberType(): StructFieldType {
     return {kind: "struct", typeName: "TileNumber", fields: structFields<TileNumber>().string("name").number("value").build(), create: () => new TileNumber()};
@@ -16,7 +17,7 @@ function tileNumberType(): StructFieldType {
 
 function tileKindFields(): readonly FieldSchema[] {
     return structFields<TileKind>().string("letter").string("name").integer("cell", NON_NEGATIVE).integer("frames", AT_LEAST_ONE).number("frameMs", AT_LEAST_ONE)
-        .boolean("edges").boolean("solid").list("numbers", tileNumberType()).build();
+        .boolean("edges").boolean("solid").integer("walkCost", WALK_COST).list("numbers", tileNumberType()).build();
 }
 
 export const TILE_SET_SCHEMA_ENTRY: SchemaEntry = {

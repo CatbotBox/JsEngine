@@ -18,6 +18,12 @@ describe("TileMap", () => {
         expect([map.tileAt(map.cellAt(12.5, -3.5)), map.cellAt(9.9, -4), map.cellAt(13, -4), map.tileAt(NO_CELL)]).toEqual([undefined, NO_CELL, NO_CELL, undefined]);
     });
 
+    test("a letter outside the basic characters takes one cell like any other", () => {
+        const map = mapOf(["#🌲#", "c", "##"]);
+        map.tileSet!.tiles.push(kind("🌲", "tree"));
+        expect([map.columns, map.rowCount, map.tileAt(map.cellIn(1, 0))?.name, map.tileAt(map.cellIn(0, 1))?.name]).toEqual([3, 3, "tree", "crate"]);
+    });
+
     test("many tiles change at once, and applying what they were before gives the old map back", () => {
         const rows = ["#c#", "...", "ccc"], map = mapOf(rows);
         const before = map.change([{cell: 1, tile: "rubble"}, {cell: 4, tile: "rock"}, {cell: 4, tile: "crate"}, {cell: 8, tile: undefined}]);
