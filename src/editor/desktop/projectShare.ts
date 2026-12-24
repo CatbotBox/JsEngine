@@ -24,7 +24,7 @@ export interface IssuedPairingCode {
     readonly expiresAtMs: number;
 }
 
-export type PairingCodeRenewal = "used" | "expired" | "guessed";
+export type PairingCodeRenewal = "used" | "expired" | "guessed" | "replaced";
 
 export interface ProjectShareOptions {
     readonly server: SharedProjectServer;
@@ -50,6 +50,7 @@ export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
 export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs the pairing code that jsengine edit --share printed last";
 export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
+export const SHARING_ENDED = "the owner stopped sharing this project";
 export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 
 const TOKEN_BYTES = 32;
@@ -112,6 +113,7 @@ export class ProjectShare {
     private readonly random: (count: number) => Uint8Array;
     private readonly pairingBodyLimits: RequestBodyLimits;
     private wrongCodes = 0;
+    private ended = false;
 
     public constructor(private readonly options: ProjectShareOptions) {
         this.nowMs = options.nowMs ?? Date.now;
@@ -134,6 +136,19 @@ export class ProjectShare {
 
     public get projectId(): string {
         return this.options.projectId;
+    }
+
+    public renewExpiredCodes(): void {
+        for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
+    }
+
+    public replaceCodes(): void {
+        for (const role of PAIRING_ROLES) this.renew(role, "replaced");
+    }
+
+    public end(): void {
+        this.ended = true;
+        this.tokens.clear();
     }
 
     public async handle(request: Request, clientAddress: string): Promise<Response> {
@@ -173,8 +188,9 @@ export class ProjectShare {
     private async pair(request: Request, clientAddress: string): Promise<Response> {
         if (request.method !== PAIR_METHOD) return failure(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${PAIR_METHOD}`);
         const typed = typedCodeOf(await requestTextWithin(request, this.pairingBodyLimits));
+        if (this.ended) return failure(HTTP_FORBIDDEN, SHARING_ENDED);
         if (typed === undefined) return failure(HTTP_BAD_REQUEST, `send {"${CODE_FIELD}": "<pairing code>"} as JSON`);
-        for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
+        this.renewExpiredCodes();
         const normalized = normalizedPairingCode(typed);
         const role = PAIRING_ROLES.find(candidate => this.pairingCodeOf(candidate).code === normalized);
         if (role === undefined) return this.wrongCode();

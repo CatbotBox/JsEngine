@@ -3,10 +3,9 @@ import {mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {SharedBuilds} from "../../editor/desktop";
+import {SharedBuilds, sharingFlags} from "../../editor/desktop";
 import {DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {TERMINAL_EDITOR_MAIN, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalEditorCommand} from "../launch/terminalEditorLaunch";
-import {terminalSharingArguments} from "../launch/terminalEditorSharing";
 import {REPO_ROOT} from "../repoPaths";
 import {usageErrorOf} from "../testing/cliFailures";
 import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
@@ -67,8 +66,8 @@ describe("jsengine edit --share and --connect", () => {
     });
 
     test("the terminal editor's command line carries the share or the connection", () => {
-        expect(terminalEditorCommand(EDITED_PROJECT, undefined, terminalSharingArguments({host: "0.0.0.0", port: DEFAULT_SHARE_PORT, builds: SharedBuilds.Allowed})))
-            .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITED_PROJECT, "--share-host", "0.0.0.0", "--share-port", "8090", "--share-builds"]);
+        expect(terminalEditorCommand(EDITED_PROJECT, undefined, sharingFlags({terms: {host: "0.0.0.0", port: DEFAULT_SHARE_PORT, builds: SharedBuilds.Allowed}, sharedFolderOrNone: "/projects/game"})))
+            .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITED_PROJECT, "--share-host=0.0.0.0", "--share-port=8090", "--share-builds=allowed", "--share-project=/projects/game"]);
         expect(terminalEditorCommand(undefined, undefined, terminalConnectionArguments({url: REMOTE_URL, pairingCodeOrNone: "ABCD-EFGH-JKMN"})))
             .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--connect", REMOTE_URL, "--pairing-code", "ABCD-EFGH-JKMN"]);
         expect(terminalConnectionArguments({url: SECURE_URL, fingerprintOrNone: FINGERPRINT}).slice(-2)).toEqual(["--fingerprint", FINGERPRINT]);

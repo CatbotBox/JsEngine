@@ -1,7 +1,7 @@
 import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
-import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, startProjectSharing} from "../../editor/desktop";
-import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
+import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
+import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {builtProjectSite} from "../projectSites";
@@ -18,17 +18,13 @@ export const ServedReach = {
 
 export type ServedReach = typeof ServedReach[keyof typeof ServedReach];
 
-export interface ServedEditor {
-    readonly sharingOrNone: ProjectSharingSettings | undefined;
-}
-
 export interface DevServerOptions {
     readonly prod: boolean;
     readonly build: boolean;
     readonly isolated: boolean;
     readonly open?: string;
     readonly project?: string;
-    readonly editor?: ServedEditor;
+    readonly editor?: EditorSharing;
     readonly reach?: ServedReach;
 }
 
@@ -71,9 +67,8 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES});
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
-    const respond = async (request: Request): Promise<Response> => {
+    const respondToSite = async (request: Request): Promise<Response> => {
         const url = new URL(request.url);
-        if (projectServer !== undefined && projectServer.handles(url)) return await projectServer.handle(request);
         if (devEvents !== undefined && url.pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
         const path = distFileFor(dist, url.pathname);
         if (path === undefined) {
@@ -83,6 +78,8 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
         return new Response(Bun.file(path), {headers: {...headers, "Content-Type": contentTypeOf(path)}});
     };
+    const respond = async (request: Request): Promise<Response> =>
+        projectServer !== undefined && projectServer.handles(new URL(request.url)) ? await projectServer.handle(request) : await respondToSite(request);
     const {fetch, websocket} = servingProjectSessions(projectServer, respond);
     const serveOn = (hostname: string): boolean => {
         try {
@@ -94,8 +91,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
     };
 
-    const sharing = options.editor?.sharingOrNone;
-    if (projectServer !== undefined && sharing !== undefined) await shareSite(sharing, projectServer, respond);
+    if (projectServer !== undefined && options.editor !== undefined) await offerSharing(options.editor, projectServer, respondToSite);
     const servesLocalNetwork = options.reach === ServedReach.LocalNetwork;
     const boundAddresses = (servesLocalNetwork ? [ALL_INTERFACES] : LOOPBACK_ADDRESSES).filter(serveOn);
     if (boundAddresses.length === 0) throw new CliError(`nothing could listen on port ${port}; free it or set PORT to another one`);
@@ -115,11 +111,13 @@ function openInBrowser(url: string): void {
     else Bun.spawn(command);
 }
 
-async function shareSite(share: ProjectSharingSettings, projectServer: ProjectServer, respond: SiteResponder): Promise<void> {
+async function offerSharing({terms, sharedFolderOrNone}: EditorSharing, server: ProjectServer, respondToSite: SiteResponder): Promise<void> {
+    const control = new ProjectSharingControl({server, terms, respondToSite});
+    if (sharedFolderOrNone === undefined) return;
     try {
-        await startProjectSharing(projectServer, share, respond, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
+        await shareAndPrint(control, sharedFolderOrNone, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
     } catch (error) {
-        projectServer.close();
-        throw new CliError(`could not share on ${share.host} port ${share.port}: ${errorText(error)}; free the port or pass --port <n>`);
+        server.close();
+        throw new CliError(`could not share on ${terms.host} port ${terms.port}: ${errorText(error)}; free the port or pass --port <n>`);
     }
 }

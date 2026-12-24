@@ -3,15 +3,14 @@ import {readFileSync} from "fs";
 import {isAbsolute, relative, resolve} from "path";
 import {parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
-import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds} from "../../editor/desktop";
-import type {ProjectSharingSettings, ShareTlsFiles} from "../../editor/desktop";
+import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds, sharingFlags} from "../../editor/desktop";
+import type {EditorSharing, ShareTerms, ShareTlsFiles} from "../../editor/desktop";
 import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
 import {FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
 import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments} from "../launch/terminalEditorLaunch";
-import {terminalSharingArguments} from "../launch/terminalEditorSharing";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
 import {declaredTargetDefaults, hasProjectManifest, projectFolderOf, readProjectManifest} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
@@ -164,18 +163,18 @@ export function pinnedFingerprintOf(text: string | undefined, origin: string): s
     return fingerprint;
 }
 
-function sharingOf(options: ParsedOptions, folder: string | undefined, pagePath: string): ProjectSharingSettings | undefined {
-    if (!options.flag("share")) return undefined;
-    if (folder === undefined) throw usageError(SHARE_NEEDS_PROJECT);
+function sharingOf(options: ParsedOptions, folder: string | undefined, pagePathOrNone: string): EditorSharing {
     const tlsOrNone = shareTlsFilesOf(options.value(TLS_CERT_OPTION), options.value(TLS_KEY_OPTION));
-    return {
+    const terms: ShareTerms = {
         host: options.value("host") ?? DEFAULT_SHARE_HOST,
         port: sharePortOf(options.value("port")),
         builds: options.flag("share-builds") ? SharedBuilds.Allowed : SharedBuilds.Refused,
-        projectFolder: folder,
-        pagePathOrNone: pagePath,
+        pagePathOrNone,
         ...(tlsOrNone === undefined ? {} : {tlsOrNone}),
     };
+    if (!options.flag("share")) return {terms};
+    if (folder === undefined) throw usageError(SHARE_NEEDS_PROJECT);
+    return {terms, sharedFolderOrNone: folder};
 }
 
 function remotePageOf(page: string, remote: RemoteEditing): string {
@@ -225,7 +224,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     if (target === TERMINAL_TARGET) {
         backendFor(TERMINAL_TARGET, options.value("backend"));
         regenerateEditorApp();
-        return await launchTerminalEditor(projects.editedOrNone, projects.nestedOrNone, sharing === undefined ? [] : terminalSharingArguments(sharing));
+        return await launchTerminalEditor(projects.editedOrNone, projects.nestedOrNone, sharingFlags(sharing));
     }
     const {page, siteProject} = editorAppLaunch(target, options.value("backend"), projects);
     const build = !options.flag("no-build");
@@ -234,6 +233,6 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
         const smokeTitle = folder === undefined ? undefined : readProjectManifest(folder).name;
         return await launchWindow({page, build, project: siteProject, smoke, screenshot, smokeSteps, smokeTitle, devicePixelRatio: devicePixelRatioOf(options), sharing});
     }
-    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, editor: {sharingOrNone: sharing}});
+    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, editor: sharing});
     return KEEP_RUNNING;
 }

@@ -15,8 +15,10 @@ import type {ProjectServer} from "./projectServer";
 import {MAX_PAIRING_BODY_BYTES, ProjectShare} from "./projectShare";
 import {distSiteResponder, HTTPS_SCHEME, listenForSharedEditors} from "./projectShareListener";
 import type {ShareListener} from "./projectShareListener";
-import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines, shareBaseUrls, shareTlsCredentialsOf} from "./projectSharing";
+import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines} from "./projectSharing";
 import {HTTP_PAYLOAD_TOO_LARGE, HTTP_REQUEST_TIMEOUT} from "./requestBodies";
+import {shareBaseUrls} from "./shareAddresses";
+import {shareTlsCredentialsOf} from "./shareTerms";
 
 const fs = require("fs") as typeof Fs;
 const https = require("https") as typeof Https;
@@ -258,7 +260,7 @@ describe("the share banner", () => {
 
     test("a renewed code and a pairing say which kind of code and client", () => {
         expect(renewedCodeLine(CODE, "used")).toBe("the last pairing code was used; new pairing code: ABCD-EFGH-JKMN (one use, for 10 minutes)");
-        expect(renewedCodeLine(GUEST_CODE, "expired", CollabRole.Guest)).toBe("someone tried the expired guest code; new guest code: PQRS-TUVW-XYZ2 (one use, for 10 minutes)");
+        expect(renewedCodeLine(GUEST_CODE, "expired", CollabRole.Guest)).toBe("the last guest code expired; new guest code: PQRS-TUVW-XYZ2 (one use, for 10 minutes)");
         expect([pairedLine("192.168.1.30", CollabRole.Editor), pairedLine("192.168.1.31", CollabRole.Guest)]).toEqual(["paired an editor at 192.168.1.30", "paired a read-only guest at 192.168.1.31"]);
     });
 });
