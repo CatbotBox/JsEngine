@@ -116,6 +116,7 @@ describe("the owner's page", () => {
             [`${OWN_ORIGIN}/game/`, PAGE_LOAD],
         ];
         for (const [url, headers] of askers) expect([url, await loaded(url, headers)]).toEqual([url, PAGE_TEXT]);
+        expect(await loaded(page, PAGE_LOAD, "POST")).toBe(PAGE_TEXT);
     });
 
     test("in the window gets the key from the program that opened it", () => {
