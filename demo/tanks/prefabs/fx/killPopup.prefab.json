@@ -35,8 +35,7 @@
           "durationMs": 800,
           "remainingMs": 800
         },
-        "KillPopup": {},
-        "TanksEffect": {}
+        "KillPopup": {}
       }
     }
   ]

@@ -35,11 +35,11 @@ const HALF = 0.5;
 const RUN_TIMEOUT_MS = 60_000;
 
 async function openPhysics(backend: ReaderBackend, options: ReaderRunOptions = WIDE): Promise<WorldRun> {
-    return new WorldRun(await runReader(backend, {...options, query: `page=${PHYSICS}`}));
+    return new WorldRun(await runReader(backend, {...options, picture: "sketch", query: `page=${PHYSICS}`}));
 }
 
 async function openFlock(): Promise<WorldRun> {
-    const run = new WorldRun(await runReader("pixels", {...WIDE, query: `page=${FLOCK_PAGE}`}));
+    const run = new WorldRun(await runReader("pixels", {...WIDE, picture: "sketch", query: `page=${FLOCK_PAGE}`}));
     await run.seeWorld(FLOCK);
     return run;
 }
@@ -212,11 +212,11 @@ describe("values", () => {
     }, RUN_TIMEOUT_MS);
 
     test("the whole number is in sight while it is typed", async () => {
-        const run = await openFlock(), [size] = run.keys("Flock.size");
+        const run = await openFlock(), [distance] = run.keys("Afraid.distanceUnits");
         for (const typed of ["30", "-1", "30000", "123456789.123456"]) {
-            await typeInto(run, size, typed);
+            await typeInto(run, distance, typed);
             await run.run(1);
-            expect([typed, run.reading.component(size.face, UiTextFieldState).scrollUnits]).toEqual([typed, 0]);
+            expect([typed, run.reading.component(distance.face, UiTextFieldState).scrollUnits]).toEqual([typed, 0]);
         }
     }, RUN_TIMEOUT_MS);
 

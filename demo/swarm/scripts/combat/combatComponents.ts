@@ -46,11 +46,3 @@ export class Needle extends Component {
     public damageLossPerHit: Int = 0;
     public readonly hitEnemies: Entity[] = [];
 }
-
-export class Spark extends Component {
-    public static readonly category = SWARM_CATEGORY;
-}
-
-export class BombShockwave extends Component {
-    public static readonly category = SWARM_CATEGORY;
-}

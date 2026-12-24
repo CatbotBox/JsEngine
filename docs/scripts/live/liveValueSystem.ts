@@ -1,20 +1,22 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
-import {KEYBOARD_FOCUS, UiEvents, UiFocus, UiNumberField, UiState} from "@jsengine/engine/ui";
+import {KEYBOARD_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiNumberField, UiState} from "@jsengine/engine/ui";
 import {TouchScroll} from "../page/touchScroll";
 import {readerOf} from "../shell/reader";
 import type {Reader, ShownPage} from "../shell/reader";
 import {ReaderSystem} from "../shell/readerSystem";
+import {ColourTurning} from "./colourTurning";
 import type {LiveKey} from "./liveKey";
 import {ReaderLiveWorldSystem} from "./liveWorldSystem";
 import {liveWorldsOf} from "./liveWorlds";
-import {NumberTyping} from "./numberTyping";
 import {scrollToWorld} from "./showWorld";
+import {ValueTyping} from "./valueTyping";
 
 export class ReaderLiveValueSystem extends ReaderSystem {
     private _scrubbed: Entity = NULL_ENTITY;
-    private _typing!: NumberTyping;
+    private _typing!: ValueTyping;
+    private _turning!: ColourTurning;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ReaderLiveWorldSystem];
@@ -22,7 +24,13 @@ export class ReaderLiveValueSystem extends ReaderSystem {
 
     protected override onCreate(): void {
         super.onCreate();
-        this._typing = new NumberTyping(this.world);
+        this._typing = new ValueTyping(this.world);
+        this._turning = new ColourTurning(this.world);
+        this.world.resources.getOrCreate(UiKeyHandlers).add(this._turning);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._turning);
     }
 
     onUpdate(): void {
@@ -40,6 +48,7 @@ export class ReaderLiveValueSystem extends ReaderSystem {
         const events = this.world.resources.get(UiEvents), {keys} = shown.built;
         if (events.of("press").length > 0) this._scrubbed = NULL_ENTITY;
         for (const {target} of events.of("change")) this.change(target, keys.get(target));
+        this._scrubbed = this._turning.turnByDrag() ?? this._scrubbed;
         for (const {target, button} of events.of("click")) {
             const key = button === PointerButton.Left ? keys.get(target) : undefined;
             if (key !== undefined) this.press(reader, key);

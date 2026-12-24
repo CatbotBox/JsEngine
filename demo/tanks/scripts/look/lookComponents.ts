@@ -2,7 +2,6 @@ import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {ArenaTheme} from "../art/arenaThemes";
-import {EffectLook} from "../art/effectArt";
 import {TANKS_CATEGORY} from "../components";
 
 export const UNSEEN_STATUS = -1;
@@ -47,27 +46,6 @@ export class ArenaFloor extends Component {
     public widthUnits = 0;
     public heightUnits = 0;
     public theme: ArenaTheme = ArenaTheme.Town;
-}
-
-export class TanksEffect extends Component {
-    public static readonly schema = componentSchema(TanksEffect, "TanksEffect")
-        .enum("look", EffectLook)
-        .category(TANKS_CATEGORY)
-        .build();
-
-    public look: EffectLook = EffectLook.None;
-    public direction = 0;
-    public variant = 0;
-}
-
-export class FlyingPiece extends Component {
-    public static readonly schema = componentSchema(FlyingPiece, "FlyingPiece")
-        .number("restMs")
-        .category(TANKS_CATEGORY)
-        .build();
-
-    public restMs = 0;
-    public landed = false;
 }
 
 export class CrateLook extends Component {

@@ -7,6 +7,7 @@ import {markedCode, markerProblems} from "./pageMarkers";
 import {stalePages, syncPages, withMarkedCode} from "./syncCode";
 import {COUNTER_SCRIPT, withDocs} from "./testing/docsFixture";
 import type {FixtureFiles} from "./testing/docsFixture";
+import {CLIP_FILE, LAMP_CODE, LAMP_IN_SCENE, SHAPES, shapesCode, SHAPES_FILES, SHAPES_WORLD, SPIN_CODE, SPIN_IN_FILE} from "./testing/shapesProject";
 
 const SCRIPT = "examples/counter/scripts/counter.ts";
 const SCENE = "examples/counter/scenes/main.scene.json";
@@ -132,6 +133,27 @@ describe("live things", () => {
         expect(problems(`${BODIES_WORLD}\n\n## Next\n\n0.25<!-- live: PhysicsBody.friction -->`)).toEqual(["\"live: PhysicsBody.friction\" has no example in its section"]);
         expect(problems(`## Next\n\n0.25<!-- live: PhysicsBody.friction -->\n\n### Deeper\n\n${BODIES_WORLD}`)).toEqual([]);
         expect(problems(`${BODIES_WORLD}\n\n<!-- press: throwBall -->`)).toEqual(["the comment \"press: throwBall\" stands outside a sentence"]);
+    });
+});
+
+describe("colours and clips", () => {
+    const problems = (page: string) => problemsOf(page, SHAPES_FILES), tint = shapesCode("Sprite.tint", LAMP_IN_SCENE, LAMP_CODE);
+    const clip = (live: string, part = SPIN_IN_FILE) => `${SHAPES_WORLD}\n\n${shapesCode(live, part, SPIN_CODE)}`;
+
+    test("a colour in a sentence is the one of the example, in any case", () => {
+        expect(problems(`${SHAPES_WORLD}\n\n${tint}\n\n\`#FF8800\`<!-- live: Sprite.tint --> on \`#000000\`<!-- live: Camera.background -->`)).toEqual(["the example examples/shapes has no field Camera.background that can be changed"]);
+        expect(problems(`${SHAPES_WORLD}\n\n${tint}\n\n\`#ff8801\`<!-- live: Sprite.tint -->`)).toEqual(["the page says Sprite.tint is #ff8801, but in the example it is #ff8800"]);
+    });
+
+    test("a clip's timing and loop come from the clip shown in the section", () => {
+        expect(problems(`${clip("SpriteAnimationClip.frameMs>=1 SpriteAnimationClip.loop")}\n\n\`100\`<!-- live: SpriteAnimationClip.frameMs>=1 -->, \`Once\`<!-- live: SpriteAnimationClip.loop -->`)).toEqual([]);
+        expect(problems(`${clip("SpriteAnimationClip.frameMs>=1")}\n\n\`90\`<!-- live: SpriteAnimationClip.frameMs>=1 -->`)).toEqual(["the page says SpriteAnimationClip.frameMs is 90, but in the example it is 100"]);
+        expect(problems(clip("SpriteAnimationClip.frameMs"))).toEqual(["SpriteAnimationClip.frameMs must stay above 0; write SpriteAnimationClip.frameMs>=1"]);
+        expect(problems(clip("SpriteAnimationClip.name"))).toEqual(["a clip has no value SpriteAnimationClip.name that can be changed"]);
+        const missing = `SpriteAnimationClip.loop needs code in its section that shows a clip of a .spriteanim.json file with its name`;
+        expect(problems(clip("SpriteAnimationClip.loop", `${SPIN_IN_FILE} keys: loop`))).toEqual([missing]);
+        expect(problems(`${SHAPES_WORLD}\n\n\`Once\`<!-- live: SpriteAnimationClip.loop -->`)).toEqual([missing]);
+        expect(problems(`<!-- example: examples/counter -->\n![A](a.png)\n\n${shapesCode("SpriteAnimationClip.loop", SPIN_IN_FILE, SPIN_CODE)}`)).toEqual([`${SHAPES}/${CLIP_FILE} is not a file of the example examples/counter`]);
     });
 });
 

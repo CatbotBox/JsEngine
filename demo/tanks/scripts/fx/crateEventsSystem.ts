@@ -4,14 +4,13 @@ import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
-import type {BurstConfig} from "../../generated/config";
 import {Crate} from "../components";
 import {CrateLook} from "../look/lookComponents";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {fineArtOf} from "../art/tanksArt";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
-import {TanksEffects} from "./effects";
+import {burstEffect} from "./effects";
 import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
 import {tickSecondsOf} from "../session";
 import {OwnShellImpacts} from "./ownShellImpacts";
@@ -29,7 +28,6 @@ const NO_REACH = 0;
 export class CrateEventsSystem extends System {
     private _crates = this.createEntityQuery([Crate, CrateLook, LocalPosition, AABBCollider]);
     private readonly _log = new SightingLog();
-    private _effects!: TanksEffects;
     private _sounds!: TankSoundPlayer;
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
@@ -53,7 +51,6 @@ export class CrateEventsSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(TanksConfig);
-        this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._splinters = this.world.resources.getOrCreate(Decals).of(DecalKind.Splinters);
     }
@@ -75,7 +72,7 @@ export class CrateEventsSystem extends System {
         for (let index = log.count - 1; index >= 0; index--) {
             if (!log.isGoneAt(index)) continue;
             if (log.values[index] <= LAST_HIT_POINT) {
-                this.burst(this._config.effects.crateDebris, log.xs[index], log.ys[index]);
+                burstEffect(this.world, this._config.effects.crateDebris, log.xs[index], log.ys[index]);
                 this.scatterSplinters(log.xs[index], log.ys[index]);
                 this._sounds.playAt(this.world, this._config.sounds.crateBreak, log.xs[index], log.ys[index]);
                 if (impacts.takeNear(log.xs[index], log.ys[index], reach)) rumbleWhereOn(this.world, this._config.feel.crateBreakRumble);
@@ -91,16 +88,12 @@ export class CrateEventsSystem extends System {
         if (shownHitPoints === UNSEEN_VALUE || hitPoints >= shownHitPoints) return;
         look.flashRemainingMs = this._config.feel.crateFlashMs;
         look.wobbleRemainingMs = this._config.feel.crateWobble.durationMs;
-        this.burst(this._config.effects.crateHit, x, y);
+        burstEffect(this.world, this._config.effects.crateHit, x, y);
         this._sounds.playAt(this.world, this._config.sounds.crateHit, x, y);
     }
 
     private scatterSplinters(x: number, y: number): void {
         const art = fineArtOf(this.world);
         if (art !== undefined) this._splinters.place(this.world, this._buffer, this._config.effects.splinters, x, y, art.splinterPile(this._pilesPlaced++));
-    }
-
-    private burst(bursts: readonly BurstConfig[], x: number, y: number): void {
-        this._effects.spawnBursts(this.world, this._buffer, this._config.effects.randomSeed, bursts, x, y);
     }
 }

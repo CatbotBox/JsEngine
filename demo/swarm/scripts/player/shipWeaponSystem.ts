@@ -2,9 +2,10 @@ import {commandBufferOf, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {ActionInput, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictedMotionSystem, PredictedSimulationGroup, PredictionTick, spawnGhost} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
-import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
+import {HALF, MS_PER_SECOND, Vec} from "@jsengine/engine/math";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
@@ -16,7 +17,6 @@ import {isConnectedClient, isNetworked, presentsPredictedEffects, simulationStep
 import {playShootSound} from "../audio/sounds";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 import type {ShipLoadout} from "../augments/shipLoadout";
-import {spawnEffectAt, spawnShipEffect} from "../fx/effects";
 import {ShipSystem} from "./shipSystem";
 import {bulletBehavioursOf, bulletPrefabOf, fireRateOf, shotUnitOf} from "./bulletShots";
 import {isAiming, shipAimInto} from "./shipAim";
@@ -27,8 +27,8 @@ const HALF_TURN_RAD = Math.PI;
 const NO_JITTER_RAD = 0;
 const FIRST_SHOT_ORDINAL = 0;
 const JITTER_SPREAD = 2;
-const REAR_MUZZLE_FIELD = "SwarmConfig.effects.rearMuzzle";
-const MAGAZINE_FULL_FIELD = "SwarmConfig.effects.magazineFull";
+const SHIP_PLANE_Z = 0;
+const AT_THE_SHIP = 0;
 const WEAPON_ROWS = {read: {input: ActionInput, command: ShipCommand}, write: {ship: Ship}, optional: {owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -107,11 +107,10 @@ export class ShipWeaponSystem extends System {
     }
 
     private fireRear(prefab: PrefabAsset, ship: Ship, ownerId: number, rearRad: number): void {
-        const loadout = this._loadout, effects = this._config.effects;
+        const loadout = this._loadout;
         this.fireFan(prefab, ship, ownerId, rearRad, loadout.rearShots, loadout.bulletsPerShot);
         if (!this._presentsEffects) return;
-        const offset = effects.rearMuzzleOffsetUnits;
-        spawnEffectAt(this._buffer, this.world, effects.rearMuzzle, REAR_MUZZLE_FIELD, ship.xUnits + Math.cos(rearRad) * offset, ship.yUnits + Math.sin(rearRad) * offset);
+        particlesOf(this.world).burst(this._config.effects.rearMuzzle, ship.xUnits, ship.yUnits, SHIP_PLANE_Z, {direction: Vec.alloc3(Math.cos(rearRad), Math.sin(rearRad))});
     }
 
     private refillMagazine(ship: Ship, entity: Entity): void {
@@ -121,7 +120,7 @@ export class ShipWeaponSystem extends System {
         if (this._snapsToNetworkSteps) shots = snappedTo(shots, NETWORK_SHOT_STEP);
         ship.magazineShots = shots;
         if (shots < capacity || !this._presentsEffects) return;
-        spawnShipEffect(this._buffer, this.world, this._config.effects.magazineFull, MAGAZINE_FULL_FIELD, entity, ship.xUnits, ship.yUnits);
+        particlesOf(this.world).burst(this._config.effects.magazineFull, AT_THE_SHIP, AT_THE_SHIP, AT_THE_SHIP, {follow: entity});
     }
 
     private fireFan(prefab: PrefabAsset, ship: Ship, ownerId: number, centerRad: number, count: number, firstOrdinal: number): void {

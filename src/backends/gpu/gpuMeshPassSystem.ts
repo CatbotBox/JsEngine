@@ -4,6 +4,8 @@ import {Camera} from "../../engine/rendering/camera";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {LocalToWorld} from "../../engine/translation";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
+import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
+import {MeshCrowd} from "../../engine/rendering/3d/meshCrowd";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
 import {MeshRenderStats, TRACKED_LOD_LEVELS} from "../../engine/rendering/3d/meshRenderStats";
@@ -36,7 +38,7 @@ import {GpuTextureCache} from "./gpuTextureCache";
 import {GpuMaterialCache} from "./gpuMaterialCache";
 import {GpuPipelineCache} from "./gpuPipelineCache";
 import {GpuShaderLibrary} from "./gpuShaderLibrary";
-import {GpuSurfaceShader} from "./gpuSurfaceShader";
+import {GpuSurfaceShader, LIT_SURFACE_SHADER, NO_SURFACE_SHADER_PARAMS} from "./gpuSurfaceShader";
 import {effectiveRenderScale, GpuMeshPassSettings, MIN_RENDER_SCALE, MULTISAMPLE_COUNT, renderTargetPx, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 import type {GpuSampleCount} from "./gpuMeshPassSettings";
 import {BASE_LOD_LEVEL, CULLED, GpuRowLevels, NO_ROW_LEVEL_OFFSET, visitMeshRuns} from "./gpuMeshRuns";
@@ -131,8 +133,7 @@ export class GpuMeshPassSystem extends System {
     protected onCreate() {
         this.world.resources.getOrCreate(MeshRenderStats);
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
-        this.requireAnyForUpdate(this._unboundedMeshQuery);
-        this.requireAnyForUpdate(this._boundedMeshQuery);
+        this.requireQueryOrResourceForUpdate([RenderMesh, LocalToWorld], MeshCrowd);
         this.world.ensureSystemExists(RenderMeshBoundsSystem);
         this.world.ensureSystemExists(SceneLightsGatherSystem);
 
@@ -309,10 +310,17 @@ export class GpuMeshPassSystem extends System {
         unbounded.consumeSpans(this.countUnboundedSpan);
         this._rowLevels.rewind();
         bounded.consumeSpans(this.countBoundedSpan);
+        this.visitCrowd(this.countRun);
         this._batcher.layout();
         unbounded.consumeSpans(this.fillUnboundedSpan);
         this._rowLevels.rewind();
         bounded.consumeSpans(this.fillBoundedSpan);
+        this.visitCrowd(this.fillRun);
+    }
+
+    private visitCrowd(visitRun: MeshRunVisitor): void {
+        this.world.resources.tryGet(MeshCrowd)?.visit(this._cameraMatrix!, (mesh, color, matrices, row) =>
+            visitRun(mesh, BASE_LOD_LEVEL, FaceCulling.BackFaces, color, LIT_SURFACE_SHADER, NO_SURFACE_SHADER_PARAMS, matrices, row, row + 1));
     }
 
     private readonly countRun: MeshRunVisitor = (mesh, level, culling, _color, surfaceShader, _params, _matrices, startRow, endRow) => {

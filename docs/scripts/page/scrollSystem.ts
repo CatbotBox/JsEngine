@@ -3,7 +3,7 @@ import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {liveWorldsOf} from "../live/liveWorlds";
-import {numberTypedByTouch} from "../live/typingByTouch";
+import {valueTypedByTouch} from "../live/typingByTouch";
 import {readerLookOf} from "../look/readerLook";
 import {ReaderActionSystem} from "../navigation/actionSystem";
 import {readerOf} from "../shell/reader";
@@ -39,7 +39,7 @@ export class ReaderScrollSystem extends ReaderSystem {
         this._scroller = shown.scroller;
         const {deltaTimeMs} = world.time, input = world.resources.get(Input), actions = this._actions ??= projectInputActionsOf(world);
         if (panel === "none") this.takeKeys(input, actions, shown.scroller, scroll.scrollY, rectOf(world, shown.scroller)?.height ?? shown.layout.page.height);
-        const typed = numberTypedByTouch(world, shown);
+        const typed = valueTypedByTouch(world, shown);
         if (typed !== undefined && typed !== this._typed) reader.wantedRows = rowsToType(world, shown.scroller, typed) ?? reader.wantedRows;
         this._typed = typed;
         if (reader.wantedRows !== undefined) this.moveTo(shown.scroller, scroll.scrollY, reader.wantedRows);

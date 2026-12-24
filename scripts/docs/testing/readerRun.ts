@@ -8,13 +8,16 @@ import {Reader} from "../../../docs/scripts/shell/reader";
 import type {ShownPage} from "../../../docs/scripts/shell/reader";
 import {runExampleOnCells, runExampleOnPixels} from "../exampleRun";
 import type {ExampleRun, WorldPreparation} from "../exampleRun";
+import {drawSketches} from "./sketch";
 
 export type ReaderBackend = "cells" | "pixels";
+export type ReaderPicture = "full" | "sketch";
 
 export interface ReaderRunOptions {
     readonly columns: number;
     readonly rows?: number;
     readonly query?: string;
+    readonly picture?: ReaderPicture;
     readonly prepare?: WorldPreparation;
 }
 
@@ -107,10 +110,11 @@ export class ReaderRun {
     }
 }
 
-export async function runReader(backend: ReaderBackend, {columns, rows = DEFAULT_ROWS, query = "", prepare}: ReaderRunOptions): Promise<ReaderRun> {
+export async function runReader(backend: ReaderBackend, {columns, rows = DEFAULT_ROWS, query = "", picture = "full", prepare}: ReaderRunOptions): Promise<ReaderRun> {
     const prepareWorld: WorldPreparation = world => {
         world.resources.insert(LaunchParameters.fromQuery(query));
         world.resources.getOrCreate(Input);
+        if (picture === "sketch") drawSketches(world);
         prepare?.(world);
     };
     return new ReaderRun(backend === "cells"

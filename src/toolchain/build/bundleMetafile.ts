@@ -1,3 +1,4 @@
+import {realpathSync} from "fs";
 import {posix, resolve} from "path";
 import type {BuildConfig, BuildOutput} from "bun";
 import {CliError} from "../cliArguments";
@@ -37,10 +38,16 @@ export interface BundleMetafile {
 export type MetafileBuildConfig = BuildConfig & {readonly metafile: boolean};
 export type MetafileBuildOutput = BuildOutput & {readonly metafile?: BundleMetafile};
 
+const WITHOUT_MACROS = {macros: false} as const;
+
 export interface BundleInputs {
     readonly entry: string;
     readonly modules: readonly string[];
     readonly imports: ReadonlyMap<string, readonly string[]>;
+}
+
+export async function bundleProjectCode(config: MetafileBuildConfig): Promise<MetafileBuildOutput> {
+    return await Bun.build({...config, ...WITHOUT_MACROS});
 }
 
 export function requireMetafile(result: MetafileBuildOutput, bundle: string): BundleMetafile {
@@ -63,7 +70,7 @@ function importGraph(metafile: BundleMetafile): Map<string, string[]> {
 }
 
 export function bundleInputsOf(entry: string, metafile: BundleMetafile): BundleInputs {
-    return {entry: resolve(entry), modules: contributingModules(metafile), imports: importGraph(metafile)};
+    return {entry: realpathSync(entry), modules: contributingModules(metafile), imports: importGraph(metafile)};
 }
 
 export function dynamicallyImportedModules(metafile: BundleMetafile): string[] {
@@ -71,8 +78,9 @@ export function dynamicallyImportedModules(metafile: BundleMetafile): string[] {
 }
 
 export function bundleChunksOf(entry: string, metafile: BundleMetafile): BundleChunks {
+    const realEntry = realpathSync(entry);
     const outputs = new Map(Object.entries(metafile.outputs).map(([path, output]) => [posix.normalize(path), output]));
-    const entryOutput = [...outputs].find(([, output]) => output.entryPoint !== undefined && resolve(output.entryPoint) === resolve(entry));
+    const entryOutput = [...outputs].find(([, output]) => output.entryPoint !== undefined && resolve(output.entryPoint) === realEntry);
     if (entryOutput === undefined) throw new CliError(`the metafile of ${entry} does not name the entry's own output`);
     const [entryPath] = entryOutput;
     const withEntry = new Set([entryPath]);

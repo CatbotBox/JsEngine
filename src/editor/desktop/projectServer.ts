@@ -152,8 +152,10 @@ const REBUILD_DEBOUNCE_MS = 250;
 const LINK_COMMAND = "link";
 const SOURCE_DIRECTORY = "src";
 const BUILD_OUTPUT_DIRECTORY = "dist";
-const IGNORED_LISTING_DIRECTORIES: ReadonlySet<string> = new Set([".git", "node_modules", ".jsengine"]);
-const IGNORED_CHANGE_DIRECTORIES: ReadonlySet<string> = new Set([".git", "node_modules", ".jsengine", "dist"]);
+const GIT_FOLDER = ".git";
+const GIT_FOLDER_REFUSED = "belongs to git, whose settings can start programs; change it with git itself";
+const IGNORED_LISTING_DIRECTORIES: ReadonlySet<string> = new Set([GIT_FOLDER, "node_modules", ".jsengine"]);
+const IGNORED_CHANGE_DIRECTORIES: ReadonlySet<string> = new Set([GIT_FOLDER, "node_modules", ".jsengine", "dist"]);
 const HIDDEN_DIRECTORY_PREFIXES: readonly string[] = [".", "$"];
 const DRIVE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
@@ -239,6 +241,10 @@ export function isInsideDirectory(root: string, path: string): boolean {
 
 function slashed(path: string): string {
     return path.replace(/\\/g, "/");
+}
+
+function isInGitFolder(path: string): boolean {
+    return slashed(path).split("/").some(name => name.toLowerCase() === GIT_FOLDER);
 }
 
 function byPath(a: ProjectEntry, b: ProjectEntry): number {
@@ -780,7 +786,9 @@ export class ProjectServer {
         if (!isInsideDirectory(project.folder, absolute)) throw new HttpError(HTTP_BAD_REQUEST, `${path} leaves the project folder`);
         let existing = absolute;
         while (!await pathExists(existing) && isInsideDirectory(project.folder, dirname(existing)) && dirname(existing) !== existing) existing = dirname(existing);
-        if (!isInsideDirectory(project.folder, await realpath(existing))) throw new HttpError(HTTP_FORBIDDEN, `${path} leaves the project folder through a link`);
+        const existingTarget = await realpath(existing);
+        if (!isInsideDirectory(project.folder, existingTarget)) throw new HttpError(HTTP_FORBIDDEN, `${path} leaves the project folder through a link`);
+        if ([absolute, existingTarget].some(target => isInGitFolder(relative(project.folder, target)))) throw new HttpError(HTTP_FORBIDDEN, `${path} ${GIT_FOLDER_REFUSED}`);
         return absolute;
     }
 

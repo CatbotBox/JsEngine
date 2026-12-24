@@ -33,6 +33,7 @@ import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
 import * as network from "../../engine/network";
+import * as particles from "../../engine/particles";
 import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
@@ -72,6 +73,7 @@ export interface CatalogSchema {
     readonly name: string;
     readonly className?: string;
     readonly assetKinds: readonly string[];
+    readonly resourceFields?: readonly FieldSchema[];
     readonly namedByCode: boolean;
 }
 
@@ -141,6 +143,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
@@ -194,6 +197,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
+    {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -410,6 +414,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_BIND_BUTTON_SYSTEMS,
         broughtBy: [ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
     },
+    {
+        systems: particles.PARTICLE_SYSTEMS,
+        broughtBy: [particles.PARTICLE_EFFECT_SCHEMA_ENTRY, particles.PARTICLE_EMITTER_SCHEMA_ENTRY],
+        broughtByCode: [particles.Particles, particles.particlesOf],
+    },
+    {
+        systems: particles.PARTICLE_SPRITE_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsPictures}],
+    },
+    {
+        systems: particles.PARTICLE_MESH_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsMeshes}],
+    },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,
@@ -605,9 +626,9 @@ function catalogSchema(modules: readonly SourceModule[], entry: SchemaEntry, nam
         case "componentSchema":
         case "resourceSchema": {
             const schema = entry.build();
-            const role: CatalogRole = entry.kind === "componentSchema" ? "component" : "resource";
-            const source = sourceExportOf(modules, entry, `the ${schema.name} schema entry`);
-            return {source, role, name: schema.name, className: schema.ctor.name, assetKinds: assetKindsOfFields(schema.fields), namedByCode};
+            const source = sourceExportOf(modules, entry, `the ${schema.name} schema entry`), named = {source, name: schema.name, className: schema.ctor.name, namedByCode};
+            if (entry.kind === "resourceSchema") return {...named, role: "resource", assetKinds: [], resourceFields: schema.fields};
+            return {...named, role: "component", assetKinds: assetKindsOfFields(schema.fields)};
         }
         case "assetType":
             return {source: sourceExportOf(modules, entry, `the ${entry.type.name} asset type entry`), role: "assetType", name: entry.type.name, assetKinds: [], namedByCode};
@@ -691,8 +712,15 @@ function indexSystemList(rule: SystemListRule, list: CatalogSystemList): void {
     }
 }
 
+function assetValueNames(entry: SchemaEntry): readonly (readonly [assetType: string, valueName: string])[] {
+    if (entry.kind === "assetType") return [[entry.type.name, entry.type.valueName]];
+    if (entry.kind !== "resourceSchema") return [];
+    const {name, ctor} = entry.build();
+    return [[name, ctor.name]];
+}
+
 export const ENGINE_ASSET_VALUE_SOURCES: ReadonlyMap<string, SourceExport> = new Map(ENGINE_SCHEMAS.flatMap(entry =>
-    entry.kind === "assetType" ? [[entry.type.name, namedSourceExport(ENGINE_SCHEMA_MODULES, entry.type.valueName)] as const] : []));
+    assetValueNames(entry).map(([assetType, valueName]) => [assetType, namedSourceExport(ENGINE_SCHEMA_MODULES, valueName)] as const)));
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
     const list = catalogSystemList(rule);

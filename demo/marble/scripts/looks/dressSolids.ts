@@ -18,10 +18,6 @@ export function dressGem({world, meshes, looks, mesh, entity, at, scale}: Piece)
     spawnVisual(world, "gemHalo", {mesh: WITHOUT_MESH, at, scale: [radiusUnits, 1, radiusUnits], color, part: new HaloPart(entity)});
 }
 
-export function dressSparkle({meshes, mesh}: Piece): void {
-    mesh.mesh = meshes.spark;
-}
-
 export function dressRaceGhost({meshes, mesh}: Piece): void {
     mesh.mesh = meshes.raceGhost;
 }
