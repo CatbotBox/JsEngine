@@ -111,7 +111,7 @@ export class EditorAppNetworkSharingSystem extends EditorAppSystem {
             this.showRows(panel, section, sharingRows(access, view));
             if (!view.changing) this.keepKeyboardHere(panel);
         }
-        for (const {entity, action} of panel.buttons) if (action.kind === "change" && this.entityManager.exists(entity)) showDisabled(this.world, entity, view.changing);
+        for (const {entity, action} of panel.buttons) if (action.kind !== "copy" && this.entityManager.exists(entity)) showDisabled(this.world, entity, view.changing);
     }
 
     private keepKeyboardHere(panel: EditorAppProjectSharing): void {
@@ -131,13 +131,14 @@ export class EditorAppNetworkSharingSystem extends EditorAppSystem {
         if (events === undefined) return;
         for (const {entity, action} of panel.buttons) {
             if (!events.clicked(entity)) continue;
-            if (action.kind === "change") {
-                panel.pressed = true;
-                void panel.sharingOrNone?.change(action.request);
-            } else {
+            if (action.kind === "copy") {
                 copyToClipboard(this.world, action.text);
                 project.notice("info", action.copied);
+                continue;
             }
+            panel.pressed = action.kind === "change";
+            if (action.kind === "stop") void panel.sharingOrNone?.stop(project.prompts);
+            else void panel.sharingOrNone?.change(action.request);
         }
     }
 

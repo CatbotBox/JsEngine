@@ -6,6 +6,8 @@ import {SHARE_FROM_LOCALHOST_PAGE, VISITOR} from "../../model/projectSharingAcce
 import type {ProjectSharingAccess} from "../../model/projectSharingAccess";
 import type {ProjectServerServices} from "../../model/projectServerServices";
 import {SHARE_HEADING, START_SHARING, STOP_SHARING} from "../../model/sharingRows";
+import {STOP_QUESTION_TITLE} from "../../model/stopSharingQuestion";
+import {CollabRole} from "../../project/collabProtocol";
 import {NetworkTestWorld} from "./networkTestHarness";
 
 const PAGE = "http://192.168.1.20:8090/app/?backend=pixels";
@@ -121,6 +123,22 @@ describe("sharing from the Network panel", () => {
         network.session.services = undefined;
         await network.settle();
         expect([server.followers, has(SHARE_HEADING)]).toEqual([0, false]);
+    });
+
+    test("Stop asks first while somebody is in, and sharing goes on when the owner thinks better of it", async () => {
+        const server = new FakeProjectSharing(), prompts = network.project.prompts;
+        server.state = {...NOT_SHARED, runningOrNull: {...fakeRunning(), visitors: [{name: "Vic", role: CollabRole.Editor, unsavedFiles: []}]}};
+        await openedWith(server);
+        await press("sharing.stop");
+        expect(prompts.pendingChoices.map(({options}) => options.title)).toEqual([STOP_QUESTION_TITLE]);
+        prompts.pendingChoices.shift()!.answer(undefined);
+        await network.settle();
+        expect([server.changes, has(STOP_SHARING)]).toEqual([[], true]);
+        await press("sharing.stop");
+        prompts.pendingChoices.shift()!.answer(true);
+        await network.settle();
+        await network.settle();
+        expect([server.changes, has(START_SHARING)]).toEqual([[{action: "stop"}], true]);
     });
 
     test("another project that is shared is named and can be stopped here", async () => {

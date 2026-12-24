@@ -83,6 +83,7 @@ export class ServerEventStream {
     private wakeRetry: (() => void) | undefined;
     private running = false;
     private openedBefore = false;
+    private retries = true;
     private closed = false;
 
     public constructor(private readonly url: string, private readonly options: ServerEventStreamOptions) {
@@ -109,8 +110,14 @@ export class ServerEventStream {
     }
 
     public retryNow(): void {
-        if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+        this.retries = true;
+        this.cancelRetry();
         this.wakeRetry?.();
+    }
+
+    public stopRetrying(): void {
+        this.retries = false;
+        this.cancelRetry();
     }
 
     public close(): void {
@@ -127,7 +134,7 @@ export class ServerEventStream {
                 if (this.closed) break;
                 await new Promise<void>(resume => {
                     this.wakeRetry = resume;
-                    this.retryTimer = setTimeout(resume, this.retryDelayMs);
+                    if (this.retries) this.retryTimer = setTimeout(resume, this.retryDelayMs);
                 });
                 this.wakeRetry = undefined;
                 this.retryTimer = undefined;
@@ -135,6 +142,11 @@ export class ServerEventStream {
         } finally {
             this.running = false;
         }
+    }
+
+    private cancelRetry(): void {
+        if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+        this.retryTimer = undefined;
     }
 
     private async readOnce(): Promise<void> {

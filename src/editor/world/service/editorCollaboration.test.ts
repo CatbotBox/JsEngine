@@ -8,12 +8,14 @@ import {componentSchema, parseSceneDocument, resourceSchema} from "../../../engi
 import type {SceneEntityRecord} from "../../../engine/scene";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
-import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS} from "../../project/collabRoom";
+import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS, VISITORS} from "../../project/collabRoom";
+import type {CollabJoinOptions} from "../../project/collabRoom";
 import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {HttpProjectFileSystem} from "../../project/httpProjectFileSystem";
 import {projectApiUrl} from "../../project/projectServerApi";
 import {ServerEventStream} from "../../project/serverEvents";
-import {CollabSession, FIRST_REJOIN_DELAY_MS, REJOINED_SESSION} from "../../model/collabSession";
+import {SHARING_ENDED} from "../../project/sharingApi";
+import {CollabSession, FIRST_REJOIN_DELAY_MS, LOST_SESSION, REJOINED_SESSION} from "../../model/collabSession";
 import type {CollabPresenceSource} from "../../model/collabSession";
 import {DISPLAY_NAME_STORAGE_KEY} from "../../model/displayName";
 import {DEFAULT_ENTITY_NAME, EditorWorkspace} from "../../model/editorWorkspace";
@@ -72,6 +74,7 @@ interface JoinOptions {
     readonly presence?: CollabPresenceSource;
     readonly role?: CollabRole;
     readonly grantedRole?: CollabRole;
+    readonly group?: CollabJoinOptions["group"];
     readonly linkSettings?: NetworkLinkSettings;
 }
 
@@ -130,7 +133,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
         },
     });
     const role = options.role ?? CollabRole.Editor;
-    const link = new CollabTestLink(room, {role: options.grantedRole ?? role});
+    const link = new CollabTestLink(room, {role: options.grantedRole ?? role, group: options.group});
     const requestedOps: EditorOp[] = [];
     const forward = harnessed.client.request.bind(harnessed.client);
     function counted<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -825,6 +828,25 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         const restarted = await startedAgain(a);
         await expectConverged([restarted, b]);
         expect(await namesIn(restarted)).toEqual(["World", "Gate", "Torch"]);
+    });
+
+    test("an editor whose owner stops sharing keeps its unsaved edits and can go on editing, but not save into the project, and does not come back by itself", async () => {
+        const ownersServer = sharedProject(), sharedServer = sharedProject(), room = new CollabRoom();
+        const owner = await join(ownersServer, room, "Olga"), visitor = await join(sharedServer, room, "Vic", {group: VISITORS});
+        await visitor.workspace.rename(await entityNamed(visitor, "Door"), "Gate");
+        await expectConverged([owner, visitor]);
+        expect(room.visitors.map(member => [member.name, room.unsavedFilesOf(member)])).toEqual([["Vic", [LEVEL_PATH]]]);
+        const onDisk = sharedServer.files.get(LEVEL_PATH);
+        room.refuseVisitors(SHARING_ENDED);
+        sharedServer.reachable = false;
+        await sleep(SEVERAL_REJOIN_ATTEMPTS_MS);
+        expect([owner.session.members.map(({name}) => name), await namesIn(owner)]).toEqual([["Olga"], ["Level", "Gate", "Lamp"]]);
+        expect([noticed(visitor, SHARING_ENDED), noticed(visitor, LOST_SESSION)]).toEqual([true, false]);
+        await visitor.workspace.createEmpty(null);
+        expect(await namesIn(visitor)).toEqual(["Level", "Gate", "Lamp", DEFAULT_ENTITY_NAME]);
+        expect(await visitor.workspace.scenes.save()).toBe(false);
+        expect([visitor.workspace.scenes.activeTab.dirty, sharedServer.files.get(LEVEL_PATH)]).toEqual([true, onDisk]);
+        expect(await namesIn(owner)).toEqual(["Level", "Gate", "Lamp"]);
     });
 
     test("edits made while disconnected stay local with a notice when a collaborator saved the scene meanwhile", async () => {

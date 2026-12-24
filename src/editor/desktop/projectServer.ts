@@ -73,13 +73,13 @@ import {
     SESSION_EDITORS_EVENT,
 } from "../project/collabProtocol";
 import type {CollabEditorsEvent} from "../project/collabProtocol";
-import {CollabRoom} from "../project/collabRoom";
+import {CollabRoom, VISITORS} from "../project/collabRoom";
 import type {CollabJoinOptions} from "../project/collabRoom";
 import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
-import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_SHARING_ROUTE, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
-import type {SharingState} from "../project/sharingApi";
+import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_EVENT_SHARING_ENDED, PROJECT_SHARING_ROUTE, SHARING_ENDED, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
+import type {SharingState, SharingVisitor} from "../project/sharingApi";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {HttpError} from "./httpError";
 import {OwnerKey} from "./ownerKey";
@@ -476,7 +476,15 @@ export class ProjectServer {
         const project = this.projects.get(id);
         if (project === undefined || !project.shared) return;
         project.shared = false;
+        project.events.send(PROJECT_EVENT_SHARING_ENDED, {}, VISITORS);
+        project.events.close(VISITORS);
+        project.room.refuseVisitors(SHARING_ENDED);
         this.announceEditors(project);
+    }
+
+    public visitorsOf(id: string): readonly SharingVisitor[] {
+        const room = this.projects.get(id)?.room;
+        return room === undefined ? [] : room.visitors.map(member => ({name: member.name, role: member.role, unsavedFiles: room.unsavedFilesOf(member)}));
     }
 
     public offerSharing(sharing: OwnerSharing): void {
@@ -572,7 +580,7 @@ export class ProjectServer {
     }
 
     private joinOptions(access: ProjectAccess): CollabJoinOptions {
-        if (access.kind === "shared") return {role: access.role};
+        if (access.kind === "shared") return {role: access.role, group: VISITORS};
         const name = localUserNameOrNone();
         return name === undefined ? {role: CollabRole.Editor} : {role: CollabRole.Editor, defaultName: name};
     }
@@ -640,7 +648,7 @@ export class ProjectServer {
                 return await this.editorExtensionsBundle(project);
             case "events":
                 requireMethod(request, "GET");
-                return project.events.respond(request, ISOLATION_HEADERS);
+                return project.events.respond(request, ISOLATION_HEADERS, access.kind === "shared" ? VISITORS : undefined);
             case PROJECT_SESSION_ROUTE:
                 requireMethod(request, "GET", "POST");
                 if (request.method === "GET") return this.streamedSessions.open(project.id, request, project.room.acceptor(this.joinOptions(access)), ISOLATION_HEADERS);

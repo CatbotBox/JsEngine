@@ -30,7 +30,9 @@ import type {
 } from "./collabProtocol";
 import type {UnsavedEdits} from "./projectFileUses";
 
-export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole>;
+export const VISITORS = "visitors";
+
+export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole> & {readonly group?: typeof VISITORS};
 
 export interface CollabRoomOptions {
     readonly nowMs?: () => number;
@@ -94,6 +96,10 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
         return this.room.members;
     }
 
+    public get visitors(): readonly CollabMember[] {
+        return this.room.membersOf(VISITORS);
+    }
+
     public get memberCount(): number {
         return this.room.memberCount;
     }
@@ -104,6 +110,11 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
 
     public loggedOperationCount(path: string): number {
         return this.scenes.get(path)?.ops.length ?? 0;
+    }
+
+    public unsavedFilesOf({id, presence}: CollabMember): readonly string[] {
+        const scenes = [...this.scenes].filter(([, {ops}]) => ops.some(({stamped}) => stamped.memberId === id)).map(([path]) => path);
+        return [...new Set([...scenes, ...presence.unsavedFiles])];
     }
 
     public unsavedEditsIn(paths: Iterable<string>): UnsavedEdits[] {
@@ -124,6 +135,10 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
 
     public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {
         return roomAcceptor(this.room, options, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+    }
+
+    public refuseVisitors(reason: string): void {
+        this.room.refuseGroup(VISITORS, reason);
     }
 
     public close(): void {

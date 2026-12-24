@@ -9,6 +9,7 @@ export type SharingTone = "text" | "note" | "warning" | "problem";
 
 export type SharingAction =
     | {readonly kind: "change"; readonly request: SharingRequest}
+    | {readonly kind: "stop"}
     | {readonly kind: "copy"; readonly text: string; readonly copied: string};
 
 export interface SharingButton {
@@ -41,6 +42,7 @@ export const SHARING_GOES_ON = "Sharing goes on until you stop it or jsengine ed
 
 const NO_ROWS: readonly SharingRow[] = [];
 const NO_BUTTONS: readonly SharingButton[] = [];
+const STOP_BUTTON: SharingButton = {name: "stop", text: STOP_SHARING, action: {kind: "stop"}, primary: false};
 const ADDRESS_SEPARATOR = ", ";
 const IPV6_SEPARATOR = ":";
 
@@ -130,7 +132,7 @@ function codeRow(name: string, label: string, shown: ShownPairingCode): SharingR
 function rowsWhileSharing(state: SharingState, running: RunningSharingState): readonly SharingRow[] {
     return [
         line("sharing", `Sharing "${running.projectName}" since ${chatTimeText(running.startedAtMs)}`, "text", [
-            changeButton("stop", STOP_SHARING, {action: "stop"}),
+            STOP_BUTTON,
             changeButton("newCodes", NEW_CODES, {action: "replaceCodes"}),
         ]),
         ...running.pageUrls.map((pageUrl, index) => pageRow(pageUrl, index, running, state)),
@@ -143,7 +145,7 @@ function rowsWhileSharing(state: SharingState, running: RunningSharingState): re
 
 function rowsWhileAnotherIsShared(running: RunningSharingState): readonly SharingRow[] {
     const text = `"${running.projectName}" is shared since ${chatTimeText(running.startedAtMs)}. Only one project can be shared at a time.`;
-    return [line("heading", SHARE_HEADING, "note"), line("other", text, "text"), line("stopOther", "", "text", [changeButton("stop", STOP_SHARING, {action: "stop"})])];
+    return [line("heading", SHARE_HEADING, "note"), line("other", text, "text"), line("stopOther", "", "text", [STOP_BUTTON])];
 }
 
 function stateRows(state: SharingState, projectId: string): readonly SharingRow[] {

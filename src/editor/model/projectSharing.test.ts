@@ -1,11 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {CollabRole} from "../project/collabProtocol";
 import {OWNER_KEY_OUTDATED, OwnerKeyRefusedError} from "../project/ownerSharingClient";
 import {ServerEventStream} from "../project/serverEvents";
 import {PROJECT_EVENT_SHARING_CHANGED} from "../project/sharingApi";
+import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {FAKE_CODE_LIFETIME_MS, FAKE_PROJECT_ID, FAKE_SHARED_AT_MS, FakeProjectSharing, fakeRunning, NOT_SHARED} from "./fakeProjectSharing";
 import {NOTHING_KNOWN, ProjectSharing, SHORTEST_CODE_CHECK_MS} from "./projectSharing";
 import type {SharingClock} from "./projectSharing";
 import {projectSharingAccessOf, SHARE_FROM_LOCALHOST_PAGE, sharingRightsOf} from "./projectSharingAccess";
+import {stopSharingQuestion} from "./stopSharingQuestion";
 
 const GUEST_CODE_LIFETIME_MS = 60_000;
 const START = {action: "start", projectId: FAKE_PROJECT_ID} as const;
@@ -67,6 +70,29 @@ describe("the sharing of the open project", () => {
         await sharing.change({action: "replaceCodes"});
         await sharing.change({action: "stop"});
         expect([server.changes.length, sharing.view.stateOrNone]).toEqual([3, NOT_SHARED]);
+    });
+
+    test("stops at once when nobody is in, and asks first when somebody is, with who is in at that moment", async () => {
+        const server = new FakeProjectSharing(), {sharing} = sharingOf(server), prompts = new RecordingEditorPrompts();
+        await sharing.change(START);
+        await sharing.stop(prompts);
+        expect([prompts.askedChoices, server.state.runningOrNull]).toEqual([[], null]);
+        await sharing.change(START);
+        const visitors = [{name: "Vic", role: CollabRole.Editor, unsavedFiles: []}], running = {...fakeRunning(), visitors};
+        server.state = {...NOT_SHARED, runningOrNull: running};
+        await Promise.all([sharing.stop(prompts), sharing.stop(prompts)]);
+        expect([prompts.askedChoices.map(({message}) => message), server.state.runningOrNull]).toEqual([[stopSharingQuestion(visitors).message], running]);
+        prompts.choiceAnswer = true;
+        await sharing.stop(prompts);
+        expect([prompts.askedChoices.length, sharing.view.stateOrNone]).toEqual([2, NOT_SHARED]);
+    });
+
+    test("stops nothing while it cannot learn who is in, and says why", async () => {
+        const server = new FakeProjectSharing(), {sharing} = sharingOf(server);
+        await sharing.change(START);
+        server.failure = new Error("the network went away");
+        await sharing.stop(new RecordingEditorPrompts());
+        expect([server.changes, sharing.view.problemOrNone]).toEqual([[START], "the network went away"]);
     });
 
     test("keeps what it knew beside the reason of a failure, and forgets the reason at the next answer", async () => {

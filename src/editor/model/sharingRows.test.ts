@@ -73,7 +73,7 @@ describe("what the panel says about sharing", () => {
         ]);
         expect(rowNamed(rows, "address0")?.buttons.map(({action}) => action.kind === "copy" ? action.text : action.kind)).toEqual([PAGE, `${PAGE}&pairing-code=EDIT-CODE-1`]);
         expect([rowNamed(rows, "editorCode"), rowNamed(rows, "guestCode")].map(row => row?.buttons.map(({action}) => action.kind === "copy" ? action.text : action.kind))).toEqual([["EDIT-CODE-1"], ["LOOK-CODE-1"]]);
-        expect(rowNamed(rows, "sharing")?.buttons.map(({action}) => action)).toEqual([{kind: "change", request: {action: "stop"}}, {kind: "change", request: {action: "replaceCodes"}}]);
+        expect(rowNamed(rows, "sharing")?.buttons.map(({action}) => action)).toEqual([{kind: "stop"}, {kind: "change", request: {action: "replaceCodes"}}]);
     });
 
     test("the notice after a copy never holds a code", () => {
