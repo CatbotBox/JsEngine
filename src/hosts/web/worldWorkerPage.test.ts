@@ -111,12 +111,13 @@ describe("connectWorldWorker (the page's end)", () => {
 
     test("copy text, the text input state and pointer shapes reach the page's UI host; ending the worker resets all three", () => {
         const calls: unknown[] = [], caretRect = {x: 4, y: 2, width: 1, height: 1};
-        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
+        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), writeClipboardText: text => calls.push(["clipboard", text]), setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
         worker.emit({type: "clipboardText", text: "sel"});
+        worker.emit({type: "writeClipboard", text: "now"});
         worker.emit({type: "textInputState", caretRect});
         worker.emit({type: "pointerShape", shape: "pointer"});
         worker.emit({type: "quit"});
-        expect(calls).toEqual([["copy", "sel"], ["caret", caretRect], ["shape", "pointer"], ["caret", null], ["copy", ""], ["shape", "default"]]);
+        expect(calls).toEqual([["copy", "sel"], ["clipboard", "now"], ["caret", caretRect], ["shape", "pointer"], ["caret", null], ["copy", ""], ["shape", "default"]]);
     });
 
     test("quit answers and leave confirmations from the world reach their listeners until the page closes", () => {

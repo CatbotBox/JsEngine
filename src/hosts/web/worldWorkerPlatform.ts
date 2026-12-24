@@ -205,6 +205,7 @@ export class PageConnection {
         return new UiHost({
             clipboard: {
                 nativeEvents: PAGE_SENDS_CLIPBOARD_EVENTS,
+                writeText: text => this.scope.postMessage({type: "writeClipboard", text}),
                 setCopyText: text => this.scope.postMessage({type: "clipboardText", text}),
             },
             textInput: {

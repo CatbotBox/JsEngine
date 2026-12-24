@@ -105,6 +105,11 @@ export interface ClipboardTextMessage {
     readonly text: string;
 }
 
+export interface WriteClipboardMessage {
+    readonly type: "writeClipboard";
+    readonly text: string;
+}
+
 export interface TextInputStateMessage {
     readonly type: "textInputState";
     readonly caretRect: UiScreenRect | null;
@@ -138,6 +143,7 @@ export type WorldToPageMessage =
     | StatusMessage
     | ScreenUnitMessage
     | ClipboardTextMessage
+    | WriteClipboardMessage
     | TextInputStateMessage
     | PointerShapeMessage
     | HostCommandsMessage
@@ -152,7 +158,7 @@ export type WorldToPageMessage =
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "gpuCanvas", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "writeClipboard", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
 ]);
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
@@ -245,6 +251,7 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
             return isPixelFrame(fields.frame);
         case "status":
         case "clipboardText":
+        case "writeClipboard":
             return typeof fields.text === "string";
         case "textInputState":
             return fields.caretRect === null || isScreenRect(fields.caretRect);

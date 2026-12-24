@@ -77,6 +77,7 @@ describe("messages from the world to the page", () => {
         ["pixel frames are checked", "pixelFrame", [{frame: image}], [{}, {frame: {...image, widthPx: 4}}, {frame}]],
         ["a status has text", "status", [{text: "Loading"}], [{}, {text: 7}]],
         ["copy text is text, also when empty", "clipboardText", [{text: "copied"}, {text: ""}], [{}]],
+        ["text for the clipboard is text", "writeClipboard", [{text: "copied"}], [{}, {text: 7}]],
         ["an error has a message", "error", [{message: "boom"}], [{}]],
         ["a WebGPU failure has a message", "gpuUnavailable", [{message: "no adapter"}], [{}]],
         ["the text input state is a caret rect or none", "textInputState", [{caretRect}, {caretRect: null}], [{}, ...[{...caretRect, x: Number.NaN}, {...caretRect, width: -1}, {...caretRect, height: undefined}].map(rect => ({caretRect: rect}))]],
