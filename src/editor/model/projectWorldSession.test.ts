@@ -259,15 +259,33 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
-    test("a rebuild while the first world starts waits for it, and a world that failed to start is started again on the next rebuild", async () => {
+    test("a rebuild takes the place of a world that is still starting, which may hang, without calling that an error", async () => {
         const {server, lines, spawned, session} = openSession(MANUAL_READY);
         expect(await waitUntil(() => spawned.length === 1 && server.openStreams > 0)).toBe(true);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
-        await nextTask();
-        expect(spawned.length).toBe(1);
-        spawned[0].send({type: "error", message: "boom"});
         expect(await waitUntil(() => spawned.length === 2)).toBe(true);
-        expect(lines.includes(`error: Could not start ${PROJECT_NAME}: boom`)).toBe(true);
+        expect([spawned[0].terminated, lines.filter(line => line.startsWith("error"))]).toEqual([true, []]);
+        spawned[1].ready();
+        expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
+        expect([spawned[1].url, spawned.length]).toEqual([SECOND_WORKER_URL, 2]);
+        session.dispose();
+    });
+
+    test("a session disposed while its world starts ends that world", async () => {
+        const {spawned, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        session.dispose();
+        expect(spawned[0].terminated).toBe(true);
+    });
+
+    test("a world that failed to start is started again on the next rebuild", async () => {
+        const {server, lines, spawned, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1 && server.openStreams > 0)).toBe(true);
+        spawned[0].send({type: "error", message: "boom"});
+        expect(await waitUntil(() => lines.includes(`error: Could not start ${PROJECT_NAME}: boom`))).toBe(true);
+        expect([spawned.length, session.trouble]).toEqual([1, {kind: "stopped"}]);
+        server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
         spawned[1].ready();
         expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
         expect(spawned[1].url).toBe(SECOND_WORKER_URL);

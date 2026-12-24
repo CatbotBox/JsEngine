@@ -11,30 +11,35 @@
       "medalTimes": "MedalTimes",
       "gemCount": "integer"
     },
-    "MarbleSounds": {
-      "checkpoint": "asset<audioClip>",
-      "goal": "asset<audioClip>",
-      "fall": "asset<audioClip>",
-      "bump": "asset<audioClip>",
-      "bumpVariations": [
+    "VariedSound": {
+      "clips": [
         "asset<audioClip>"
       ],
+      "volume": "number",
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
+    "MarbleSounds": {
+      "checkpoint": "VariedSound",
+      "goal": "VariedSound",
+      "fall": "VariedSound",
+      "bump": "VariedSound",
       "roll": "asset<audioClip>",
-      "menuMove": "asset<audioClip>",
-      "menuConfirm": "asset<audioClip>",
-      "menuBack": "asset<audioClip>",
-      "menuDenied": "asset<audioClip>",
-      "gem": "asset<audioClip>",
-      "bumper": "asset<audioClip>",
-      "boost": "asset<audioClip>",
-      "switchOn": "asset<audioClip>",
-      "switchTick": "asset<audioClip>",
-      "gateClose": "asset<audioClip>",
-      "sweeperHit": "asset<audioClip>",
-      "medalWon": "asset<audioClip>",
-      "newBest": "asset<audioClip>",
-      "jump": "asset<audioClip>",
-      "jumpLanding": "asset<audioClip>",
+      "menuMove": "VariedSound",
+      "menuConfirm": "VariedSound",
+      "menuBack": "VariedSound",
+      "menuDenied": "VariedSound",
+      "gem": "VariedSound",
+      "bumper": "VariedSound",
+      "boost": "VariedSound",
+      "switchOn": "VariedSound",
+      "switchTick": "VariedSound",
+      "gateClose": "VariedSound",
+      "sweeperHit": "VariedSound",
+      "medalWon": "VariedSound",
+      "newBest": "VariedSound",
+      "jump": "VariedSound",
+      "jumpLanding": "VariedSound",
       "conveyor": "asset<audioClip>"
     },
     "RollSound": {
@@ -230,7 +235,6 @@
       "landingShake": "ShakeKick"
     },
     "GemPickup": {
-      "volume": "number",
       "burst": "SparkleBurst"
     },
     "Bumpers": {
@@ -240,16 +244,13 @@
       "kickScale": "number",
       "kickUnitsPerSecond": "number",
       "maxSpeedUnitsPerSecond": "number",
-      "volume": "number",
       "shake": "ShakeKick"
     },
     "BoostPads": {
       "accelerationUnitsPerSecondSquared": "number",
-      "maxSpeedUnitsPerSecond": "number",
-      "volume": "number"
+      "maxSpeedUnitsPerSecond": "number"
     },
     "JumpLanding": {
-      "volume": "number",
       "burst": "SparkleBurst",
       "shake": "ShakeKick"
     },
@@ -259,7 +260,6 @@
       "apexUnits": "number",
       "touchHeightUnits": "number",
       "landedBelowUnitsPerSecond": "number",
-      "volume": "number",
       "burst": "SparkleBurst",
       "springMs": "number",
       "springBounces": "number",
@@ -363,19 +363,15 @@
       ],
       "pressedColor": "rgb",
       "warningMs": "number",
-      "blinkPeriodMs": "number",
-      "volume": "number",
-      "tickVolume": "number"
+      "blinkPeriodMs": "number"
     },
     "Gates": {
       "sinkUnits": "number",
-      "speedUnitsPerSecond": "number",
-      "closeVolume": "number"
+      "speedUnitsPerSecond": "number"
     },
     "Sweepers": {
       "slowRadiansPerSecond": "number",
-      "fastRadiansPerSecond": "number",
-      "hitVolume": "number"
+      "fastRadiansPerSecond": "number"
     },
     "LevelSetPalette": {
       "backdropTint": "rgb",
@@ -1094,72 +1090,215 @@
     "bannerMs": 1500,
     "sounds": {
       "checkpoint": {
-        "path": "sounds/checkpoint.wav"
+        "clips": [
+          {
+            "path": "sounds/checkpoint.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "goal": {
-        "path": "sounds/goal.wav"
+        "clips": [
+          {
+            "path": "sounds/goal.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "fall": {
-        "path": "sounds/fall.wav"
+        "clips": [
+          {
+            "path": "sounds/fall.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "bump": {
-        "path": "sounds/bump.wav"
+        "clips": [
+          {
+            "path": "sounds/bump.wav"
+          },
+          {
+            "path": "sounds/bump2.wav"
+          },
+          {
+            "path": "sounds/bump3.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
-      "bumpVariations": [
-        {
-          "path": "sounds/bump2.wav"
-        },
-        {
-          "path": "sounds/bump3.wav"
-        }
-      ],
       "roll": {
         "path": "sounds/roll.wav"
       },
       "menuMove": {
-        "path": "sounds/menuMove.wav"
+        "clips": [
+          {
+            "path": "sounds/menuMove.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "menuConfirm": {
-        "path": "sounds/menuConfirm.wav"
+        "clips": [
+          {
+            "path": "sounds/menuConfirm.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "menuBack": {
-        "path": "sounds/menuBack.wav"
+        "clips": [
+          {
+            "path": "sounds/menuBack.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "menuDenied": {
-        "path": "sounds/menuDenied.wav"
+        "clips": [
+          {
+            "path": "sounds/menuDenied.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "gem": {
-        "path": "sounds/gem.wav"
+        "clips": [
+          {
+            "path": "sounds/gem.wav"
+          },
+          {
+            "path": "sounds/gem2.wav"
+          },
+          {
+            "path": "sounds/gem3.wav"
+          }
+        ],
+        "volume": 0.8,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0.1
       },
       "bumper": {
-        "path": "sounds/bumper.wav"
+        "clips": [
+          {
+            "path": "sounds/bumper.wav"
+          }
+        ],
+        "volume": 0.8,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "boost": {
-        "path": "sounds/boost.wav"
+        "clips": [
+          {
+            "path": "sounds/boost.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "switchOn": {
-        "path": "sounds/switchOn.wav"
+        "clips": [
+          {
+            "path": "sounds/switchOn.wav"
+          }
+        ],
+        "volume": 0.8,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0.05
       },
       "switchTick": {
-        "path": "sounds/switchTick.wav"
+        "clips": [
+          {
+            "path": "sounds/switchTick.wav"
+          },
+          {
+            "path": "sounds/switchTick2.wav"
+          },
+          {
+            "path": "sounds/switchTick3.wav"
+          }
+        ],
+        "volume": 0.5,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "gateClose": {
-        "path": "sounds/gateClose.wav"
+        "clips": [
+          {
+            "path": "sounds/gateClose.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "sweeperHit": {
-        "path": "sounds/sweeperHit.wav"
+        "clips": [
+          {
+            "path": "sounds/sweeperHit.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "medalWon": {
-        "path": "sounds/medalWon.wav"
+        "clips": [
+          {
+            "path": "sounds/medalWon.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "newBest": {
-        "path": "sounds/newBest.wav"
+        "clips": [
+          {
+            "path": "sounds/newBest.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "jump": {
-        "path": "sounds/jump.wav"
+        "clips": [
+          {
+            "path": "sounds/jump.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "jumpLanding": {
-        "path": "sounds/jumpLanding.wav"
+        "clips": [
+          {
+            "path": "sounds/jumpLanding.wav"
+          }
+        ],
+        "volume": 0.6,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "conveyor": {
         "path": "sounds/conveyor.wav"
@@ -1409,7 +1548,6 @@
       }
     },
     "gems": {
-      "volume": 0.8,
       "burst": {
         "count": 20,
         "shape": "Fountain",
@@ -1436,7 +1574,6 @@
       "kickScale": 1.4,
       "kickUnitsPerSecond": 3,
       "maxSpeedUnitsPerSecond": 7,
-      "volume": 0.8,
       "shake": {
         "amplitudeRad": 0.015,
         "durationMs": 150
@@ -1444,8 +1581,7 @@
     },
     "boostPads": {
       "accelerationUnitsPerSecondSquared": 30,
-      "maxSpeedUnitsPerSecond": 6.5,
-      "volume": 0.7
+      "maxSpeedUnitsPerSecond": 6.5
     },
     "jumpPads": {
       "color": "#86e82e",
@@ -1453,7 +1589,6 @@
       "apexUnits": 1.8,
       "touchHeightUnits": 0.5,
       "landedBelowUnitsPerSecond": 0.5,
-      "volume": 0.7,
       "burst": {
         "count": 12,
         "shape": "Ring",
@@ -1478,7 +1613,6 @@
       "breathMs": 1400,
       "breathFraction": 0.05,
       "landing": {
-        "volume": 0.6,
         "burst": {
           "count": 8,
           "shape": "Ring",
@@ -1640,19 +1774,15 @@
       ],
       "pressedColor": "#26303c",
       "warningMs": 1500,
-      "blinkPeriodMs": 250,
-      "volume": 0.8,
-      "tickVolume": 0.5
+      "blinkPeriodMs": 250
     },
     "gates": {
       "sinkUnits": 0.85,
-      "speedUnitsPerSecond": 3,
-      "closeVolume": 0.7
+      "speedUnitsPerSecond": 3
     },
     "sweepers": {
       "slowRadiansPerSecond": 0.7,
-      "fastRadiansPerSecond": 1.1,
-      "hitVolume": 0.7
+      "fastRadiansPerSecond": 1.1
     },
     "attract": {
       "prefab": {

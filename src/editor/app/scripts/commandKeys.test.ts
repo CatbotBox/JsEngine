@@ -48,7 +48,7 @@ function fixture() {
             return Promise.resolve();
         },
     } as unknown as EditorAppSceneViews;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, worldTroubleOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews, () => {
         throw new Error("the command keys test quits nothing");

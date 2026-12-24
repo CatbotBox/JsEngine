@@ -1,5 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {EditorConsoleLevel, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
+import type {ChangeKeeping} from "../../model/changeKeeping";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
@@ -40,7 +41,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
-    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker">;
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -54,7 +55,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         toast: (level, text) => this.notices.add(level, text),
         notice: (level, text) => this.notice(level, text),
     });
-    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSettled());
+    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSceneKept());
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
     public readonly dialogs = new EditorAppDialogs();
@@ -76,6 +77,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         projectOrNone: () => this.projectPanel,
         dataAssetsOrNone: () => this.dataAssets,
         play: () => this.play,
+        worldTroubleOrNone: () => this.session,
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
         closeProject: () => void closeEditorAppProject(this),
         closeProjectProblem: () => closeProjectProblemOf(this),
@@ -90,6 +92,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public dataAssets: DataAssetsPanel | undefined = undefined;
     public projectSettings: ProjectSettingsModel | undefined = undefined;
     public keptSettings: KeptProjectSettings | undefined = undefined;
+    public changeKeeping: ChangeKeeping | undefined = undefined;
+    public sharedOriginOrNone: string | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
     private _sessionGameView: ProjectSessionGameView | undefined = undefined;
@@ -143,16 +147,23 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.blueprints.debug.session.receive(event);
     }
 
-    public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
+    public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): Promise<void> {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
         this.blueprints.debug.session.worldChanged(change, remap);
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
-        this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
+        const changed = this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
         this.notices.follow(this.workspace);
+        return changed;
+    }
+
+    public get keptChangesKey(): string | undefined {
+        return this.sharedOriginOrNone ?? this.session?.services?.path;
     }
 
     public close(): void {
+        this.changeKeeping?.stop();
+        this.changeKeeping = undefined;
         this.blueprints.dispose();
         this.sceneViews.dispose();
         this.uiView.dispose();

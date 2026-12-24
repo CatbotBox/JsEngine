@@ -116,37 +116,45 @@
       "greatDurationMs": "number",
       "greatForeground": "textColor"
     },
+    "VariedSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "volume": "number",
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
     "ShopSounds": {
-      "doorBell": "asset<audioClip>?",
-      "sale": "asset<audioClip>?",
-      "greatSale": "asset<audioClip>?",
-      "haggle": "asset<audioClip>?",
-      "walkOut": "asset<audioClip>?",
-      "stormOut": "asset<audioClip>?",
-      "restock": "asset<audioClip>?",
-      "dayOver": "asset<audioClip>?",
-      "bankrupt": "asset<audioClip>?",
-      "deed": "asset<audioClip>?",
-      "goal": "asset<audioClip>?",
-      "trustGained": "asset<audioClip>?",
-      "trustLost": "asset<audioClip>?",
-      "gift": "asset<audioClip>?",
-      "crackFound": "asset<audioClip>?",
-      "ouch": "asset<audioClip>?",
-      "orderAgreed": "asset<audioClip>?",
-      "orderHandedOver": "asset<audioClip>?",
-      "orderMissed": "asset<audioClip>?",
-      "goodAdvice": "asset<audioClip>?",
-      "marketOpens": "asset<audioClip>?",
-      "rumourTrue": "asset<audioClip>?",
-      "rumourWrong": "asset<audioClip>?",
-      "inspectionPassed": "asset<audioClip>?",
-      "fined": "asset<audioClip>?",
-      "rivalDeal": "asset<audioClip>?",
-      "crateBought": "asset<audioClip>?",
-      "templeGift": "asset<audioClip>?",
-      "menuMove": "asset<audioClip>?",
-      "menuConfirm": "asset<audioClip>?"
+      "doorBell": "VariedSound",
+      "sale": "VariedSound",
+      "greatSale": "VariedSound",
+      "haggle": "VariedSound",
+      "walkOut": "VariedSound",
+      "stormOut": "VariedSound",
+      "restock": "VariedSound",
+      "dayOver": "VariedSound",
+      "bankrupt": "VariedSound",
+      "deed": "VariedSound",
+      "goal": "VariedSound",
+      "trustGained": "VariedSound",
+      "trustLost": "VariedSound",
+      "gift": "VariedSound",
+      "crackFound": "VariedSound",
+      "ouch": "VariedSound",
+      "orderAgreed": "VariedSound",
+      "orderHandedOver": "VariedSound",
+      "orderMissed": "VariedSound",
+      "goodAdvice": "VariedSound",
+      "marketOpens": "VariedSound",
+      "rumourTrue": "VariedSound",
+      "rumourWrong": "VariedSound",
+      "inspectionPassed": "VariedSound",
+      "fined": "VariedSound",
+      "rivalDeal": "VariedSound",
+      "crateBought": "VariedSound",
+      "templeGift": "VariedSound",
+      "menuMove": "VariedSound",
+      "menuConfirm": "VariedSound"
     },
     "MusicConfig": {
       "title": "asset<audioClip>?",
@@ -1028,94 +1036,319 @@
     "ledgerLength": 40,
     "sounds": {
       "doorBell": {
-        "path": "sounds/doorBell.wav"
+        "clips": [
+          {
+            "path": "sounds/doorBell.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.1
       },
       "sale": {
-        "path": "sounds/sale.wav"
+        "clips": [
+          {
+            "path": "sounds/sale.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "greatSale": {
-        "path": "sounds/greatSale.wav"
+        "clips": [
+          {
+            "path": "sounds/greatSale.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "haggle": {
-        "path": "sounds/haggle.wav"
+        "clips": [
+          {
+            "path": "sounds/haggle.wav"
+          },
+          {
+            "path": "sounds/haggle2.wav"
+          },
+          {
+            "path": "sounds/haggle3.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "walkOut": {
-        "path": "sounds/walkOut.wav"
+        "clips": [
+          {
+            "path": "sounds/walkOut.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0.1
       },
       "stormOut": {
-        "path": "sounds/stormOut.wav"
+        "clips": [
+          {
+            "path": "sounds/stormOut.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "restock": {
-        "path": "sounds/restock.wav"
+        "clips": [
+          {
+            "path": "sounds/restock.wav"
+          },
+          {
+            "path": "sounds/restock2.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "dayOver": {
-        "path": "sounds/dayOver.wav"
+        "clips": [
+          {
+            "path": "sounds/dayOver.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "bankrupt": {
-        "path": "sounds/bankrupt.wav"
+        "clips": [
+          {
+            "path": "sounds/bankrupt.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "deed": {
-        "path": "sounds/deed.wav"
+        "clips": [
+          {
+            "path": "sounds/deed.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "goal": {
-        "path": "sounds/goal.wav"
+        "clips": [
+          {
+            "path": "sounds/goal.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "trustGained": {
-        "path": "sounds/trustGained.wav"
+        "clips": [
+          {
+            "path": "sounds/trustGained.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "trustLost": {
-        "path": "sounds/trustLost.wav"
+        "clips": [
+          {
+            "path": "sounds/trustLost.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "gift": {
-        "path": "sounds/gift.wav"
+        "clips": [
+          {
+            "path": "sounds/gift.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "crackFound": {
-        "path": "sounds/crackFound.wav"
+        "clips": [
+          {
+            "path": "sounds/crackFound.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "ouch": {
-        "path": "sounds/ouch.wav"
+        "clips": [
+          {
+            "path": "sounds/ouch.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "orderAgreed": {
-        "path": "sounds/dealSealed.wav"
+        "clips": [
+          {
+            "path": "sounds/dealSealed.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "orderHandedOver": {
-        "path": "sounds/orderHandedOver.wav"
+        "clips": [
+          {
+            "path": "sounds/orderHandedOver.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "orderMissed": {
-        "path": "sounds/badNews.wav"
+        "clips": [
+          {
+            "path": "sounds/badNews.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "goodAdvice": {
-        "path": "sounds/goodNews.wav"
+        "clips": [
+          {
+            "path": "sounds/goodNews.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "marketOpens": {
-        "path": "sounds/marketOpens.wav"
+        "clips": [
+          {
+            "path": "sounds/marketOpens.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "rumourTrue": {
-        "path": "sounds/goodNews.wav"
+        "clips": [
+          {
+            "path": "sounds/goodNews.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "rumourWrong": {
-        "path": "sounds/badNews.wav"
+        "clips": [
+          {
+            "path": "sounds/badNews.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "inspectionPassed": {
-        "path": "sounds/dealSealed.wav"
+        "clips": [
+          {
+            "path": "sounds/dealSealed.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "fined": {
-        "path": "sounds/fined.wav"
+        "clips": [
+          {
+            "path": "sounds/fined.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "rivalDeal": {
-        "path": "sounds/dealSealed.wav"
+        "clips": [
+          {
+            "path": "sounds/dealSealed.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "crateBought": {
-        "path": "sounds/crateBought.wav"
+        "clips": [
+          {
+            "path": "sounds/crateBought.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "templeGift": {
-        "path": "sounds/templeGift.wav"
+        "clips": [
+          {
+            "path": "sounds/templeGift.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "menuMove": {
-        "path": "sounds/menuMove.wav"
+        "clips": [
+          {
+            "path": "sounds/menuMove.wav"
+          },
+          {
+            "path": "sounds/menuMove2.wav"
+          },
+          {
+            "path": "sounds/menuMove3.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "menuConfirm": {
-        "path": "sounds/menuConfirm.wav"
+        "clips": [
+          {
+            "path": "sounds/menuConfirm.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.02,
+        "volumeJitterFraction": 0.1
       }
     },
     "music": {

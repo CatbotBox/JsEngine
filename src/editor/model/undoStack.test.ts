@@ -347,6 +347,103 @@ describe("undo stack", () => {
         expect(notifications).toBe(2);
     });
 
+    describe("going back to a mark", () => {
+        const labels = (): [readonly string[], readonly string[]] => [stack.history.doneOldestFirst, stack.history.undoneNextFirst];
+        const move = (label: string, before: number, after: number): UndoCommand => FieldsCommand.record(refs, label, [change(ENTITY, before, after, "x")]);
+        const fileStep = (label: string): UndoCommand => ({label, undo: () => Promise.resolve(), redo: () => Promise.resolve()});
+
+        test("the steps made since become the next redo steps, without running them", async () => {
+            stack.push(move("A", 0, 1));
+            const mark = stack.mark();
+            stack.push(move("B", 1, 2));
+            stack.push(move("C", 2, 3));
+            expect(stack.returnTo(mark).map(command => command.label)).toEqual(["B", "C"]);
+            expect([labels(), world.requests]).toEqual([[["A"], ["B", "C"]], []]);
+            await stack.redo();
+            expect([labels(), world.fields.get("1/LocalPosition.x")]).toEqual([[["A", "B"], ["C"]], 2]);
+        });
+
+        test("steps undone since are done again, without running them", async () => {
+            stack.push(move("A", 0, 1));
+            stack.push(move("B", 1, 2));
+            const mark = stack.mark();
+            await stack.jumpTo(0);
+            world.requests.length = 0;
+            expect([stack.returnTo(mark), labels(), world.requests]).toEqual([[], [["A", "B"], []], []]);
+        });
+
+        test("a step that grew since keeps the part it had, and redo brings the rest", async () => {
+            stack.push(move("Drag", 0, 1), "drag");
+            const mark = stack.mark();
+            stack.push(move("Drag", 1, 5), "drag");
+            expect([stack.returnTo(mark).length, labels()]).toEqual([1, [["Drag"], ["Drag"]]]);
+            await stack.redo();
+            expect(world.fields.get("1/LocalPosition.x")).toBe(5);
+            await stack.jumpTo(0);
+            expect(world.fields.get("1/LocalPosition.x")).toBe(0);
+        });
+
+        test("steps that only change files stay as they are", async () => {
+            stack.push(fileStep("Undone file"));
+            stack.push(move("A", 0, 1));
+            const mark = stack.mark();
+            await stack.jumpTo(0);
+            stack.returnTo(mark);
+            expect(labels()).toEqual([["A"], ["Undone file"]]);
+            stack.push(move("B", 1, 2));
+            stack.push(fileStep("New file"));
+            expect(stack.returnTo(mark).map(command => command.label)).toEqual(["B"]);
+            expect(labels()).toEqual([["A", "New file"], ["B"]]);
+        });
+
+        test("a history that went another way since, or was cleared, is the one of the mark again", async () => {
+            const empty = stack.mark();
+            stack.push(move("A", 0, 1));
+            stack.push(move("B", 1, 2));
+            await stack.undo();
+            const mark = stack.mark(), position = stack.position;
+            await stack.undo();
+            stack.push(move("Other", 0, 9));
+            stack.returnTo(mark);
+            expect([labels(), stack.position === position]).toEqual([[["A"], ["B"]], true]);
+            stack.clear();
+            stack.push(move("Later", 0, 1));
+            stack.returnTo(empty);
+            expect(labels()).toEqual([[], []]);
+            stack.push(move("C", 0, 1));
+            stack.returnTo(empty);
+            expect(labels()).toEqual([[], ["C"]]);
+        });
+
+        test("references live and die as they did at the mark", () => {
+            const kept = refs.refOf(ENTITY), deleted = refs.refOf(OTHER), mark = refs.mark();
+            refs.markDead(deleted);
+            refs.rebind(kept, 8 as Entity);
+            const again = refs.refOf(ENTITY);
+            refs.returnTo(mark);
+            expect([kept.alive, kept.handle, deleted.alive, deleted.handle, again.alive]).toEqual([true, ENTITY, true, OTHER, false]);
+            expect([refs.refOf(ENTITY) === kept, refs.refOf(OTHER) === deleted, refs.size]).toEqual([true, true, 2]);
+        });
+
+        test("references made in another world since are not taken for entities of the mark", () => {
+            const mark = refs.mark();
+            refs.remap(new Map());
+            const elsewhere = refs.refOf(ENTITY);
+            refs.returnTo(mark);
+            expect([elsewhere.alive, refs.size]).toEqual([false, 0]);
+        });
+
+        test("a reference made since names the entity it was made for, also after that one was deleted and its handle was given out again", () => {
+            const mark = refs.mark(), deleted = refs.refOf(ENTITY);
+            refs.markDead(deleted);
+            refs.mark();
+            const reused = refs.refOf(ENTITY), other = refs.refOf(OTHER);
+            refs.rebind(other, 9 as Entity);
+            refs.returnTo(mark);
+            expect([deleted.alive, deleted.handle, reused.alive, other.alive, other.handle]).toEqual([true, ENTITY, false, true, OTHER]);
+        });
+    });
+
     test("the oldest entries are dropped past the limit", () => {
         const small = new UndoStack({client: world, refs, files: UNUSED_FILES}, 2);
         for (let i = 0; i < 5; i++) small.push(new RenameCommand(`Rename ${i}`, refs.refOf(ENTITY), null, `name ${i}`));

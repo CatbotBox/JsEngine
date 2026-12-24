@@ -10,6 +10,7 @@ import {errorText} from "../debugging/errorText";
 export const SAVE_DATA_OPEN_TIMEOUT_MS = 5000;
 
 const NO_TEXTS: SaveDataTexts = new Map();
+const HELD = true;
 const READ_ACTION = "read from";
 const WRITE_ACTION = "written to";
 const NOT_A_SAVE_DOCUMENT = "not a jsengine save document";
@@ -90,6 +91,27 @@ export class SaveData extends Resource {
         const key = requireSaveDataKey(document.key);
         this._texts.delete(key);
         this.queue(store => store.remove(key));
+    }
+
+    public hold(document: SaveDocument<unknown>): Promise<boolean> {
+        const key = requireSaveDataKey(document.key), store = this._store;
+        return store === undefined ? Promise.resolve(HELD) : store.hold(key);
+    }
+
+    public keys(): readonly string[] {
+        return [...this._texts.keys()];
+    }
+
+    public async reread(): Promise<void> {
+        let writes: Promise<void>, texts: SaveDataTexts;
+        do {
+            writes = this._writes;
+            await writes;
+            if (this._store === undefined) return;
+            texts = await readWithin(this._store, SAVE_DATA_OPEN_TIMEOUT_MS);
+        } while (writes !== this._writes);
+        this._texts.clear();
+        for (const [key, text] of texts) this._texts.set(key, text);
     }
 
     public flush(): Promise<void> {

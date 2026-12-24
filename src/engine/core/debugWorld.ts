@@ -21,6 +21,8 @@ export interface SystemErrorHandler {
     systemRecovered(system: System): void;
 }
 
+export type UpdatingSystemWatcher = (systemOrNone: System | undefined) => void;
+
 export function systemFailure(systemName: string, cause: unknown): Error {
     const failure = new Error(`error while running system: ${systemName} Error: ${cause}`, {cause});
     const causeStack = cause instanceof Error ? cause.stack : undefined;
@@ -49,6 +51,7 @@ export function updateOrderLabel(system: System): string {
 export class DebugWorld extends World {
 
     public systemErrorHandler: SystemErrorHandler | undefined;
+    public updatingSystemWatcher: UpdatingSystemWatcher | undefined;
     private _systemPerfStat?: Map<System, AverageStat>;
     private _rerunDepth = NO_RERUN_DEPTH;
     private _updatingSystem: System | undefined = undefined;
@@ -85,6 +88,7 @@ export class DebugWorld extends World {
             if (reruns) world._rerunDepth++;
             const outerSystem = world._updatingSystem, outerResimulatingGroup = world._resimulatingGroup;
             world._updatingSystem = systemInstance;
+            world.updatingSystemWatcher?.(systemInstance);
             if (resimulates && outerResimulatingGroup === undefined) world._resimulatingGroup = systemInstance;
             try {
                 onUpdate.call(systemInstance);
@@ -97,6 +101,7 @@ export class DebugWorld extends World {
             } finally {
                 if (reruns) world._rerunDepth--;
                 world._updatingSystem = outerSystem;
+                world.updatingSystemWatcher?.(outerSystem);
                 world._resimulatingGroup = outerResimulatingGroup;
             }
             if (timed) statTracker.add(performance.now() - startMs);

@@ -5,7 +5,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {Velocity} from "@jsengine/engine/motion";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {TanksConfig} from "../../generated/config";
-import type {TankSound} from "../../generated/config";
+import type {EngineSound} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
 import {EFFECTS_BUS} from "./tankSoundPlayer";
 import {simulationRunning} from "../flow/runPhases";
@@ -74,7 +74,7 @@ export class EngineSoundSystem extends System {
         return this._ownTank;
     }
 
-    private start(engine: TankSound, volume: number): void {
+    private start(engine: EngineSound, volume: number): void {
         if (engine.clip === undefined) return;
         this._voice = AudioSource.playClip(this.world, engine.clip, {bus: EFFECTS_BUS, volume, loop: LOOPING, whenNotLoaded: AudioWhenNotLoaded.Skip});
     }

@@ -36,6 +36,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     getUiViewInfo: "keeps",
     setSelection: "keeps",
     saveScene: "ends",
+    readScene: "ends",
     loadScene: "ends",
     unloadScene: "ends",
     setActiveScene: "ends",
