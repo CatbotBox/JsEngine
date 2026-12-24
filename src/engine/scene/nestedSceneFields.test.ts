@@ -44,7 +44,7 @@ class Tuning extends Resource {
 class Spawner extends Component {
     public static readonly schema = componentSchema(Spawner, "Spawner")
         .list("waves", {kind: "struct", fields: structFields<{enemy: PrefabAsset | undefined}>().prefab("enemy").build()})
-        .dataAsset("tuning", Tuning)
+        .dataAsset("tuning", Tuning, "Tuning")
         .prefab("boss")
         .build();
 
