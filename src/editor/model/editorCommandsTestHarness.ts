@@ -94,6 +94,7 @@ export interface FakeWorkspace {
     undoLabel: string | undefined;
     entityKeysFocused: boolean;
     gameViewOptions: GameViewOptions;
+    othersSelectionsShown: boolean;
     projectSelection: readonly string[];
     handleModes: HandleModes;
     tweenPreviewing: boolean;
@@ -120,7 +121,7 @@ export function fakeEditor(): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false, readOnly: false,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, othersSelectionsShown: true, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false, readOnly: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -177,6 +178,8 @@ export function fakeEditor(): FakeEditor {
             },
         },
         get gameViewOptions() { return workspace.gameViewOptions; },
+        othersSelections: {get shown() { return workspace.othersSelectionsShown; }},
+        setOthersSelectionsShown: (shown: boolean) => workspace.othersSelectionsShown = shown,
         setGameViewOption: (choice: GameViewOptionChoice) => workspace.gameViewOptions = withGameViewOption(workspace.gameViewOptions, choice),
         dataAssetTypeNames: () => ["SwarmTuning"],
         scenes: sceneDocuments,

@@ -255,6 +255,11 @@ export interface SetSelectionRequest {
     readonly entities: readonly Entity[];
 }
 
+export interface SetOthersSelectionRequest {
+    readonly op: "setOthersSelection";
+    readonly entities: readonly Entity[];
+}
+
 export interface SaveSceneRequest {
     readonly op: "saveScene";
     readonly scene?: EditorSceneRef;
@@ -421,6 +426,7 @@ export type EditorRequest =
     | PickUiNodesRequest
     | GetUiViewInfoRequest
     | SetSelectionRequest
+    | SetOthersSelectionRequest
     | SaveSceneRequest
     | ReadSceneRequest
     | LoadSceneRequest
@@ -1027,6 +1033,7 @@ export interface EditorResultByOp {
     readonly pickUiNodes: PickEntitiesResult;
     readonly getUiViewInfo: EditorUiViewInfo;
     readonly setSelection: SetSelectionResult;
+    readonly setOthersSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
     readonly readScene: ReadSceneResult;
     readonly loadScene: LoadSceneResult;

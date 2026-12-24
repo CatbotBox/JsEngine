@@ -15,6 +15,7 @@ import {projectFolderMenu, projectItemMenu} from "./projectMenus";
 import {PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
+import {OTHERS_SELECTIONS_LABEL} from "./viewCommands";
 import {HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "./handleModes";
 
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
@@ -293,6 +294,19 @@ describe("editor context menus", () => {
         const windowMenu = menuNamed(menuBarItems(editor), "Window");
         action(windowMenu, "Stats").run();
         expect(editor.workspace.gameViewOptions.stats).toBe(true);
+    });
+
+    test("the others' selections in the Scene view can be turned off and on from the Window menu, by a guest too", () => {
+        const editor = fakeEditor();
+        const command = editor.commands.view.othersSelections;
+        expect([command.stateAlone().enabled, command.stateAlone().checked]).toEqual([false, false]);
+        editor.mount();
+        editor.workspace.readOnly = true;
+        expect([command.stateAlone().enabled, command.stateAlone().checked]).toEqual([true, true]);
+        action(menuNamed(menuBarItems(editor), "Window"), OTHERS_SELECTIONS_LABEL).run();
+        expect([editor.workspace.othersSelectionsShown, command.stateAlone().checked]).toEqual([false, false]);
+        command.runAlone();
+        expect(editor.workspace.othersSelectionsShown).toBe(true);
     });
 
     test("the view commands move focus to the Scene or Game view; with the game view maximized the Scene view and Frame Selected are unavailable", () => {

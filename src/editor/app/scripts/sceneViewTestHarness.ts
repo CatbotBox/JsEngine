@@ -15,14 +15,15 @@ import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneOverlaySystem} from "./sceneViewOverlay";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {EditorAppSceneProblemSystem} from "./sceneViewProblem";
-import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs} from "./sceneTabsComponents";
+import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs, EditorAppSelectionName} from "./sceneTabsComponents";
+import {EditorAppSelectionNamesSystem} from "./selectionNames";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
 import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
 
 const SCENE_PANEL_NAME = "scenePanel";
 export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
-    ...[EditorAppSceneProblem, EditorAppSceneTabs, EditorAppPrefabBreadcrumb, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    ...[EditorAppSceneProblem, EditorAppSceneTabs, EditorAppPrefabBreadcrumb, EditorAppSelectionName, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
 ];
 const SCENE_VIEW_NAME = "sceneView";
 const SCENE_PROBLEM_NAME = "sceneViewProblem";
@@ -39,7 +40,7 @@ export class SceneViewTestWorld extends AppUiTestWorld {
         super(new World({platform}));
         const world = this.world;
         if (sharedProjectOrNone !== undefined) world.resources.insert(sharedProjectOrNone);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSceneProblemSystem]);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSelectionNamesSystem, EditorAppSceneProblemSystem]);
         const named = loadAppPanel(world, {
             panelName: SCENE_PANEL_NAME,
             schemas: SCENE_PANEL_SCHEMAS,

@@ -10,6 +10,7 @@ import type {EntityTreeNode} from "../../model/entityTree";
 import {EMPTY_SEARCH, matchesHierarchySearch, parseHierarchySearch} from "../../model/hierarchySearch";
 import {sceneGroups} from "../../model/sceneHierarchy";
 import type {SceneGroup} from "../../model/sceneHierarchy";
+import {COLLABORATOR_TEXT} from "./collaboratorColors";
 import {HierarchyTreeShape} from "./hierarchyTreeShape";
 import {DISABLED_PREFAB_COLOR, PREFAB_COLOR} from "./prefabColor";
 
@@ -20,7 +21,6 @@ const NO_INPUTS = "";
 const NO_SUFFIX = "";
 const NO_MEMBERS: readonly CollabMember[] = [];
 const NO_BADGES: ReadonlyMap<UiTreeKey, UiTreeRowBadge> = new Map();
-const COLLABORATOR_BADGE_TEXT = TextColor.packedRgb(0xffffff);
 
 export function isEntityKey(key: UiTreeKey): key is Entity {
     return typeof key === "number";
@@ -124,7 +124,7 @@ export class EditorAppHierarchyTree implements UiTreeSource {
         for (const summary of this._shape.summaries.values()) {
             const selectors = selectorsOfSummary(workspace, summary);
             if (selectors.length === 0) continue;
-            badges.set(summary.entity, {text: selectors.map(member => memberInitial(member.name)).join(""), foreground: COLLABORATOR_BADGE_TEXT, background: TextColor.packedRgb(selectors[0].color)});
+            badges.set(summary.entity, {text: selectors.map(member => memberInitial(member.name)).join(""), foreground: COLLABORATOR_TEXT, background: TextColor.packedRgb(selectors[0].color)});
         }
         return badges;
     }

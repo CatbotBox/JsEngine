@@ -1820,6 +1820,9 @@
           "heightMode": "fill",
           "height": 1
         },
+        "UiLayout": {
+          "clip": true
+        },
         "UiWorldView": {},
         "UiLines": {},
         "UiInteractable": {
