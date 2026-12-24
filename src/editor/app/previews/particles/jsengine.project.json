@@ -1,0 +1,9 @@
+{
+  "name": "Particle preview",
+  "startScene": "scenes/preview.scene.json",
+  "schemas": {
+    "exclude": [
+      "PreviewedEffect"
+    ]
+  }
+}
