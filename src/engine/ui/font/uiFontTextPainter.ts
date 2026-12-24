@@ -7,6 +7,7 @@ import {UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y} from "../node/uiDrawList";
 import type {UiDrawList} from "../node/uiDrawList";
 import {snappedUiEdge} from "../node/uiSnapping";
 import type {SnappedUiRect} from "../node/uiSnapping";
+import {UI_HEADING_FACE} from "../text/textMetrics";
 import type {UiGlyphSink, UiTextPainter} from "../text/textPainter";
 
 export function centredBaselinePx(rowHeightPx: number, ascentPx: number, descentPx: number): number {
@@ -14,12 +15,16 @@ export function centredBaselinePx(rowHeightPx: number, ascentPx: number, descent
 }
 
 export class UiFontTextPainter extends Resource implements UiTextPainter {
-    public constructor(public readonly face: CanvasFontFace, private readonly defaultRgb: number = DEFAULT_TEXT_FOREGROUND_RGB) {
+    public constructor(public readonly face: CanvasFontFace, private readonly defaultRgb: number = DEFAULT_TEXT_FOREGROUND_RGB, private readonly headingFace: CanvasFontFace = face) {
         super();
     }
 
+    public faceOf(face?: number): CanvasFontFace {
+        return face === UI_HEADING_FACE ? this.headingFace : this.face;
+    }
+
     public placeGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, rgb: number, sink: UiGlyphSink): void {
-        const face = this.face, geometry = list.geometry, glyphs = list.glyphs, base = command * UI_DRAW_FLOATS;
+        const face = this.faceOf(list.faces[command]), geometry = list.geometry, glyphs = list.glyphs, base = command * UI_DRAW_FLOATS;
         const fontPx = face.fontPxForRow(unitHeightPx);
         const rowTopPx = snappedUiEdge(geometry[base + UI_DRAW_Y], unitHeightPx);
         const baselinePx = rowTopPx + centredBaselinePx(unitHeightPx, face.ascentPerEm * fontPx, face.descentPerEm * fontPx);

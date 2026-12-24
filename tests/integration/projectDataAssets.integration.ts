@@ -3,6 +3,7 @@ import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builti
 import {directoryFileSource} from "../../src/engine/platform/directoryFileSource";
 import {DATA_ASSET_FILE_SUFFIX, DataAssets, describeSchemaChange} from "../../src/engine/scene";
 import {nodePlatform} from "../../src/hosts/terminal";
+import {hostedProjectPathsOf} from "../../src/toolchain/project";
 import {documentPathsUnder} from "../../src/toolchain/projectDocuments";
 import type {GeneratedFilesUse} from "../../src/toolchain/projectData/generatedModules";
 import {outdatedScenesIn} from "../../src/toolchain/projectData/outdatedScenes";
@@ -31,7 +32,8 @@ function checkPrefabInstances(folder: string): void {
 }
 
 registerBuiltinImageDecoders();
-for (const folder of checkedProjectFolders()) {
+const projectFolders = checkedProjectFolders().flatMap(folder => [folder, ...hostedProjectPathsOf(folder).map(path => join(folder, path))]);
+for (const folder of projectFolders) {
     checkDataAssets(folder, "asTheyAre");
     checkPrefabInstances(folder);
 }

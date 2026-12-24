@@ -10,6 +10,7 @@ const CLEAR_ALPHA = 0;
 const RGBA_BYTES_PER_PIXEL = 4;
 const ALPHA_BYTE = 3;
 const NO_INK_PX = 0;
+const FONT_SIZE_END = "px ";
 
 export interface BarGlyphFill {
     readonly text: string;
@@ -27,7 +28,7 @@ export class BarGlyphContext implements GlyphCanvasContext {
     public readonly measured: string[] = [];
     private readonly _alpha: Uint8Array;
 
-    public constructor(public readonly widthPx: number, public readonly heightPx: number, private readonly advancesPerEm: ReadonlyMap<string, number>) {
+    public constructor(public readonly widthPx: number, public readonly heightPx: number, private readonly advancesPerEm: ReadonlyMap<string, number>, private readonly advancesByFont: ReadonlyMap<string, number> = new Map()) {
         this._alpha = new Uint8Array(widthPx * heightPx);
     }
 
@@ -35,11 +36,15 @@ export class BarGlyphContext implements GlyphCanvasContext {
         return parseFloat(this.font);
     }
 
+    public get fontFamily(): string {
+        return this.font.slice(this.font.indexOf(FONT_SIZE_END) + FONT_SIZE_END.length);
+    }
+
     public measureText(text: string): GlyphCanvasMetrics {
         this.measured.push(text);
         const fontPx = this.fontPx;
         return {
-            width: (this.advancesPerEm.get(text) ?? DEFAULT_BAR_ADVANCE_PER_EM) * fontPx,
+            width: (this.advancesByFont.get(this.fontFamily) ?? this.advancesPerEm.get(text) ?? DEFAULT_BAR_ADVANCE_PER_EM) * fontPx,
             fontBoundingBoxAscent: BAR_ASCENT_PER_EM * fontPx,
             fontBoundingBoxDescent: BAR_DESCENT_PER_EM * fontPx,
             actualBoundingBoxLeft: NO_INK_PX,
@@ -76,11 +81,11 @@ export class BarGlyphContext implements GlyphCanvasContext {
 export class BarGlyphCanvas {
     public readonly contexts: BarGlyphContext[] = [];
 
-    public constructor(private readonly advancesPerEm: ReadonlyMap<string, number> = new Map()) {
+    public constructor(private readonly advancesPerEm: ReadonlyMap<string, number> = new Map(), private readonly advancesByFont: ReadonlyMap<string, number> = new Map()) {
     }
 
     public readonly create = (widthPx: number, heightPx: number): BarGlyphContext => {
-        const context = new BarGlyphContext(widthPx, heightPx, this.advancesPerEm);
+        const context = new BarGlyphContext(widthPx, heightPx, this.advancesPerEm, this.advancesByFont);
         this.contexts.push(context);
         return context;
     };

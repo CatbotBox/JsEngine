@@ -230,7 +230,7 @@ describe("mains generator host features", () => {
     const UI_FONT_LINES = [`import {installDefaultUiFontText} from "@jsengine/engine/ui/font";`, "    installDefaultUiFontText(world);"];
     const FEATURE_NAMES = [
         "webAudioPageFeature", "GAMEPAD_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "installPageHostCommands", "installNetworkClient", "installLaunchParameters",
-        "installSaveData", "installDevicePixelRatio", "installDefaultUiFontText", "installLocalGameServer", "lanIpv4Addresses",
+        "installSaveData", "installDevicePixelRatio", "installDefaultUiFontText", "installUiFonts", "installLocalGameServer", "lanIpv4Addresses",
     ];
 
     function codeNaming(entryPoint: string, name: string): ProjectFiles {
@@ -353,6 +353,14 @@ describe("mains generator host features", () => {
             expect([manifest, mainsNaming(output, "installDefaultUiFontText")]).toEqual([manifest, inEach(CANVAS_WORKERS, UI_FONT_LINES)]);
             expectInstalledAfterBackend(output, CANVAS_WORKERS, UI_FONT_LINES[1]);
         }
+    });
+
+    test("a bound UiFonts asset installs its fonts in the pixels and gpu workers, not in a terminal, a cells page or a project that keeps the pixel font", () => {
+        const resources = [{type: "UiFonts", path: "assets/fonts.asset.json"}];
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Typeset", resources});
+        expect(featuresNamedBy(output)).toEqual(["installUiFonts"]);
+        expect(mainsNaming(output, "installUiFonts")).toEqual(inEach(CANVAS_WORKERS, [`import {installUiFonts} from "@jsengine/engine/ui/font";`, "    installUiFonts(world);"]));
+        expect(featuresNamedBy(generateFixture(MAINS_GENERATOR, {name: "Retro", uiFont: "pixel", resources}).output)).toEqual([]);
     });
 
     test("LocalGameServer in code of a project with a server target is installed in the terminal main, starting the project with server roles", () => {
