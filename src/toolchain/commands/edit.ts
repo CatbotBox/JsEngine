@@ -127,6 +127,10 @@ export function connectedOriginOf(text: string): string {
     return url.origin;
 }
 
+export function pairingCodeOfInvitation(text: string): string | undefined {
+    return new URL(text).searchParams.get(PAIRING_CODE_PARAMETER) ?? undefined;
+}
+
 function readPem(path: string, option: string): string {
     try {
         return readFileSync(path, UTF8);
@@ -214,7 +218,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     if (options.flag("node")) throw usageError(TERMINAL_EDITOR_NEEDS_BUN);
     if (connectText !== undefined) {
         const origin = connectedOriginOf(connectText);
-        return await editRemotely(options, target, {origin, pairingCodeOrNone: options.value("code"), fingerprintOrNone: pinnedFingerprintOf(options.value(FINGERPRINT_PARAMETER), origin)});
+        return await editRemotely(options, target, {origin, pairingCodeOrNone: options.value("code") ?? pairingCodeOfInvitation(connectText), fingerprintOrNone: pinnedFingerprintOf(options.value(FINGERPRINT_PARAMETER), origin)});
     }
     const folder = editedProjectFolder(options.value("project"));
     const sharing = sharingOf(options, folder, sharedPagePath(target, options.value("backend")));
