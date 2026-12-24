@@ -1,5 +1,5 @@
 import {createHash, createHmac, randomBytes, timingSafeEqual} from "crypto";
-import {LAUNCH_KEY_META_NAME} from "../../engine/project/launchKey";
+import {LAUNCH_KEY_META_NAME} from "../../engine/project/launchKeyMetaName";
 import {OWNER_KEY_HEADER} from "../project/sharingApi";
 
 const KEY_BYTES = 32;

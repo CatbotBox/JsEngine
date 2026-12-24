@@ -1,4 +1,4 @@
-import {LAUNCH_KEY_META_NAME} from "../../engine/project/launchKey";
+import {LAUNCH_KEY_META_NAME} from "../../engine/project/launchKeyMetaName";
 
 export interface LaunchKeyElement {
     getAttribute(name: string): string | null;
