@@ -26,13 +26,19 @@ export const PAIRING_CODE_MISSING = "Type the code that the owner's Network pane
 const SERVER_TROUBLE_TEXTS: Readonly<Record<ServerTrouble, string>> = {
     away: "The project server does not answer. Your changes stay in this editor, and it goes on as soon as the server is back.",
     unpaired: "The editor that shares this project was started again and has a new pairing code. Your changes stay in this editor.",
+    sharingEnded: "The owner stopped sharing this project. Your changes stay in this editor but can no longer be saved. If it is shared again, ask for a new code.",
     otherProject: "This address shares another project now. Your changes stay in this editor; it goes on when the project is shared here again.",
 };
 
+const TROUBLES_A_CODE_ENDS: ReadonlySet<ServerTrouble | undefined> = new Set(["unpaired", "sharingEnded"]);
 const NO_CODE = "";
 
 export function serverTroubleText(trouble: ServerTrouble): string {
     return SERVER_TROUBLE_TEXTS[trouble];
+}
+
+export function endsWithCode(troubleOrNone: ServerTrouble | undefined): boolean {
+    return TROUBLES_A_CODE_ENDS.has(troubleOrNone);
 }
 
 async function pairAgain(host: ServerTroubleCommandHost): Promise<void> {
@@ -48,7 +54,7 @@ async function pairAgain(host: ServerTroubleCommandHost): Promise<void> {
 export function registerPairAgainCommand(registry: CommandRegistry, host: ServerTroubleCommandHost): Command<void> {
     return registry.add({
         id: PAIR_AGAIN_COMMAND_ID, category: FILE_CATEGORY, label: PAIR_AGAIN_LABEL,
-        disabledReason: () => host.controlsOrNone()?.serverTrouble === "unpaired" ? undefined : PAIRED_REASON,
+        disabledReason: () => endsWithCode(host.controlsOrNone()?.serverTrouble) ? undefined : PAIRED_REASON,
         run: () => void pairAgain(host),
     });
 }

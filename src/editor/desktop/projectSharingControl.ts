@@ -14,7 +14,7 @@ import {shareAddresses, shareBaseUrls} from "./shareAddresses";
 import {shareTlsCredentialsOf} from "./shareTerms";
 import type {ShareTerms} from "./shareTerms";
 
-export type SharingServer = Pick<ProjectServer, "openProject" | "shareProject" | "unshareProject" | "announceSharing" | "handle" | "sessionJoin">;
+export type SharingServer = Pick<ProjectServer, "openProject" | "shareProject" | "unshareProject" | "visitorsOf" | "announceSharing" | "handle" | "sessionJoin">;
 
 export const TakenPort = {
     Refuses: "refuses",
@@ -94,7 +94,7 @@ export class ProjectSharingControl {
     }
 
     public stop(): Promise<void> {
-        return this.afterEarlierChanges(async () => this.stopNow());
+        return this.afterEarlierChanges(() => this.stopNow());
     }
 
     public currentCodes(): PairingCodes {
@@ -114,7 +114,7 @@ export class ProjectSharingControl {
         if (running === undefined) return {...base, runningOrNull: null};
         const {projectId, projectName, startedAtMs, baseUrls} = running, {editor, guest} = this.currentCodes();
         const pageUrls = baseUrls.map(url => new URL(terms.pagePathOrNone ?? SITE_ROOT, `${url}/`).href);
-        return {...base, runningOrNull: {projectId, projectName, startedAtMs, pageUrls, editorCode: shown(editor), guestCode: shown(guest)}};
+        return {...base, runningOrNull: {projectId, projectName, startedAtMs, pageUrls, editorCode: shown(editor), guestCode: shown(guest), visitors: this.options.server.visitorsOf(projectId)}};
     }
 
     public async change(request: SharingRequest, folderOf: (projectId: string) => string): Promise<SharingState> {
@@ -172,13 +172,14 @@ export class ProjectSharingControl {
         throw new HttpError(HTTP_CONFLICT, `"${running.projectName}" is shared already, and only one project can be shared at a time; stop sharing it first`);
     }
 
-    private stopNow(): void {
+    private async stopNow(): Promise<void> {
         const open = this.open;
         if (open === undefined) return;
         this.open = undefined;
+        const {server} = this.options;
         open.share.end();
-        open.listener.close();
-        this.options.server.unshareProject(open.running.projectId);
-        this.options.server.announceSharing();
+        server.unshareProject(open.running.projectId);
+        await open.listener.close();
+        server.announceSharing();
     }
 }

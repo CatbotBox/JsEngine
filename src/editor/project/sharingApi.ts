@@ -1,5 +1,10 @@
+import {isCollabRole} from "./collabProtocol";
+import type {CollabRole} from "./collabProtocol";
+
 export const PROJECT_SHARING_ROUTE = "sharing";
 export const PROJECT_EVENT_SHARING_CHANGED = "sharing-changed";
+export const PROJECT_EVENT_SHARING_ENDED = "sharing-ended";
+export const SHARING_ENDED = "the owner stopped sharing this project";
 export const OWNER_KEY_HEADER = "X-JsEngine-Owner-Key";
 
 export const ShareReach = {
@@ -21,6 +26,12 @@ export interface ShownPairingCode {
     readonly expiresAtMs: number;
 }
 
+export interface SharingVisitor {
+    readonly name: string;
+    readonly role: CollabRole;
+    readonly unsavedFiles: readonly string[];
+}
+
 export interface RunningSharingState {
     readonly projectId: string;
     readonly projectName: string;
@@ -28,6 +39,7 @@ export interface RunningSharingState {
     readonly pageUrls: readonly string[];
     readonly editorCode: ShownPairingCode;
     readonly guestCode: ShownPairingCode;
+    readonly visitors: readonly SharingVisitor[];
 }
 
 export interface SharingState {
@@ -61,9 +73,17 @@ function isCode(value: unknown): value is ShownPairingCode {
     return isObject(value) && typeof value.code === "string" && typeof value.expiresAtMs === "number";
 }
 
+function isTextList(value: unknown): value is readonly string[] {
+    return Array.isArray(value) && value.every(each => typeof each === "string");
+}
+
+function isVisitor(value: unknown): value is SharingVisitor {
+    return isObject(value) && typeof value.name === "string" && isCollabRole(value.role) && isTextList(value.unsavedFiles);
+}
+
 function isRunning(value: unknown): value is RunningSharingState {
     return isObject(value) && typeof value.projectId === "string" && typeof value.projectName === "string" && typeof value.startedAtMs === "number"
-        && Array.isArray(value.pageUrls) && value.pageUrls.every(url => typeof url === "string") && isCode(value.editorCode) && isCode(value.guestCode);
+        && isTextList(value.pageUrls) && isCode(value.editorCode) && isCode(value.guestCode) && Array.isArray(value.visitors) && value.visitors.every(isVisitor);
 }
 
 export function isSharingState(value: unknown): value is SharingState {

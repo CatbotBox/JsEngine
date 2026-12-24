@@ -20,7 +20,7 @@ function codeOf(kind: string, round: number, expiresAtMs: number): ShownPairingC
 export function fakeRunning(round: number = FIRST_ROUND, expiresAtMs: number = FAKE_SHARED_AT_MS + FAKE_CODE_LIFETIME_MS): RunningSharingState {
     return {
         projectId: FAKE_PROJECT_ID, projectName: FAKE_PROJECT_NAME, startedAtMs: FAKE_SHARED_AT_MS, pageUrls: [`http://${HOME_ADDRESS.host}:8090/app/?backend=pixels`],
-        editorCode: codeOf("EDIT", round, expiresAtMs), guestCode: codeOf("LOOK", round, expiresAtMs),
+        editorCode: codeOf("EDIT", round, expiresAtMs), guestCode: codeOf("LOOK", round, expiresAtMs), visitors: [],
     };
 }
 

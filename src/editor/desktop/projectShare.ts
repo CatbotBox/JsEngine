@@ -11,6 +11,7 @@ import {
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
 import {CollabRole} from "../project/collabProtocol";
+import {SHARING_ENDED} from "../project/sharingApi";
 import type {NetworkTransportAcceptor} from "../../engine/network";
 import {HttpError} from "./httpError";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
@@ -50,7 +51,6 @@ export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
 export const UNPAIRED_CLIENT = "this editor is not paired with the one that shares the project; it needs a code from the owner's Network panel";
 export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the one their Network panel shows now";
-export const SHARING_ENDED = "the owner stopped sharing this project";
 export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 
 const TOKEN_BYTES = 32;

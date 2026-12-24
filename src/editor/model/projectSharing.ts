@@ -1,6 +1,8 @@
 import {OwnerKeyRefusedError} from "../project/ownerSharingClient";
-import type {SharingRequest, SharingState} from "../project/sharingApi";
+import type {SharingRequest, SharingState, SharingVisitor} from "../project/sharingApi";
+import type {EditorPrompts} from "./editorPrompts";
 import type {OwnedProjectSharing} from "./projectSharingAccess";
+import {stopSharingQuestion} from "./stopSharingQuestion";
 import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectSharingView {
@@ -17,6 +19,8 @@ export interface SharingClock {
 
 export const NOTHING_KNOWN: ProjectSharingView = {stateOrNone: undefined, problemOrNone: undefined, changing: false};
 export const SHORTEST_CODE_CHECK_MS = 1_000;
+
+const NOBODY: readonly SharingVisitor[] = [];
 
 const REAL_CLOCK: SharingClock = {
     now: () => Date.now(),
@@ -35,6 +39,7 @@ export class ProjectSharing {
     private refreshWaits = false;
     private visible = false;
     private disposed = false;
+    private asking = false;
     private stopCodeCheck: () => void = noCodeCheck;
     private readonly stopFollowing: () => void;
 
@@ -59,6 +64,20 @@ export class ProjectSharing {
             const view = await this.answeredView(() => this.sharing.client.change(request));
             this.show({...view, changing: false});
         });
+    }
+
+    public async stop(prompts: Pick<EditorPrompts, "askForChoice">): Promise<void> {
+        if (this.asking || this.shown.changing || this.disposed) return;
+        this.asking = true;
+        try {
+            await this.afterEarlierRequests(async () => this.show(await this.answeredView(() => this.sharing.client.state())));
+            const visitors = this.shown.stateOrNone?.runningOrNull?.visitors ?? NOBODY;
+            if (this.shown.problemOrNone !== undefined) return;
+            if (visitors.length > 0 && await prompts.askForChoice(stopSharingQuestion(visitors)) !== true) return;
+        } finally {
+            this.asking = false;
+        }
+        await this.change({action: "stop"});
     }
 
     public dispose(): void {

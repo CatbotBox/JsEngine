@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {ServerConnection, ServerConnectionListener} from "../project/serverEvents";
+import type {ServerConnection, ServerConnectionListener, ServerEventListener} from "../project/serverEvents";
+import {PROJECT_EVENT_SHARING_ENDED} from "../project/sharingApi";
 import {ProjectServerReturn} from "./projectServerReturn";
 import type {ServerTrouble} from "./projectServerReturn";
 
@@ -12,13 +13,18 @@ function refused(status: number): ServerConnection {
 }
 
 function fixture(openAgain: () => Promise<void> = () => Promise.resolve()) {
-    let listener: ServerConnectionListener | undefined;
+    let listener: ServerConnectionListener | undefined, ended: ServerEventListener | undefined;
     const calls: string[] = [];
     const events = {
         onConnection: (added: ServerConnectionListener) => {
             listener = added;
             return () => listener = undefined;
         },
+        on: (eventName: string, added: ServerEventListener) => {
+            if (eventName === PROJECT_EVENT_SHARING_ENDED) ended = added;
+            return () => ended = undefined;
+        },
+        stopRetrying: () => void calls.push("stopRetrying"),
     };
     const returning = new ProjectServerReturn(events, {
         openAgain: () => {
@@ -35,7 +41,7 @@ function fixture(openAgain: () => Promise<void> = () => Promise.resolve()) {
         await listener?.(connection);
         return returning.trouble;
     };
-    return {returning, calls, after};
+    return {returning, calls, after, end: () => ended?.({})};
 }
 
 describe("an editor whose project server goes away and comes back", () => {
@@ -56,9 +62,19 @@ describe("an editor whose project server goes away and comes back", () => {
         expect(await missing.after(refused(404))).toBe("away");
     });
 
+    test("says that the owner stopped sharing and asks the server no more, until a new code lets it in", async () => {
+        const {returning, after, calls, end} = fixture();
+        await after(FIRST_OPENED);
+        end();
+        expect([returning.trouble, calls]).toEqual(["sharingEnded", ["stopRetrying", "changed"]]);
+        expect(await after(REOPENED)).toBeUndefined();
+        expect(calls.slice(2)).toEqual(["changed", "returned"]);
+    });
+
     test("hears nothing more once stopped", async () => {
-        const {returning, after, calls} = fixture();
+        const {returning, after, calls, end} = fixture();
         returning.stop();
+        end();
         expect(await after(UNREACHABLE)).toBeUndefined();
         expect(calls).toEqual([]);
     });

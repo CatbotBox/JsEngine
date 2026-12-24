@@ -26,17 +26,19 @@ export interface ShareListenerOptions {
     readonly respondToSite: SiteResponder;
     readonly tlsOrNone?: ShareTlsCredentials;
     readonly unreadBodyTimeLimitMs?: number;
+    readonly closeGraceMs?: number;
 }
 
 export interface ShareListener {
     readonly port: number;
     readonly scheme: string;
-    close(): void;
+    close(): Promise<void>;
 }
 
 export const HTTP_SCHEME = "http";
 export const HTTPS_SCHEME = "https";
 export const UNREAD_BODY_TIME_LIMIT_MS = 10_000;
+export const CLOSE_GRACE_MS = 1_000;
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
@@ -49,6 +51,7 @@ const DATA_EVENT = "data";
 const DRAIN_EVENT = "drain";
 const END_EVENT = "end";
 const ERROR_EVENT = "error";
+const FINISH_EVENT = "finish";
 const READ_ON_DEMAND: QueuingStrategy<Uint8Array> = {highWaterMark: 0};
 const REQUEST_CUT_OFF = "the connection closed before the whole request arrived";
 const UPGRADE_EVENT = "upgrade";
@@ -151,6 +154,20 @@ async function writeResponse(response: Response, outgoing: ServerResponse, signa
     }
 }
 
+function sentOrClosed(outgoing: ServerResponse): Promise<void> {
+    return new Promise(resolve => {
+        outgoing.once(FINISH_EVENT, () => resolve());
+        outgoing.once(CLOSE_EVENT, () => resolve());
+    });
+}
+
+async function allWithin(answers: Iterable<Promise<void>>, timeLimitMs: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLong = new Promise<void>(resolve => timer = setTimeout(resolve, timeLimitMs));
+    await Promise.race([Promise.all(answers), tooLong]);
+    clearTimeout(timer);
+}
+
 function plainResponse(status: number, text: string): Response {
     return new Response(text, {status, headers: {...ISOLATION_HEADERS, "Content-Type": TEXT_CONTENT_TYPE}});
 }
@@ -185,7 +202,11 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
             return plainResponse(HTTP_INTERNAL_ERROR, errorText(error));
         }
     };
+    const answers = new Set<Promise<void>>();
     const respond = async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
+        const answered = sentOrClosed(outgoing);
+        answers.add(answered);
+        void answered.then(() => answers.delete(answered));
         const abort = new AbortController();
         outgoing.on(CLOSE_EVENT, () => abort.abort());
         const response = await responseTo(incoming, abort.signal);
@@ -211,10 +232,11 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
         server.once("error", reject);
         server.listen(options.port, options.host, () => {
             server.off("error", reject);
-            resolve({port: (server.address() as AddressInfo).port, scheme, close: () => {
+            resolve({port: (server.address() as AddressInfo).port, scheme, close: async () => {
                 server.close();
-                server.closeAllConnections();
                 upgrades.close();
+                await allWithin(answers, options.closeGraceMs ?? CLOSE_GRACE_MS);
+                server.closeAllConnections();
             }});
         });
     });
