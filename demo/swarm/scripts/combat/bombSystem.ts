@@ -9,12 +9,12 @@ import {presentsEffects} from "../session";
 import {playBombSound} from "../audio/sounds";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 import {KillCause, scoreKill} from "../fx/killScoring";
+import {presentShockwave} from "../fx/effects";
 import {presentBombPopup} from "../fx/popups";
 import {startHitStop} from "../fx/impactFeel";
 import {bossOf} from "../bosses/bossActions";
 import {BulletHitSystem} from "./bulletHitSystem";
 import {liveEnemyOf, removeEnemy, spendShot, woundEnemy} from "./enemyDamage";
-import {spawnShockwave} from "./combatEffects";
 
 const SHIP_PLANE_Z = 0;
 const NEXT_COUNT = 1;
@@ -91,6 +91,6 @@ export class BombSystem extends System {
         startHitStop(state, feel.hitStop.bombMs);
         shakeCamera(world, feel.shake.bomb);
         presentBombPopup(world, points, kills, ship.xUnits, ship.yUnits);
-        spawnShockwave(buffer, world, ship.xUnits, ship.yUnits, radius);
+        presentShockwave(world, ship.xUnits, ship.yUnits, radius);
     }
 }

@@ -2,10 +2,10 @@ import {takeCoopEnded} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene, reloadDataAsset, worldSceneLoading} from "@jsengine/engine/scene";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../generated/config";
 import {BOT_TEAM, Crate, isAlive, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
-import {TanksEffect} from "../look/lookComponents";
 import {ShellContacts} from "../shellContacts";
 import {currentDifficultyOf, currentStageOf, killScoreMultiplierOf, runArenaOf, stageArenaOf, versusArenaOf, waveBotsOf} from "../campaign";
 import {livesGainedAfter, waveClearPointsOf} from "../survival/survivalWaves";
@@ -18,7 +18,9 @@ import {activeScenePathOf, canRetryStage, isPlayPhase, isRunOver, TITLE_SCENE_FI
 import {FIRST_STAGE, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
+import {Decal} from "../fx/decals";
 import {HitStop} from "../fx/hitStop";
+import {KillPopup} from "../fx/killPopups";
 
 const NO_KILLS = 0;
 const NO_TIME = 0;
@@ -53,7 +55,8 @@ export class TanksGameFlowSystem extends System {
     private _crates = this.createEntityQuery([Crate]);
     private _pickups = this.createEntityQuery([Pickup]);
     private _rounds = this.createEntityQuery([TankRound]);
-    private _effects = this.createEntityQuery([TanksEffect]);
+    private _decals = this.createEntityQuery([Decal]);
+    private _popups = this.createEntityQuery([KillPopup]);
     private readonly _crews = new CrewChoices(this.createEntityQuery([TanksCrew, GhostOwner]));
     private readonly _countedKills = new Map<number, number>();
     private readonly _ownersAlive = new Map<number, boolean>();
@@ -352,7 +355,9 @@ export class TanksGameFlowSystem extends System {
         buffer.destroyQuery(this._crates);
         buffer.destroyQuery(this._pickups);
         buffer.destroyQuery(this._rounds);
-        buffer.destroyQuery(this._effects);
+        buffer.destroyQuery(this._decals);
+        buffer.destroyQuery(this._popups);
+        particlesOf(this.world).clear();
         this._countedKills.clear();
         this._ownersAlive.clear();
     }

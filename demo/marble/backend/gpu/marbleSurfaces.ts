@@ -9,7 +9,7 @@ import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
 import {MarbleConfig} from "../../generated/config";
 import {BoardMeshSystem} from "../../scripts/board/boardMeshSystem";
 import {LIGHT_MAPPED_TEXTURE_REPEATS} from "../../scripts/board/floorTexturing";
-import {AttractMarble, Backdrop, Marble, MarbleGhost, PlainFloor, RaceGhost, Sparkle, TiltPivot} from "../../scripts/components";
+import {AttractMarble, Backdrop, Marble, MarbleGhost, PlainFloor, RaceGhost, TiltPivot} from "../../scripts/components";
 import {FloorSurface} from "../../scripts/pieceComponents";
 
 const MARBLE_SHADER = "marbleGlass";
@@ -37,7 +37,7 @@ function channelOf(rgb: number, shift: number): number {
 }
 
 export class MarbleSurfaceSystem extends System {
-    private readonly plainMeshes = this.createEntityQuery([RenderMesh, LocalToWorld], [GpuSurfaceShader, Sparkle, RaceGhost]);
+    private readonly plainMeshes = this.createEntityQuery([RenderMesh, LocalToWorld], [GpuSurfaceShader, RaceGhost]);
     private readonly surfaces = this.createEntityQuery([RenderMesh, GpuSurfaceShader], [Marble, AttractMarble, MarbleGhost]);
     private readonly glasses = [Marble, AttractMarble, MarbleGhost].map(kind => this.createEntityQuery([kind, LocalRotation, GpuSurfaceShader]));
     private readonly marbles = [Marble, AttractMarble].map(kind => this.createEntityQuery([kind, LocalToWorld]));

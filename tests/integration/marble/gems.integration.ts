@@ -4,7 +4,7 @@ import {formatHudText} from "../../../src/engine/ui";
 import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {HUD_SETTLE_FRAMES} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
-import {gemCount, sparkleCount} from "../../support/marble/effects";
+import {gemCount, sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {
     collectGemAt,
     playBumperAlley,
@@ -105,7 +105,7 @@ async function checkFallsKeepGems(): Promise<void> {
     const session = await startCellsMarble(new MemorySaveDataStore()), driver = session.driver, total = driver.config.levels[FIRST_LEVEL].gemCount;
     expect(await driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts");
     expect(driver.follow(FIRST_ROLL_TO_CORNER) && collectGemAt(driver, FIRST_ROLL_CORNER_GEM) && driver.state.gems === ONE_GEM, "the bot picks up the corner gem");
-    expect(sparkleCount(session.world) === driver.config.gems.burst.count, `the pickup bursts into ${driver.config.gems.burst.count} sparkles (${sparkleCount(session.world)})`);
+    expect(sparkleCount(session.world) === sparklesIn(driver.config.gems.burst), `the pickup bursts into ${sparklesIn(driver.config.gems.burst)} sparkles (${sparkleCount(session.world)})`);
     expect(session.hostCommands.playsOf(GEM_SOUND).length === ONE_PLAY, "the pickup chimes once");
     driver.step();
     expect(gemCount(session.world) === total - ONE_GEM, `the collected gem leaves the board (${gemCount(session.world)} left)`);

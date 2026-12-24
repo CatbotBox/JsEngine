@@ -7,16 +7,12 @@ import {Velocity} from "../../../src/engine/motion";
 import {LocalPosition} from "../../../src/engine/translation";
 import {SphereCollider} from "../../../src/engine/physics";
 import {nodePlatform} from "../../../src/hosts/terminal";
-import {BombShockwave, Bullet, Spark} from "../../../demo/swarm/scripts/combat/combatComponents";
+import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {SwarmEffect} from "../../../demo/swarm/scripts/fx/fxComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
-import {SwarmState} from "../../../demo/swarm/generated/config";
-import {PrefabSpawner} from "../../../src/engine/scene";
-import type {PrefabAsset} from "../../../src/engine/scene";
+import {SwarmConfig, SwarmState} from "../../../demo/swarm/generated/config";
+import {particlesOf} from "../../../src/engine/particles";
 import {Sprite} from "../../../src/engine/rendering/2d";
-import {SpriteAnimator} from "../../../src/engine/animation";
-import type {SpriteAnimation} from "../../../src/engine/animation";
 import {seededSwarmFiles} from "../demoFrameHashLaunch";
 import {FRAME_MS, NO_KEYS, OCTANTS, STICK_AT_REST} from "./testConstants";
 
@@ -59,22 +55,8 @@ function swarmQueries(world: DebugWorld) {
         ship: new EntityQuery(world, [Ship, SphereCollider]),
         bullets: new EntityQuery(world, [Bullet]),
         bulletVelocities: new EntityQuery(world, [Bullet, Velocity]),
-        sparks: new EntityQuery(world, [Spark]),
-        shockwaves: new EntityQuery(world, [BombShockwave]),
-        swarmEffects: new EntityQuery(world, [SwarmEffect]),
-        animations: new EntityQuery(world, [SpriteAnimator, LocalPosition]),
         shipSprite: new EntityQuery(world, [Ship, Sprite]),
     };
-}
-
-interface ShownAnimation {
-    readonly x: number;
-    readonly y: number;
-}
-
-function animationOf(world: DebugWorld, prefab: PrefabAsset | undefined): SpriteAnimation | undefined {
-    if (prefab === undefined) return undefined;
-    return world.resources.get(PrefabSpawner).templateOf(prefab).rootComponentDefaults(SpriteAnimator)?.animation;
 }
 
 export class SwarmDriver {
@@ -161,29 +143,15 @@ export class SwarmDriver {
     }
 
     public sparkCount(): number {
-        return this.queries.sparks.enabledEntityCount();
+        return particlesOf(this.world).aliveCount(this.world.resources.get(SwarmConfig).effects.shipDestroyed);
     }
 
     public shockwaveCount(): number {
-        return this.queries.shockwaves.enabledEntityCount();
+        return this.world.resources.get(SwarmConfig).bomb.shockwaves.reduce((count, {effect}) => count + particlesOf(this.world).aliveCount(effect), 0);
     }
 
-    public swarmEffectCount(): number {
-        return this.queries.swarmEffects.enabledEntityCount();
-    }
-
-    public animationCount(): number {
-        return this.queries.animations.enabledEntityCount();
-    }
-
-    public animationsOf(prefab: PrefabAsset | undefined): ShownAnimation[] {
-        const wanted = animationOf(this.world, prefab);
-        const shown: ShownAnimation[] = [];
-        if (wanted === undefined) return shown;
-        this.queries.animations.stream({read: {animator: SpriteAnimator, position: LocalPosition}}).forEach(({animator, position}) => {
-            if (animator.animation === wanted) shown.push({x: position.x, y: position.y});
-        });
-        return shown;
+    public particleCount(): number {
+        return particlesOf(this.world).aliveCount();
     }
 
     public shipOpacity(): number | undefined {

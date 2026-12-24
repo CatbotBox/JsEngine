@@ -1,5 +1,4 @@
 import * as os from "node:os";
-import * as path from "node:path";
 import {Component, EntityCommandBufferSystem, World} from "../src/engine/core";
 import type {Entity, EntityCommandBuffer} from "../src/engine/core";
 import {Mulberry32Random} from "../src/engine/math/randomSource";
@@ -7,8 +6,8 @@ import type {RandomSource} from "../src/engine/math/randomSource";
 import {Lifetime, Velocity} from "../src/engine/motion";
 import {RenderBounds} from "../src/engine/rendering";
 import {Sprite, SpritePatternColor, spritePatternImage} from "../src/engine/rendering/2d";
-import {ComponentSchemaRegistry, platformSceneAssetLoader, prefabSpawnerOf, registerEngineComponentSchemas} from "../src/engine/scene";
-import type {PrefabAsset, PrefabSpawner} from "../src/engine/scene";
+import {ComponentSchemaRegistry, parseSceneDocument, platformSceneAssetLoader, PrefabAsset, prefabSpawnerOf, registerEngineComponentSchemas} from "../src/engine/scene";
+import type {PrefabSpawner} from "../src/engine/scene";
 import {LocalPosition, LocalToWorld} from "../src/engine/translation";
 import {nodePlatform} from "../src/hosts/terminal";
 import {formatMs, median} from "./_harness";
@@ -18,7 +17,6 @@ import type {GcMode} from "./benchRuntime";
 class Spark extends Component {
 }
 
-const SPARK_PREFAB_PATH = path.join(__dirname, "..", "demo", "swarm", "prefabs", "spark.prefab.json");
 const SPARK_NAME = "spark";
 const SPARK_DEPTH = 2;
 const SPARK_ROW = "#";
@@ -34,6 +32,10 @@ const MAX_LIFETIME_MS = 600;
 const REACH_UNITS = 30;
 const MS_PER_SECOND = 1000;
 const FULL_TURN_RAD = 2 * Math.PI;
+const SPARK_PREFAB = {format: "jsengine-scene", version: 3, entities: [{id: 1, name: SPARK_NAME, enabled: true, components: {
+    LocalPosition: {xyz: [0, 0, SPARK_DEPTH]}, Sprite: {image: {rows: [SPARK_ROW], palette: [{char: SPARK_CHAR, rgb: "#ffffff"}]}, tint: "#ffffff", opacity: 1}, LocalToWorld: {}, RenderBounds: {},
+    Lifetime: {durationMs: MAX_LIFETIME_MS, remainingMs: MAX_LIFETIME_MS}, Spark: {}, Velocity: {xUnitsPerSecond: 0, yUnitsPerSecond: 0, zUnitsPerSecond: 0},
+}}]};
 const SPARK_IMAGE = spritePatternImage([SPARK_ROW], [new SpritePatternColor(SPARK_CHAR, SPARK_PATTERN_RGB)]);
 
 interface Fixture {
@@ -117,7 +119,7 @@ function newFixture(): Fixture {
     registry.registerGeneratedComponent(Spark, "Spark", []);
     const assets = platformSceneAssetLoader({files: platform.files, inflate: platform.inflate});
     const spawner = prefabSpawnerOf(world, registry, assets);
-    const prefab = assets.loadPrefab(SPARK_PREFAB_PATH);
+    const prefab = new PrefabAsset(SPARK_NAME, parseSceneDocument(SPARK_PREFAB));
     spawner.templateOf(prefab);
     const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
     return {world, buffer, spawner, prefab, spawned: [], random: new Mulberry32Random(RANDOM_SEED)};
@@ -162,7 +164,7 @@ function main(): void {
     const cpu = os.cpus()[0]?.model.trim() ?? "unknown cpu";
 
     console.log(`prefab spawn bench | ${runtimeLabel()} | ${os.platform()} ${os.arch()} | ${cpu}`);
-    console.log(`swarm spark prefab, ${SPARKS_PER_BOMB} sparks per bomb, ${BOMBS_PER_SAMPLE} bombs per sample`);
+    console.log(`spark prefab, ${SPARKS_PER_BOMB} sparks per bomb, ${BOMBS_PER_SAMPLE} bombs per sample`);
     console.log(`rounds: ${rounds} (+1 warm-up), interleaved | gc: ${gc.label}`);
     console.log("");
 

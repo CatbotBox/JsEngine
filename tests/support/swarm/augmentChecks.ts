@@ -1,6 +1,7 @@
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {augmentCardTexts} from "./hudNodes";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import type {AugmentConfig} from "../../../demo/swarm/generated/config";
@@ -82,14 +83,14 @@ export function checkAugments(world: DebugWorld, driver: SwarmDriver, config: Sw
         `pressing ${pickedChoice + FIRST_CHOICE_NUMBER} picks ${picked.name} and resumes the intermission`);
     expect(appliesAugment(before, loadoutSnapshot(after), picked, config.weapon.minBulletDamage),
         `${picked.name} changes the loadout (fire rate ${before.fireRateShotsPerSecond} -> ${after.fireRateShotsPerSecond})`);
-    expect(driver.animationsOf(config.effects.augmentPicked).length > 0, "picking an augment plays the pick burst on the ship");
+    expect(particleSpots(world, config.effects.augmentPicked).length > 0, "picking an augment plays the pick burst on the ship");
     driver.step();
     expect(screenText().includes(`${picked.tag} x${ONE_PICK}`), `the HUD lists the owned augment (${picked.tag} x${ONE_PICK})`);
     const shipXBeforeMoving = driver.shipPosition().x;
     driver.hold([Key.D]);
     driver.step(FOLLOW_FRAMES);
     driver.hold(NO_KEYS);
-    const burst = driver.animationsOf(config.effects.augmentPicked)[FIRST_CHOICE];
+    const burst = particleSpots(world, config.effects.augmentPicked)[FIRST_CHOICE];
     const ship = driver.shipPosition();
     expect(burst !== undefined && ship.x !== shipXBeforeMoving && Math.abs(burst.x - ship.x) < POSITION_TOLERANCE_UNITS && Math.abs(burst.y - ship.y) < POSITION_TOLERANCE_UNITS,
         `the pick burst follows the moving ship (burst x ${burst?.x.toFixed(MS_DECIMALS)}, ship x ${ship.x.toFixed(MS_DECIMALS)})`);
@@ -105,8 +106,8 @@ export function checkAugments(world: DebugWorld, driver: SwarmDriver, config: Sw
     state.bombs = ONE_BOMB;
     driver.tap(Key.Space);
     driver.step();
-    expect(bigBangIndex >= FIRST_CHOICE && bigShockwave !== baseShockwave && driver.animationsOf(bigShockwave.prefab).length === ONE_SHOCKWAVE
-        && driver.animationsOf(baseShockwave.prefab).length === 0,
+    expect(bigBangIndex >= FIRST_CHOICE && bigShockwave !== baseShockwave && particleSpots(world, bigShockwave.effect).length === ONE_SHOCKWAVE
+        && particleSpots(world, baseShockwave.effect).length === 0,
         `after ${augments.list[bigBangIndex]?.name} the bomb plays the ${bigShockwave.radiusUnits}-unit shockwave instead of the ${baseShockwave.radiusUnits}-unit one (radius ${radiusUnits.toFixed(MS_DECIMALS)})`);
     driver.step(SETTLE_FRAMES);
 }
@@ -136,7 +137,7 @@ export function checkWeaponAugments(world: DebugWorld, driver: SwarmDriver, conf
     const backward = headings.filter(heading => Math.abs(heading) > Math.PI - Math.PI / OCTANTS).length;
     expect(forward === loadout.bulletsPerShot && backward === loadout.rearShots && new Set(headings.map(heading => heading.toFixed(MS_DECIMALS))).size === headings.length,
         `${list[scattershot].name} and ${list[rearGun].name} fire a ${loadout.bulletsPerShot}-bullet fan forward and ${loadout.rearShots} back (${forward} forward, ${backward} back)`);
-    expect(driver.animationsOf(config.effects.rearMuzzle).length > 0, "the rear gun shows its muzzle flash");
+    expect(particleSpots(world, config.effects.rearMuzzle).length > 0, "the rear gun shows its muzzle flash");
 
     const magazine = list.findIndex(augment => augment.magazineCapacityAdded > 0);
     pickAugment(driver, magazine);
@@ -148,7 +149,7 @@ export function checkWeaponAugments(world: DebugWorld, driver: SwarmDriver, conf
     driver.hold(NO_KEYS);
     const spent = driver.ship().magazineShots;
     const refilled = driver.runUntil(() => driver.ship().magazineShots === capacity, () => driver.hold(NO_KEYS));
-    expect(spent < capacity && refilled && driver.animationsOf(config.effects.magazineFull).length > 0,
+    expect(spent < capacity && refilled && particleSpots(world, config.effects.magazineFull).length > 0,
         `firing spends the magazine (${spent.toFixed(MS_DECIMALS)} left) and a full refill pings on the ship`);
     driver.step(BULLET_CLEAR_FRAMES);
     state.intermissionRemainingMs = config.waves.intermissionMs;

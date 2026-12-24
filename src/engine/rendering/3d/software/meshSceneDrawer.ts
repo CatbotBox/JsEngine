@@ -1,9 +1,10 @@
 import {DeepReadonly} from "../../../util/tokenUtils";
+import type {MeshCrowd} from "../meshCrowd";
 import {FaceCulling} from "../faceCulling";
 import type {EntityQuery} from "../../../core";
 import {LocalToWorld} from "../../../translation";
 import {Mesh} from "../mesh";
-import {fromFloat32Array, ReadonlyVec16, Vec16} from "../../../math/types/vec";
+import {asFloat32Array, fromFloat32Array, ReadonlyVec16, Vec16} from "../../../math/types/vec";
 import {RenderMesh} from "../renderMesh";
 import {WorldSpaceRenderBounds} from "../../worldSpaceRenderBounds";
 import {ViewSpaceMesh} from "../viewSpaceMesh";
@@ -19,6 +20,7 @@ import type {MeshRasterizerConfig} from "./meshRasterizer";
 import type {RasterTarget} from "./rasterTarget";
 
 const MAT3_FLOATS = 9;
+const ONLY_ROW = 0;
 
 export type StreamableQuery = Pick<EntityQuery, "stream">;
 
@@ -39,6 +41,7 @@ export interface MeshSceneFrame {
     readonly lodTrianglesPerRasterPixel: number;
     readonly lodBias: number;
     readonly sceneLights: SceneLights | undefined;
+    readonly crowd?: MeshCrowd;
 }
 
 export class MeshSceneDrawer {
@@ -96,7 +99,7 @@ export class MeshSceneDrawer {
             const mesh = renderMesh.mesh;
             if (mesh === undefined) return;
             this.countDrawn(mesh, 0);
-            this.drawMesh(mesh, renderMesh.color, renderMesh.faceCulling, localToWorld, invertedCameraMatrix, focalLength, cellRatio, lit);
+            this.drawMesh(mesh, renderMesh.color, renderMesh.faceCulling, asFloat32Array(localToWorld.matrix), ONLY_ROW, invertedCameraMatrix, focalLength, cellRatio, lit);
         });
 
         this.queries.meshesWithBounds.stream({
@@ -111,7 +114,12 @@ export class MeshSceneDrawer {
                 mesh = mesh.lods[level];
             }
             this.countDrawn(mesh, level);
-            this.drawMesh(mesh, renderMesh.color, renderMesh.faceCulling, localToWorld, invertedCameraMatrix, focalLength, cellRatio, lit);
+            this.drawMesh(mesh, renderMesh.color, renderMesh.faceCulling, asFloat32Array(localToWorld.matrix), ONLY_ROW, invertedCameraMatrix, focalLength, cellRatio, lit);
+        });
+
+        frame.crowd?.visit(frame.cameraMatrix, (mesh, color, matrices, row) => {
+            this.countDrawn(mesh, 0);
+            this.drawMesh(mesh, color, FaceCulling.BackFaces, matrices, row, invertedCameraMatrix, focalLength, cellRatio, lit);
         });
 
         rasterizer.endFrame();
@@ -127,11 +135,11 @@ export class MeshSceneDrawer {
     }
 
     private drawMesh(
-        mesh: DeepReadonly<Mesh>, color: number, faceCulling: FaceCulling, localToWorld: DeepReadonly<LocalToWorld>, invertedCameraMatrix: Vec16,
+        mesh: DeepReadonly<Mesh>, color: number, faceCulling: FaceCulling, matrices: Float32Array, row: number, invertedCameraMatrix: Vec16,
         focalLength: number | undefined, cellRatio: number, lit: boolean,
     ): void {
         const modelView = fromFloat32Array<16>(this._modelViewScratch);
-        LocalToWorld.mul(invertedCameraMatrix, localToWorld.matrix, modelView);
+        LocalToWorld.mulAt(asFloat32Array(invertedCameraMatrix), 0, matrices, row * MAT4_FLOATS, this._modelViewScratch, 0);
         const normalMatrix = lit ? LocalToWorld.normalMatrix3(modelView, this._normalMatrixScratch) : null;
         const viewMesh = this._viewSpaceMesh.transformFrom(mesh, this._modelViewScratch, normalMatrix);
         const shading = lit ? this._vertexLighting.shade(viewMesh, color) : null;

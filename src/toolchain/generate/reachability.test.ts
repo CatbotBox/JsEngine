@@ -240,9 +240,22 @@ describe("reachable engine system lists", () => {
         expect(lists({gamepadButtons: [], gamepadAxes: []})).toEqual(["", ""]);
     });
 
+    test("a particle effect brings the systems, passes and asset types of pictures or meshes only when a layer shows them", () => {
+        const broughtBy = (...layers: {[field: string]: {path: string} | boolean}[]) => {
+            const files = {[DATA_ASSET_FILE]: dataAssetText("ParticleEffect", {layers})};
+            return {lists: listsOf(files), passes: passesOf("pixels", files), assetTypes: schemaEntries(files).filter(entry => entry.endsWith("_ASSET_TYPE_ENTRY"))};
+        };
+        const picture = {image: {path: "spark.sprite.txt"}}, mesh = {mesh: {path: "spark.obj"}};
+        expect(broughtBy(picture)).toEqual({lists: "PARTICLE PARTICLE_SPRITE", passes: ["...PIXELS_SPRITE_PASSES"], assetTypes: ["SPRITE_IMAGE_ASSET_TYPE_ENTRY"]});
+        expect(broughtBy(mesh)).toEqual({lists: "PARTICLE PARTICLE_MESH", passes: ["...PIXELS_MESH_PASSES"], assetTypes: ["MESH_ASSET_TYPE_ENTRY"]});
+        expect(broughtBy({...picture, facesCamera: true})).toEqual({lists: "PARTICLE PARTICLE_MESH", passes: ["...PIXELS_MESH_PASSES"], assetTypes: ["SPRITE_IMAGE_ASSET_TYPE_ENTRY"]});
+        expect(broughtBy(picture, mesh).lists).toBe("PARTICLE PARTICLE_SPRITE PARTICLE_MESH");
+    });
+
     test("a bound UiFonts asset brings its schema and the font file type, which no other project gets", () => {
-        const fontEntries = (manifest: object) => schemaEntries({}, manifest).filter(entry => entry.includes("FONT"));
-        expect(fontEntries({name: "Typeset", resources: [{type: "UiFonts", path: DATA_ASSET_FILE}]}).sort()).toEqual(["FONT_FILE_ASSET_TYPE_ENTRY", "UI_FONTS_SCHEMA_ENTRY"]);
+        const fonts = {[DATA_ASSET_FILE]: dataAssetText("UiFonts", {text: {family: "Body", files: [{file: {path: "fonts/body.woff2"}}]}})};
+        const fontEntries = (manifest: object, files: ProjectFiles = {}) => schemaEntries(files, manifest).filter(entry => entry.includes("FONT"));
+        expect(fontEntries({name: "Typeset", resources: [{type: "UiFonts", path: DATA_ASSET_FILE}]}, fonts).sort()).toEqual(["FONT_FILE_ASSET_TYPE_ENTRY", "UI_FONTS_SCHEMA_ENTRY"]);
         expect(fontEntries({name: "Plain", keep: ["UiText", "UiRichText"]})).toEqual([]);
     });
 });

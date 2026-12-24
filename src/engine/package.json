@@ -30,6 +30,7 @@
     "./motion": "./motion/index.ts",
     "./network": "./network/index.ts",
     "./network/room": "./network/room/index.ts",
+    "./particles": "./particles/index.ts",
     "./physics": "./physics/index.ts",
     "./platform": "./platform/index.ts",
     "./project": "./project/index.ts",

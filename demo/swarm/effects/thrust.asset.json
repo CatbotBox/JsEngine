@@ -1,0 +1,83 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": null,
+        "frames": {
+          "path": "sprites/thrust.spriteanim.json"
+        },
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 220,
+          "max": 220
+        },
+        "offsetUnits": [
+          0,
+          0,
+          2.5
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 0,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 2.4,
+            "max": 2.4
+          },
+          "speedUnitsPerSecond": {
+            "min": 9,
+            "max": 9
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": {
+          "gravityUnitsPerSecondSquared": [
+            0,
+            0,
+            0
+          ],
+          "dragPerSecond": 3,
+          "landsBelowUnits": null
+        },
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}
