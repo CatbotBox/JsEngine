@@ -54,7 +54,7 @@ export class SceneRun {
         const planned = sceneDrawingsOf(world, project, startScene, drawings);
         this._bands = planned.map(() => entityManager.createEntity("scene band", [new Parent(this.layer), Object.assign(new UiOffset(), AT_START), Object.assign(new UiLayout(), {clip: true}), fixedSize(columns, rows)]));
         this._views = planned.map(({backends, drawnBy, letterShape, leastCells, pixelSize}, index) => new SceneView(world, this._bands[index], {
-            world: hostedProjectWorld(world, {clock: this._clock}), backends, drawnBy, letterShape,
+            project, world: hostedProjectWorld(world, {clock: this._clock}), backends, drawnBy, letterShape,
             ...leastCells === undefined ? {} : {leastCells},
             ...pixelSize === undefined ? {} : {pixelSize},
         }, _size));

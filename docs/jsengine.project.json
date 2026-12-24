@@ -44,6 +44,9 @@
   "projects": [
     "examples/first-game",
     "examples/flock",
-    "examples/physics"
+    "examples/physics",
+    "examples/street",
+    "examples/light",
+    "examples/figure"
   ]
 }

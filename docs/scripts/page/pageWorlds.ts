@@ -2,7 +2,8 @@ import type {MarkdownBlock, MarkdownImage} from "@jsengine/engine/markdown";
 import {codeMarkerOf} from "../text/codeMarker";
 import {exampleMarkerOf, liveNameText} from "../text/exampleMarker";
 import type {ExampleMarker, LiveName} from "../text/exampleMarker";
-import {ownersInCode} from "../text/liveCode";
+import {scopeOfCode, scopeOfName} from "../text/valueScope";
+import type {ValueScope} from "../text/valueScope";
 
 export interface PageWorld {
     readonly marker: ExampleMarker;
@@ -45,17 +46,12 @@ export function worldForNames(blocks: readonly MarkdownBlock[], worlds: readonly
     return near >= 0 ? near : worlds.findLastIndex(({block}) => block < index);
 }
 
-export function scopeOfCode(language: string, code: string, {owner}: LiveName): readonly string[] {
-    const owners = ownersInCode(language, code);
-    return owners.length === 0 ? [owner] : owners;
-}
-
-export function scopeNear(blocks: readonly MarkdownBlock[], index: number, name: LiveName): readonly string[] {
+export function scopeNear(blocks: readonly MarkdownBlock[], index: number, name: LiveName): ValueScope {
     const [start, end] = sectionAround(blocks, index), wanted = liveNameText(name);
     for (let at = start + 1; at < end; at++) {
         const code = blocks[at], before = blocks[at - 1];
         const marker = code.kind === "code" && before.kind === "comment" ? codeMarkerOf(before.text) : undefined;
-        if (code.kind === "code" && marker?.live.some(live => liveNameText(live) === wanted) === true) return scopeOfCode(code.language, code.text, name);
+        if (code.kind === "code" && marker?.live.some(live => liveNameText(live) === wanted) === true) return scopeOfCode(marker, code, name);
     }
-    return [name.owner];
+    return scopeOfName(name);
 }

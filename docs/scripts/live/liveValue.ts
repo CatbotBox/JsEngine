@@ -1,11 +1,12 @@
 import {liveNameText} from "../text/exampleMarker";
 import type {LiveName} from "../text/exampleMarker";
+import type {ValueScope} from "../text/valueScope";
+import {colourText, writtenColour} from "./liveColour";
 import type {LiveField, SettableValue} from "./liveField";
 import {numberStepsOf, valueText} from "./liveNumber";
 import type {NumberSteps} from "./liveNumber";
 
 const NOT_WRITTEN_YET = "…";
-const KEY_SEPARATOR = " ";
 
 interface ReadyValue {
     readonly field: LiveField;
@@ -13,18 +14,20 @@ interface ReadyValue {
     readonly steps: NumberSteps | undefined;
 }
 
-export function liveValueKey(name: LiveName, scope: readonly string[]): string {
-    return [liveNameText(name), ...scope].join(KEY_SEPARATOR);
+export function liveValueKey(name: LiveName, scope: ValueScope): string {
+    return JSON.stringify([liveNameText(name), scope]);
 }
 
 export class LiveValue {
     private _ready: ReadyValue | undefined;
     private _wanted: SettableValue | undefined;
     private _text: string;
+    private _colour: number | undefined;
     private _revision = 0;
 
-    public constructor(public readonly name: LiveName, public readonly scope: readonly string[], writtenText: string = NOT_WRITTEN_YET) {
+    public constructor(public readonly name: LiveName, public readonly scope: ValueScope, public readonly writtenText: string = NOT_WRITTEN_YET) {
         this._text = writtenText;
+        this._colour = writtenColour(writtenText);
     }
 
     public get field(): LiveField | undefined {
@@ -33,6 +36,14 @@ export class LiveValue {
 
     public get steps(): NumberSteps | undefined {
         return this._ready?.steps;
+    }
+
+    public get colour(): number | undefined {
+        return this._colour;
+    }
+
+    public get isTyped(): boolean {
+        return this._ready !== undefined && (this._ready.steps !== undefined || this._colour !== undefined);
     }
 
     public get current(): SettableValue | undefined {
@@ -52,7 +63,7 @@ export class LiveValue {
     }
 
     public get startText(): string {
-        return this._ready === undefined ? this._text : valueText(this._ready.start);
+        return this._ready === undefined ? this._text : this.textOf(this._ready.start);
     }
 
     public get text(): string {
@@ -89,9 +100,16 @@ export class LiveValue {
     }
 
     private writeText(): void {
-        const {current} = this, settable = this._ready?.field.settable;
+        const {current} = this;
         if (current === undefined) return;
-        const member = settable?.kind === "enum" ? settable.members.find(({value}) => value === current) : undefined;
-        this._text = member?.name ?? valueText(current);
+        this._text = this.textOf(current);
+        this._colour = this._ready?.field.settable.kind === "colour" && typeof current === "number" ? current : undefined;
+    }
+
+    private textOf(value: SettableValue): string {
+        const settable = this._ready?.field.settable;
+        if (settable?.kind === "colour" && typeof value === "number") return colourText(value);
+        const member = settable?.kind === "enum" ? settable.members.find(known => known.value === value) : undefined;
+        return member?.name ?? valueText(value);
     }
 }
