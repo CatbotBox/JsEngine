@@ -47,7 +47,7 @@ function people(): ShopPeople {
     const found = new ShopPeople(), special = (kind: SpecialKind, comesAfter: number): SpecialDay => Object.assign(new SpecialDay(), {kind, comesAfter});
     Object.assign(found.fair, {
         firstDay: FIRST_FAIR_DAY, crowds: [crowd("Farmers", ["Bread"], true), crowd("Soldiers", ["Sword"], true), crowd(WIZARDS, [], false)], mostListGold: 300, fewerCustomers: FEWER_CUSTOMERS,
-        wantedFraction: range(1.1, 2.3), otherFraction: range(0.5, 1.1), lastYearErrorFraction: 0.08, bids: Object.assign(new CountRange(), {fewest: FEWEST_BIDS, most: MOST_BIDS}), openingBidFraction: 0.4,
+        wantedFraction: range(1.1, 2.3), otherFraction: range(0.5, 1.1), lastYearErrorFraction: 0.08, loneBidderChance: 0.5, bids: Object.assign(new CountRange(), {fewest: FEWEST_BIDS, most: MOST_BIDS}), openingBidFraction: 0.4,
     });
     found.specials.days = [special(SpecialKind.Rival, 0), special(SpecialKind.Inspector, COMES_AFTER)];
     return found;
@@ -93,12 +93,14 @@ describe("the town fair", () => {
         expect(customersPerDayOf(shop, fair, state)).toBe(COMES_AFTER + 1);
     });
 
-    test("a lot goes to the higher limit for the lower one, or for the lowest price, and comes back below it", () => {
+    test("a lot goes to the higher limit for the lower one, or for the lowest price, and a lone bidder never pays more than that", () => {
         const limits = [HIGHER_LIMIT, LOWER_LIMIT];
         expect(auctionResultOf(lotOf({limits, lowestGold: 1}))).toEqual({sold: true, gold: LOWER_LIMIT});
         expect(auctionResultOf(lotOf({limits, lowestGold: LOWER_LIMIT + 1}))).toEqual({sold: true, gold: LOWER_LIMIT + 1});
         expect(auctionResultOf(lotOf({limits, lowestGold: HIGHER_LIMIT}))).toEqual({sold: true, gold: HIGHER_LIMIT});
         expect(auctionResultOf(lotOf({limits, lowestGold: HIGHER_LIMIT + 1}))).toEqual({sold: false, gold: HIGHER_LIMIT});
+        expect(auctionResultOf(lotOf({limits: [HIGHER_LIMIT], lowestGold: LOWER_LIMIT}))).toEqual({sold: true, gold: LOWER_LIMIT});
+        expect(auctionResultOf(lotOf({limits: [HIGHER_LIMIT], lowestGold: HIGHER_LIMIT + 1}))).toEqual({sold: false, gold: HIGHER_LIMIT});
     });
 
     test("the bids of any lot rise to the final or highest one", () => {
