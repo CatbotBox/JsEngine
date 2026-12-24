@@ -220,12 +220,38 @@
       }
     },
     {
+      "id": 15,
+      "name": "letter",
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "letterText",
+      "components": {
+        "Parent": {
+          "entity": 15
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "fairLetterText",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 2
+          "entity": 16
         },
         "UiText": {
           "text": "",
@@ -241,7 +267,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 2
+          "entity": 16
         },
         "UiLayout": {
           "direction": "row",
