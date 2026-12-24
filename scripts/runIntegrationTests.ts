@@ -1,7 +1,7 @@
 import {spawn} from "child_process";
 import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join, relative, resolve} from "path";
-import {nodeCommandFor, unbundledNodeCommandFor} from "../tests/support/childServers";
+import {HAS_PROCESS_GROUPS, killProcessGroup, nodeCommandFor, unbundledNodeCommandFor} from "../tests/support/childServers";
 import type {Command} from "../tests/support/childServers";
 import {recordedSkips, SKIPS_FILE_VARIABLE} from "../tests/support/integrationSkips";
 import type {IntegrationSkip} from "../tests/support/integrationSkips";
@@ -18,6 +18,8 @@ const ON_NODE_FLAG = "--on-node";
 const NO_ORPHANS_FLAG = "--no-orphans";
 const LOADS_PROJECT_MODULES_BY_PATH = /(blueprintProject|demo3dSetup|newProjectTemplates|projectDataAssets|projectSchemas|restoreOrder|systemOrder)\.integration/;
 const TIMED_ALONE = /editorWorker|perf/;
+const FILE_LIMIT_MINUTES = 15;
+const MS_PER_MINUTE = 60000;
 const ONE_AT_ONCE = 1;
 const MOST_FILES_WITHOUT_WAITING = 2;
 const FIRST_ARGUMENT = 2;
@@ -58,10 +60,18 @@ function commandFor(file: string, folder: string): Command {
 
 function outcomeOf(file: string, folder: string, skipsFile: string): Promise<FileOutcome> {
     return new Promise((settle, fail) => {
-        const [executable, ...args] = commandFor(file, folder), output: Buffer[] = [], child = spawn(executable, args, {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, [SKIPS_FILE_VARIABLE]: skipsFile}});
+        const [executable, ...args] = commandFor(file, folder), output: Buffer[] = [], child = spawn(executable, args, {cwd: ROOT, detached: HAS_PROCESS_GROUPS, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, [SKIPS_FILE_VARIABLE]: skipsFile}});
+        const settleWith = (passed: boolean, lastLine = ""): void => {
+            clearTimeout(limit);
+            settle({output: Buffer.concat(output).toString("utf8") + lastLine, passed});
+        };
+        const limit = setTimeout(() => {
+            killProcessGroup(child, "SIGKILL");
+            settleWith(false, `FAIL stopped: it ran into the limit of ${FILE_LIMIT_MINUTES} minutes\n`);
+        }, FILE_LIMIT_MINUTES * MS_PER_MINUTE);
         for (const stream of [child.stdout, child.stderr]) stream.on("data", (bytes: Buffer) => output.push(bytes));
         child.on("error", fail);
-        child.on("close", exitCode => settle({output: Buffer.concat(output).toString("utf8"), passed: exitCode === 0}));
+        child.on("close", exitCode => settleWith(exitCode === 0));
     });
 }
 

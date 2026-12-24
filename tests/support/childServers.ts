@@ -54,13 +54,13 @@ export function isRunning(processId: number): boolean {
     }
 }
 
-export function killProcessGroup(child: ChildProcess): void {
+export function killProcessGroup(child: ChildProcess, signal: NodeJS.Signals = TERMINATE_SIGNAL): void {
     const pid = child.pid;
     if (pid === undefined) return;
     try {
-        if (HAS_PROCESS_GROUPS) process.kill(-pid, TERMINATE_SIGNAL);
+        if (HAS_PROCESS_GROUPS) process.kill(-pid, signal);
         else spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
     } catch {
-        child.kill();
+        child.kill(signal);
     }
 }
