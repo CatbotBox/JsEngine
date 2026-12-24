@@ -3,7 +3,7 @@ import {existsSync, realpathSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
-import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
+import {basename, dirname, join, relative, resolve, sep} from "path";
 import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
@@ -93,6 +93,7 @@ import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
 import {openWithExternalEditor} from "./externalEditor";
+import {isInGitFolder, isInsideDirectory} from "./projectPaths";
 import {
     buildProjectEditorWorker,
     checkProjectTarget,
@@ -245,18 +246,8 @@ function failure(status: number, message: string, stack?: string): Response {
     return json(body, status);
 }
 
-export function isInsideDirectory(root: string, path: string): boolean {
-    const inside = relative(root, path);
-    if (inside === "") return true;
-    return !isAbsolute(inside) && inside.split(sep)[0] !== "..";
-}
-
 function slashed(path: string): string {
     return path.replace(/\\/g, "/");
-}
-
-function isInGitFolder(path: string): boolean {
-    return slashed(path).split("/").some(name => name.toLowerCase() === GIT_FOLDER);
 }
 
 function byPath(a: ProjectEntry, b: ProjectEntry): number {
