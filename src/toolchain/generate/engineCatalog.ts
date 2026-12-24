@@ -35,6 +35,7 @@ import * as motion from "../../engine/motion";
 import * as network from "../../engine/network";
 import * as particles from "../../engine/particles";
 import * as tileMaps from "../../engine/tileMaps";
+import * as pathfinding from "../../engine/pathfinding";
 import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
@@ -146,6 +147,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/tileMaps", exports: tileMaps},
+    {entryPoint: "engine/pathfinding", exports: pathfinding},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
@@ -201,6 +203,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/tileMaps", exports: tileMaps},
+    {entryPoint: "engine/pathfinding", exports: pathfinding},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -437,6 +440,9 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {systems: tileMaps.TILE_MAP_SYSTEMS, broughtBy: [tileMaps.TILE_MAP_SCHEMA_ENTRY]},
     {systems: tileMaps.TILE_COLLIDER_SYSTEMS, broughtBy: [tileMaps.TILE_COLLIDER_SCHEMA_ENTRY]},
+    {systems: pathfinding.TILE_PATH_SYSTEMS, broughtBy: [pathfinding.PATH_TILES_SCHEMA_ENTRY]},
+    {systems: pathfinding.COLLIDER_PATH_SYSTEMS, broughtBy: [pathfinding.PATH_COLLIDERS_SCHEMA_ENTRY]},
+    {systems: pathfinding.PATH_FOLLOW_SYSTEMS, broughtBy: [pathfinding.PATH_FOLLOWER_SCHEMA_ENTRY]},
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,

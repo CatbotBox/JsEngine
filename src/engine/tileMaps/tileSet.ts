@@ -8,6 +8,7 @@ const ONE_FRAME = 1;
 const DEFAULT_FRAME_MS = 100;
 const NO_VALUE = 0;
 const ONE_UNIT = 1;
+const LOWEST_WALK_COST = 1;
 
 export class TileNumber {
     public name = "";
@@ -22,6 +23,7 @@ export class TileKind {
     public frameMs = DEFAULT_FRAME_MS;
     public edges = false;
     public solid = false;
+    public walkCost = LOWEST_WALK_COST;
     public numbers: TileNumber[] = [];
 
     public numberOf(name: string): number | undefined {

@@ -32,8 +32,9 @@ export class TileMap extends Component {
     }
 
     public set rows(rows: string[]) {
-        this._columns = Math.max(0, ...rows.map(row => row.length));
-        this._letters = rows.flatMap(row => [...row.padEnd(this._columns, EMPTY_LETTER)]);
+        const letters = rows.map(row => [...row]);
+        this._columns = Math.max(0, ...letters.map(row => row.length));
+        this._letters = letters.flatMap(row => Array.from({length: this._columns}, (_, column) => row[column] ?? EMPTY_LETTER));
         this._rowsOrUndefined = [...rows];
         this._version++;
         this._chunkVersions = new Uint32Array(this.chunkColumns * this.chunkRows).fill(this._version);

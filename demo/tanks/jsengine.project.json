@@ -47,7 +47,6 @@
     "exclude": [
       "ArenaBlocks",
       "ArtScale",
-      "BotPaths",
       "OwnShellImpacts",
       "PickupContacts",
       "ShellContacts",

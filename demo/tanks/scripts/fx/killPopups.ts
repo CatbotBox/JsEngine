@@ -12,7 +12,6 @@ import {TANKS_CATEGORY} from "../components";
 import {TANKS_CONFIG_FILE} from "../session";
 
 const POPUP_PREFAB_FIELD = "TanksConfig.feel.killPopup.prefab";
-const NO_TEXT = "";
 const NO_KILLS = 0;
 const NO_VICTIMS = 0;
 const NEW_AGE_MS = 0;
@@ -71,11 +70,15 @@ export class KillPopups extends Resource {
     private spawn(world: World, buffer: EntityCommandBuffer, config: KillPopupConfig, points: number, x: number, y: number): void {
         const spawned = world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(config.prefab, POPUP_PREFAB_FIELD, TANKS_CONFIG_FILE));
         this._values.points = points;
-        const text = spawned.rootComponent(TextSprite);
         const shown = formatHudText(config.format, this._values), fineImage = fineArtOf(world)?.popup(shown);
-        text.image = [fineImage === undefined ? shown : NO_TEXT];
-        text.foreground = config.color;
-        if (fineImage !== undefined) buffer.addComponent(spawned.root, new Sprite(fineImage));
+        if (fineImage === undefined) {
+            const text = spawned.rootComponent(TextSprite);
+            text.image = [shown];
+            text.foreground = config.color;
+        } else {
+            buffer.removeComponent(spawned.root, TextSprite);
+            buffer.addComponent(spawned.root, new Sprite(fineImage));
+        }
         const position = spawned.rootComponent(LocalPosition);
         position.x = x;
         position.y = y;
