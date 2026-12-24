@@ -189,9 +189,9 @@ describe("collaboration sessions on the project server", () => {
         const token = await pairedToken(), guestToken = await pairedToken(share.guestPairingCode.code);
         for (const way of WAYS) {
             const ana = member(way, "Ana", token);
-            await ana.sees("Ana");
+            expect([way, await ana.sees("Ana")]).toEqual([way, true]);
             const gus = member(way, "Gus", guestToken);
-            await ana.sees("Ana,Gus");
+            expect([way, await gus.sees("Ana,Gus"), await ana.sees("Ana,Gus")]).toEqual([way, true, true]);
             gus.room.send({type: "op", opId: 1, path: SCENE, op: {kind: "rename", target: 1, name: "Hacked"}});
             expect([way, await ana.sees("Ana"), await waitUntil(() => gus.ended), gus.refusals, ana.news]).toEqual([way, true, true, [GUEST_EDITS_REFUSED], []]);
             ana.leave();
