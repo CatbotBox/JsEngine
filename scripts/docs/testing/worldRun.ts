@@ -65,7 +65,7 @@ export class WorldRun {
     public async run(ticks: number): Promise<void> {
         for (let tick = 0; tick < ticks; tick++) {
             this.reading.run.runTicks(1);
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await new Promise(resolve => setImmediate(resolve));
         }
     }
 
@@ -199,12 +199,12 @@ export class WorldRun {
         return rgba[at] << RED_SHIFT | rgba[at + 1] << GREEN_SHIFT | rgba[at + 2];
     }
 
-    public get frames(): readonly PixelFrame[] {
-        return this.pixelRun.presenter.frames;
+    public get frameCount(): number {
+        return this.pixelRun.presenter.frameCount;
     }
 
     public get frame(): PixelFrame {
-        return this.pixelRun.presenter.lastFrame!;
+        return this.pixelRun.presenter.frame!;
     }
 
     private get pixelRun(): PixelExampleRun {

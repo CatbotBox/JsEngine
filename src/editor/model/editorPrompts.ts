@@ -14,9 +14,15 @@ export interface ChoiceOption<T> {
     readonly primary?: boolean;
 }
 
+export interface ChoiceList {
+    readonly heading: string;
+    readonly lines: readonly string[];
+}
+
 export interface ChoiceOptions<T> {
     readonly title: string;
     readonly message: string;
+    readonly list?: ChoiceList;
     readonly choices: readonly ChoiceOption<T>[];
 }
 

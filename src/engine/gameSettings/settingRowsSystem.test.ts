@@ -24,6 +24,7 @@ import {UiText} from "../ui/node/uiText";
 import {UI_POPUP_SYSTEMS} from "../ui/popup/uiPopupDismissSystem";
 import {popupContaining} from "../ui/popup/uiPopupScope";
 import {UiTextField} from "../ui/textField/uiTextField";
+import {GameSettings} from "./gameSettings";
 import {GAME_SETTINGS_SYSTEMS} from "./gameSettingsSystems";
 import {LOUDEST, savedSettingsIn, settingsMenuPrefab, startWithSettings} from "./settingsTestRig";
 import type {Tuning} from "./settingsTestRig";
@@ -32,6 +33,7 @@ const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 12;
 const SETTLE_FRAMES = 3;
 const REPEATED = true;
+const NOTHING_FIRST = (): void => undefined;
 
 class SettingsPage {
     public readonly world: World;
@@ -39,12 +41,13 @@ class SettingsPage {
     private readonly entities: readonly Entity[];
     private readonly cues: MenuCues;
 
-    public constructor() {
+    public constructor(beforeFirstFrame: (world: World) => void = NOTHING_FIRST) {
         const {world, entityManager} = createUiTestWorld([...HOST_WINDOW_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...GAMEPAD_SYSTEMS, ...GAME_SETTINGS_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
         this.world = world;
         this.tuning = startWithSettings(world);
         this.cues = world.resources.getOrCreate(MenuCues);
         this.entities = prefabSpawnerOf(world, engineRegistry(), platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate})).spawn(entityManager, settingsMenuPrefab()).entities;
+        beforeFirstFrame(world);
         this.settle();
     }
 
@@ -132,6 +135,17 @@ describe("SettingRowsSystem", () => {
     test("a pad steps a number field from what was typed into it", () => {
         const page = new SettingsPage().focus("lives.value");
         expect([page.cuesAfter([...typeText("7"), padConnected(), padDown(GamepadButton.DPadRight)]), page.tuning.lives]).toEqual([[MenuCue.Move], 8]);
+    });
+
+    test("rows shown before the game has set up its settings wait one frame for them, then say what is missing", () => {
+        const page = new SettingsPage(world => {
+            const settings = world.resources.get(GameSettings);
+            world.resources.remove(GameSettings);
+            world.step();
+            world.resources.insert(settings);
+        });
+        expect(page.part("volume.value", UiSlider).value).toBe(0.5);
+        expect(() => new SettingsPage(world => void world.resources.remove(GameSettings))).toThrow("call useGameSettings");
     });
 
     test("the fullscreen row only shows where the host can switch", () => {

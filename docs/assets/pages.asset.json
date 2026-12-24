@@ -27,12 +27,20 @@
       {
         "title": "Ideas",
         "pages": [
-          {"address": "ideas/entities-components-systems", "title": "Entities, components and systems", "text": {"path": "ideas/entities-components-systems.md"}}
+          {"address": "ideas/entities-components-systems", "title": "Entities, components and systems", "text": {"path": "ideas/entities-components-systems.md"}},
+          {"address": "ideas/scenes-and-prefabs", "title": "Scenes and prefabs", "text": {"path": "ideas/scenes-and-prefabs.md"}},
+          {"address": "ideas/parents-and-children", "title": "Parents and children", "text": null},
+          {"address": "ideas/time-and-ticks", "title": "Time and ticks", "text": null}
         ]
       },
       {
         "title": "Guides",
         "pages": [
+          {"address": "guides/editor", "title": "The editor", "text": null},
+          {"address": "guides/blueprints", "title": "Blueprints", "text": null},
+          {"address": "guides/input", "title": "Input", "text": {"path": "guides/input.md"}},
+          {"address": "guides/sprites-and-animation", "title": "Sprites and animation", "text": {"path": "guides/sprites-and-animation.md"}},
+          {"address": "guides/3d-light-and-materials", "title": "3D, light and materials", "text": {"path": "guides/3d-light-and-materials.md"}},
           {"address": "guides/physics", "title": "Physics", "text": {"path": "guides/physics.md"}},
           {"address": "guides/particles", "title": "Particles", "text": null},
           {"address": "guides/tile-maps", "title": "Tile maps", "text": null},

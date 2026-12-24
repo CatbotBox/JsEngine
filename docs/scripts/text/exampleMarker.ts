@@ -8,6 +8,8 @@ const NAME_SEPARATOR = ".";
 const SCENE_SEPARATOR = "#";
 const EXAMPLE_DRAWINGS = ["text", "pixels", "3D"] as const;
 
+export const CLIP_OWNER = "SpriteAnimationClip";
+
 export interface LiveName {
     readonly owner: string;
     readonly path: readonly string[];

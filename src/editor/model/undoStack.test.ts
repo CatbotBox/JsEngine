@@ -14,6 +14,7 @@ import {
     jsonOfStoredValue,
     RenameCommand,
     SiblingOrderCommand,
+    StepNotPossibleError,
     storedValueOf,
     storedValuesOf,
     UndoStack,
@@ -442,6 +443,36 @@ describe("undo stack", () => {
             refs.returnTo(mark);
             expect([deleted.alive, deleted.handle, reused.alive, other.alive, other.handle]).toEqual([true, ENTITY, false, true, OTHER]);
         });
+    });
+
+    test("a step that says it is not possible now stays where it is and can be tried again; one that fails otherwise is dropped", async () => {
+        let problem: Error | undefined = new StepNotPossibleError("save first");
+        const step = async (): Promise<void> => {
+            if (problem !== undefined) throw problem;
+        };
+        const tried = async (direction: "undo" | "redo"): Promise<unknown> => [await stack[direction]().catch(error => (error as Error).message), stack.canUndo, stack.canRedo];
+        stack.push({label: "Rename", undo: step, redo: step});
+        expect(await tried("undo")).toEqual(["save first", true, false]);
+        problem = undefined;
+        expect(await tried("undo")).toEqual([true, false, true]);
+        problem = new StepNotPossibleError("save first");
+        expect(await tried("redo")).toEqual(["save first", false, true]);
+        problem = new Error("broken");
+        expect(await tried("redo")).toEqual(["broken", false, false]);
+    });
+
+    test("clearing the scene's steps keeps those that only change files, on both sides", async () => {
+        const nothing = async (): Promise<void> => undefined, fileStep = (label: string): UndoCommand => ({label, undo: nothing, redo: nothing});
+        const sceneStep = (label: string): UndoCommand => new RenameCommand(label, refs.refOf(ENTITY), "Door", label);
+        expect(stack.hasSceneSteps).toBe(false);
+        for (const each of [fileStep("file 1"), sceneStep("scene 1"), fileStep("file 2"), sceneStep("scene 2"), fileStep("file 3")]) stack.push(each);
+        await stack.undo();
+        await stack.undo();
+        expect(stack.hasSceneSteps).toBe(true);
+        stack.clearSceneSteps();
+        expect([stack.hasSceneSteps, stack.undoLabel, stack.depth, stack.redoLabel]).toEqual([false, "file 2", 2, "file 3"]);
+        await stack.redo();
+        expect([stack.undoLabel, stack.canRedo]).toEqual(["file 3", false]);
     });
 
     test("the oldest entries are dropped past the limit", () => {

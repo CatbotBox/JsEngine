@@ -1,6 +1,13 @@
 import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {sceneText} from "../../engine/testing/sceneDocuments";
+import {writeGeneratedFiles} from "../generate/generatedFiles";
+import {LinkedFolder} from "../testing/linkedFolder";
+import {ENGINE_KEEPING_PROGRAM_HOST, ProjectFixture} from "../testing/projectFixture";
+import {buildEditorWorker} from "./editorBuild";
 import {describeBuildErrors} from "./editorBuildErrors";
+
+const BUILD_TIMEOUT_MS = 120_000;
 
 describe("editor build errors", () => {
     test("an entry that does not export startProject names the entry and the export", () => {
@@ -15,4 +22,19 @@ describe("editor build errors", () => {
             `src/game.ts:3:20: Could not resolve: "./missing"`,
         ]);
     });
+
+    test("an error in a project reached through a link names the file inside the project", async () => {
+        const project = new ProjectFixture({
+            "scenes/main.scene.json": sceneText({name: "Page", components: {}}),
+            "scripts/reader.ts": `import {System} from "@jsengine/engine/core";\nimport "./missing";\nexport class Reader extends System {\n    public onUpdate(): void {\n    }\n}\n`,
+        });
+        const link = new LinkedFolder(project.folder);
+        try {
+            const report = await buildEditorWorker(link.path, {target: "web", backend: "pixels"}, folder => writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST));
+            expect(report.ok ? [] : report.errors).toEqual([`scripts/reader.ts:2:8: Could not resolve: "./missing"`]);
+        } finally {
+            link.dispose();
+            project.dispose();
+        }
+    }, BUILD_TIMEOUT_MS);
 });

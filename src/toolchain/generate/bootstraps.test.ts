@@ -333,6 +333,13 @@ describe("mains generator host features", () => {
         }
     });
 
+    test("the helpers that save for a game bring its store as SaveData itself does", () => {
+        for (const [entryPoint, name] of [["saveData", "saveDataOf"], ["gameSettings", "useGameSettings"]] as const) {
+            const {output} = generateFixture(MAINS_GENERATOR, {name: "Saved Game"}, codeNaming(entryPoint, name));
+            expect(Object.keys(mainsNaming(output, "installSaveData")).sort()).toEqual([...GAME_WORKERS, TERMINAL_MAIN_FILE].sort());
+        }
+    });
+
     test("DevicePixelRatio in code shows pixels and gpu at one device pixel per framebuffer pixel and installs the ratio in every game worker, but no editor worker", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Dense", targets: {web: {pixelScale: 3}}}, codeNaming("rendering", "DevicePixelRatio"));
         const displays = {cells: "cellCanvasDisplayFromQuery", pixels: "pixelCanvasDisplayAtDevicePixels", gpu: "gpuCanvasDisplayAtDevicePixels"};

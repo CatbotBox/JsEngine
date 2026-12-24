@@ -1,6 +1,8 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import {PLAIN_CLICK} from "../../engine/ui/selection/listSelection";
+import {CODE_STAYS_TEXT, UPDATES_WHILE_STOPPED_TEXT} from "./fileMoveQuestion";
+import {STARTED_MEANWHILE_TEXT} from "./projectFileEdits";
 import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops";
 import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
@@ -130,6 +132,34 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect([fixture.files.text("art/sprites/coin.png"), fixture.files.text("art/hero.png")]).toEqual(["png", "png"]);
     });
 
+    test("Delete says which files and lines of code use what is deleted, in a list, leaving out what is deleted with it", async () => {
+        const fixture = await opened(), {files, prompts, panel} = fixture;
+        files.put("scenes/main.scene.json", JSON.stringify({sprite: IMAGE_PATH, again: IMAGE_PATH}));
+        files.put("scenes/level 2.scene.json", JSON.stringify({sprite: "art/sprites/coin.png"}));
+        files.put("art/hero.prefab.json", JSON.stringify({sprite: IMAGE_PATH}));
+        files.put(SCRIPT_PATH, `\nconst HERO = "${IMAGE_PATH}";`);
+        await panel.reload();
+        await panel.remove([IMAGE_PATH]);
+        await panel.remove(["art"]);
+        await panel.remove(["README.md"]);
+        await panel.remove(["art", "scenes", SCRIPT_PATH]);
+        expect(prompts.askedChoices.map(({list}) => list)).toEqual([
+            {heading: "Used by 2 files and 1 line of code:", lines: ["scenes/main.scene.json", "art/hero.prefab.json", `${SCRIPT_PATH}:2`]},
+            {heading: "Used by 2 files and 1 line of code:", lines: ["scenes/main.scene.json", "scenes/level 2.scene.json", `${SCRIPT_PATH}:2`]},
+            undefined,
+            undefined,
+        ]);
+        expect(files.files.has(IMAGE_PATH)).toBe(true);
+    });
+
+    test("nothing is asked or deleted when what uses it cannot be found out", async () => {
+        const fixture = await opened();
+        fixture.prompts.choiceAnswer = DELETE_CONFIRMED;
+        fixture.files.usesOf = () => Promise.reject(new Error("the project server does not answer"));
+        await fixture.panel.remove(["art"]);
+        expect([fixture.prompts.askedTitles, fixture.files.files.has(IMAGE_PATH), fixture.workspace.status]).toEqual([[], true, {level: "error", text: "the project server does not answer"}]);
+    });
+
     test("Duplicate copies beside the original with a number and selects the copies; Move Into a folder moves the topmost paths", async () => {
         const fixture = await opened();
         await fixture.panel.duplicate(["art/hero.png", "art"]);
@@ -138,6 +168,17 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect([fixture.files.files.has("scenes/hero.png"), fixture.files.files.has("scenes/README.md"), fixture.workspace.undo.undoLabel]).toEqual([true, true, "Move 2 items"]);
         await fixture.workspace.undoLast();
         expect([fixture.files.files.has("art/hero.png"), fixture.files.files.has("README.md")]).toEqual([true, true]);
+    });
+
+    test("a folder that is or holds another project is not duplicated and says why; what is selected with it is", async () => {
+        const fixture = await opened();
+        await fixture.files.makeDirectory("art/sprites/inner");
+        fixture.files.otherProjects.add("art/sprites/inner");
+        await fixture.panel.reload();
+        await fixture.panel.duplicate(["art", "README.md"]);
+        await fixture.panel.duplicate(["art/sprites/inner"]);
+        expect([fixture.panel.selectedPaths, [...fixture.files.directories].filter(path => path.includes(" 1"))]).toEqual([["README 1.md"], []]);
+        expect(fixture.workspace.status).toEqual({level: "warn", text: "art/sprites/inner is not duplicated: art/sprites/inner is another project"});
     });
 
     test("deleting the shown folder shows its parent", async () => {
@@ -204,6 +245,139 @@ describe("the settings file of an image or a sound", () => {
         await fixture.panel.rename("art/hero.png");
         const renameProblem = fixture.prompts.askedTexts[0].validate;
         expect(["hero 1.png", "player.png"].map(name => renameProblem?.(name))).toEqual(["hero 1.png.sprite.json already exists here", undefined]);
+    });
+});
+
+describe("renaming and moving what other files use", () => {
+    const COIN = "art/sprites/coin.png", NEW_IMAGE = "art/player.png", USER = "data/skins.asset.json", BOTH_USER = "data/both.asset.json";
+    const USED = {[USER]: `{"skin":  "${IMAGE_PATH}"}`, [BOTH_USER]: `["${IMAGE_PATH}", "${COIN}"]`};
+    const UPDATE = "update", ONLY = "moveOnly";
+
+    async function openedUsed(texts: Readonly<Record<string, string>> = USED): Promise<ProjectPanelFixture> {
+        const fixture = await projectPanelFixture({...FILES, ...texts}, EMPTY_FOLDERS);
+        fixtures.push(fixture);
+        fixture.prompts.textAnswer = "player.png";
+        return fixture;
+    }
+
+    function asked({prompts}: ProjectPanelFixture): unknown[] {
+        return prompts.askedChoices.map(({title, message, list, choices}) => [title, message, list, choices.map(({label, primary}) => primary === true ? `[${label}]` : label)]);
+    }
+
+    function textsOf({files}: ProjectPanelFixture, ...paths: readonly string[]): (string | undefined)[] {
+        return paths.map(path => files.text(path));
+    }
+
+    test("Rename lists what uses the file and updates it as one undo step; Cancel changes nothing", async () => {
+        const fixture = await openedUsed(), {files, panel, prompts, workspace} = fixture;
+        await panel.rename(IMAGE_PATH);
+        expect(asked(fixture)).toEqual([["Rename", `Rename ${IMAGE_PATH} to player.png?`, {heading: "Used by 2 files:", lines: [USER, BOTH_USER]}, ["[Rename and Update]", "Rename Only"]]]);
+        expect([files.log, files.files.has(IMAGE_PATH), workspace.undo.canUndo]).toEqual([[], true, false]);
+
+        prompts.choiceAnswer = UPDATE;
+        await panel.rename(IMAGE_PATH);
+        expect(textsOf(fixture, USER, BOTH_USER)).toEqual([`{"skin":  "${NEW_IMAGE}"}`, `["${NEW_IMAGE}", "${COIN}"]`]);
+        expect([workspace.undo.depth, workspace.undo.undoLabel, workspace.status]).toEqual([1, "Rename", {level: "info", text: `Updated 2 files that used ${IMAGE_PATH}`}]);
+        await workspace.undoLast();
+        expect(textsOf(fixture, USER, BOTH_USER, IMAGE_PATH, NEW_IMAGE)).toEqual([USED[USER], USED[BOTH_USER], "png", undefined]);
+        await workspace.redoLast();
+        expect(textsOf(fixture, USER, IMAGE_PATH)).toEqual([`{"skin":  "${NEW_IMAGE}"}`, undefined]);
+    });
+
+    test("Rename Only leaves the files that use it, also when it is undone", async () => {
+        const fixture = await openedUsed(), {files, panel, prompts, workspace} = fixture;
+        prompts.choiceAnswer = ONLY;
+        await panel.rename(IMAGE_PATH);
+        expect(textsOf(fixture, USER, NEW_IMAGE)).toEqual([USED[USER], "png"]);
+        files.put("data/new.asset.json", `"${NEW_IMAGE}"`);
+        await workspace.undoLast();
+        expect(textsOf(fixture, USER, IMAGE_PATH, "data/new.asset.json")).toEqual([USED[USER], "png", `"${NEW_IMAGE}"`]);
+    });
+
+    test("nothing is asked about a file nothing uses, and undo takes along what began to use it since", async () => {
+        const fixture = await openedUsed({}), {files, panel, prompts, workspace} = fixture;
+        await panel.rename(IMAGE_PATH);
+        expect([prompts.askedChoices.length, files.files.has(NEW_IMAGE)]).toEqual([0, true]);
+        files.put(USER, `"${NEW_IMAGE}"`);
+        await workspace.undoLast();
+        expect(textsOf(fixture, USER, IMAGE_PATH)).toEqual([`"${IMAGE_PATH}"`, "png"]);
+    });
+
+    test("lines of code are shown and said again afterwards, and never rewritten", async () => {
+        const code = `const HERO = "${IMAGE_PATH}";`, fixture = await openedUsed({[SCRIPT_PATH]: code}), {panel, prompts, workspace} = fixture;
+        prompts.choiceAnswer = ONLY;
+        await panel.rename(IMAGE_PATH);
+        expect(asked(fixture)).toEqual([["Rename", `Rename ${IMAGE_PATH} to player.png? ${CODE_STAYS_TEXT}`, {heading: "Used by 1 line of code:", lines: [`${SCRIPT_PATH}:1`]}, ["[Rename]"]]]);
+        expect([...textsOf(fixture, SCRIPT_PATH, NEW_IMAGE), workspace.status]).toEqual([code, "png", {level: "warn", text: `Still named in the code: ${IMAGE_PATH}, in ${SCRIPT_PATH}:1`}]);
+        fixture.files.put(USER, `"${NEW_IMAGE}"`);
+        await workspace.undoLast();
+        expect(textsOf(fixture, USER, SCRIPT_PATH, IMAGE_PATH)).toEqual([`"${IMAGE_PATH}"`, code, "png"]);
+    });
+
+    test("undo leaves alone the places that named the new path before, and waits while the old name is taken", async () => {
+        const text = `["${NEW_IMAGE}", "${IMAGE_PATH}"]`, fixture = await openedUsed({[USER]: text}), {files, panel, prompts, workspace} = fixture;
+        prompts.choiceAnswer = UPDATE;
+        await panel.rename(IMAGE_PATH);
+        files.put(IMAGE_PATH, "another");
+        await workspace.undoLast();
+        expect([workspace.status, workspace.undo.undoLabel, files.text(NEW_IMAGE)]).toEqual([{level: "error", text: `${IMAGE_PATH} already exists`}, "Rename", "png"]);
+        await files.remove(IMAGE_PATH);
+        for (let round = 0; round < 2; round++) {
+            await workspace.undoLast();
+            expect(textsOf(fixture, USER, IMAGE_PATH)).toEqual([text, "png"]);
+            await workspace.redoLast();
+            expect(textsOf(fixture, USER, IMAGE_PATH)).toEqual([`["${NEW_IMAGE}", "${NEW_IMAGE}"]`, undefined]);
+        }
+        files.put(USER, text);
+        await workspace.undoLast();
+        expect(files.text(USER)).toBe(`["${IMAGE_PATH}", "${IMAGE_PATH}"]`);
+        await workspace.redoLast();
+        expect(files.text(USER)).toBe(text);
+    });
+
+    test("several items move with one question, one request and one undo step, and a file that uses two of them is written once", async () => {
+        const settings = `${IMAGE_PATH}.sprite.json`, fixture = await openedUsed({...USED, [settings]: `{"of": "${IMAGE_PATH}"}`}), {files, panel, prompts, workspace} = fixture;
+        prompts.choiceAnswer = UPDATE;
+        await panel.moveInto([IMAGE_PATH, "art/sprites"], "audio");
+        expect(asked(fixture)).toEqual([["Move", "Move 2 items into audio?", {heading: "Used by 2 files:", lines: [USER, BOTH_USER]}, ["[Move and Update]", "Move Only"]]]);
+        expect(textsOf(fixture, BOTH_USER, `audio/hero.png.sprite.json`)).toEqual(["[\"audio/hero.png\", \"audio/sprites/coin.png\"]", `{"of": "${IMAGE_PATH}"}`]);
+        expect([files.log.filter(line => line.startsWith("update")), workspace.undo.undoLabel, workspace.undo.depth]).toEqual([[`update ${USER}`, `update ${BOTH_USER}`], "Move 2 items", 1]);
+        await workspace.undoLast();
+        expect(textsOf(fixture, USER, BOTH_USER, IMAGE_PATH, COIN)).toEqual([USED[USER], USED[BOTH_USER], "png", "png"]);
+        await panel.moveInto([IMAGE_PATH], "");
+        expect([prompts.askedChoices[1].message, files.text(BOTH_USER)]).toEqual([`Move ${IMAGE_PATH} into the project folder?`, `["hero.png", "${COIN}"]`]);
+    });
+
+    test("renaming a folder updates the paths of every file in it", async () => {
+        const fixture = await openedUsed(), {panel, prompts} = fixture;
+        prompts.textAnswer = "pictures";
+        prompts.choiceAnswer = UPDATE;
+        await panel.rename("art");
+        expect(textsOf(fixture, USER, BOTH_USER)).toEqual(["{\"skin\":  \"pictures/hero.png\"}", "[\"pictures/hero.png\", \"pictures/sprites/coin.png\"]"]);
+    });
+
+    test("while the game runs only Rename Only is offered, with the reason, and a game started during the question stops the update", async () => {
+        const fixture = await openedUsed(), {files, panel, prompts, workspace} = fixture;
+        workspace.mode = "play";
+        await panel.rename(IMAGE_PATH);
+        expect(asked(fixture)).toEqual([["Rename", `Rename ${IMAGE_PATH} to player.png? ${UPDATES_WHILE_STOPPED_TEXT}`, {heading: "Used by 2 files:", lines: [USER, BOTH_USER]}, ["Rename Only"]]]);
+        workspace.mode = "edit";
+        prompts.askForChoice = async () => {
+            workspace.mode = "play";
+            return UPDATE as never;
+        };
+        await panel.rename(IMAGE_PATH);
+        expect([files.files.has(IMAGE_PATH), workspace.status]).toEqual([true, {level: "error", text: STARTED_MEANWHILE_TEXT}]);
+    });
+
+    test("a file that changed while the question was open stops everything and is named", async () => {
+        const fixture = await openedUsed(), {files, panel, prompts, workspace} = fixture;
+        prompts.askForChoice = async () => {
+            files.put(USER, `{"skin": "${IMAGE_PATH}", "more": 1}`);
+            return UPDATE as never;
+        };
+        await panel.rename(IMAGE_PATH);
+        expect([files.files.has(IMAGE_PATH), files.text(BOTH_USER), workspace.undo.canUndo, workspace.status]).toEqual([true, USED[BOTH_USER], false, {level: "error", text: `${USER} changed in the meantime; nothing was renamed or moved`}]);
     });
 });
 

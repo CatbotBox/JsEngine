@@ -1,3 +1,5 @@
+import type {FileMove, MoveFilesRequest, MoveFilesResult} from "./projectFileMoves";
+import type {ProjectFileUses} from "./projectFileUses";
 import type {ProjectFileVersion} from "./projectFileVersions";
 
 export type ProjectEntryKind = "file" | "directory";
@@ -7,10 +9,12 @@ export interface ProjectEntry {
     readonly kind: ProjectEntryKind;
     readonly size: number;
     readonly mtimeMs: number;
+    readonly isOtherProject?: boolean;
 }
 
 export interface ProjectFileChange {
     readonly paths: readonly string[];
+    readonly moves?: readonly FileMove[];
 }
 
 export interface ProjectFileSystem {
@@ -26,9 +30,11 @@ export interface ProjectFileSystem {
 
     remove(path: string): Promise<void>;
 
-    rename(from: string, to: string): Promise<void>;
+    move(request: MoveFilesRequest): Promise<MoveFilesResult>;
 
     makeDirectory(path: string): Promise<void>;
+
+    usesOf(paths: readonly string[]): Promise<ProjectFileUses>;
 
     onChange(listener: (change: ProjectFileChange) => void): () => void;
 

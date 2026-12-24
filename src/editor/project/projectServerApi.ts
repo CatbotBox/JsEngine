@@ -5,6 +5,8 @@ import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {isGameTarget} from "./editorSettings";
 import type {NewProjectTemplate} from "./newProjectTemplates";
+import {isFileMoves} from "./projectFileMoves";
+import type {FileMove} from "./projectFileMoves";
 import type {GameTarget} from "./editorSettings";
 
 export const PROJECT_API_PREFIX = "/__project/";
@@ -23,6 +25,7 @@ export const PROJECT_PACKAGE_ROUTE = "package";
 export const PROJECT_PAIR_ROUTE = "pair";
 export const PROJECT_SHARED_ROUTE = "shared";
 export const PROJECT_LATEST_BUILD_ROUTE = "latest-build";
+export const PROJECT_FILE_USES_ROUTE = "file-uses";
 export const SHARE_TOKEN_QUERY_PARAMETER = "token";
 export const PAIRING_CODE_PARAMETER = "pairing-code";
 export const CONNECT_PARAMETER = "connect";
@@ -30,6 +33,8 @@ export const FINGERPRINT_PARAMETER = "fingerprint";
 export const AUTHORIZATION_HEADER = "Authorization";
 export const BEARER_SCHEME = "Bearer";
 export const HTTP_UNAUTHORIZED = 401;
+export const HTTP_FORBIDDEN = 403;
+export const HTTP_NOT_FOUND = 404;
 export const DEFAULT_SHARE_HOST = "0.0.0.0";
 export const DEFAULT_SHARE_PORT = 8090;
 export const PACKAGED_TARGET: ProjectTarget = "window";
@@ -99,9 +104,8 @@ export interface BuiltProject {
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};
 
-export interface RenameRequest {
-    readonly from: string;
-    readonly to: string;
+export interface FileUsesRequest {
+    readonly paths: readonly string[];
 }
 
 export interface MakeDirectoryRequest {
@@ -118,6 +122,7 @@ export interface ShowInFolderRequest {
 
 export interface FilesChangedEvent {
     readonly paths: readonly string[];
+    readonly moves?: readonly FileMove[];
 }
 
 export type RebuiltEvent = BuiltProject;
@@ -228,7 +233,7 @@ export function isPairResult(value: unknown): value is PairResult {
 }
 
 export function isFilesChangedEvent(value: unknown): value is FilesChangedEvent {
-    return isRecord(value) && isStringList(value.paths);
+    return isRecord(value) && isStringList(value.paths) && (value.moves === undefined || isFileMoves(value.moves));
 }
 
 export function isRebuiltEvent(value: unknown): value is RebuiltEvent {

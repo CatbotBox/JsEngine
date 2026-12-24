@@ -1,4 +1,4 @@
-import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from "fs";
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync} from "fs";
 import {dirname, extname, join, posix, relative} from "path";
 import {gzipSync} from "zlib";
 import {nodePlatform} from "../../hosts/terminal";
@@ -37,8 +37,8 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
-import {bundleChunksOf, bundleInputsOf, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
-import type {BundleChunks, BundleMetafile, MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
+import {bundleChunksOf, bundleInputsOf, bundleProjectCode, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
+import type {BundleChunks, BundleMetafile, MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
@@ -203,7 +203,7 @@ function projectEntries(project: SiteProject): EntryPoint[] {
 }
 
 function siteProjectsOf(folders: readonly string[]): SiteProject[] {
-    const projects = folders.map((folder): SiteProject => ({folder, slug: projectSlug(folder)}));
+    const projects = folders.map((folder): SiteProject => ({folder: realpathSync(folder), slug: projectSlug(folder)}));
     const sharing = projects.filter((project, index) => projects.findIndex(other => other.slug === project.slug) !== index);
     guard(sharing.map(project => `${displayPath(project.folder)} would build into ${project.slug}${SITE_PATH_SEPARATOR} like an earlier project; rename its folder`),
         "two projects share a site folder:");
@@ -546,7 +546,7 @@ class WebSiteBuild {
     }
 
     private async bundled(entry: EntryPoint, config: MetafileBuildConfig): Promise<BundleMetafile> {
-        const result: MetafileBuildOutput = await Bun.build(config);
+        const result = await bundleProjectCode(config);
         if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
         return requireMetafile(result, this.siteRelative(this.bundlePath(entry)));
     }

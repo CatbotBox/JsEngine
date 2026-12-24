@@ -1,5 +1,5 @@
 import {existsSync, readdirSync, readFileSync, rmSync} from "fs";
-import {dirname, join, relative} from "path";
+import {basename, dirname, join, relative} from "path";
 import {afterAll, describe, expect, test} from "../../engine/testing/harness";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import {sceneText} from "../../engine/testing/sceneDocuments";
@@ -8,6 +8,7 @@ import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {projectSlug} from "../projectLayout";
 import {slashed, webDistOf} from "../repoPaths";
 import {bookProject, GUIDE_FILE, HOSTED_CODE_TEXT, HOSTED_MODEL_FILE, HOSTED_NOTE_FILE, HOSTED_PATH, PRIVATE_TEXT, UNLISTED_PATH} from "../testing/bookFixture";
+import {LinkedFolder} from "../testing/linkedFolder";
 import {ENGINE_KEEPING_PROGRAM_HOST, ProjectFixture} from "../testing/projectFixture";
 import {buildWebSite} from "./webBuild";
 
@@ -27,16 +28,16 @@ class BuiltSite {
     public readonly folder: string;
     public readonly files: readonly string[];
 
-    private constructor(private readonly project: ProjectFixture, {prod}: BuildKind) {
-        this.folder = join(webDistOf(prod), projectSlug(project.folder));
+    private constructor(private readonly project: ProjectFixture, private readonly projectFolder: string, {prod}: BuildKind) {
+        this.folder = join(webDistOf(prod), projectSlug(projectFolder));
         this.files = readdirSync(this.folder, {recursive: true, withFileTypes: true}).filter(entry => entry.isFile())
             .map(entry => slashed(relative(this.folder, join(entry.parentPath, entry.name)))).sort();
     }
 
-    public static async of(project: ProjectFixture, kind: BuildKind): Promise<BuiltSite> {
-        writeGeneratedFiles(project.folder, ENGINE_KEEPING_PROGRAM_HOST);
-        await buildWebSite({target: "web", project: project.folder, prod: kind.prod, regenerate: false});
-        return new BuiltSite(project, kind);
+    public static async of(project: ProjectFixture, kind: BuildKind, projectFolder: string = project.folder): Promise<BuiltSite> {
+        writeGeneratedFiles(projectFolder, ENGINE_KEEPING_PROGRAM_HOST);
+        await buildWebSite({target: "web", project: projectFolder, prod: kind.prod, regenerate: false});
+        return new BuiltSite(project, projectFolder, kind);
     }
 
     public read(file: string): string {
@@ -48,7 +49,7 @@ class BuiltSite {
     }
 
     public workerFile(backend: string): string {
-        return `${projectSlug(this.project.folder)}-${backend}.worker.js`;
+        return `${projectSlug(this.projectFolder)}-${backend}.worker.js`;
     }
 
     public importsOf(file: string, pattern: RegExp): string[] {
@@ -117,6 +118,22 @@ for (const kind of [PRODUCTION, DEVELOPMENT]) {
         }, BUILD_TIMEOUT_MS);
     });
 }
+
+describe("a web build of a project in a folder reached through a link", () => {
+    test("has the listed project's code in files of its own, and takes its name from the link", async () => {
+        const project = bookProject(), link = new LinkedFolder(project.folder, `${basename(project.folder)}-link`);
+        const site = await BuiltSite.of(project, DEVELOPMENT, link.path);
+        try {
+            const worker = site.workerFile("pixels"), onDemand = site.importsOf(worker, ON_DEMAND_IMPORT);
+            expect(onDemand.length).toBe(1);
+            expect(site.loadedWith(worker).filter(file => site.read(file).includes(HOSTED_CODE_TEXT))).toEqual([]);
+            expect(onDemand.flatMap(file => site.loadedWith(file)).some(file => site.read(file).includes(HOSTED_CODE_TEXT))).toBe(true);
+        } finally {
+            site.remove();
+            link.dispose();
+        }
+    }, BUILD_TIMEOUT_MS);
+});
 
 describe("code on demand in a project's own scripts", () => {
     const files = {

@@ -1,4 +1,6 @@
+import type {MoveFilesResult} from "../../project/projectFileMoves";
 import type {ProjectEntry} from "../../project/projectFileSystem";
+import type {ProjectFileUses} from "../../project/projectFileUses";
 import type {EditorRequest, EditorResultOf} from "../../editorProtocol";
 import type {ProjectFileOperations} from "../fileUndo";
 import {EntityRefs} from "../undoStack";
@@ -38,7 +40,11 @@ class DetachedFiles implements ProjectFileOperations {
         return detached();
     }
 
-    public rename(): Promise<void> {
+    public move(): Promise<MoveFilesResult> {
+        return detached();
+    }
+
+    public usesOf(): Promise<ProjectFileUses> {
         return detached();
     }
 
