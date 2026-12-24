@@ -108,4 +108,10 @@ describe("the world task entity", () => {
         const second = worldTaskEntityOf(world);
         expect([em.exists(second), second === first]).toEqual([true, false]);
     });
+
+    test("is the one that came with a loaded world", () => {
+        em.createEntity("other");
+        const loaded = em.createEntity("World Tasks");
+        expect(worldTaskEntityOf(world)).toBe(loaded);
+    });
 });

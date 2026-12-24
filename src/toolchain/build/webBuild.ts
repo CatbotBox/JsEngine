@@ -37,8 +37,8 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
-import {bundleChunksOf, bundleInputsOf, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
-import type {BundleChunks, BundleMetafile, MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
+import {bundleChunksOf, bundleInputsOf, bundleProjectCode, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
+import type {BundleChunks, BundleMetafile, MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
@@ -546,7 +546,7 @@ class WebSiteBuild {
     }
 
     private async bundled(entry: EntryPoint, config: MetafileBuildConfig): Promise<BundleMetafile> {
-        const result: MetafileBuildOutput = await Bun.build(config);
+        const result = await bundleProjectCode(config);
         if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
         return requireMetafile(result, this.siteRelative(this.bundlePath(entry)));
     }

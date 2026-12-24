@@ -1,3 +1,4 @@
+import {worldTaskEntityOf} from "../../../engine/tasks";
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import type {EditorRequest} from "../../editorProtocol";
 import {editorSessionOf} from "../../model/editorSession";
@@ -17,6 +18,8 @@ const PROJECT = {name: "Game", startScene: LEVEL_PATH};
 const OTHER_TEXT = savedSceneText(placed("Other", 0));
 const PREFAB_PATH = "prefabs/enemy.prefab.json";
 const PREFAB_TEXT = savedSceneText(placed("Enemy", 0));
+const WORLD_TASKS_NAME = "World Tasks";
+const CODE_RELOADS = 2;
 const NOTHING_CARRIED_OVER: EntityRemap = new Map();
 
 const hosts: ProjectWorldWorkspace[] = [];
@@ -102,6 +105,23 @@ test("an edit made while the reloaded game was starting is in it, and can be und
     expect([await entityNames(second), labels(workspace)]).toEqual([["Changed", "Door"], ["[level *]"]]);
     await workspace.undoLast();
     expect(await entityNames(second)).toEqual(["Level", "Door"]);
+});
+
+test("two code reloads during Play keep the one entity that carries the world's tasks", async () => {
+    let playing = await worldShowingItsStartScene();
+    await ask(playing, {op: "setMode", mode: "play"});
+    const names = async (): Promise<readonly (string | null)[]> => {
+        worldTaskEntityOf(playing.world);
+        return await entityNames(playing);
+    };
+    const before = await names(), counts = [before.length];
+    for (let reload = 0; reload < CODE_RELOADS; reload++) {
+        const next = editorWorld();
+        await reloadIntoSession(playing.client, () => Promise.resolve({client: next.client, dispose: () => undefined}));
+        playing = next;
+        counts.push((await names()).length);
+    }
+    expect([before, counts]).toEqual([["Level", "Door", WORLD_TASKS_NAME], [before.length, before.length, before.length]]);
 });
 
 class PathAnsweringPrompts extends RecordingEditorPrompts {
