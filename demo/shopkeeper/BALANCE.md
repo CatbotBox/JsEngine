@@ -56,26 +56,26 @@ A customer costs the walk in and out at the configured speed (2.7 s) and 3 s of 
 
 ## Results
 
-100 seeds per row; days and minutes are p10/median/p90. "Sold" is the share of customers served. "One ask" is the share
+200 seeds per row; days and minutes are p10/median/p90. "Sold" is the share of customers served. "One ask" is the share
 of visits that end in a sale after exactly one ask.
 
 | Difficulty | Policy | Won | Day of the deed | Day of bankruptcy | Minutes to the deed | Sold | Upgrades | One ask |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Easy | accepter | 0% | - | 13/38/40 | - | 62% | 3.0 | 0% |
-| Easy | novice | 98% | 14/17/22 | 6/6/7 | 20/24/31 | 89% | 3.0 | 84% |
-| Easy | reader | 100% | 9/10/12 | - | 13/16/20 | 93% | 7.0 | 50% |
-| Easy | book | 100% | 11/13/16 | - | 15/19/23 | 81% | 7.6 | 45% |
-| Easy | skilled | 85% | 14/19/25 | 4/5/16 | 21/28/38 | 64% | 7.4 | 24% |
-| Normal | accepter | 0% | - | 11/31/32 | - | 62% | 3.0 | 0% |
-| Normal | novice | 57% | 20/24/27 | 37/37/38 | 28/35/40 | 87% | 3.0 | 82% |
-| Normal | reader | 99% | 10/13/15 | 6/6/6 | 18/21/24 | 94% | 7.6 | 49% |
-| Normal | book | 100% | 14/16/20 | - | 20/23/28 | 80% | 7.8 | 45% |
-| Normal | skilled | 73% | 19/22/29 | 5/11/42 | 30/34/44 | 64% | 7.5 | 23% |
-| Hard | accepter | 0% | - | 5/6/8 | - | 60% | 1.1 | 0% |
-| Hard | novice | 0% | - | 6/8/11 | - | 80% | 2.2 | 78% |
-| Hard | reader | 75% | 15/19/24 | 6/12/25 | 23/29/36 | 94% | 7.5 | 45% |
-| Hard | book | 2% | 22/22/23 | 9/12/26 | 31/31/33 | 79% | 4.5 | 44% |
-| Hard | skilled | 0% | - | 5/7/12 | - | 73% | 3.1 | 30% |
+| Easy | accepter | 0.5% | 30/30/30 | 29/38/41 | 36/36/36 | 63% | 3.0 | 0% |
+| Easy | novice | 98% | 14/17/21 | 5/6/7 | 19/23/29 | 89% | 3.0 | 84% |
+| Easy | reader | 100% | 9/10/12 | - | 14/16/18 | 94% | 7.2 | 50% |
+| Easy | book | 100% | 10/12/16 | - | 15/17/21 | 82% | 7.6 | 46% |
+| Easy | skilled | 84.5% | 13/18/23 | 4/5/10 | 20/26/32 | 65% | 7.4 | 25% |
+| Normal | accepter | 0% | - | 10/31/32 | - | 63% | 3.0 | 0% |
+| Normal | novice | 55% | 21/25/28 | 36/37/38 | 29/34/39 | 87% | 3.0 | 82% |
+| Normal | reader | 99.5% | 10/12/13 | 6/6/6 | 17/19/20 | 93% | 7.6 | 49% |
+| Normal | book | 100% | 13/16/19 | - | 18/22/26 | 81% | 7.8 | 45% |
+| Normal | skilled | 79.5% | 17/22/28 | 4/8/41 | 25/32/40 | 64% | 7.5 | 24% |
+| Hard | accepter | 0% | - | 4/5/7 | - | 58% | 0.9 | 0% |
+| Hard | novice | 0% | - | 5/7/10 | - | 80% | 1.9 | 78% |
+| Hard | reader | 67% | 12/18/25 | 7/12/19 | 18/26/38 | 93% | 7.1 | 46% |
+| Hard | book | 0% | - | 8/11/14 | - | 80% | 3.4 | 45% |
+| Hard | skilled | 0% | - | 4/7/11 | - | 74% | 2.9 | 30% |
 
 ## People
 
@@ -107,7 +107,8 @@ is never followed by a lot of money.
 
 ## Special days
 
-The first is on day 5, then one every four or five days (`specials`). All five come once before any comes again.
+The first is on day 5, then one every four or five days (`specials`). All five come once before any comes again. One that
+would fall on a day of the fair comes the day after it. Only an inspector who promised to come back keeps that day.
 
 | Day | Rule | The choice |
 | --- | --- | --- |
@@ -117,24 +118,56 @@ The first is on day 5, then one every four or five days (`specials`). All five c
 | Merchant in town | A crate of three to six of one of the dearest goods, below the market price | A lot of gold and room at once, and the crate may be flawed |
 | Temple day | The temple asks for goods as a gift | Three goods for free, and every regular trusts you more; or keep them to sell |
 
+## The town fair
+
+On days 11 to 13 (`fair` in `assets/people.asset.json`) the town holds a fair with an auction. A letter on the evening of day 10
+says which crowd comes on which day. The order is rolled, and the wizards never come last. Two customers fewer come on these
+days. Each morning the shop may send one lot, up to 300g of one kind of goods at list price, with a lowest price. It leaves the
+shelves for the day.
+
+| Crowd | Looks for |
+| --- | --- |
+| Farmers | Herbs, Bread, Rope |
+| Soldiers | Swords, Lanterns |
+| Wizards | Spellbooks |
+
+A bidder's limit lies between 1.1 and 2.3 times the list price for goods the crowd looks for, and between 0.5 and 1.1 times for
+others. The page shows what the crowd paid last year, which is up to 8% off at either end. Half the time only one bidder wants
+the lot, and it goes for the lowest price. Otherwise two bid against each other, and the higher limit pays the lower one or the
+lowest price, whichever is more. If nobody goes as high as the lowest price, the goods come back in the evening. The gold counts
+before the rent and the deed.
+
+The lone bidder is what makes the lowest price a decision: with two bidders every time, asking 1g did as well as a careful price.
+`--fair` plays one habit instead of the policy's own choice. A reader on Normal, 200 seeds:
+
+| At the fair | Won | Days to the deed, mean |
+| --- | --- | --- |
+| own choice | 99.5% | 11.7 |
+| always the same kind of goods | 99.5% | 12.0 |
+| always the lowest price, 1g | 99.5% | 12.4 |
+| always nothing | 99.5% | 13.0 |
+
+A lot of Spellbooks brought the reader 454g on the wizards' day and Swords 384g on the soldiers' day, and about one in eight of
+them came back. Before the fair a reader needed 12.6 days, or 11.7 without ever buying the Arcane supplier.
+
 ## What an upgrade is worth
 
-A reader on Normal, 100 seeds, playing without one upgrade. "All" is the run to compare with: more days without an
+A reader on Normal, 200 seeds, playing without one upgrade. "All" is the run to compare with: more days without an
 upgrade means it is worth its price. Differences below 0.3 days are chance.
 
 | Without | Won | Days to the deed, mean |
 | --- | --- | --- |
-| (all allowed) | 99% | 12.8 |
-| Bigger shelves I and II | 100% | 13.4 |
-| Herb supplier | 100% | 13.3 |
-| Shop sign, and with it Painted sign and Arcane supplier | 99% | 13.5 |
-| Painted sign | 99% | 13.0 |
-| Display rug | 99% | 12.6 |
-| Tea kettle | 99% | 12.8 |
-| Smithy contract | 100% | 12.4 |
-| Arcane supplier | 99% | 11.7 |
+| (all allowed) | 99.5% | 11.7 |
+| Bigger shelves I and II | 100% | 12.4 |
+| Herb supplier | 100% | 11.8 |
+| Shop sign, and with it Painted sign and Arcane supplier | 99.5% | 12.3 |
+| Painted sign | 99.5% | 11.8 |
+| Display rug | 99.5% | 11.4 |
+| Tea kettle | 99.5% | 11.7 |
+| Smithy contract | 100% | 11.4 |
+| Arcane supplier | 99.5% | 11.5 |
 
-The first upgrade a reader buys: Bigger shelves I 54%, Herb supplier 6%, Smithy contract 40%.
+The first upgrade a reader buys: Bigger shelves I 64%, Herb supplier 5%, Smithy contract 32%.
 
 ## The late rent
 
@@ -150,22 +183,22 @@ table is the share of runs that reached each goal.
 | Goal | Reached in one run |
 | --- | --- |
 | First rent, Great sale, Full house | reader 100% on every difficulty |
-| Golden day (200g) | reader: Easy 100%, Normal 99%, Hard 90% |
-| Busy till (100 items) | reader: Easy 90%, Normal 99%, Hard 87% |
-| Noble reader | reader: Easy 60%, Normal 74%, Hard 68% |
-| Trusted friend | reader: Easy 96%, Normal 99%, Hard 95% |
-| Kept promise | reader: Easy 61%, Normal 95%, Hard 92% |
-| Spotless | reader: Easy 33%, Normal 43%, Hard 71% |
-| Collector | collector 88% on Easy, 92% on Normal; reader 42% on Hard |
+| Golden day (200g) | reader: Easy 100%, Normal 100%, Hard 84% |
+| Busy till (100 items) | reader: Easy 90%, Normal 99%, Hard 79% |
+| Noble reader | reader: Easy 58%, Normal 59%, Hard 52% |
+| Trusted friend | reader: Easy 95%, Normal 98%, Hard 93% |
+| Kept promise | reader: Easy 58%, Normal 92%, Hard 86% |
+| Spotless | reader: Easy 34%, Normal 37%, Hard 55% |
+| Collector | collector 87% on Easy, 97% on Normal; reader 47% on Hard |
 | The deed | see the results above |
-| Quick deed (Normal, 12 days) | reader 45% |
+| Quick deed (Normal, 11 days) | reader 46% |
 | No frills (no upgrade) | a reader who never buys one: 100% on Easy |
 
 ## Known gaps
 
-- Skilled still wins about three runs in four on Normal, though it needs almost twice as many days as the reader. What
+- Skilled still wins about four runs in five on Normal, though it needs almost twice as many days as the reader. What
   separates the two is how the visits are played, and stock prices hit both of them the same.
-- The Arcane supplier slows a fast reader down by about a day, and the Smithy contract by less than half a day. The gold
-  goes into the supplier and the stock, and the deed is bought before it has all come back. The Spellbook is there for
-  its goal and for the biggest single sales.
+- A reader still buys the Arcane supplier early, around day 6, and that costs about a fifth of a day. Before the fair and at 130g
+  it cost almost a day. The wizards' day of the fair earns most of it back.
+- The Display rug and the Smithy contract each cost a reader about a third of a day: the deed is bought before they pay back.
 - The Tea kettle is never worth it to a reader. It helps players who ask often.

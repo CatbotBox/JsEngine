@@ -42,7 +42,7 @@ async function startedWorld(job: RunJob): Promise<World> {
 
 function failedResult(job: RunJob, error: unknown): RunResult {
     return {
-        label: job.label, seed: job.settings.seed, outcome: RunOutcome.Failed, days: NO_DAYS, minutes: NO_MINUTES, upgrades: [], counts: NO_COUNTS, forms: {}, goals: [],
+        label: job.label, seed: job.settings.seed, outcome: RunOutcome.Failed, days: NO_DAYS, minutes: NO_MINUTES, upgrades: [], counts: NO_COUNTS, forms: {}, goals: [], lots: [],
         error: error instanceof Error ? `${error.message}\n${error.stack}` : String(error),
     };
 }

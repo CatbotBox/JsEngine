@@ -28,28 +28,33 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {ConsoleOutput, expect, finishTest, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {CoachTip, EVERY_COACH_TIP, shopCoachingOf} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopSalePopup, ShopStepArrow, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, LotRow, ShelfItem, ShopAuctionBid, ShopAuctionPage, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopFairLetter, ShopFairLotPage, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopLotRow, ShopMenuAction, ShopMenuButton, ShopSalePopup, ShopStepArrow, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor} from "../../demo/shopkeeper/scripts/components";
 import {openingAskOf, orderFineOf, repairGoldOf} from "../../demo/shopkeeper/scripts/dealRules";
 import {capitalized, goodsCountOf, goodsPhrase, goodsTally, listPriceOf, NO_ITEM, requireItemNamed, stockOf, unitsIn} from "../../demo/shopkeeper/scripts/goods";
 import {loadedSettingsOf} from "../../demo/shopkeeper/scripts/loadedSettings";
 import {leaningOf, mannerNamed, NO_MANNER} from "../../demo/shopkeeper/scripts/manners";
+import {LotOutcome, sendNothing, setFairLot} from "../../demo/shopkeeper/scripts/fairAuction";
+import {changedChoice} from "../../demo/shopkeeper/scripts/fairLotChoice";
 import {deliveryCostOf, marketCostOf, rolledMarketOf} from "../../demo/shopkeeper/scripts/market";
+import {fairLabelOf} from "../../demo/shopkeeper/scripts/marketSummary";
 import {NO_REGULAR} from "../../demo/shopkeeper/scripts/regulars";
 import {rumourLineOf, spreadRumour} from "../../demo/shopkeeper/scripts/rumours";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersLostToGossip, customersPerDayOf, highestPriceFactorOf, NO_EVENT, rolledNewsFor} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
+import {finishVisit, rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {goalDescription, hasEarnedGoal, shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
 import {COACHING_DOCUMENT, DECOR_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORDS_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {NO_SPECIAL, planSpecialDay, startSpecialDay} from "../../demo/shopkeeper/scripts/specialDays";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf, soldItemsOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
+import {auctionResultOf, bidderOf, crowdLineOf, fairCrowdOn, fairResultLineOf, largestLotsOf, lastYearGoldOf} from "../../demo/shopkeeper/scripts/townFair";
+import {isGreatSale} from "../../demo/shopkeeper/scripts/salePopup";
 import {NO_NEED, rollVisit} from "../../demo/shopkeeper/scripts/visitRolling";
 import {requestOf} from "../../demo/shopkeeper/scripts/visitView";
 import {wordsFor} from "../../demo/shopkeeper/scripts/visitWords";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, Visit, VisitForm, Wince} from "../../demo/shopkeeper/generated/config";
+import {FairLot, ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, Visit, VisitForm, Wince} from "../../demo/shopkeeper/generated/config";
 import type {DailyEvent, Difficulty, GoodsCount, HintText, Manner, Upgrade} from "../../demo/shopkeeper/generated/config";
 
 const FIRST_ARGUMENT = 2;
@@ -142,6 +147,10 @@ const EASY_WINS = 2;
 const RECORD_DAYS = 7;
 const GIVEN_UP_DAY = 3;
 const UNKNOWN_INDEX = 99;
+const DAYS_TO_FAIR_EVE = 9;
+const LOT_UNITS = 2;
+const LOWEST_LOT_GOLD = 40;
+const SKIPPING_PRESSES = 4;
 const IMPOSSIBLE_INDEX = -2;
 const VILLAGER_NAME = "Villager";
 const HERBS_NAME = "Herbs";
@@ -847,12 +856,17 @@ function reachableUpgradeSets(config: ShopConfig, state: ShopState, owned: reado
 function checkFullestEvening(shop: Shop, config: ShopConfig): void {
     const offeredWith = (upgrades: string[]) => availableUpgradesOf(config, stateWith(shop.state(), {upgrades}));
     const fullest = reachableUpgradeSets(config, shop.state()).reduce((most, owned) => offeredWith(owned).length > offeredWith(most).length ? owned : most);
-    const ownedBefore = shop.state().upgrades, offered = offeredWith(fullest);
+    const ownedBefore = shop.state().upgrades, offered = offeredWith(fullest), herbs = indexNamed(config.items, HERBS_NAME);
+    const largestLot = Object.assign(new FairLot(), {item: herbs, count: Math.floor(peopleOf(shop).fair.mostListGold / config.items[herbs].price), lowestGold: OUTRAGEOUS_ASK_GOLD, limits: [OUTRAGEOUS_ASK_GOLD - 1]});
     shop.state().upgrades = fullest;
+    shop.state().fair = {...shop.state().fair, lot: largestLot};
     shop.step(SETTLE_FRAMES);
     expect(offered.every(upgrade => shop.screen.text().includes(` ${config.upgrades[upgrade].name}: ${config.upgrades[upgrade].description}`)) && showsEveryLine(shop, config.hints.evening.keys),
         `the evening has a row for each of the ${offered.length} upgrades on offer at once at most, and they fit 80x24 with the hint under them`);
+    const fairLine = fairResultLineOf(config, peopleOf(shop), largestLot);
+    expect(shop.screen.text().includes(fairLine), `the fullest evening still says how the fair went (${fairLine})`);
     shop.state().upgrades = ownedBefore;
+    shop.state().fair = {...shop.state().fair, lot: undefined};
     shop.step(SETTLE_FRAMES);
 }
 
@@ -927,7 +941,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
         "the evening shows the upgrades owned and every purchase plays the restock sound");
 
     const upgraded = shop.state();
-    expect(shelfCapacityOf(config, upgraded) === config.shelfCapacity + shelves.effect.shelfSpace && customersPerDayOf(config, upgraded) === normal.customersPerDay + sign.effect.customersPerDay + shelves.effect.customersPerDay,
+    expect(shelfCapacityOf(config, upgraded) === config.shelfCapacity + shelves.effect.shelfSpace && customersPerDayOf(config, people, upgraded) === normal.customersPerDay + sign.effect.customersPerDay + shelves.effect.customersPerDay,
         "Bigger shelves add shelf space, and the Shop sign adds customers");
     const unlockedVisits = firstDayVisits(config, people, upgraded);
     const withoutKettle = firstDayVisits(config, people, stateWith(upgraded, {upgrades: upgraded.upgrades.filter(name => name !== TEA_KETTLE)}));
@@ -946,7 +960,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
     reopenedEvening.step(SETTLE_FRAMES);
     reopenedEvening.tap(Key.Enter);
     expect(await reopenedEvening.enterScene(SHOP_SCENE_FILE) && reopenedEvening.state().phase === ShopPhase.DayOver && reopenedEvening.state().upgrades.join() === bought.join()
-        && reopenedEvening.state().gold === goldAfterUpgrades && customersServed < customersPerDayOf(config, reopenedEvening.state()),
+        && reopenedEvening.state().gold === goldAfterUpgrades && customersServed < customersPerDayOf(config, peopleOf(reopenedEvening), reopenedEvening.state()),
         "Continue reopens a shop saved in the evening on the evening panel with its upgrades, though they bring more customers a day");
     expect(reopenedEvening.screen.text().includes(` ${ARCANE_SUPPLIER}: `) && reopenedEvening.screen.text().includes(`Owned: ${owned[FIRST_OWNED]}`), "the reopened evening offers the next upgrades and shows the owned ones");
     openNextShop(reopenedEvening);
@@ -996,7 +1010,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
     checkEveryUpgradeOwned(day, config);
     checkEventPrices(config, people, day.state());
     checkRolledDays(day, config);
-    expect(customersPerDayOf(config, stateWith(day.state(), {upgrades: [], event: NO_EVENT})) === normal.customersPerDay, "with no upgrade and no event the day keeps the difficulty's customers");
+    expect(customersPerDayOf(config, peopleOf(day), stateWith(day.state(), {upgrades: [], event: NO_EVENT})) === normal.customersPerDay, "with no upgrade and no event the day keeps the difficulty's customers");
     day.world.stop();
 }
 
@@ -1156,7 +1170,7 @@ async function checkCoaching(): Promise<void> {
     setCustomer(shop, LANTERN, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
     expect(coachText(shop) === coachLineOf(config, CoachTip.Rush, {item: lantern.name, cost: rushCost, usual: lantern.cost}) && showsEveryLine(shop, coachText(shop)!),
         "the first customer to ask for an item the shop has run out of brings the tip about deliveries");
-    while (shop.state().customersServed < customersPerDayOf(config, shop.state()) - LAST_CUSTOMERS) {
+    while (shop.state().customersServed < customersPerDayOf(config, peopleOf(shop), shop.state()) - LAST_CUSTOMERS) {
         shop.waitFor(ShopPhase.Haggling);
         shop.tap(Key.R);
         shop.waitFor(ShopPhase.Arriving);
@@ -2078,7 +2092,7 @@ async function checkMoneyAndStockEffects(): Promise<void> {
     const continued = await openShop(store, ShopMenuAction.Continue);
     expect(effectCount(continued) === 0 && shownDecor(continued, TEA_KETTLE)!.opacity === SHOWN && shownDecor(continued, TEA_KETTLE)!.y === settled.y, "a continued shop shows its upgrades and stock in place, without replaying effects");
     continued.state().gold = deedGold * TWO_STEPS;
-    while (continued.state().customersServed < customersPerDayOf(config, continued.state()) - 1) {
+    while (continued.state().customersServed < customersPerDayOf(config, peopleOf(continued), continued.state()) - 1) {
         continued.waitFor(ShopPhase.Haggling);
         continued.tap(Key.R);
         continued.waitFor(ShopPhase.Arriving);
@@ -2157,8 +2171,8 @@ async function checkSummaries(): Promise<void> {
     continued.world.stop();
 }
 
-async function shopInTheMorning(store = veteranStore(), prepare: (state: ShopState) => void = () => undefined): Promise<Shop> {
-    const shop = await openShop(store, ShopMenuAction.NewShop);
+async function shopInTheMorning(store = veteranStore(), prepare: (state: ShopState) => void = () => undefined, audio?: MemoryHostCommandPlayer): Promise<Shop> {
+    const shop = await openShop(store, ShopMenuAction.NewShop, audio);
     refuseUntil(shop, ShopPhase.DayOver);
     prepare(shop.state());
     openNextMarket(shop);
@@ -2251,8 +2265,8 @@ async function checkGossip(): Promise<void> {
     ask(shop, OUTRAGEOUS_ASK_GOLD);
     refuseUntil(shop, ShopPhase.DayOver);
     openNextMarket(shop);
-    const state = shop.state(), without = customersPerDayOf(config, stateWith(state, {gossipCustomers: 0}));
-    expect(state.gossipCustomers === 1 && customersPerDayOf(config, state) === without - 1, "someone who storms out keeps a customer away the next day");
+    const state = shop.state(), without = customersPerDayOf(config, peopleOf(shop), stateWith(state, {gossipCustomers: 0}));
+    expect(state.gossipCustomers === 1 && customersPerDayOf(config, peopleOf(shop), state) === without - 1, "someone who storms out keeps a customer away the next day");
     expect(customersLostToGossip(config, stateWith(state, {today: {...state.today, stormedOut: UNKNOWN_INDEX}})) === mostCustomers, `however many storm out, no more than ${mostCustomers} stay away`);
     shop.world.stop();
 }
@@ -2546,7 +2560,7 @@ const CLOSING_TIMES: readonly ClosingTime[] = [
 async function shopWithAnswer(store: MemorySaveDataStore, answer: CustomerAnswer, {last, goldAtClosing}: ClosingTime): Promise<Shop> {
     const shop = await openShop(store, ShopMenuAction.NewShop), state = shop.state();
     if (goldAtClosing !== undefined) state.gold = goldAtClosing(difficultyNamed(shop.world.resources.get(ShopConfig), NORMAL_NAME));
-    if (last) state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), state) - 1;
+    if (last) state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), peopleOf(shop), state) - 1;
     bringVillager(shop, POTION, ONE_TRY);
     answer.give(shop);
     if (state.phase !== ShopPhase.Leaving) throw new Error(`${answer.name} did not send the customer away`);
@@ -3106,7 +3120,7 @@ async function checkOrders(): Promise<void> {
     };
     const waitForCollecting = (day: number) => {
         state().day = day;
-        state().customersServed = customersPerDayOf(config, state()) - LAST_CUSTOMERS;
+        state().customersServed = customersPerDayOf(config, people, state()) - LAST_CUSTOMERS;
         for (let frame = 0; frame < MAX_WAIT_FRAMES && state().phase === ShopPhase.Leaving; frame++) shop.step();
         shop.waitFor(ShopPhase.Haggling);
         return currentVisit(shop).form === VisitForm.Collect;
@@ -3248,9 +3262,9 @@ async function checkInspection(): Promise<void> {
 async function checkRival(): Promise<void> {
     for (const [name, key] of [["Agree", Key.S], ["No", Key.R]] as const) {
         const shop = await shopWithSpecial(SpecialKind.Rival), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), {peaceFraction, warFraction, limitFraction} = people.specials.rival;
-        const before = customersPerDayOf(config, shop.state()), fraction = key === Key.S ? peaceFraction : warFraction;
+        const before = customersPerDayOf(config, peopleOf(shop), shop.state()), fraction = key === Key.S ? peaceFraction : warFraction;
         shop.tap(key);
-        const change = customersPerDayOf(config, shop.state()) - before, strangers = rolledVisits(config, people, shop.state(), {customersServed: 1}).filter(({form, regular}) => regular === NO_REGULAR && (form === VisitForm.Single || form === VisitForm.Lot));
+        const change = customersPerDayOf(config, peopleOf(shop), shop.state()) - before, strangers = rolledVisits(config, people, shop.state(), {customersServed: 1}).filter(({form, regular}) => regular === NO_REGULAR && (form === VisitForm.Single || form === VisitForm.Lot));
         const nearRival = strangers.every(({goods, limit}) => Math.abs(limit - listPriceOf(config, goods) * fraction) <= listPriceOf(config, goods) * fraction * (limitFraction.highest - 1) + PAIR);
         expect(shop.state().phase === ShopPhase.Leaving && (key === Key.S ? change < 0 : change > 0) && strangers.length > 0 && nearRival, `${name} to the rival: ${Math.abs(change)} ${change < 0 ? "fewer" : "more"} customers, who pay about ${percentOf(fraction)}% of the list price`);
         shop.world.stop();
@@ -3262,7 +3276,7 @@ async function checkFeastAndMerchant(): Promise<void> {
     feast.tap(Key.S);
     const agreed = feast.state().orders.some(each => each.dueDay === dueDay && each.priceGold === gold);
     Object.assign(feast.state(), {day: dueDay, stock: feast.state().stock.map(() => UNKNOWN_INDEX), special: {...feast.state().special, today: NO_SPECIAL}});
-    feast.state().customersServed = customersPerDayOf(feast.world.resources.get(ShopConfig), feast.state()) - LAST_CUSTOMERS;
+    feast.state().customersServed = customersPerDayOf(feast.world.resources.get(ShopConfig), peopleOf(feast), feast.state()) - LAST_CUSTOMERS;
     feast.waitFor(ShopPhase.Haggling);
     const collecting = currentVisit(feast), goldBefore = feast.state().gold;
     feast.tap(Key.S);
@@ -3289,6 +3303,315 @@ async function checkTemple(): Promise<void> {
     shop.tap(Key.S);
     const {regulars, stock, gold} = shop.state();
     expect(needsGoods && stock[item] === EMPTY_SHELF && gold === PLENTY_OF_GOLD && regulars.every(({trust}, regular) => trust === (regular === FIRST_REGULAR ? start + 1 : start)), "a gift to the temple costs the goods, not gold, and every regular met trusts the shop more");
+    shop.world.stop();
+}
+
+async function shopOnFairEve(store = veteranStore(), audio?: MemoryHostCommandPlayer): Promise<Shop> {
+    const shop = await shopInTheMorning(store, state => Object.assign(state, {gold: PLENTY_OF_GOLD, day: DAYS_TO_FAIR_EVE}), audio);
+    for (const tip of EVERY_COACH_TIP) shopCoachingOf(shop.world).seen.add(tip);
+    shop.tap(Key.Enter);
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.step(SETTLE_FRAMES);
+    return shop;
+}
+
+function waitForSummary(shop: Shop): void {
+    shop.step(framesFor(shop.world.resources.get(ShopConfig).repeatGuardMs) + SETTLE_FRAMES);
+}
+
+function isOpen(shop: Shop, page: new () => Component): boolean {
+    return new EntityQuery(shop.world, [page]).hasEntity();
+}
+
+async function shopAtFair(store = veteranStore(), audio?: MemoryHostCommandPlayer): Promise<Shop> {
+    const shop = await shopOnFairEve(store, audio);
+    shop.tap(Key.Enter);
+    waitForSummary(shop);
+    openNextMarket(shop);
+    const {day, phase} = shop.state();
+    if (day !== peopleOf(shop).fair.firstDay || phase !== ShopPhase.Morning) throw new Error(`the fair does not start on the morning of day ${day}`);
+    shop.state().stock = shop.state().stock.map(() => LOT_UNITS);
+    return shop;
+}
+
+function sendLanterns(shop: Shop, lowestGold: number): void {
+    if (setFairLot(shop.world, LANTERN, LOT_UNITS, lowestGold) !== LotOutcome.Set) throw new Error("the lanterns cannot be sent to the fair");
+}
+
+function lotIn(shop: Shop): FairLot {
+    const {lot} = shop.state().fair;
+    if (lot === undefined) throw new Error("no lot is at the fair");
+    return lot;
+}
+
+async function checkFairLot(): Promise<void> {
+    const shop = await shopAtFair(), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state(), {day} = state;
+    expect(people.fair.crowds.every((_, index) => fairCrowdOn(people, state, day + index) !== undefined), "on the first morning of the fair the crowd of every day is known");
+    expect(largestLotsOf(config, people, state).some(({item, count}) => item === LANTERN && count === LOT_UNITS), "a lot may be all there is of one kind on the shelf");
+    const refused = [[LANTERN, LOT_UNITS + 1, 1], [LANTERN, 0, 1], [LANTERN, 1, 0], [UNKNOWN_INDEX, 1, 1]].every(([item, count, lowestGold]) => setFairLot(shop.world, item, count, lowestGold) === LotOutcome.Impossible);
+    sendLanterns(shop, 1);
+    const staysOnShelf = state.stock[LANTERN] === LOT_UNITS;
+    sendNothing(shop.world);
+    const nothing = state.fair.lot === undefined;
+    sendLanterns(shop, OUTRAGEOUS_ASK_GOLD);
+    shop.tap(Key.Enter);
+    expect(refused && staysOnShelf && nothing && state.stock[LANTERN] === EMPTY_SHELF && setFairLot(shop.world, BREAD, 1, 1) === LotOutcome.Impossible, "a lot can be changed all morning, leaves the shelf as the shop opens, and none can be sent after that");
+    state.stock = state.stock.map(() => shelfCapacityOf(config, state));
+    refuseUntil(shop, ShopPhase.DayOver);
+    const line = fairResultLineOf(config, people, lotIn(shop));
+    expect(!auctionResultOf(lotIn(shop)).sold && state.earnedToday === NO_GOLD && state.stock[LANTERN] === shelfCapacityOf(config, state) + LOT_UNITS && shop.screen.text().includes(line) && state.ledger.includes(line),
+        `an unsold lot comes back, even onto a full shelf, and the evening and the ledger say so (${line})`);
+    openNextMarket(shop);
+    expect(state.fair.lot === undefined && !shop.screen.text().includes(line), "the next morning starts without a lot");
+    shop.world.stop();
+}
+
+async function checkFairMoney(): Promise<void> {
+    const normalGold = (config: ShopConfig, day: number) => ({rent: rentDueOn(difficultyNamed(config, NORMAL_NAME), day), deedGold: difficultyNamed(config, NORMAL_NAME).deedGold});
+    for (const [name, goldAtClosing, phase] of [["the rent", ({rent}) => rent - 1, ShopPhase.DayOver], ["the deed", ({rent, deedGold}) => deedGold + rent - 1, ShopPhase.Won]] as readonly (readonly [string, (due: {rent: number; deedGold: number}) => number, ShopPhase])[]) {
+        const shop = await shopAtFair(), state = shop.state(), due = normalGold(shop.world.resources.get(ShopConfig), state.day), goldBefore = goldAtClosing(due);
+        sendLanterns(shop, 1);
+        shop.tap(Key.Enter);
+        state.gold = goldBefore;
+        refuseUntil(shop, phase);
+        const {sold, gold} = auctionResultOf(lotIn(shop)), paid = phase === ShopPhase.Won ? due.rent + due.deedGold : due.rent;
+        expect(state.phase === phase && sold && state.gold === goldBefore + gold - paid && state.earnedToday === gold, `what a lot brings counts for ${name} of the same evening (${gold}g)`);
+        shop.world.stop();
+    }
+}
+
+async function checkFairComesBack(): Promise<void> {
+    const moments: readonly {readonly name: string; readonly phase: ShopPhase; reach(shop: Shop): void}[] = [
+        {name: "the morning", phase: ShopPhase.Morning, reach: () => undefined},
+        {name: "the day", phase: ShopPhase.Haggling, reach: shop => {
+            shop.tap(Key.Enter);
+            shop.waitFor(ShopPhase.Haggling);
+        }},
+    ];
+    const textOf = (shop: Shop) => JSON.stringify({fair: shop.state().fair, stock: shop.state().stock, gold: shop.state().gold});
+    for (const {name, phase, reach} of moments) {
+        const store = veteranStore(), shop = await shopAtFair(store);
+        sendLanterns(shop, LOWEST_LOT_GOLD);
+        reach(shop);
+        const before = textOf(shop), {bids, lowestGold} = lotIn(shop), back = await PAGE_RELOAD.comeBack(shop, store);
+        expect(back.state().phase === phase && textOf(back) === before && lowestGold === LOWEST_LOT_GOLD && (bids.length > 0) === (phase !== ShopPhase.Morning), `a shop left in ${name} of the fair comes back with its lot, lowest price and bids (${before}; ${textOf(back)})`);
+        back.world.stop();
+    }
+    const store = veteranStore(), shop = await shopAtFair(store), state = shop.state();
+    sendLanterns(shop, 1);
+    shop.tap(Key.Enter);
+    shop.waitFor(ShopPhase.Haggling);
+    state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), peopleOf(shop), state) - 1;
+    finishVisit(shop.world);
+    const lot = JSON.stringify(lotIn(shop)), {gold} = auctionResultOf(lotIn(shop)), goldBefore = state.gold, rent = rentDueOn(difficultyNamed(shop.world.resources.get(ShopConfig), NORMAL_NAME), state.day), inAuction = state.phase === ShopPhase.Auction;
+    const back = await PAGE_RELOAD.comeBack(shop, store), ended = back.waitFor(ShopPhase.DayOver);
+    waitForSummary(back);
+    expect(inAuction && ended && JSON.stringify(lotIn(back)) === lot && back.state().gold === goldBefore + gold - rent && await leaveAndContinue(back) && back.state().gold === goldBefore + gold - rent,
+        `a shop left during the auction ends it with the same bids, and is paid once (${lot})`);
+    back.world.stop();
+}
+
+async function checkFairLetter(): Promise<void> {
+    const shop = await shopOnFairEve(), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), {fair, day} = shop.state();
+    const lines = fair.order.map((crowd, index) => [formatHudText(people.fair.letter.day, {day: day + index + 1}), crowdLineOf(config, people, people.fair.crowds[crowd])]);
+    const letter = shop.screen.text().split(LINE_BREAK), toldInFull = lines.every(([when, what]) => letter.some(row => row.includes(when) && row.includes(what)));
+    expect(isOpen(shop, ShopFairLetter) && toldInFull && letter.join().includes(people.fair.letter.title) && showsEveryLine(shop, formatHudText(people.fair.letter.text, {days: fair.order.length})), "the evening before the fair brings a letter with each day's crowd and what it looks for");
+    shop.tap(Key.Enter);
+    shop.tap(Key.Enter);
+    waitForSummary(shop);
+    expect(!isOpen(shop, ShopFairLetter) && shop.state().phase === ShopPhase.DayOver && shop.world.resources.get(UiFocus).focused === daySummaryIn(shop).button && shop.screen.text().includes(formatHudText(people.fair.tomorrow, {line: lines[0][1]})),
+        "Enter puts the letter away once, a second Enter right after it does not open the next day, and the evening's tip names tomorrow's crowd");
+    expect(await leaveAndContinue(shop) && shop.waitFor(ShopPhase.DayOver), "the evening before the fair can be left and continued");
+    shop.step(SETTLE_FRAMES);
+    const again = isOpen(shop, ShopFairLetter);
+    shop.tapPad(GamepadButton.East);
+    waitForSummary(shop);
+    expect(again && !isOpen(shop, ShopFairLetter) && shop.state().phase === ShopPhase.DayOver, "a continued evening shows the letter again, and Back puts it away");
+    shop.world.stop();
+}
+
+function lotPageIn(shop: Shop): ShopFairLotPage {
+    return new EntityQuery(shop.world, [ShopFairLotPage]).getSingleton({page: ShopFairLotPage}).page;
+}
+
+function lotArrow(shop: Shop, row: LotRow, step: number): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopLotRow, ShopStepArrow]).stream({read: {lotRow: ShopLotRow, arrow: ShopStepArrow}}, {includeEntity: true}).forEach(({entity, lotRow, arrow}) => {
+        if (lotRow.row === row && arrow.step === step) found = entity;
+    });
+    if (found === undefined) throw new Error(`no arrow for ${row} ${step}`);
+    return found;
+}
+
+interface FairWay {
+    readonly name: string;
+    openPage(shop: Shop): void;
+    step(shop: Shop, row: LotRow, step: number): void;
+    send(shop: Shop): void;
+}
+
+function pressedWay(name: string, press: (shop: Shop, direction: "up" | "down" | "left" | "right" | "confirm") => void): FairWay {
+    const rows: readonly LotRow[] = [LotRow.Goods, LotRow.Count, LotRow.Price];
+    const goTo = (shop: Shop, reached: () => boolean) => {
+        for (let presses = 0; presses < MENU_ROWS_LIMIT && !reached(); presses++) press(shop, "down");
+    };
+    const rowInFocus = (shop: Shop) => shop.world.entityManager.getComponent<ShopLotRow>(shop.world.resources.get(UiFocus).focused, ShopLotRow)?.row;
+    return {
+        name,
+        openPage: shop => {
+            press(shop, "right");
+            press(shop, "confirm");
+        },
+        step: (shop, row, step) => {
+            goTo(shop, () => rows.includes(row) && rowInFocus(shop) === row);
+            press(shop, step < 0 ? "left" : "right");
+        },
+        send: shop => {
+            goTo(shop, () => shop.focusedMenuAction() === ShopMenuAction.SendLot);
+            press(shop, "confirm");
+        },
+    };
+}
+
+function pointedWay(name: string, point: (shop: Shop, button: Entity) => void): FairWay {
+    return {
+        name,
+        openPage: shop => point(shop, daySummaryIn(shop).fairButton),
+        step: (shop, row, step) => point(shop, lotArrow(shop, row, step)),
+        send: shop => point(shop, shop.menuButton(ShopMenuAction.SendLot)),
+    };
+}
+
+const DIRECTION_KEYS = {up: Key.Up, down: Key.Down, left: Key.Left, right: Key.Right, confirm: Key.Enter};
+const DIRECTION_PADS = {up: GamepadButton.DPadUp, down: GamepadButton.DPadDown, left: GamepadButton.DPadLeft, right: GamepadButton.DPadRight, confirm: GamepadButton.South};
+const FAIR_WAYS: readonly FairWay[] = [
+    pressedWay("keys", (shop, direction) => shop.tap(DIRECTION_KEYS[direction])), pressedWay("a pad", (shop, direction) => shop.tapPad(DIRECTION_PADS[direction])),
+    pointedWay("the mouse", (shop, button) => shop.click(button)), pointedWay("touch", (shop, button) => shop.touch(button)),
+];
+
+async function checkLotPage(): Promise<void> {
+    const shop = await shopAtFair(), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state(), goldBefore = state.gold;
+    for (const {name, openPage, step, send} of FAIR_WAYS) {
+        sendNothing(shop.world);
+        shop.step(SETTLE_FRAMES);
+        openPage(shop);
+        shop.step(SETTLE_FRAMES);
+        for (let presses = 0; presses < LANTERN; presses++) step(shop, LotRow.Goods, NEXT);
+        step(shop, LotRow.Count, PREVIOUS);
+        shop.step(SETTLE_FRAMES);
+        const page = lotPageIn(shop), priceShown = () => Number.parseInt(component(shop, page.price, UiText).text), middle = priceShown(), lastYear = lastYearGoldOf(config, people, state, state.day, goodsCountOf(LANTERN))!;
+        step(shop, LotRow.Price, PREVIOUS);
+        shop.step(SETTLE_FRAMES);
+        const chosen = priceShown(), goodsShown = component(shop, page.goods, UiText).text;
+        send(shop);
+        waitForSummary(shop);
+        const lot = lotIn(shop), {fairButton, button} = daySummaryIn(shop);
+        expect(middle > lastYear.lowest && middle < lastYear.highest && chosen < middle && goodsShown === config.items[LANTERN].name && lot.item === LANTERN && lot.count === 1 && lot.lowestGold === chosen && state.phase === ShopPhase.Morning && state.gold === goldBefore,
+            `a lot chosen with ${name} is the lot that is set, at first for the middle of last year's prices, and nothing of the market reacts underneath (${JSON.stringify(lot)})`);
+        expect(component(shop, fairButton, UiText).text === fairLabelOf(config, people, state) && shop.screen.text().includes(fairLabelOf(config, people, state)) && shop.world.resources.get(UiFocus).focused === button, `the market names the lot set with ${name}, and Open the shop has the focus`);
+    }
+    const before = JSON.stringify(state.fair.lot);
+    shop.tap(Key.Right);
+    shop.tap(Key.Enter);
+    shop.step(SETTLE_FRAMES);
+    shop.tap(Key.Right);
+    shop.tap(Key.Escape);
+    waitForSummary(shop);
+    expect(!isOpen(shop, ShopFairLotPage) && JSON.stringify(state.fair.lot) === before && state.phase === ShopPhase.Morning, "Back leaves the lot as it was and stays at the market");
+    shop.tap(Key.Enter);
+    expect(state.phase !== ShopPhase.Morning && lotIn(shop).limits.length > 0 && lotIn(shop).item === LANTERN && state.stock[LANTERN] === LOT_UNITS - 1, "the lot that was set leaves with Open the shop");
+    shop.world.stop();
+
+    const untouched = await shopAtFair(), empty = untouched.state();
+    empty.stock = empty.stock.map(() => EMPTY_SHELF);
+    untouched.tap(Key.Right);
+    untouched.tap(Key.Enter);
+    untouched.step(SETTLE_FRAMES);
+    const saysEmpty = showsEveryLine(untouched, people.fair.lotPage.emptyShelf), onlyBack = untouched.focusedMenuAction() === ShopMenuAction.ClosePage && !untouched.screen.text().includes("Send it");
+    untouched.tap(Key.Enter);
+    waitForSummary(untouched);
+    empty.stock = empty.stock.map(() => LOT_UNITS);
+    untouched.tap(Key.Enter);
+    expect(saysEmpty && onlyBack && empty.phase !== ShopPhase.Morning && empty.fair.lot === undefined && empty.stock[LANTERN] === LOT_UNITS, "with empty shelves the page offers only the way back, and opening the shop without a lot sends nothing");
+    untouched.world.stop();
+}
+
+function shownBids(shop: Shop): string[] {
+    const bids: string[] = [];
+    new EntityQuery(shop.world, [ShopAuctionBid]).stream({read: {bid: ShopAuctionBid}}).forEach(({bid}) => bids[bid.slot] = `${component(shop, bid.bidder, UiText).text} ${component(shop, bid.gold, UiText).text}`);
+    return bids;
+}
+
+function goToAuction(shop: Shop): void {
+    const state = shop.state();
+    shop.tap(Key.Enter);
+    shop.waitFor(ShopPhase.Haggling);
+    state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), peopleOf(shop), state) - 1;
+    shop.tap(Key.R);
+    if (state.phase === ShopPhase.Haggling) shop.tap(Key.S);
+    if (!shop.waitFor(ShopPhase.Auction)) throw new Error(`the day ends with ${state.phase} instead of the auction`);
+}
+
+async function checkAuction(): Promise<void> {
+    for (const lowestGold of [1, OUTRAGEOUS_ASK_GOLD]) {
+        const audio = new MemoryHostCommandPlayer(), store = veteranStore(), shop = await shopAtFair(store, audio), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state(), {auction} = people.fair, crowd = fairCrowdOn(people, state, state.day)!;
+        sendLanterns(shop, lowestGold);
+        goToAuction(shop);
+        const lot = lotIn(shop), {sold, gold} = auctionResultOf(lot), stockBefore = state.stock.join(), result = formatHudText(sold ? auction.sold : auction.cameBack, {gold}), every = lot.bids.map((bid, index) => `${bidderOf(people, crowd, lot, index)} ${bid}g`);
+        shop.tap(Key.R);
+        const quietFirst = shownBids(shop).length === 0 && isOpen(shop, ShopAuctionPage), one = hears(audio, "haggle", () => shop.step(framesFor(auction.bidsMs / (lot.bids.length + 1))));
+        expect(quietFirst && one && shownBids(shop).join() === every[0] && !shop.screen.text().includes(result), `a press still meant for the last customer skips nothing, and the bids come one after another, each with a sound (${every.join(", ")})`);
+        const heard = hears(audio, sold ? isGreatSale(config, [lot], gold) ? "greatSale" : "sale" : "badNews", () => shop.tap(Key.B));
+        expect(heard && shownBids(shop).join() === every.join() && shop.screen.text().includes(result) && state.phase === ShopPhase.Auction && state.stock.join() === stockBefore, `any key goes straight to the result and does nothing else (${result})`);
+        const auctionLines = people.fair.crowds.map(({name}) => formatHudText(auction.lowestPrice, {crowd: name, gold: OUTRAGEOUS_ASK_GOLD})), cut = cutLines(shop, new EntityQuery(shop.world, [ShopAuctionPage]).getSingleton({page: ShopAuctionPage}).page.title, [...auctionLines, formatHudText(auction.cameBack, {gold: OUTRAGEOUS_ASK_GOLD})]);
+        expect(cut.length === 0, `every line of the auction fits its page (${cut.join(" | ")})`);
+        const back = await storeAtThisMoment(shop, store);
+        shop.tap(Key.R);
+        const staysShown = state.phase === ShopPhase.Auction;
+        shop.step(framesFor(auction.pressGuardMs));
+        for (let presses = 0; presses < SKIPPING_PRESSES; presses++) shop.tap(Key.Enter);
+        waitForSummary(shop);
+        expect(staysShown && state.phase === ShopPhase.DayOver && !isOpen(shop, ShopAuctionPage) && shop.screen.text().includes(fairResultLineOf(config, people, lot)), "a hasty key leaves the result where it is, the next one goes on to the evening, and more of them press nothing there");
+        shop.world.stop();
+
+        const continued = await openShop(back, ShopMenuAction.Continue);
+        continued.step(SETTLE_FRAMES);
+        const startsAgain = continued.state().phase === ShopPhase.Auction && isOpen(continued, ShopAuctionPage) && shownBids(continued).length === 0;
+        continued.step(framesFor(auction.pressGuardMs));
+        continued.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+        expect(startsAgain && shownBids(continued).join() === every.join() && continued.screen.text().includes(auction.title), "a shop left at the result plays the same bids again, and a tap goes to the result");
+        expect(continued.waitFor(ShopPhase.DayOver), "without a press the auction goes on to the evening by itself");
+        continued.world.stop();
+    }
+}
+
+function cutLines(shop: Shop, line: Entity, texts: readonly string[]): string[] {
+    const units = component(shop, line, UiRect).width;
+    return texts.flatMap(text => text.split(LINE_BREAK)).filter(text => text.length > units);
+}
+
+async function checkFairFits(): Promise<void> {
+    const shop = await shopAtFair(), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state(), {crowds, lotPage, today, tomorrow} = people.fair, gold = OUTRAGEOUS_ASK_GOLD;
+    const capacity = shelfCapacityOf(config, stateWith(state, {upgrades: config.upgrades.map(({name}) => name)}));
+    state.stock = config.items.map(() => capacity);
+    const labelOf = (lot: FairLot) => fairLabelOf(config, people, stateWith(state, {fair: {...state.fair, lot}}));
+    const dearestLots = largestLotsOf(config, people, state).map(largest => Object.assign(new FairLot(), changedChoice(config, people, state, {...largest, lowestGold: gold}, LotRow.Price, NEXT)));
+    const longest = dearestLots.reduce((longer, lot) => labelOf(lot).length > labelOf(longer).length ? lot : longer), summary = daySummaryIn(shop);
+    state.fair = {...state.fair, lot: longest};
+    shop.step(SETTLE_FRAMES);
+    expect(shop.screen.text().includes(labelOf(longest)) && component(shop, summary.buttons, UiRect).width <= component(shop, summary.upgrades, UiRect).width, `the longest name of a lot fits between the market's buttons (${labelOf(longest)})`);
+    const crowdLines = crowds.map(crowd => crowdLineOf(config, people, crowd)), cutTips = cutLines(shop, summary.upgrades, crowdLines.flatMap(line => [formatHudText(today, {line}), formatHudText(tomorrow, {line})]));
+    shop.touchAt(0, 0);
+    shop.step(SETTLE_FRAMES);
+    expectTouchable(shop, "the market of the fair");
+    shop.touch(summary.fairButton);
+    shop.step(SETTLE_FRAMES);
+    expectTouchable(shop, "the fair's lot page");
+    const cut = cutLines(shop, lotPageIn(shop).title, [
+        ...crowdLines, ...crowds.map(({name}) => formatHudText(lotPage.title, {crowd: name})), lotPage.risk, lotPage.emptyShelf,
+        formatHudText(lotPage.lastYear, {lowest: gold, highest: gold}), formatHudText(lotPage.listPrice, {gold, most: gold}),
+    ]);
+    expect(cutTips.length === 0 && cut.length === 0, `every line about the fair fits its place (${[...cutTips, ...cut].join(" | ")})`);
     shop.world.stop();
 }
 
@@ -3376,7 +3699,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkMarket, checkDeliveries, checkRumours, checkGossip,
     checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkMorningComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
-    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
+    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkFairLetter, checkFairLot, checkLotPage, checkAuction, checkFairFits, checkFairMoney, checkFairComesBack, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
 ];
 
 async function main(): Promise<void> {

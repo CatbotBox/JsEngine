@@ -264,6 +264,76 @@
       "feast": "FeastRules",
       "merchant": "MerchantRules",
       "temple": "TempleRules"
+    },
+    "FairCrowd": {
+      "name": "string",
+      "looksFor": [
+        "string"
+      ],
+      "mayComeLast": "boolean",
+      "bidders": [
+        "string"
+      ]
+    },
+    "FairLetter": {
+      "title": "string",
+      "text": "string",
+      "day": "string"
+    },
+    "FairLotPage": {
+      "priceSteps": [
+        "integer"
+      ],
+      "listPriceShare": "number",
+      "mostPriceFraction": "number",
+      "title": "string",
+      "onShelf": "string",
+      "price": "string",
+      "listPrice": "string",
+      "lastYear": "string",
+      "risk": "string",
+      "emptyShelf": "string"
+    },
+    "FairAuction": {
+      "pressGuardMs": "number",
+      "bidsMs": "number",
+      "resultMs": "number",
+      "slideMs": "number",
+      "slideUnits": "number",
+      "title": "string",
+      "crier": "string",
+      "lowestPrice": "string",
+      "bid": "string",
+      "sold": "string",
+      "cameBack": "string",
+      "bidForeground": "textColor",
+      "lastBidForeground": "textColor",
+      "soldForeground": "textColor",
+      "cameBackForeground": "textColor"
+    },
+    "FairRules": {
+      "firstDay": "integer",
+      "crowds": [
+        "FairCrowd"
+      ],
+      "mostListGold": "integer",
+      "fewerCustomers": "integer",
+      "wantedFraction": "AmountRange",
+      "otherFraction": "AmountRange",
+      "loneBidderChance": "number",
+      "lastYearErrorFraction": "number",
+      "bids": "CountRange",
+      "openingBidFraction": "number",
+      "sold": "string",
+      "cameBack": "string",
+      "crowdLine": "string",
+      "tomorrow": "string",
+      "today": "string",
+      "sendLot": "string",
+      "lotSet": "string",
+      "letter": "FairLetter",
+      "lotPage": "FairLotPage",
+      "auction": "FairAuction"
     }
   },
   "schema": {
@@ -291,7 +361,8 @@
     "order": "OrderRules",
     "rememberedWords": "integer",
     "wincesFromDay": "integer",
-    "specials": "SpecialRules"
+    "specials": "SpecialRules",
+    "fair": "FairRules"
   },
   "fields": {
     "manners": [
@@ -1478,6 +1549,111 @@
         "mostCostGold": 12,
         "words": "Many are hungry and cold. Could you give us {goods}?",
         "thanks": "The whole town hears of it. Every regular trusts you more."
+      }
+    },
+    "fair": {
+      "firstDay": 11,
+      "crowds": [
+        {
+          "name": "Farmers",
+          "looksFor": [
+            "Herbs",
+            "Bread",
+            "Rope"
+          ],
+          "mayComeLast": true,
+          "bidders": [
+            "Old Barley",
+            "Greta Furrow"
+          ]
+        },
+        {
+          "name": "Soldiers",
+          "looksFor": [
+            "Sword",
+            "Lantern"
+          ],
+          "mayComeLast": true,
+          "bidders": [
+            "Captain Rusk",
+            "Sergeant Thorne"
+          ]
+        },
+        {
+          "name": "Wizards",
+          "looksFor": [
+            "Spellbook"
+          ],
+          "mayComeLast": false,
+          "bidders": [
+            "Master Quill",
+            "Madam Umbra"
+          ]
+        }
+      ],
+      "mostListGold": 300,
+      "fewerCustomers": 2,
+      "wantedFraction": {
+        "lowest": 1.1,
+        "highest": 2.3
+      },
+      "otherFraction": {
+        "lowest": 0.5,
+        "highest": 1.1
+      },
+      "loneBidderChance": 0.5,
+      "lastYearErrorFraction": 0.08,
+      "bids": {
+        "fewest": 3,
+        "most": 5
+      },
+      "openingBidFraction": 0.4,
+      "sold": "Fair: {goods} sold for {gold}g.",
+      "cameBack": "Fair: {goods} came back. Highest bid: {gold}g.",
+      "crowdLine": "{crowd} look for {goods}.",
+      "tomorrow": "Fair tomorrow: {line}",
+      "today": "Fair today: {line}",
+      "sendLot": "The fair: send a lot",
+      "lotSet": "The fair: {goods}, from {gold}g",
+      "letter": {
+        "title": "A letter from the town",
+        "text": "Dear shopkeeper,\nthe fair comes to town for {days} days! Every evening an\nauction sells one lot from each shop, and you choose yours\nin the morning. Meanwhile fewer people visit your shop.",
+        "day": "Day {day}"
+      },
+      "lotPage": {
+        "priceSteps": [
+          1,
+          2,
+          5,
+          10,
+          15
+        ],
+        "listPriceShare": 0.05,
+        "mostPriceFraction": 3,
+        "title": "The fair: {crowd} bid this evening",
+        "onShelf": "{count} of {stock} on the shelf",
+        "price": "{gold}g",
+        "listPrice": "List price {gold}g. The fair takes lots of up to {most}g.",
+        "lastYear": "Last year they paid {lowest}g to {highest}g for as much.",
+        "risk": "If only one of them wants it, it goes for your lowest\nprice. If nobody bids that much, it comes home.",
+        "emptyShelf": "Your shelves are empty, so there is nothing to send.\nBuy something at the market first."
+      },
+      "auction": {
+        "pressGuardMs": 500,
+        "bidsMs": 4000,
+        "resultMs": 4000,
+        "slideMs": 160,
+        "slideUnits": 3,
+        "title": "The auction at the fair",
+        "crier": "The crier asks",
+        "lowestPrice": "{crowd} bid. Your lowest price is {gold}g.",
+        "bid": "{gold}g",
+        "sold": "Sold for {gold}g!",
+        "cameBack": "The highest bid was {gold}g. Your lot comes home.",
+        "bidForeground": "#c8b49a",
+        "lastBidForeground": "#f0c060",
+        "soldForeground": "#8ae070",
+        "cameBackForeground": "#ff8a70"
       }
     }
   }

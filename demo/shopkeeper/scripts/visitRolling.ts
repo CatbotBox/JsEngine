@@ -223,7 +223,7 @@ function kindFor(shop: Shop, form: VisitForm, manner: number): number {
 export function rollVisit(config: ShopConfig, people: ShopPeople, state: ShopState, random: Random): Visit {
     const shop: Shop = {config, people, state, random}, visit = blankVisit(people), due = dueOrdersOf(state);
     if (isSpecialVisitorDue(people, state)) return rollSpecialVisit(shop, visit, state.special.today);
-    if (due.length !== NONE && state.customersServed + due.length >= customersPerDayOf(config, state)) return collectOrder(shop, visit, due[NONE]);
+    if (due.length !== NONE && state.customersServed + due.length >= customersPerDayOf(config, people, state)) return collectOrder(shop, visit, due[NONE]);
     const introduction = introductionsOn(people, state.day)[usualCustomersServed(people, state) - ONE];
     const form = introduction?.form ?? pickedFormOf(shop), manner = introduction?.manner ?? NO_MANNER;
     const comesAsRegular = introduction?.kind === FirstKind.Regular || introduction === undefined && happens(people.trust.regularChance, random);

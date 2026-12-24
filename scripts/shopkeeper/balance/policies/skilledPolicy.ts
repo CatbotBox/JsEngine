@@ -1,5 +1,7 @@
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
 import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {favouriteLot, middleOf} from "./fairLots";
+import type {LotPlan} from "./fairLots";
 import {bestInvestment, cheapestAffordable} from "./investment";
 import {SalesLog} from "./salesLog";
 import {arithmeticUnits, bestStocked} from "./stocking";
@@ -85,6 +87,14 @@ export class SkilledPolicy implements ShopPolicy {
 
     public seeSale(view: ShopView, customer: CustomerView, priceGold: number): void {
         this.log.sell(customer, goldFor(view, customer.goods, "usualRestockCost"), priceGold);
+    }
+
+    public lotToSend(view: ShopView, onlyItemOrNullForAny: number | null): LotPlan | undefined {
+        return favouriteLot(view, onlyItemOrNullForAny, lot => middleOf(view.lastYearGold(lot, view.day)));
+    }
+
+    public upgradeForFair(_view: ShopView, _offered: readonly UpgradeView[]): number | undefined {
+        return undefined;
     }
 
     public upgradeToBuy(view: ShopView, offered: readonly UpgradeView[]): number | undefined {

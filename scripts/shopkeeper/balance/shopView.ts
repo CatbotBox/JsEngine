@@ -12,6 +12,8 @@ import {customersPerDayOf, highestPriceFactorOf} from "../../../demo/shopkeeper/
 import {specialAnswersOf} from "../../../demo/shopkeeper/scripts/specialDeals";
 import {isInspectorBack, specialKindOf, specialToday} from "../../../demo/shopkeeper/scripts/specialDays";
 import {rentDueOn} from "../../../demo/shopkeeper/scripts/shopRules";
+import {crowdLooksFor, fairCrowdOn, largestLotsOf, lastYearGoldOf, mostInLotOf} from "../../../demo/shopkeeper/scripts/townFair";
+import type {GoldRange} from "../../../demo/shopkeeper/scripts/townFair";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf, unlockedItemsOf} from "../../../demo/shopkeeper/scripts/shopUpgrades";
 
 const NONE = 0;
@@ -27,6 +29,7 @@ export interface ItemView {
     readonly usualRestockCost: number;
     readonly stock: number;
     readonly inDemand: boolean;
+    readonly lotUnits: number;
 }
 
 export interface SpecialVisitorView {
@@ -58,6 +61,7 @@ export interface CustomerView {
 }
 
 export interface UnlockedItemView {
+    readonly item: number;
     readonly restockCost: number;
     readonly listPrice: number;
 }
@@ -80,6 +84,37 @@ export class ShopView {
         this.people = world.resources.get(ShopPeople);
     }
 
+    public get day(): number {
+        return this.state.day;
+    }
+
+    public get sendsToFair(): boolean {
+        return this.isMorning && fairCrowdOn(this.people, this.state, this.day) !== undefined;
+    }
+
+    public largestLots(): GoodsCount[] {
+        return largestLotsOf(this.config, this.people, this.state);
+    }
+
+    public mostInLot(item: number, units: number): number {
+        return mostInLotOf(this.config, this.people, item, units);
+    }
+
+    public fairCrowdLooksFor(item: number, day: number): boolean {
+        const crowd = fairCrowdOn(this.people, this.state, day);
+        return crowd !== undefined && crowdLooksFor(this.config, crowd, item);
+    }
+
+    public fairDaysAhead(): number[] {
+        return this.people.fair.crowds.map((_, index) => this.people.fair.firstDay + index).filter(day => day > this.day && fairCrowdOn(this.people, this.state, day) !== undefined);
+    }
+
+    public lastYearGold(goods: Readonly<GoodsCount>, day: number): GoldRange {
+        const range = lastYearGoldOf(this.config, this.people, this.state, day, goods);
+        if (range === undefined) throw new Error(`no crowd is known for day ${day}`);
+        return range;
+    }
+
     public get gold(): number {
         return this.state.gold;
     }
@@ -97,7 +132,7 @@ export class ShopView {
     }
 
     public get customersToday(): number {
-        return customersPerDayOf(this.config, this.state);
+        return customersPerDayOf(this.config, this.people, this.state);
     }
 
     public get customersLeftToday(): number {
@@ -124,7 +159,7 @@ export class ShopView {
         const {config, state} = this;
         return {
             item, name: config.items[item].name, listPrice: config.items[item].price, restockCost: restockCostOf(config, state, item), marketCost: marketCostOf(config, state, item), marketPrice: marketPriceOf(config, state, item), usualRestockCost: usualCostOf(config, item), stock: stockOf(state, item),
-            inDemand: !this.isMorning && item === state.demandItem,
+            inDemand: !this.isMorning && item === state.demandItem, lotUnits: this.isMorning && state.fair.lot?.item === item ? state.fair.lot.count : NONE,
         };
     }
 
@@ -178,7 +213,7 @@ export class ShopView {
     public offeredUpgrades(): UpgradeView[] {
         return availableUpgradesOf(this.config, this.state).map(index => {
             const upgrade = this.config.upgrades[index];
-            const unlocks = this.config.items.filter(item => item.requires === upgrade.name).map(item => ({restockCost: item.cost, listPrice: item.price}));
+            const unlocks = this.config.items.flatMap(({requires, cost, price}, item) => requires === upgrade.name ? [{item, restockCost: cost, listPrice: price}] : []);
             const newVisitors = this.config.customerKinds.filter(kind => kind.requires === upgrade.name).length;
             return {index, upgrade, unlocks, newVisitors};
         });

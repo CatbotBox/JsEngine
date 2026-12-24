@@ -27,7 +27,7 @@ export function plannedUnits(item: ItemView, view: ShopView): number {
 }
 
 export function bestStocked(view: ShopView, unitsOf: (item: ItemView, view: ShopView) => number): number | undefined {
-    const wanted = view.items().filter(item => item.stock < unitsOf(item, view) && view.gold - item.restockCost >= view.rentTonight);
+    const wanted = view.items().filter(item => item.stock - item.lotUnits < unitsOf(item, view) && item.stock < view.shelfCapacity && view.gold - item.restockCost >= view.rentTonight);
     wanted.sort((left, right) => left.stock - right.stock || left.restockCost - right.restockCost);
     return wanted[NONE]?.item;
 }

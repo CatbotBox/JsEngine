@@ -2,7 +2,7 @@ import {readFileSync} from "fs";
 import {availableParallelism} from "os";
 import {join} from "path";
 import {parseOverrides} from "../../balance/configOverrides";
-import {PolicyKind} from "./runTypes";
+import {FairHabit, PolicyKind} from "./runTypes";
 import type {RunJob} from "./runTypes";
 
 export interface CliOptions {
@@ -23,7 +23,7 @@ const SPARE_CORES = 1;
 const FIRST_SEED = 1;
 const PRESENT = "";
 const DEFAULTS: Readonly<Record<string, string>> = {
-    "seeds": "200", "difficulty": "Normal", "policy": ALL, "without": "", "only": "", "set": "", "max-days": "60",
+    "seeds": "200", "difficulty": "Normal", "policy": ALL, "without": "", "only": "", "set": "", "fair": FairHabit.Own, "max-days": "60",
     "workers": String(Math.max(1, availableParallelism() - SPARE_CORES)),
 };
 
@@ -98,13 +98,16 @@ export function parseCli(argv: readonly string[]): CliOptions {
     const values = flagValues(argv), listed = listedConfig(), value = (name: string) => values.get(name)!;
     const seeds = seedsOf(value("seeds")), overrides = parseOverrides(value("set")), jobs: RunJob[] = [], labels: string[] = [];
     const difficulties = listed.difficulties.map(({name}) => name), choices = upgradeChoicesOf(value("without"), value("only"), listed.upgrades);
+    const fairHabits = namesOf(value("fair"), Object.values(FairHabit), "fair habit") as FairHabit[];
     const overrideLabel = overrides.length === 0 ? "" : ` [${value("set")}]`;
     for (const difficulty of namesOf(value("difficulty"), difficulties, "difficulty")) {
         for (const policy of namesOf(value("policy"), Object.values(PolicyKind), "policy") as PolicyKind[]) {
             for (const choice of choices) {
-                const label = `${difficulty} ${policy}${choice.label}${overrideLabel}`;
-                labels.push(label);
-                for (const seed of seeds) jobs.push({label, settings: {seed, difficulty: difficulties.indexOf(difficulty), policy, allowedUpgradesOrNullForAll: choice.allowed, maxDays: Number(value("max-days")), overrides}});
+                for (const fairHabit of fairHabits) {
+                    const label = `${difficulty} ${policy}${choice.label}${fairHabit === FairHabit.Own ? "" : ` fair ${fairHabit}`}${overrideLabel}`;
+                    labels.push(label);
+                    for (const seed of seeds) jobs.push({label, settings: {seed, difficulty: difficulties.indexOf(difficulty), policy, allowedUpgradesOrNullForAll: choice.allowed, fairHabit, maxDays: Number(value("max-days")), overrides}});
+                }
             }
         }
     }

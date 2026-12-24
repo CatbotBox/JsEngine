@@ -5,7 +5,7 @@
   "types": {
     "VisitForm": "enum<Single=single|Lot=lot|Seller=seller|Advice=advice|Order=order|Collect=collect|Special=special>",
     "Wince": "enum<No=no|Coming=coming|Shown=shown>",
-    "ShopPhase": "enum<Title=title|Morning=morning|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
+    "ShopPhase": "enum<Title=title|Morning=morning|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|Auction=auction|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
     "DayNotes": {
       "asks": "integer",
       "stormedOut": "integer",
@@ -84,6 +84,34 @@
       "rivalFraction": "number",
       "rivalCustomers": "integer",
       "inspectorBackDay": "integer"
+    },
+    "PaidRange": {
+      "lowest": "number",
+      "highest": "number"
+    },
+    "LastYearPrices": {
+      "wanted": "PaidRange",
+      "other": "PaidRange"
+    },
+    "FairLot": {
+      "item": "integer",
+      "count": "integer",
+      "lowestGold": "integer",
+      "limits": [
+        "integer"
+      ],
+      "bids": [
+        "integer"
+      ]
+    },
+    "FairNotes": {
+      "order": [
+        "integer"
+      ],
+      "lastYear": [
+        "LastYearPrices"
+      ],
+      "lot": "FairLot?"
     }
   },
   "schema": {
@@ -130,6 +158,7 @@
     "rumour": "DayNews",
     "rumourRegular": "integer",
     "special": "SpecialNotes",
+    "fair": "FairNotes",
     "recentWords": [
       "string"
     ],
@@ -201,6 +230,11 @@
       "rivalFraction": 0,
       "rivalCustomers": 0,
       "inspectorBackDay": 0
+    },
+    "fair": {
+      "order": [],
+      "lastYear": [],
+      "lot": null
     },
     "recentWords": [],
     "bestDays": 0,
