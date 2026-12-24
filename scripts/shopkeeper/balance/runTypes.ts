@@ -21,11 +21,21 @@ export const RunOutcome = {
 
 export type RunOutcome = typeof RunOutcome[keyof typeof RunOutcome];
 
+export const FairHabit = {
+    Own: "own",
+    SameGoods: "sameGoods",
+    LowestPrice: "lowestPrice",
+    Nothing: "nothing",
+} as const;
+
+export type FairHabit = typeof FairHabit[keyof typeof FairHabit];
+
 export interface RunSettings {
     readonly seed: number;
     readonly difficulty: number;
     readonly policy: PolicyKind;
     readonly allowedUpgradesOrNullForAll: readonly string[] | null;
+    readonly fairHabit: FairHabit;
     readonly maxDays: number;
     readonly overrides: readonly ConfigOverride[];
 }
@@ -57,6 +67,14 @@ export interface FormCounts {
     readonly gold: number;
 }
 
+export interface AuctionedLot {
+    readonly crowd: string;
+    readonly item: string;
+    readonly count: number;
+    readonly sold: boolean;
+    readonly gold: number;
+}
+
 export interface RunResult {
     readonly label: string;
     readonly seed: number;
@@ -67,5 +85,6 @@ export interface RunResult {
     readonly counts: VisitCounts;
     readonly forms: Readonly<Record<string, FormCounts>>;
     readonly goals: readonly string[];
+    readonly lots: readonly AuctionedLot[];
     readonly error: string | null;
 }

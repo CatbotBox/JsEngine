@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../../src/engine/testing/harness";
 import {playRun} from "./run";
-import {PolicyKind, RunOutcome} from "./runTypes";
+import {FairHabit, PolicyKind, RunOutcome} from "./runTypes";
 import type {RunResult} from "./runTypes";
 import {groupSummaryOf} from "./stats";
 import type {GroupSummary} from "./stats";
@@ -20,7 +20,7 @@ const NOTHING = 0;
 const MANY_RUNS_TEST_TIMEOUT_MS = 30_000;
 
 function played(policy: PolicyKind, seed: number, allowedUpgradesOrNullForAll: readonly string[] | null = ANY_UPGRADE): Promise<RunResult> {
-    return playRun({label: policy, settings: {seed, difficulty: NORMAL, policy, allowedUpgradesOrNullForAll, maxDays: MAX_DAYS, overrides: NO_OVERRIDES}});
+    return playRun({label: policy, settings: {seed, difficulty: NORMAL, policy, allowedUpgradesOrNullForAll, fairHabit: FairHabit.Own, maxDays: MAX_DAYS, overrides: NO_OVERRIDES}});
 }
 
 async function playedSeeds(policy: PolicyKind): Promise<RunResult[]> {

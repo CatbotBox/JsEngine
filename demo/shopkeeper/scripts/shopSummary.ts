@@ -12,6 +12,7 @@ import {eventOf} from "./shopEvents";
 import {daysText, itemName, NO_RECORD, profitToday, rentDueOn, signedGold} from "./shopRules";
 import {availableUpgradesOf, ownedUpgradesOf} from "./shopUpgrades";
 import {specialToday} from "./specialDays";
+import {fairResultLineOf} from "./townFair";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
 import type {DayNotes, Difficulty, RunTotals} from "../generated/config";
 
@@ -57,6 +58,11 @@ function rumourPart(world: World): string {
     return line === "" ? "" : `   ${line}`;
 }
 
+function fairPart(world: World): string {
+    const {lot} = world.resources.get(ShopState).fair;
+    return lot === undefined ? "" : `${LINE_BREAK}${fairResultLineOf(world.resources.get(ShopConfig), world.resources.get(ShopPeople), lot)}`;
+}
+
 function saleText({bestItem, bestGold}: DayNotes | RunTotals): string {
     return bestGold === NONE ? "none" : `${bestItem} ${bestGold}g`;
 }
@@ -84,7 +90,7 @@ export function daySummaryOf(world: World): DaySummary {
     const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
     return {
         title: `Day ${state.day} is over (${difficulty.name})`,
-        text: `${takings}   Profit: ${signedGold(profitToday(state))}g\nBest sale: ${saleText(state.today)}   Rent paid: ${state.rentPaid}g   Tomorrow's rent: ${rentDueOn(difficulty, state.day + NEXT_DAY)}g\nDeed: ${state.gold}/${difficulty.deedGold}g${rumourPart(world)}`,
+        text: `${takings}   Profit: ${signedGold(profitToday(state))}g\nBest sale: ${saleText(state.today)}   Rent paid: ${state.rentPaid}g   Tomorrow's rent: ${rentDueOn(difficulty, state.day + NEXT_DAY)}g\nDeed: ${state.gold}/${difficulty.deedGold}g${rumourPart(world)}${fairPart(world)}`,
         buttonLabel: " Open the next day ",
     };
 }

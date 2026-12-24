@@ -1,6 +1,6 @@
 import {mean, P10, P50, P90, percentile, share} from "../../balance/stats";
 import {RunOutcome} from "./runTypes";
-import type {RunResult} from "./runTypes";
+import type {AuctionedLot, RunResult} from "./runTypes";
 
 export interface Spread {
     readonly p10: number;
@@ -18,6 +18,14 @@ export interface UpgradeSummary {
 export interface GoalSummary {
     readonly id: string;
     readonly reachedPercent: number;
+}
+
+export interface LotSummary {
+    readonly crowd: string;
+    readonly item: string;
+    readonly lots: number;
+    readonly soldPercent: number;
+    readonly soldGold: number;
 }
 
 export interface FormSummary {
@@ -43,6 +51,7 @@ export interface GroupSummary {
     readonly forms: readonly FormSummary[];
     readonly upgrades: readonly UpgradeSummary[];
     readonly goals: readonly GoalSummary[];
+    readonly lots: readonly LotSummary[];
 }
 
 const FIRST = 0;
@@ -73,6 +82,15 @@ function formSummariesOf(played: readonly RunResult[]): FormSummary[] {
     });
 }
 
+function lotSummariesOf(played: readonly RunResult[]): LotSummary[] {
+    const lots = new Map<string, AuctionedLot[]>();
+    for (const lot of played.flatMap(run => run.lots)) lots.set(`${lot.crowd} ${lot.item}`, [...lots.get(`${lot.crowd} ${lot.item}`) ?? [], lot]);
+    return [...lots.values()].map(alike => {
+        const [{crowd, item}] = alike, sold = alike.filter(lot => lot.sold);
+        return {crowd, item, lots: alike.length, soldPercent: share(sold.length, alike.length), soldGold: mean(sold.map(({gold}) => gold))};
+    }).sort((left, right) => left.crowd.localeCompare(right.crowd) || right.lots - left.lots);
+}
+
 export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
     const played = results.filter(run => run.outcome !== RunOutcome.Failed), won = played.filter(run => run.outcome === RunOutcome.Won), bankrupt = played.filter(run => run.outcome === RunOutcome.Bankrupt);
     const daysPlayed = sum(played.map(run => run.days)), names = [...new Set(played.flatMap(run => run.upgrades.map(upgrade => upgrade.name)))];
@@ -84,6 +102,6 @@ export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
         deliveriesPerDay: sum(played.map(run => run.counts.deliveries)) / daysPlayed, deliveryGoldPerDay: sum(played.map(run => run.counts.deliveryGold)) / daysPlayed,
         askedOncePercent: share(sum(played.map(run => run.counts.askedOnce)), sum(played.map(run => run.counts.customers))), forms: formSummariesOf(played),
         upgrades: names.map(name => upgradeSummaryOf(name, played)).sort((left, right) => left.dayP50 - right.dayP50 || right.boughtPercent - left.boughtPercent),
-        goals: goalSummariesOf(played),
+        goals: goalSummariesOf(played), lots: lotSummariesOf(played),
     };
 }

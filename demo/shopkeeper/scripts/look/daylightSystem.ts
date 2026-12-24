@@ -7,10 +7,10 @@ import {ShopDecorSystem} from "../decorSystem";
 import {customersPerDayOf} from "../shopEvents";
 import {ShopSystem} from "../shopSystem";
 import {lightOn} from "./daylight";
-import {ShopConfig, ShopPhase, ShopState} from "../../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../generated/config";
 
 const SURFACES = {read: {daylight: ShopDaylight}, write: {sprite: Sprite}};
-const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Auction, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const EVENING = 1;
 const STEPS_PER_DAY = 48;
 
@@ -49,6 +49,6 @@ export class ShopDaylightSystem extends ShopSystem {
     private reachedShare(): number {
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState);
         if (this.isOnTitle()) return config.daylight.titleShare;
-        return CLOSED_PHASES.includes(state.phase) ? EVENING : state.customersServed / customersPerDayOf(config, state);
+        return CLOSED_PHASES.includes(state.phase) ? EVENING : state.customersServed / customersPerDayOf(config, this.world.resources.get(ShopPeople), state);
     }
 }

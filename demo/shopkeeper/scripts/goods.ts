@@ -4,6 +4,7 @@ import type {ShopConfig, ShopState} from "../generated/config";
 
 export const NO_ITEM = -1;
 
+const UNCOUNTED = "some";
 const NONE = 0;
 const ONE = 1;
 const FIRST_LETTER = 0;
@@ -66,12 +67,20 @@ export function stockChangedBy(stock: readonly number[], goods: Goods, sign: num
     return stock.map((count, item) => count + sign * countOf(goods, item));
 }
 
+function joinedWithAnd(parts: readonly string[]): string {
+    return parts.length <= ONE ? parts.join() : `${parts.slice(NONE, -ONE).join(LIST_GAP)}${LAST_GAP}${parts[parts.length - ONE]}`;
+}
+
 export function goodsPhrase(config: ShopConfig, goods: Goods): string {
     const parts = goods.map(({item, count}) => {
         const {name, article, plural} = config.items[item];
         return count === ONE ? `${article} ${name}` : `${count} ${plural}`;
     });
-    return parts.length <= ONE ? parts.join() : `${parts.slice(NONE, -ONE).join(LIST_GAP)}${LAST_GAP}${parts[parts.length - ONE]}`;
+    return joinedWithAnd(parts);
+}
+
+export function wantedList(config: ShopConfig, names: readonly string[]): string {
+    return joinedWithAnd(names.map(name => config.items[itemNamed(config, name)]).map(({name, article, plural}) => article === UNCOUNTED ? name : plural));
 }
 
 export function goodsTally(config: ShopConfig, goods: Goods): string {

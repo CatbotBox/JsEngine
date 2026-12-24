@@ -1,0 +1,935 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "fairLot",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopFairLotPage": {
+          "goods": 16,
+          "count": 21,
+          "price": 26,
+          "title": 7,
+          "crowd": 8,
+          "choice": 9,
+          "prices": 28,
+          "risk": 29,
+          "empty": 30,
+          "send": 32,
+          "sendNothing": 33,
+          "hint": 35
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "fairLotPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 62
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#2a1c17"
+        },
+        "UiFocusScope": {},
+        "ShopTouchGap": {
+          "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": -3,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 3,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "fairLotTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "fairLotCrowd",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "fairLotChoice",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "fairLotPictureBox",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 4
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "fairLotPicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "fairLotRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "fairLotGoodsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "fairLotGoodsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "Goods",
+          "foreground": "#c8b49a"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "fairLotGoodsPrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": -1
+        },
+        "ShopLotRow": {
+          "row": "Goods"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "fairLotGoodsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 23
+        },
+        "ShopMenuButton": {
+          "action": "ChangeLot"
+        },
+        "ShopLotRow": {
+          "row": "Goods"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "fairLotGoodsNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": 1
+        },
+        "ShopLotRow": {
+          "row": "Goods"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "fairLotCountRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "fairLotCountLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "How many",
+          "foreground": "#c8b49a"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "fairLotCountPrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": -1
+        },
+        "ShopLotRow": {
+          "row": "Count"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "fairLotCountValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 23
+        },
+        "ShopMenuButton": {
+          "action": "ChangeLot"
+        },
+        "ShopLotRow": {
+          "row": "Count"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "fairLotCountNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": 1
+        },
+        "ShopLotRow": {
+          "row": "Count"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "fairLotPriceRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "fairLotPriceLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "Lowest price",
+          "foreground": "#c8b49a"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "fairLotPricePrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": -1
+        },
+        "ShopLotRow": {
+          "row": "Price"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "fairLotPriceValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 23
+        },
+        "ShopMenuButton": {
+          "action": "ChangeLot"
+        },
+        "ShopLotRow": {
+          "row": "Price"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "fairLotPriceNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopStepArrow": {
+          "step": 1
+        },
+        "ShopLotRow": {
+          "row": "Price"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "fairLotPrices",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "fairLotRisk",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "fairLotEmpty",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "fairLotButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "fairLotSend",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": " Send it ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopMenuButton": {
+          "action": "SendLot"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "fairLotNothing",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": " Send nothing ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopMenuButton": {
+          "action": "SendNothing"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "fairLotBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": " Back ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "fairLotHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "alignX": "center"
+        },
+        "ShopHintText": {
+          "hint": "FairLot"
+        }
+      }
+    }
+  ]
+}

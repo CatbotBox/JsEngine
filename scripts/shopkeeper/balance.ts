@@ -2,7 +2,7 @@ import {writeFileSync} from "fs";
 import {MS_PER_SECOND} from "../../src/engine/math/units";
 import {runJobs, serveJobs, WORKER_FLAG} from "../balance/workers";
 import {parseCli} from "./balance/cliOptions";
-import {formReport, goalReport, runLine, summaryTable, timeAssumption, upgradeReport} from "./balance/report";
+import {fairReport, formReport, goalReport, runLine, summaryTable, timeAssumption, upgradeReport} from "./balance/report";
 import {playRun} from "./balance/run";
 import type {RunJob, RunResult} from "./balance/runTypes";
 
@@ -15,6 +15,8 @@ const USAGE = `bun scripts/shopkeeper/balance.ts [options]
   --set "difficulties.Normal.deedGold=400;upgrades.Tea kettle.cost=20"
                                override numeric config fields for this run only (list entries by index or name);
                                fields of assets/people.asset.json start with people.
+  --fair own,nothing           what the player sends to the town fair: own (their own choice), sameGoods (always the kind of the first day),
+                               lowestPrice (their own lot for 1g or more), nothing, or all, comma separated, default own
   --max-days 60  --workers N  --runs  --json <file>
                                --runs prints one line per run`;
 const HELP_FLAG = "--help";
@@ -50,6 +52,7 @@ async function main(): Promise<void> {
     for (const group of groups) console.log(upgradeReport(group) + LINE_BREAK);
     console.log(summaryTable(groups));
     console.log(formReport(groups));
+    console.log(fairReport(groups));
     console.log(goalReport(groups));
     console.log(timeAssumption());
     console.log(`${results.length} runs in ${((performance.now() - started) / MS_PER_SECOND).toFixed(ONE_DECIMAL)} s`);

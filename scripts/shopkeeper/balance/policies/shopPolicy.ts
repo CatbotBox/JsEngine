@@ -1,3 +1,4 @@
+import type {LotPlan} from "./fairLots";
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
 
 export const AnswerKind = {
@@ -37,5 +38,7 @@ export interface ShopPolicy {
     meetCustomer(view: ShopView, customer: CustomerView): void;
     answer(view: ShopView, customer: CustomerView): Answer;
     seeSale(view: ShopView, customer: CustomerView, priceGold: number): void;
+    lotToSend(view: ShopView, onlyItemOrNullForAny: number | null): LotPlan | undefined;
+    upgradeForFair(view: ShopView, offered: readonly UpgradeView[]): number | undefined;
     upgradeToBuy(view: ShopView, offered: readonly UpgradeView[]): number | undefined;
 }
