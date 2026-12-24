@@ -1,7 +1,9 @@
 import type {RandomSource} from "../../../../src/engine/math";
 import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/config";
 import type {ShopConfig, ShopPeople} from "../../../../demo/shopkeeper/generated/config";
-import type {CustomerView, ShopView} from "../shopView";
+import type {CustomerView, ShopView, UpgradeView} from "../shopView";
+import {mostProfitableLot, upgradePaidByLot} from "./fairLots";
+import type {LotPlan} from "./fairLots";
 import {bestStocked, plannedUnits} from "./stocking";
 import {ACCEPT, askFor, LOOK, REFUSE} from "./shopPolicy";
 import type {Answer} from "./shopPolicy";
@@ -26,6 +28,7 @@ const UNLOCKED_WORTH = 0.95;
 const LOCKED_WORTH = 0.6;
 const FIRST_BID_FRACTION = 0.62;
 const LATER_BID_FRACTION = 0.85;
+const ARCANE_SUPPLIER = "Arcane supplier";
 
 const PLACEHOLDER = /\{\w+\}/;
 
@@ -74,6 +77,14 @@ export class ReaderPolicy extends SkilledPolicy {
         if (customer.form === VisitForm.Seller) return this.buy(view, customer);
         if (customer.form === VisitForm.Order) return this.canPromise(view, customer) ? this.haggle(view, customer) : REFUSE;
         return super.answer(view, customer);
+    }
+
+    public override lotToSend(view: ShopView, onlyItemOrNullForAny: number | null): LotPlan | undefined {
+        return mostProfitableLot(view, onlyItemOrNullForAny);
+    }
+
+    public override upgradeForFair(view: ShopView, offered: readonly UpgradeView[]): number | undefined {
+        return upgradePaidByLot(view, this.log, offered, ARCANE_SUPPLIER);
     }
 
     protected override meetSpecial(view: ShopView, {special}: CustomerView): Answer {
