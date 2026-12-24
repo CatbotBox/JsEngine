@@ -1,7 +1,7 @@
 import type {Random} from "@jsengine/engine/math";
 import {formatHudText} from "@jsengine/engine/ui";
 import {PEOPLE_FILE} from "./configFile";
-import {goodsCountOf, goodsTally, listPriceOf, requireItemNamed, stockChangedBy, stockOf} from "./goods";
+import {goodsCountOf, goodsTally, listPriceOf, pluralList, requireItemNamed, stockChangedBy, stockOf} from "./goods";
 import {amountIn, countIn, happens, pickedOf} from "./picking";
 import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/config";
 import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
@@ -42,6 +42,14 @@ export function fairCrowdOn(people: ShopPeople, {fair}: ShopState, day: number):
 
 export function crowdLooksFor(config: ShopConfig, {looksFor}: FairCrowd, item: number): boolean {
     return looksFor.includes(config.items[item].name);
+}
+
+export function crowdLineOf(config: ShopConfig, {fair}: ShopPeople, {name, looksFor}: FairCrowd): string {
+    return formatHudText(fair.crowdLine, {crowd: name, goods: pluralList(config, looksFor)});
+}
+
+export function bidderOf({bidders}: FairCrowd, {limits}: Readonly<FairLot>, bid: number): string {
+    return bidders[bid % limits.length];
 }
 
 function shuffled<T>(choices: readonly T[], random: Random): T[] {
@@ -138,6 +146,9 @@ export function isFairKnown(config: ShopConfig, people: ShopPeople, day: number,
 export function requireValidFair(config: ShopConfig, people: ShopPeople): void {
     const {crowds, bids} = people.fair;
     if (!crowds.some(({mayComeLast}) => mayComeLast)) throw new Error(`${PEOPLE_FILE}: fair.crowds needs a crowd that may come last`);
-    for (const {name, looksFor} of crowds) for (const item of looksFor) requireItemNamed(config, item, `${PEOPLE_FILE}: the fair's crowd "${name}"`);
+    for (const {name, looksFor, bidders} of crowds) {
+        for (const item of looksFor) requireItemNamed(config, item, `${PEOPLE_FILE}: the fair's crowd "${name}"`);
+        if (bidders.length < MOST_BIDDERS) throw new Error(`${PEOPLE_FILE}: the fair's crowd "${name}" needs ${MOST_BIDDERS} bidders`);
+    }
     if (bids.fewest < ONE) throw new Error(`${PEOPLE_FILE}: fair.bids needs at least one bid`);
 }

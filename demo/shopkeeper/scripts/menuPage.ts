@@ -31,6 +31,7 @@ export abstract class ShopPageSystem extends ShopSystem {
         const requests = shopRunRequestsOf(this.world);
         if (requests.page !== this.page()) return;
         if (!this.menu.isOpen) {
+            if (!this.canOpen()) return;
             this.menu.openOver(this.prefab(this.world.resources.get(ShopConfig)));
             this.opened();
             return;
@@ -40,8 +41,16 @@ export abstract class ShopPageSystem extends ShopSystem {
             this.run(action);
             return;
         }
+        this.close();
+    }
+
+    protected close(): void {
         this.menu.close();
-        requests.page = this.pageBehind();
+        shopRunRequestsOf(this.world).page = this.pageBehind();
+    }
+
+    protected canOpen(): boolean {
+        return true;
     }
 
     protected axis(): MenuAxis {

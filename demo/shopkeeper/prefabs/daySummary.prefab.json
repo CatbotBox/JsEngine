@@ -24,6 +24,8 @@
           "tip": 21,
           "button": 5,
           "backButton": 7,
+          "fairButton": 26,
+          "buttons": 6,
           "upgrades": 10,
           "upgradesTitle": 11,
           "owned": 18,
@@ -591,6 +593,35 @@
         },
         "ShopButton": {
           "action": "NextDay"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "daySummaryFair",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopButton": {
+          "action": "SendToFair"
         },
         "ShopTouchButton": {
           "paddingY": 0.75

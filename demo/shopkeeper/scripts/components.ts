@@ -18,6 +18,7 @@ export const ShopAction = {
     BuyUpgrade: "buyUpgrade",
     NextDay: "nextDay",
     OpenShop: "openShop",
+    SendToFair: "sendToFair",
     StartOver: "startOver",
     BackToTitle: "backToTitle",
 } as const;
@@ -48,6 +49,9 @@ export const ShopMenuAction = {
     Goals: "goals",
     Decorate: "decorate",
     ChangeDecor: "changeDecor",
+    ChangeLot: "changeLot",
+    SendLot: "sendLot",
+    SendNothing: "sendNothing",
     ResetRecords: "resetRecords",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
@@ -87,6 +91,14 @@ export const BoardSide = {
 
 export type BoardSide = typeof BoardSide[keyof typeof BoardSide];
 
+export const LotRow = {
+    Goods: "goods",
+    Count: "count",
+    Price: "price",
+} as const;
+
+export type LotRow = typeof LotRow[keyof typeof LotRow];
+
 export const ShopHintKind = {
     Answers: "answers",
     SellerAnswers: "sellerAnswers",
@@ -107,6 +119,11 @@ export const ShopHintKind = {
     ConfirmReset: "confirmReset",
     Goals: "goals",
     Decorate: "decorate",
+    FairLetter: "fairLetter",
+    FairLot: "fairLot",
+    EmptyFairLot: "emptyFairLot",
+    Auction: "auction",
+    AuctionResult: "auctionResult",
     SellTip: "sellTip",
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
@@ -232,6 +249,8 @@ export class ShopDaySummary extends Component {
     public tip: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
     public backButton: Entity = NULL_ENTITY;
+    public fairButton: Entity = NULL_ENTITY;
+    public buttons: Entity = NULL_ENTITY;
     public upgrades: Entity = NULL_ENTITY;
     public upgradesTitle: Entity = NULL_ENTITY;
     public owned: Entity = NULL_ENTITY;
@@ -314,6 +333,62 @@ export class ShopDecorPiece extends Component {
 
     public slot = "";
     public shownOption = "";
+}
+
+export class ShopFairLetter extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public text: Entity = NULL_ENTITY;
+    public days: Entity = NULL_ENTITY;
+    public crowds: Entity = NULL_ENTITY;
+}
+
+export class ShopFairLotPage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public crowd: Entity = NULL_ENTITY;
+    public choice: Entity = NULL_ENTITY;
+    public goods: Entity = NULL_ENTITY;
+    public count: Entity = NULL_ENTITY;
+    public price: Entity = NULL_ENTITY;
+    public prices: Entity = NULL_ENTITY;
+    public risk: Entity = NULL_ENTITY;
+    public empty: Entity = NULL_ENTITY;
+    public send: Entity = NULL_ENTITY;
+    public sendNothing: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopLotRow extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public row: LotRow = LotRow.Goods;
+}
+
+export class ShopLotPicture extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+}
+
+export class ShopAuctionPage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public goods: Entity = NULL_ENTITY;
+    public lowest: Entity = NULL_ENTITY;
+    public result: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopAuctionBid extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public bidder: Entity = NULL_ENTITY;
+    public gold: Entity = NULL_ENTITY;
 }
 
 export class ShopHowToPlay extends Component {
