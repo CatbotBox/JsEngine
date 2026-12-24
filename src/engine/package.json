@@ -32,6 +32,7 @@
     "./network/room": "./network/room/index.ts",
     "./particles": "./particles/index.ts",
     "./tileMaps": "./tileMaps/index.ts",
+    "./pathfinding": "./pathfinding/index.ts",
     "./physics": "./physics/index.ts",
     "./platform": "./platform/index.ts",
     "./project": "./project/index.ts",
