@@ -16,7 +16,7 @@ export class LivePage {
         this.worlds = this.plans.map(plan => new LiveWorld(world, plan, time));
     }
 
-    public attach(places: readonly WorldPlace[]): void {
+    public attach(places: readonly (WorldPlace | undefined)[]): void {
         this.worlds.forEach((world, index) => world.attach(places[index]));
     }
 

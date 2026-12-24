@@ -32,6 +32,10 @@ export class LiveWorlds extends Resource {
         return this._shown?.worlds ?? NO_WORLDS;
     }
 
+    public get page(): LivePage | undefined {
+        return this._shown;
+    }
+
     public get withKeys(): LiveWorld | undefined {
         return this._shown?.worlds.find(({hasKeys}) => hasKeys);
     }
@@ -46,7 +50,7 @@ export class LiveWorlds extends Resource {
         return this._next;
     }
 
-    public show(page: ReaderPage | undefined, places: readonly WorldPlace[]): void {
+    public show(page: ReaderPage | undefined, places: readonly (WorldPlace | undefined)[]): void {
         const next = page === undefined ? undefined : this.pageFor(page);
         if (next !== this._shown) {
             this._shown?.end();

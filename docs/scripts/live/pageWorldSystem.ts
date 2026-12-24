@@ -15,6 +15,7 @@ import type {LiveWorld} from "./liveWorld";
 import {liveWorldsOf} from "./liveWorlds";
 import {PageGround} from "./pageGround";
 import type {GroundLook, SolidPlace} from "./pageGround";
+import {PageRun} from "./pageRun";
 import {GO_ON, pageSurfaceRowOf, PAUSE} from "./pageWorldPlace";
 import type {SceneRun} from "./sceneRun";
 import {stripRowsOf} from "./strip";
@@ -38,6 +39,7 @@ export class ReaderPageWorldSystem extends ReaderSystem {
     private _run: SceneRun | undefined;
     private _place: WorldPlace | undefined;
     private _ground: PageGround | undefined;
+    private _marbleRun: PageRun | undefined;
     private _framesToLook = 0;
     private _stillFrames = 0;
     private _seenRevision = 0;
@@ -97,6 +99,7 @@ export class ReaderPageWorldSystem extends ReaderSystem {
     private beginRun(run: SceneRun | undefined): void {
         this._run = run;
         this._ground = run === undefined ? undefined : new PageGround(run.main);
+        this._marbleRun = undefined;
         this.lookAnew();
     }
 
@@ -113,6 +116,13 @@ export class ReaderPageWorldSystem extends ReaderSystem {
     }
 
     private send(shown: ShownPage, place: WorldPlace, run: SceneRun, topRows: number): void {
+        if (this._marbleRun === undefined && PageRun.isIn(run.main)) this._marbleRun = new PageRun(this.world, run.main);
+        if (this._marbleRun !== undefined) {
+            this._marbleRun.show(shown, place, topRows);
+            this._sentAtFrame = run.main.hosted.frames.frameNumber;
+            this._sentTop = topRows;
+            return;
+        }
         if (!this._ground!.lookAt(this.lookOf(shown, place, topRows))) return;
         this._sentAtFrame = run.main.hosted.frames.frameNumber;
         this._sentTop = topRows;

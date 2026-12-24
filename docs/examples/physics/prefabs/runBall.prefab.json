@@ -1,0 +1,54 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "runBall",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff8f4a"
+        },
+        "PhysicsBody": {
+          "mass": 0.2,
+          "canSleep": false,
+          "restitution": 0.8
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "RunPiece": {},
+        "LooseThing": {}
+      }
+    }
+  ]
+}

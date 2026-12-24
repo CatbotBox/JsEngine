@@ -44,7 +44,7 @@ export class WorldObjectBuilder {
         const rows = this.room.grid.wholeRows(nodes.rowsOfShape(shape, inner));
         const {drawings} = live.worlds[index], {isByTouch, hasDirections} = this.room, size: NodeSize = {columns: inner, rows};
         const isWholeObject = joined === undefined && drawings.length === 0;
-        const builder = new WorldPlaceBuilder(nodes, widths, palette, {world: index, size, alt: image.alt, drawings, isByTouch, isWholeObject});
+        const builder = new WorldPlaceBuilder(nodes, widths, palette, {world: index, size, alt: image?.alt ?? "", drawings, isByTouch, isWholeObject});
         const outline = nodes.name(this.boxIn(parent, columns, {paddingLeft: edgeColumns, paddingRight: edgeColumns, paddingTop: edgeRows, paddingBottom: edgeRows}, "line"), "world outline");
         const body = nodes.name(this.boxIn(outline, inner, {}, "raised"), "world body");
         const surface = builder.surfaceIn(body), choices = drawings.length === 0 ? [] : builder.choicesIn(body);

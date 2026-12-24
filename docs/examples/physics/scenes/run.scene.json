@@ -1,0 +1,535 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -13.5,
+            -76
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "Camera": {
+          "farPlaneDistance": 400,
+          "nearPlaneDistance": 5
+        },
+        "FieldOfView": {
+          "radians": 0.349066
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Directional Light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.382207,
+            0.312451,
+            -0.139112,
+            0.858452
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 1,
+          "castsShadows": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.5
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "View",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -13.5,
+            0
+          ]
+        },
+        "RunView": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "Parts",
+      "enabled": true,
+      "components": {
+        "RunParts": {
+          "board": {
+            "path": "prefabs/runBoard.prefab.json"
+          },
+          "lift": {
+            "path": "prefabs/runLift.prefab.json"
+          },
+          "crate": {
+            "path": "prefabs/runCrate.prefab.json"
+          },
+          "ball": {
+            "path": "prefabs/runBall.prefab.json"
+          },
+          "capsule": {
+            "path": "prefabs/runCapsule.prefab.json"
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Marble",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1000,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.3,
+            0.3,
+            0.3
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff5d9e"
+        },
+        "PhysicsBody": {
+          "mass": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "Marble": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "Peg",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1000,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.12,
+            0.5,
+            0.6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#ff5d9e"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "RunPeg": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "Spot 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0.0,
+            0.62,
+            -0.6
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.24,
+            0.24,
+            0.24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ffe3ef"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Spot 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            -0.55,
+            -0.3,
+            -0.6
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.24,
+            0.24,
+            0.24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ffe3ef"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Spot 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0.55,
+            -0.3,
+            -0.6
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.24,
+            0.24,
+            0.24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ffe3ef"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "Stage lift",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "give-an-entity-a-body",
+          "feature": "Lift"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "Stage shapes",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "colliders",
+          "feature": "Shapes"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "Stage friction",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "friction",
+          "feature": "Friction"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "Stage bounce",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "bounce",
+          "feature": "Bounce"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "Stage crates",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "throw-something",
+          "feature": "Crates"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "Stage plate",
+      "enabled": true,
+      "components": {
+        "RunStage": {
+          "heading": "when-things-touch",
+          "feature": "Plate"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "Section start",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -1.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "start",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "Section give-an-entity-a-body",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -25.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "give-an-entity-a-body",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "Section colliders",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -49.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "colliders",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "Section friction",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -73.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "friction",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "Section bounce",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -97.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "bounce",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "Section throw-something",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -121.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "throw-something",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "Section when-things-touch",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -145.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "when-things-touch",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "Section end",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -169.4,
+            0
+          ]
+        },
+        "RunSection": {
+          "heading": "end",
+          "heightUnits": 24,
+          "gapUnits": 1.4,
+          "textWidthUnits": 21
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshPixelPassSettings": {},
+    "MeshCellPassSettings": {
+      "backgroundColor": "#241636"
+    },
+    "CellRenderSettings": {
+      "backgroundColor": "#241636"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0"
+    }
+  }
+}

@@ -10,6 +10,7 @@ import type {NodeSize} from "../look/uiNodes";
 import {BlockBuilder} from "./blockBuilder";
 import {codeAreaOf} from "./codeArea";
 import type {PageForm} from "./pageForm";
+import {startsSection} from "./pageWorlds";
 import {PageParts} from "./pageParts";
 import type {PartsPlan} from "./pageParts";
 import type {TextArea} from "../shell/shellLayout";
@@ -30,12 +31,13 @@ export interface BuiltBlock {
     readonly entity: Entity;
     readonly gapRows: number;
     readonly headingId: string | undefined;
+    readonly startsSection: boolean;
     readonly solid: SolidText;
 }
 
 export interface BuiltPage {
     readonly blocks: readonly BuiltBlock[];
-    readonly worlds: readonly WorldPlace[];
+    readonly worlds: readonly (WorldPlace | undefined)[];
     readonly texts: readonly FlowText[];
     readonly keys: ReadonlyMap<Entity, LiveKey>;
 }
@@ -48,7 +50,7 @@ export class PageBuilder {
     private readonly _simple: BlockBuilder;
     private readonly _objects: WorldObjectBuilder;
     private readonly _blocks: BuiltBlock[] = [];
-    private readonly _worlds: WorldPlace[] = [];
+    private readonly _worlds: (WorldPlace | undefined)[] = [];
     private _previous: MarkdownBlock | undefined;
 
     public constructor(private readonly plan: PagePlan) {
@@ -62,8 +64,9 @@ export class PageBuilder {
         const placeOfPage = ofPage === NO_WORLD_AT ? undefined : form === "strip" ? addStrip(this.plan, controls, ofPage) : addPageWorld(this.plan, article, controls, ofPage);
         const joinedBlocks = new Set<number>();
         blocks.forEach((block, index) => {
-            if (block.kind === "comment" || joinedBlocks.has(index)) return;
             const world = live.plans.findIndex(({block: at}) => at === index);
+            if (block.kind === "comment" && world !== NO_WORLD_AT) this._worlds.push(placeOfPage);
+            if (block.kind === "comment" || joinedBlocks.has(index)) return;
             if (placeOfPage !== undefined && world === ofPage) {
                 this._worlds.push(placeOfPage);
                 return;
@@ -96,7 +99,7 @@ export class PageBuilder {
         const {nodes, room: {text}} = this.plan, gapRows = this.gapBefore(block);
         const entity = nodes.name(nodes.column(article, left + text.columns, {paddingTop: gapRows, paddingLeft: left}), block.kind);
         this._previous = block;
-        this._blocks.push({entity, gapRows, headingId: block.kind === "heading" ? block.id : undefined, solid: {kind: "box", left, columns}});
+        this._blocks.push({entity, gapRows, headingId: block.kind === "heading" ? block.id : undefined, startsSection: startsSection(block), solid: {kind: "box", left, columns}});
         return entity;
     }
 

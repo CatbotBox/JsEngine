@@ -1,4 +1,5 @@
 const EXAMPLE_MARKER = /^example:\s*(\S.*)$/s;
+const PAGE_WORLD_MARKER = /^page:\s*([^\s#]+)#(\w+)$/;
 const MARKER_WORDS = /\s+/;
 const LIVE_NAME = /^(\w+(?:\.\w+)+)(?:>=(\d+(?:\.\d+)?))?$/;
 const PAGE_SCENE = /^page#(\w+)$/;
@@ -40,6 +41,11 @@ function isMarkerWord(word: string): boolean {
 function shapeAmong(words: readonly string[]): WorldShape {
     const [, width, height] = words.map(word => WORLD_SHAPE.exec(word)).find(match => match !== null) ?? [];
     return width === undefined ? USUAL_SHAPE : {width: Number(width), height: Number(height)};
+}
+
+export function pageWorldMarkerOf(commentText: string): ExampleMarker | undefined {
+    const [, folder, pageScene] = PAGE_WORLD_MARKER.exec(commentText.trim()) ?? [];
+    return folder === undefined ? undefined : {folder, scene: pageScene, shape: USUAL_SHAPE, drawings: [], pageScene};
 }
 
 export function liveNameOf(text: string): LiveName {

@@ -79,7 +79,7 @@ export class ReaderLiveWorldSystem extends ReaderSystem {
         sight.screensAway = rect === undefined ? Infinity : screensAwayOf(view, rect);
         sight.isSeen = isSeen;
         sight.mayStart = free > 0;
-        if (live.belongsToPage) sight.screensAway = 0;
+        if (live.belongsToPage && live.place !== undefined) sight.screensAway = 0;
         const hadDirections = live.takesDirections;
         live.update(sight);
         if (!hadDirections && live.takesDirections) this.keepTextInPlace(live, view);

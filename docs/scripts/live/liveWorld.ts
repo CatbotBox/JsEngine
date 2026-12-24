@@ -127,6 +127,10 @@ export class LiveWorld {
         return value;
     }
 
+    public get values(): readonly LiveValue[] {
+        return this._valueList;
+    }
+
     public knowsComponent(name: string): boolean {
         if (this._knownWords.has(name)) return true;
         const isKnown = this._run?.isReady === true && this._run.main.hasComponent(name);
@@ -134,8 +138,12 @@ export class LiveWorld {
         return isKnown;
     }
 
-    public attach(place: WorldPlace): void {
+    public attach(place: WorldPlace | undefined): void {
         this._place = place;
+        if (place === undefined) {
+            this.end();
+            return;
+        }
         this._shownEdges = undefined;
         this._replaced?.moveTo(place.surface);
         this._run?.moveTo(place.surface);
