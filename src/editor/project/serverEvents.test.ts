@@ -147,7 +147,7 @@ describe("ServerEventStream", () => {
         stream.close();
     });
 
-    test("a wait that has begun ends too when it is told to stop", async () => {
+    test("a wait that has begun ends too when it is told to stop, and trying now brings the retries back", async () => {
         let fetches = 0;
         const stream = new ServerEventStream("/events", {fetch: async () => {
             fetches++;
@@ -159,6 +159,8 @@ describe("ServerEventStream", () => {
         stream.stopRetrying();
         await new Promise(done => setTimeout(done, SILENCE_CHECK_MS * 5));
         expect(fetches).toBe(1);
+        stream.retryNow();
+        await waitFor(() => fetches >= 3);
         stream.close();
     });
 
