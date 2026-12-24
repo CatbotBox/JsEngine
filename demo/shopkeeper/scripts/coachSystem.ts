@@ -127,7 +127,7 @@ export class ShopCoachSystem extends ShopSystem {
                 fitting.push({tip: CoachTip.Offer, values: {offer: visit.offer, price: listPriceOf(config, visit.goods)}}, {tip: CoachTip.Ask, values: NO_VALUES});
             }
         }
-        const customersLeft = customersPerDayOf(config, state) - state.customersServed;
+        const customersLeft = customersPerDayOf(config, this.world.resources.get(ShopPeople), state) - state.customersServed;
         if (customersLeft <= CUSTOMERS_LEFT_FOR_RENT_TIP) fitting.push({tip: CoachTip.Rent, values: {rent: rentDueOn(difficultyOf(this.world), state.day)}});
         return fitting;
     }

@@ -113,7 +113,7 @@ export class ShopViewSystem extends ShopSystem {
     }
 
     private showStatus(shopUi: ShopUi, state: ShopState): void {
-        const difficulty = difficultyOf(this.world), customersPerDay = customersPerDayOf(this.world.resources.get(ShopConfig), state);
+        const difficulty = difficultyOf(this.world), customersPerDay = customersPerDayOf(this.world.resources.get(ShopConfig), this.world.resources.get(ShopPeople), state);
         const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, customersPerDay);
         const shownGold = this.countedGold(state);
         writeUiText(this.world, shopUi.day, `Day ${state.day}`);

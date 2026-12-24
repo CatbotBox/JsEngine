@@ -7,7 +7,7 @@ import {difficultyOf} from "./runOptions";
 import {isGreatSale} from "./salePopup";
 import {customersPerDayOf} from "./shopEvents";
 import {GOALS_DOCUMENT} from "./shopSave";
-import {ShopConfig, ShopGoalRule, ShopState} from "../generated/config";
+import {ShopConfig, ShopGoalRule, ShopPeople, ShopState} from "../generated/config";
 import type {ShopGoal, Visit} from "../generated/config";
 
 const NONE = 0;
@@ -69,7 +69,7 @@ export function earnRentGoals(world: World): void {
             case ShopGoalRule.RentPaid:
                 return true;
             case ShopGoalRule.EveryoneBought:
-                return state.today.deals >= customersPerDayOf(config, state);
+                return state.today.deals >= customersPerDayOf(config, world.resources.get(ShopPeople), state);
             case ShopGoalRule.DayEarnings:
                 return state.earnedToday >= amount;
             default:

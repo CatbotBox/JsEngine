@@ -3,8 +3,9 @@ import {CONFIG_FILE} from "./configFile";
 import {itemNamed, NO_ITEM} from "./goods";
 import {pickedByWeight, pickedOf} from "./picking";
 import {difficultyAt, NOT_LISTED} from "./runOptions";
-import {NO_SPECIAL, specialOn} from "./specialDays";
+import {NO_SPECIAL, specialOn, specialToday} from "./specialDays";
 import {isItemUnlocked, unlockedItemsOf, upgradeTotalsOf} from "./shopUpgrades";
+import {isFairDay} from "./townFair";
 import {DayNews} from "../generated/config";
 import type {DailyEvent, KindWeight, ShopConfig, ShopPeople, ShopState} from "../generated/config";
 
@@ -26,11 +27,12 @@ export function eventNamed(config: ShopConfig, name: string): number {
     return config.dailyEvents.findIndex(event => event.name === name);
 }
 
-export function customersPerDayOf(config: ShopConfig, state: ShopState): number {
+export function customersPerDayOf(config: ShopConfig, people: ShopPeople, state: ShopState): number {
     const base = difficultyAt(config, state.difficulty).customersPerDay;
     const eventCustomers = eventOf(config, state)?.customersPerDay ?? NONE;
-    const {today, rivalCustomers} = state.special, specialVisitors = today === NO_SPECIAL ? NONE : SPECIAL_VISITORS;
-    return Math.max(FEWEST_CUSTOMERS, base + upgradeTotalsOf(config, state).customersPerDay + eventCustomers + rivalCustomers - state.gossipCustomers) + specialVisitors;
+    const atFair = isFairDay(people, state.day) ? people.fair.fewerCustomers : NONE, special = specialToday(people, state);
+    const usual = base + upgradeTotalsOf(config, state).customersPerDay + eventCustomers + state.special.rivalCustomers - state.gossipCustomers - atFair;
+    return special === undefined ? Math.max(FEWEST_CUSTOMERS, usual) : Math.max(FEWEST_CUSTOMERS, special.comesAfter, usual) + SPECIAL_VISITORS;
 }
 
 export function customersLostToGossip({gossip}: ShopConfig, {today}: ShopState): number {

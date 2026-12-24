@@ -3,6 +3,7 @@ import {PEOPLE_FILE} from "./configFile";
 import {goodsCountOf, stockOf} from "./goods";
 import {countIn, pickedOf} from "./picking";
 import {unlockedItemsOf} from "./shopUpgrades";
+import {dayOutsideFair} from "./townFair";
 import {SpecialKind, VisitForm} from "../generated/config";
 import type {GoodsCount, ShopConfig, ShopPeople, ShopState, SpecialDay, Visit} from "../generated/config";
 
@@ -32,10 +33,10 @@ export function specialTomorrow(people: ShopPeople, state: ShopState): SpecialDa
     return people.specials.days[specialOn(people, state, state.day + NEXT_DAY)];
 }
 
-export function planSpecialDay({specials}: ShopPeople, state: ShopState, day: number, random: Random): void {
-    const all = specials.days.map((_, special) => special), unseen = all.filter(special => !state.special.seen.includes(special));
+export function planSpecialDay(people: ShopPeople, state: ShopState, day: number, random: Random): void {
+    const {specials} = people, all = specials.days.map((_, special) => special), unseen = all.filter(special => !state.special.seen.includes(special));
     const seen = unseen.length === NONE ? [] : state.special.seen, next = pickedOf(unseen.length === NONE ? all : unseen, random);
-    state.special = {...state.special, next, nextDay: day, seen: [...seen, next]};
+    state.special = {...state.special, next, nextDay: dayOutsideFair(people, day), seen: [...seen, next]};
 }
 
 export function startSpecialDay(people: ShopPeople, state: ShopState, random: Random): void {
