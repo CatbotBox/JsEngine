@@ -22,11 +22,16 @@ export interface ToolchainOutput {
 
 export type ToolchainRunner = (repoRoot: string, bunPath: string, args: readonly string[]) => Promise<ToolchainOutput>;
 
+export interface ControlsBuildReport {
+    readonly bundlePath: string;
+    readonly inputs: readonly string[];
+}
+
 export type ProjectWorkerBuildReport =
     | {
         readonly ok: true;
         readonly bundlePath: string;
-        readonly editorExtensionsPath?: string;
+        readonly editorExtensions?: ControlsBuildReport;
         readonly inputs: readonly string[];
         readonly warnings: readonly string[];
         readonly typeDiagnostics?: readonly string[];
@@ -115,13 +120,19 @@ function isStringArray(value: unknown): value is readonly string[] {
     return Array.isArray(value) && value.every(item => typeof item === "string");
 }
 
+function isControlsBuildReport(value: unknown): value is ControlsBuildReport {
+    if (typeof value !== "object" || value === null) return false;
+    const {bundlePath, inputs} = value as {readonly bundlePath?: unknown; readonly inputs?: unknown};
+    return typeof bundlePath === "string" && isStringArray(inputs);
+}
+
 function isBuildReport(value: unknown): value is ProjectWorkerBuildReport {
     if (typeof value !== "object" || value === null) return false;
-    const report = value as {ok?: unknown, bundlePath?: unknown, editorExtensionsPath?: unknown, inputs?: unknown, warnings?: unknown, typeDiagnostics?: unknown, errors?: unknown, generatedFiles?: unknown};
+    const report = value as {ok?: unknown, bundlePath?: unknown, editorExtensions?: unknown, inputs?: unknown, warnings?: unknown, typeDiagnostics?: unknown, errors?: unknown, generatedFiles?: unknown};
     if (!isStringArray(report.generatedFiles)) return false;
-    const extensionsPathValid = report.editorExtensionsPath === undefined || typeof report.editorExtensionsPath === "string";
+    const controlsValid = report.editorExtensions === undefined || isControlsBuildReport(report.editorExtensions);
     const diagnosticsValid = report.typeDiagnostics === undefined || isStringArray(report.typeDiagnostics);
-    const succeeded = report.ok === true && typeof report.bundlePath === "string" && extensionsPathValid && diagnosticsValid && isStringArray(report.inputs) && isStringArray(report.warnings);
+    const succeeded = report.ok === true && typeof report.bundlePath === "string" && controlsValid && diagnosticsValid && isStringArray(report.inputs) && isStringArray(report.warnings);
     return succeeded || (report.ok === false && isStringArray(report.errors));
 }
 

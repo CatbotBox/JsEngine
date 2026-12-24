@@ -112,6 +112,6 @@ describe("the editor's build of a project", () => {
         project.write("editor/extensions.ts", `import text from "${away}/away.txt" with {type: "text"};\nexport function registerEditorExtensions(): void {\n    console.log(text);\n}\n`);
         const report = await buildEditorWorker(project.folder, {target: "web", backend: "pixels"}, generate);
         const said = report.ok ? report.warnings.join("\n") : report.errors.join("\n");
-        expect([report.ok && report.editorExtensionsPath === undefined, said.includes("is not a file of the project"), said.includes(AWAY_VALUE)]).toEqual([true, true, false]);
+        expect([report.ok && report.editorExtensions === undefined, said.includes("is not a file of the project"), said.includes(AWAY_VALUE)]).toEqual([true, true, false]);
     }, BUILD_TIMEOUT_MS);
 });

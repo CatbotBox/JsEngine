@@ -25,7 +25,7 @@ export interface NetworkRoomMembership {
 export interface NetworkRoomJoinOptions<Role extends string> {
     readonly role: Role;
     readonly defaultName?: string;
-    readonly group?: string;
+    readonly groups?: readonly string[];
 }
 
 export interface NetworkRoomRoleSettings {
@@ -59,7 +59,7 @@ interface JoinedOrJoining<Presence, Role extends string> {
     readonly peer: NetworkRoomPeer;
     readonly role: Role;
     readonly defaultName: string;
-    readonly groupOrNone: string | undefined;
+    readonly groups: readonly string[];
     key: string;
     joined: boolean;
     left: boolean;
@@ -97,6 +97,7 @@ const NO_REJOIN_TIME_MS = 0;
 const FIRST_ID = 1;
 const FIRST_DUPLICATE_SUFFIX = 2;
 const NOT_JOINED_KEY = "";
+const NO_GROUPS: readonly string[] = [];
 const UNPRINTABLE = /[\p{Cc}\p{Cs}]/gu;
 const NOT_A_MEMBER: NetworkRoomMembership = {receive: () => undefined, leave: () => undefined, lost: () => undefined};
 
@@ -158,15 +159,15 @@ export class NetworkRoom<Presence, Role extends string, Received = never, Sent =
     }
 
     public membersOf(group: string): readonly NetworkRoomMember<Presence, Role>[] {
-        return this.joinedMembers().filter(member => member.groupOrNone === group).map(member => this.viewOf(member));
+        return this.joinedMembers().filter(member => member.groups.includes(group)).map(member => this.viewOf(member));
     }
 
-    public join(peer: NetworkRoomPeer, {role, defaultName, group}: NetworkRoomJoinOptions<Role>): NetworkRoomMembership {
+    public join(peer: NetworkRoomPeer, {role, defaultName, groups = NO_GROUPS}: NetworkRoomJoinOptions<Role>): NetworkRoomMembership {
         const id = this.nextMemberId++;
         const ownName = printable(defaultName ?? "", this.maxNameLength);
         const member: JoinedOrJoining<Presence, Role> = {
             id, peer, role, defaultName: ownName.length > 0 ? ownName : `${this.settings.roles[role].defaultName} ${id}`,
-            groupOrNone: group, key: NOT_JOINED_KEY, joined: false, left: false, name: "", color: this.colors[0], presence: this.settings.noPresence,
+            groups, key: NOT_JOINED_KEY, joined: false, left: false, name: "", color: this.colors[0], presence: this.settings.noPresence,
         };
         if (this.closed) {
             this.refuseMember(member, ROOM_CLOSED);
@@ -191,7 +192,7 @@ export class NetworkRoom<Presence, Role extends string, Received = never, Sent =
     }
 
     public refuseGroup(group: string, reason: string): void {
-        for (const member of [...this.present.values()]) if (member.groupOrNone === group) this.refuseMember(member, reason);
+        for (const member of [...this.present.values()]) if (member.groups.includes(group)) this.refuseMember(member, reason);
     }
 
     public close(reason: string = ROOM_CLOSED): void {

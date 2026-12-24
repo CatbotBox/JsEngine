@@ -104,7 +104,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
     return {
         ok: true,
         bundlePath,
-        ...(extensions.ok ? {editorExtensionsPath: extensionsPath} : {}),
+        ...(extensions.ok ? {editorExtensions: {bundlePath: extensionsPath, inputs: extensions.inputs}} : {}),
         inputs: [...worker.inputs, ...extensions.inputs],
         warnings: extensions.warning === undefined ? warnings : [...warnings, extensions.warning],
         ...typeDiagnostics,

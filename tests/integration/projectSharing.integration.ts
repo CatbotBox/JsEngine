@@ -1,6 +1,6 @@
 import {readFileSync, writeFileSync} from "fs";
 import {basename, join, resolve} from "path";
-import {createProjectServer, listenForSharedEditors, ProjectShare, SharedBuilds} from "../../src/editor/desktop";
+import {createProjectServer, listenForSharedEditors, ProjectShare, RememberedOthersWrites, SharedBuilds} from "../../src/editor/desktop";
 import type {ProjectServer, ShareListener} from "../../src/editor/desktop";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
@@ -190,7 +190,7 @@ async function editRemotelyInTheTerminalApp(folder: string, inspector: Inspector
 }
 
 async function verifyTerminalConnect(folder: string): Promise<void> {
-    const shared = await shareOf(createTerminalProjectServer(), folder);
+    const shared = await shareOf(createTerminalProjectServer({othersWrites: new RememberedOthersWrites()}), folder);
     const withdrawHost = provideProjectWorldHost(remoteProjectWorldHost(shared.origin));
     const inspector = new InspectorTestWorld(new MemoryPlatform());
     insertRenderBackendMarker(inspector.world, "cells");

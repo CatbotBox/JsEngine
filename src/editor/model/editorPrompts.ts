@@ -24,6 +24,7 @@ export interface ChoiceOptions<T> {
     readonly message: string;
     readonly list?: ChoiceList;
     readonly choices: readonly ChoiceOption<T>[];
+    readonly dismissText?: string;
 }
 
 export interface SavePathOptions {

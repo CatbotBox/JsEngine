@@ -1,5 +1,5 @@
-import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
-import type {ProjectServer} from "../../editor/desktop";
+import {createProjectServer, keptOthersWrites, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
+import type {OthersWrites, ProjectServer} from "../../editor/desktop";
 import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
@@ -16,6 +16,11 @@ export interface InProcessProjectServer extends Pick<ProjectServer, "handle" | "
     readonly ownerKey: Pick<ProjectServer["ownerKey"], "value">;
 }
 
+export interface TerminalProjectServerOptions {
+    readonly nestedProjectOrNone?: string;
+    readonly othersWrites?: OthersWrites;
+}
+
 interface PinnedWebSocketOptions {
     readonly tls: PinnedTls;
 }
@@ -30,8 +35,9 @@ const PROJECT_ID_SEGMENT = 0;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const WITH_FOLDER_LISTING = true;
 
-export function createTerminalProjectServer(nestedProjectOrNone?: string): ProjectServer {
-    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES, nestedProjectOrNone});
+export function createTerminalProjectServer(options: TerminalProjectServerOptions = {}): ProjectServer {
+    const {nestedProjectOrNone, othersWrites = keptOthersWrites()} = options;
+    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES, nestedProjectOrNone, othersWrites});
 }
 
 export function projectServerFetch(server: InProcessProjectServer): HttpFetch & StreamingFetch {

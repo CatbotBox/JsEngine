@@ -1,6 +1,6 @@
 import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
-import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ownerSiteResponder, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
+import {createProjectServer, keptOthersWrites, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ownerSiteResponder, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
@@ -71,7 +71,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
 
     const projectServer = options.editor === undefined
         ? undefined
-        : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES, ownerKey: keptOwnerKey(), nestedProjectOrNone: options.nestedProjectOrNone});
+        : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES, ownerKey: keptOwnerKey(), othersWrites: keptOthersWrites(), nestedProjectOrNone: options.nestedProjectOrNone});
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const respondToSite = async (request: Request): Promise<Response> => {

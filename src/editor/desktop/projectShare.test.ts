@@ -173,6 +173,23 @@ describe("a shared project server", () => {
         expect(await pairedToken() === token).toBe(false);
     });
 
+    test("each paired client is told apart from the others, and stays the same one from request to request", async () => {
+        const visitors: string[] = [];
+        share = new ProjectShare({
+            projectId: shared.id, builds: SharedBuilds.Refused,
+            server: {
+                handle: async (_request, access) => {
+                    if (access?.kind === "shared") visitors.push(access.visitorId);
+                    return new Response();
+                },
+                sessionJoin: () => new Response(),
+            },
+        });
+        const first = await pairedToken(), second = await pairedToken();
+        for (const token of [first, second, first]) await remote("capabilities", authorized(token));
+        expect([new Set(visitors).size, visitors[0] === visitors[2], visitors.some(id => [first, second].some(token => id.includes(token)))]).toEqual([2, true, false]);
+    });
+
     test("a paired remote client edits and saves a scene of the shared project", async () => {
         const token = await pairedToken();
         const saved = await remote(`${shared.id}/${SCENE_ROUTE}`, authorized(token, {method: "PUT", body: EDITED_SCENE_TEXT}));

@@ -4,6 +4,8 @@ import type {ProjectManifestValidation} from "../../engine/project/projectManife
 import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {isGameTarget} from "./editorSettings";
+import {isHeldControls} from "./heldControls";
+import type {HeldControls} from "./heldControls";
 import type {NewProjectTemplate} from "./newProjectTemplates";
 import {isFileMoves} from "./projectFileMoves";
 import type {FileMove} from "./projectFileMoves";
@@ -99,6 +101,7 @@ export interface BuiltProject {
     readonly workerUrl: string;
     readonly gameTarget: GameTarget;
     readonly editorExtensionsUrl?: string;
+    readonly heldControls?: HeldControls;
     readonly warnings: readonly string[];
     readonly typeDiagnostics?: readonly string[];
 }
@@ -242,6 +245,7 @@ export function isRebuiltEvent(value: unknown): value is RebuiltEvent {
     const editorExtensionsUrl = value.editorExtensionsUrl;
     return typeof value.workerUrl === "string" && isGameTarget(value.gameTarget) && isStringList(value.warnings)
         && (editorExtensionsUrl === undefined || typeof editorExtensionsUrl === "string")
+        && (value.heldControls === undefined || isHeldControls(value.heldControls))
         && (value.typeDiagnostics === undefined || isStringList(value.typeDiagnostics));
 }
 

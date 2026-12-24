@@ -2,6 +2,7 @@ import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {CollabRole} from "../project/collabProtocol";
 import {sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import type {HeldControls} from "../project/heldControls";
 import type {HttpFetch} from "../project/httpFetch";
 import {NO_OWNER_RIGHTS} from "../project/ownerRights";
 import type {OwnerRights} from "../project/ownerRights";
@@ -12,6 +13,7 @@ import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream, StreamingFetch} from "../project/serverEvents";
 import type {EditorNoticeLevel} from "./editorSession";
 import type {GameCodeBuild} from "./gameCodeReport";
+import type {ControlsAccess} from "./ownControls";
 import {projectServerServicesOf} from "./projectServerServices";
 import type {ProjectServerServices} from "./projectServerServices";
 import {projectSharingAccessOf, VISITOR} from "./projectSharingAccess";
@@ -34,6 +36,8 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     readonly gameTarget: GameTarget;
     readonly workerUrl: string;
     readonly editorExtensionsUrl?: string;
+    readonly heldControls?: HeldControls;
+    readonly controls: ControlsAccess;
     readonly events: ServerEventStream;
     readonly files: ProjectFileSystem;
     readonly services: ProjectServerServices;
@@ -61,6 +65,11 @@ async function attempt<T>(report: ProjectWorldReport, failure: string, work: () 
         report("error", `${failure}: ${errorText(error)}`);
         return undefined;
     }
+}
+
+function controlsAccessOf(server: ProjectServerClient, projectId: string, rights: OwnerRights): ControlsAccess {
+    if (server.sharedProjectOnly) return {kind: "visitor"};
+    return rights.kind === "refused" ? {kind: "refused"} : {kind: "owner", allow: revision => server.allowControls(projectId, revision)};
 }
 
 export async function openProjectWorld({fetch, ownerRights = NO_OWNER_RIGHTS}: ProjectServerReach, projectPath: string, chooseTarget: ProjectWorldTargetChoice, report: ProjectWorldReport): Promise<OpenedProjectWorld | undefined> {
@@ -96,6 +105,8 @@ export async function openProjectWorld({fetch, ownerRights = NO_OWNER_RIGHTS}: P
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files, services,
         role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
         ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
+        ...(built.heldControls === undefined ? {} : {heldControls: built.heldControls}),
+        controls: controlsAccessOf(server, opened.id, ownerRights),
         build: target => server.build(opened.id, target),
         openAgain: async () => {
             await server.openOrShared(projectPath);

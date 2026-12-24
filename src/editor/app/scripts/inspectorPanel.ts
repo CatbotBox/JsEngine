@@ -4,12 +4,14 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import type {EditorComponentDescription} from "../../editorProtocol";
 import {EMPTY_SELECTION_DETAILS} from "../../model/editorRefresh";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
+import type {FieldDrawerFactories} from "../../model/fieldDrawerExtensions";
 import {inspectedComponents} from "../../model/inspectorSelection";
 import {fieldValuesOf} from "../../model/multiSelection";
 import type {SharedComponent} from "../../model/multiSelection";
 import {prefabOverrideMarksOf} from "../../model/prefabOverrideMarks";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppFieldDrawers} from "./fieldDrawers";
 import {inspectionOf, sameEntities} from "./inspection";
 import type {Inspection} from "./inspection";
 import {InspectorFoldoutBuilder} from "./inspectorBuild";
@@ -45,14 +47,18 @@ export class EditorAppInspectorSystem extends EditorAppSystem {
         const workspace = resources.getOrCreate(EditorAppProject).workspace;
         const panel = resources.getOrCreate(EditorAppInspectorPanel);
         const inspection = inspectionOf(workspace);
-        if (inspection.selectionDetails !== panel.shownDetails || workspace?.schemas !== panel.shownSchemas || panel.rebuildPending) this.follow(workspace, panel, inspection);
+        if (inspection.selectionDetails !== panel.shownDetails || workspace?.schemas !== panel.shownSchemas || this.drawers() !== panel.shownDrawers || panel.rebuildPending) this.follow(workspace, panel, inspection);
         for (const {binding} of panel.fields) binding.refresh();
+    }
+
+    private drawers(): FieldDrawerFactories {
+        return this.world.resources.getOrCreate(EditorAppFieldDrawers).factories;
     }
 
     private follow(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection): void {
         const components = workspace === undefined ? [] : inspectedComponents(inspection.details, workspace.schemas);
         const key = inspectorStructureKey(inspection.entities, components, workspace?.schemas ?? NO_SCHEMAS);
-        const rebuilds = key !== panel.shownKey || workspace?.schemas !== panel.shownSchemas;
+        const rebuilds = key !== panel.shownKey || workspace?.schemas !== panel.shownSchemas || this.drawers() !== panel.shownDrawers;
         panel.rebuildPending = rebuilds && sameEntities(inspection.entities, panel.entities) && panel.editing;
         if (rebuilds && !panel.rebuildPending) this.rebuild(workspace, panel, inspection, components, key);
         else this.showValues(workspace, panel, inspection, components);
@@ -64,6 +70,7 @@ export class EditorAppInspectorSystem extends EditorAppSystem {
         panel.clear();
         panel.shownKey = key;
         panel.shownSchemas = workspace?.schemas;
+        panel.shownDrawers = this.drawers();
         panel.shownDetails = inspection.selectionDetails;
         const list = this.list();
         if (workspace === undefined || list === NULL_ENTITY) return;

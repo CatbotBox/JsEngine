@@ -112,7 +112,7 @@ async function ownersPageHolds(editorPage: string, keyPart: string): Promise<boo
 async function verify(folder: string, displayOrNone: string | undefined): Promise<void> {
     const key = new OwnerKey(newOwnerKeyValue()), keyPart = key.value.slice(0, KEY_PART_LENGTH), attackers = new Attackers();
     const runtimeFolder = join(folder, "..", `${PROJECT_PREFIX}runtime-${process.pid}`), port = freePort(), site = `http://localhost:${port}/`;
-    const environment = {...process.env, PORT: String(port), XDG_RUNTIME_DIR: runtimeFolder, PATH: dirname(process.execPath)};
+    const environment = {...process.env, PORT: String(port), XDG_RUNTIME_DIR: runtimeFolder, XDG_STATE_HOME: runtimeFolder, PATH: dirname(process.execPath)};
     const keyFolder = ownerKeyFolder({...process.env, XDG_RUNTIME_DIR: runtimeFolder});
     mkdirSync(keyFolder, {recursive: true});
     writeFileSync(join(keyFolder, OWNER_KEY_FILE), key.value);

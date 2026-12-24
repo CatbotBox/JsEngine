@@ -50,7 +50,7 @@ async function offerSharing(server: ProjectServer, {terms, sharedFolderOrNone}: 
 }
 
 async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
-    const server = createTerminalProjectServer(parameters.get(NESTED_PROJECT_PARAMETER));
+    const server = createTerminalProjectServer({nestedProjectOrNone: parameters.get(NESTED_PROJECT_PARAMETER)});
     process.once(EXIT_EVENT, () => server.close());
     const sharing = terminalSharingOf(parameters, WEB_DIST);
     if (sharing !== undefined) await offerSharing(server, sharing);
