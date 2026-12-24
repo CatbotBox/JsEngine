@@ -14,6 +14,10 @@ export abstract class ParticleCrowdSystem extends System {
         return NetworkRoles.Client;
     }
 
+    override derivesOnlyPresentation(): boolean {
+        return true;
+    }
+
     protected override systemGroup() {
         return RenderingSystemGroup;
     }
