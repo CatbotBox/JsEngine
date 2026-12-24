@@ -1,0 +1,28 @@
+import {SpriteAnimator} from "@jsengine/engine/animation";
+import {BeforeTranslationSystemGroup, Component, System} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
+
+export class PlaysAgain extends Component {
+}
+
+export class PlayAgainSystem extends System {
+    private readonly _figures = this.createEntityQuery([PlaysAgain, SpriteAnimator]);
+    private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    protected onCreate(): void {
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        if (!this.world.resources.get(Input).actionPressed(this._actions.playAgain)) return;
+        this._figures.stream({write: {animator: SpriteAnimator}}).forEach(({animator}) => {
+            animator.play(animator.clip, {restart: true});
+        });
+    }
+}

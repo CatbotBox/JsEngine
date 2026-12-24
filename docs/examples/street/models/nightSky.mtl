@@ -1,0 +1,6 @@
+newmtl Moon
+Kd 0 0 0
+Ke 1 0.96 0.78
+newmtl Star
+Kd 0 0 0
+Ke 0.8 0.82 1
