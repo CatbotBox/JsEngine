@@ -199,7 +199,7 @@ export class SceneViewController {
     private requestInfoWithoutFrames(): void {
         const request = this.overlayInfo.startRequest(this.host.nowMs());
         if (request === undefined) return;
-        this.workspace.request({op: "getViewInfo", view: this.host.view, entities: this.workspace.selection.slice(0, MAX_SELECTION_BOUNDS)}).then(info => {
+        this.workspace.request({op: "getViewInfo", view: this.host.view, entities: [...this.workspace.selection.slice(0, MAX_SELECTION_BOUNDS), ...this.workspace.othersSelections.entities]}).then(info => {
             if (!this.overlayInfo.requestAnswered(request, info) || this.disposed) return;
             this.host.infoShown?.("request", info);
             this.adoptView(info);

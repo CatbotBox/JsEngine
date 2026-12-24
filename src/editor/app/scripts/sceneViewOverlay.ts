@@ -4,13 +4,13 @@ import type {TextColor} from "@jsengine/engine/rendering";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_X1, UI_LINE_Y0, UI_LINE_Y1, UiLines} from "@jsengine/engine/ui/lines";
 import type {ReadonlyUiLines} from "@jsengine/engine/ui/lines";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import type {SelectionHierarchy} from "../../model/sceneSelectionShapes";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {drawSceneOverlay} from "./sceneOverlayLines";
+import type {DrawnSelections} from "./sceneOverlayLines";
 
 const LINES_COMPONENTS = {write: {lines: UiLines}};
 const WITH_ENTITY = {includeEntity: true as const};
@@ -50,10 +50,14 @@ export class EditorAppSceneOverlaySystem extends EditorAppSystem {
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);
         const registry = project.sceneViews, workspace = project.workspace;
-        const hierarchy: SelectionHierarchy = {selection: workspace?.selection ?? [], parentOf: entity => workspace?.summaryOf(entity)?.parent};
+        const selections: DrawnSelections = {
+            selection: workspace?.selection ?? [],
+            others: workspace?.othersSelections.all ?? [],
+            parentOf: entity => workspace?.summaryOf(entity)?.parent,
+        };
         this._views.stream(LINES_COMPONENTS, WITH_ENTITY).consume(({entity, lines}) => {
             const view = registry.all.find(candidate => candidate.entity === entity);
-            drawSceneOverlay(this._drawn, view?.controller.overlay(), hierarchy, view?.rootScale ?? UNSCALED);
+            drawSceneOverlay(this._drawn, view?.controller.overlay(), selections, view?.rootScale ?? UNSCALED);
             if (sameLines(lines, this._drawn)) return Unchanged;
             copyLines(lines, this._drawn);
             return undefined;

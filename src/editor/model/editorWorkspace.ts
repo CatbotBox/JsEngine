@@ -32,6 +32,8 @@ import type {
     ListEntitiesResult,
     SetFieldResult,
     SetFieldsResult,
+    SetOthersSelectionRequest,
+    SetSelectionRequest,
 } from "../editorProtocol";
 import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
@@ -52,6 +54,7 @@ import type {EntityTemplate} from "./entityTemplates";
 import {entitySummaryLabel} from "./entityTree";
 import {isInlineAssetSummary} from "./fieldValueText";
 import {LatestOnly} from "./latestOnly";
+import {OthersSelections} from "./othersSelections";
 import {worldStoppedText} from "./playModeRules";
 import {
     extractedImagePath,
@@ -157,6 +160,7 @@ export const DEFAULT_ENTITY_NAME = "Entity";
 export const ERROR_REPEAT_SUPPRESSION_MS = 5000;
 export const MAX_SELECTION_BOUNDS = 64;
 
+const OTHERS_SELECTIONS_TOPICS: readonly WorkspaceTopic[] = ["collaborators", "entities"];
 const NOTHING_CARRIED_OVER: EntityRemap = new Map();
 const LOCAL_POSITION_TYPE_NAME = "LocalPosition";
 const LOCAL_POSITION_KEY = "xyz";
@@ -245,6 +249,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly fileVersions = new LoadedFileVersions();
     public readonly systems: SystemSelection;
     public readonly collaboration: WorkspaceCollaboration | undefined;
+    public readonly othersSelections: OthersSelections;
     public displayName: string | null;
     public mode: EditorMode = "edit";
     public unsavedFiles: readonly string[] = [];
@@ -322,6 +327,12 @@ export class EditorWorkspace implements UndoContext {
         });
         this.stashes = new StashRefresh({changes: () => this.changesSeen(), ready: () => this.canStash(), take: () => this.takeStash()});
         this.systems = new SystemSelection({client: () => this.client, emit: topic => this.emit(topic), reportError: error => this.reportError(error)});
+        this.othersSelections = new OthersSelections({
+            workspace: this,
+            storage: services.storage,
+            send: entities => this.requestReportingErrors({op: "setOthersSelection", entities}),
+        });
+        for (const topic of OTHERS_SELECTIONS_TOPICS) this.on(topic, () => this.othersSelections.refresh());
         this.subscribeEvents();
         this.collaboration = currentSession.collaboration?.attach(this);
     }
@@ -538,6 +549,7 @@ export class EditorWorkspace implements UndoContext {
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
         this.sendSelection();
+        this.othersSelections.worldReplaced();
         this.selectionDetails = EMPTY_SELECTION_DETAILS;
         this.worldStoppedError = null;
         this.emit("selection");
@@ -657,6 +669,11 @@ export class EditorWorkspace implements UndoContext {
     public setGameViewOption(choice: GameViewOptionChoice): void {
         this.gameViewOptions = withGameViewOption(this.gameViewOptions, choice);
         this.services.storage.write(GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText(this.gameViewOptions));
+        this.emit("state");
+    }
+
+    public setOthersSelectionsShown(shown: boolean): void {
+        this.othersSelections.setShown(shown);
         this.emit("state");
     }
 
@@ -1534,13 +1551,15 @@ export class EditorWorkspace implements UndoContext {
 
     private sendSelection(): void {
         const entities = this.selection.slice(0, MAX_SELECTION_BOUNDS);
-        this.selectionSender.run(async () => {
-            try {
-                await this.request({op: "setSelection", entities});
-            } catch (error) {
-                this.reportError(error);
-            }
-        });
+        this.selectionSender.run(() => this.requestReportingErrors({op: "setSelection", entities}));
+    }
+
+    private async requestReportingErrors(request: SetSelectionRequest | SetOthersSelectionRequest): Promise<void> {
+        try {
+            await this.request(request);
+        } catch (error) {
+            this.reportError(error);
+        }
     }
 
     private receive(event: EditorEvent): void {

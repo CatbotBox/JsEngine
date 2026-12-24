@@ -593,6 +593,8 @@ export class EditorWorldService {
                 return this.views.uiViewInfo(request.entities ?? NO_ENTITIES);
             case "setSelection":
                 return {entities: this.views.setSelection(request.entities)};
+            case "setOthersSelection":
+                return {entities: this.views.setOthersSelection(request.entities)};
             case "saveScene":
                 return this.saveScene(request.scene);
             case "readScene":

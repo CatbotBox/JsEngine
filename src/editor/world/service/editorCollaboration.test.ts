@@ -290,6 +290,32 @@ describe("collaborative editing over one room", () => {
         expect(a.session.selectorsOf(LEVEL_PATH, 3)).toEqual([]);
     });
 
+    test("the Scene view gets the bounds of what the other editor selected, also in a world that took over the entities and in a game that was started again", async () => {
+        const {a, b} = await twoClients();
+        const framed = (client: Client): readonly Entity[] | undefined => client.harnessed.service.sceneFrameInfo("scene")?.bounds.map(bounds => bounds.entity);
+        const shows = async (client: Client, names: readonly string[]): Promise<boolean> => {
+            const entities = await Promise.all(names.map(name => entityNamed(client, name)));
+            return await waitFor(() => framed(client)?.join() === entities.join());
+        };
+        for (const client of [a, b]) await ask(client.harnessed, {op: "setEditorCamera", view: "scene", position: [0, 0, 0], rotation: [0, 0, 0, 1]});
+        b.workspace.select([await entityNamed(b, "Door"), await entityNamed(b, "Lamp")]);
+        expect(await shows(a, ["Door", "Lamp"])).toBe(true);
+        expect(a.workspace.othersSelections.all.map(({members}) => members.map(member => member.name))).toEqual([["Ben"], ["Ben"]]);
+        expect([a.workspace.selection, b.workspace.othersSelections.all]).toEqual([[], []]);
+        await ask(a.harnessed, {op: "setOthersSelection", entities: []});
+        expect(await shows(a, [])).toBe(true);
+        await a.workspace.replaceSession(a.workspace.session, new Map((await summaries(a)).map(({entity}) => [entity, entity])));
+        expect(await shows(a, ["Door", "Lamp"])).toBe(true);
+        const restarted = await startedAgain(a);
+        await quiet([restarted, b]);
+        await ask(restarted.harnessed, {op: "setEditorCamera", view: "scene", position: [0, 0, 0], rotation: [0, 0, 0, 1]});
+        expect(await shows(restarted, ["Door", "Lamp"])).toBe(true);
+        b.workspace.select([await entityNamed(b, "Lamp")]);
+        expect(await shows(restarted, ["Lamp"])).toBe(true);
+        b.workspace.stop();
+        expect(await shows(restarted, [])).toBe(true);
+    });
+
     test("concurrent edits of the same field end in server order and the editors converge", async () => {
         const {a, b} = await twoClients();
         a.link.holdWhatTheRoomSends();
