@@ -33,7 +33,7 @@ function particleLayerType(): StructFieldType {
         kind: "struct",
         typeName: "ParticleLayer",
         fields: structFields<ParticleLayer>()
-            .spriteImage("image").asset("frames", SPRITE_ANIMATION_ASSET_TYPE_NAME).mesh("mesh")
+            .spriteImage("image").asset("frames", SPRITE_ANIMATION_ASSET_TYPE_NAME).boolean("facesCamera").mesh("mesh")
             .integer("burst", NON_NEGATIVE).number("perSecond", NON_NEGATIVE).struct("lifetimeMs", rangeFields(), RANGE_OPTIONS).vec3("offsetUnits")
             .nullableStruct("start", startFields(), START_OPTIONS)
             .nullableStruct("forces", structFields<ParticleForces>().vec3("gravityUnitsPerSecondSquared").number("dragPerSecond", NON_NEGATIVE)

@@ -319,7 +319,7 @@ export class GpuMeshPassSystem extends System {
     }
 
     private visitCrowd(visitRun: MeshRunVisitor): void {
-        this.world.resources.tryGet(MeshCrowd)?.visit((mesh, color, matrices, row) =>
+        this.world.resources.tryGet(MeshCrowd)?.visit(this._cameraMatrix!, (mesh, color, matrices, row) =>
             visitRun(mesh, BASE_LOD_LEVEL, FaceCulling.BackFaces, color, LIT_SURFACE_SHADER, NO_SURFACE_SHADER_PARAMS, matrices, row, row + 1));
     }
 

@@ -54,6 +54,7 @@ export class ParticleEndColor {
 export class ParticleLayer {
     public image: SpriteImage | undefined;
     public frames: SpriteAnimation | undefined;
+    public facesCamera = false;
     public mesh: Mesh | undefined;
     public burst = ONE_PARTICLE;
     public perSecond = NO_RATE;

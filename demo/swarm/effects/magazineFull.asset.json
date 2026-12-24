@@ -11,6 +11,7 @@
         "frames": {
           "path": "sprites/magazineFull.spriteanim.json"
         },
+        "facesCamera": false,
         "mesh": null,
         "burst": 1,
         "perSecond": 0,

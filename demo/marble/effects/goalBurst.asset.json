@@ -9,6 +9,7 @@
       {
         "image": null,
         "frames": null,
+        "facesCamera": false,
         "mesh": {
           "path": "models/looks/spark.obj"
         },

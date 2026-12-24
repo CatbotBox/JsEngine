@@ -234,7 +234,7 @@ describe("particles", () => {
         particlesOf(world).burst(effectOf({mesh, turn, scale: new ParticleRange(2), colors: [0x00FF00]}), 5, 3, 1);
         world.step(FRAME_MS);
         const placed: unknown[] = [];
-        world.resources.get(MeshCrowd).visit((shown, color, matrices, row) => {
+        world.resources.get(MeshCrowd).visit(new LocalToWorld().matrix, (shown, color, matrices, row) => {
             placed.push([shown === mesh, color, Array.from(matrices.subarray(row * MAT4_FLOATS, (row + 1) * MAT4_FLOATS), rounded)]);
         });
         const columns = [[0, 0, -2, 0], [0, 2, 0, 0], [2, 0, 0, 0], [5, 3, 1, 1]];

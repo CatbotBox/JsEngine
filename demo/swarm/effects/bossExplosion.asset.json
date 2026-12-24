@@ -11,6 +11,7 @@
         "frames": {
           "path": "sprites/bigExplosion.spriteanim.json"
         },
+        "facesCamera": false,
         "mesh": null,
         "burst": 1,
         "perSecond": 0,
@@ -44,6 +45,7 @@
         "frames": {
           "path": "sprites/shard.spriteanim.json"
         },
+        "facesCamera": false,
         "mesh": null,
         "burst": 10,
         "perSecond": 0,

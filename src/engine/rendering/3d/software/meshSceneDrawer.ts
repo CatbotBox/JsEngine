@@ -113,7 +113,7 @@ export class MeshSceneDrawer {
             this.drawMesh(mesh, renderMesh.color, renderMesh.faceCulling, asFloat32Array(localToWorld.matrix), ONLY_ROW, invertedCameraMatrix, focalLength, cellRatio, lit);
         });
 
-        frame.crowd?.visit((mesh, color, matrices, row) => {
+        frame.crowd?.visit(frame.cameraMatrix, (mesh, color, matrices, row) => {
             this.countDrawn(mesh, 0);
             this.drawMesh(mesh, color, FaceCulling.BackFaces, matrices, row, invertedCameraMatrix, focalLength, cellRatio, lit);
         });

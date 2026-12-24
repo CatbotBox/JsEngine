@@ -205,7 +205,7 @@ describe("GpuMeshPassSystem", () => {
 
     test("the meshes of a crowd join the instanced call of the entities with the same mesh, and are drawn without any entity too", async () => {
         const mesh = quad(), {matrix} = new LocalToWorld(), matrices = asFloat32Array(matrix);
-        const crowd = Object.assign(new MeshCrowd(), {visit: visitor => visitor(mesh, BACKGROUND, matrices, 0)} satisfies Pick<MeshCrowd, "visit">);
+        const crowd = Object.assign(new MeshCrowd(), {visit: (_cameraMatrix, visitor) => visitor(mesh, BACKGROUND, matrices, 0)} satisfies Pick<MeshCrowd, "visit">);
         for (const entities of [QUADS, 0]) {
             const {device, world} = await settledPass(world => {
                 addQuads(world, entities, {mesh});
