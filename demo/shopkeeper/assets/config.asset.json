@@ -1065,7 +1065,7 @@
         "name": "Hard",
         "startingGold": 30,
         "rent": {
-          "firstDayGold": 14,
+          "firstDayGold": 17,
           "risePerDayGold": 6,
           "lateFromDay": 36,
           "lateRisePerDayGold": 25,
