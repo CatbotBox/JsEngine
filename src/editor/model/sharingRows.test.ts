@@ -1,14 +1,15 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {SharingState} from "../project/sharingApi";
+import type {ShareAddress, SharingState} from "../project/sharingApi";
 import {ShareReach} from "../project/sharingApi";
 import {FAKE_PROJECT_ID, FakeProjectSharing, fakeRunning, HOME_ADDRESS, INTERNET_ADDRESS, NOT_SHARED} from "./fakeProjectSharing";
 import {NOTHING_KNOWN} from "./projectSharing";
 import {SHARE_FROM_OUTER_EDITOR, VISITOR} from "./projectSharingAccess";
-import {EDITORS_CAN_BUILD, ENCRYPTED, NO_ADDRESS, NOT_ENCRYPTED, ONLY_THIS_COMPUTER_CAN_JOIN, SHARE_HEADING, SHARING_GOES_ON, sharingRows} from "./sharingRows";
+import {EDITORS_CAN_BUILD, ENCRYPTED, NETWORK_CAN_JOIN, NO_ADDRESS, NOT_ENCRYPTED, ONLY_THIS_COMPUTER_CAN_JOIN, SHARE_HEADING, SHARING_GOES_ON, sharingRows} from "./sharingRows";
 import type {SharingRow} from "./sharingRows";
 
 const OWNER = new FakeProjectSharing();
 const SHARED: SharingState = {...NOT_SHARED, runningOrNull: fakeRunning()};
+const INTERNET_IPV6_ADDRESS: ShareAddress = {host: "2001:db8::7", interfaceNameOrNull: "eth0", reach: ShareReach.Internet};
 const PAGE = "http://192.168.1.20:8090/app/?backend=pixels";
 
 function rowsOf(state: SharingState, problemOrNone?: string): readonly SharingRow[] {
@@ -39,15 +40,16 @@ describe("what the panel says about sharing", () => {
     });
 
     test("an address that the internet can reach says so on a line of its own, before the start and beside its copy buttons", () => {
-        const addresses = [HOME_ADDRESS, INTERNET_ADDRESS];
+        const addresses = [HOME_ADDRESS, INTERNET_ADDRESS, INTERNET_IPV6_ADDRESS];
         const before = rowsOf({...NOT_SHARED, addresses});
         expect([rowNamed(before, "addresses")?.text, rowNamed(before, "internet0")]).toEqual([
             "This computer's addresses: 192.168.1.20 (wlan0)",
             {name: "internet0", labelOrNone: undefined, text: "203.0.113.7 (eth0) can be reached from the internet.", tone: "warning", buttons: []},
         ]);
-        const pageUrls = [PAGE, "http://203.0.113.7:8090/app/"];
+        const pageUrls = [PAGE, "http://203.0.113.7:8090/app/", "http://[2001:db8::7]:8090/app/"];
         const sharing = rowsOf({...NOT_SHARED, addresses, runningOrNull: {...fakeRunning(), pageUrls}});
-        expect(["address0", "address1"].map(name => [rowNamed(sharing, name)?.labelOrNone, rowNamed(sharing, name)?.tone])).toEqual([["Address", "text"], ["Internet address", "warning"]]);
+        expect(["address0", "address1", "address2"].map(name => [rowNamed(sharing, name)?.labelOrNone, rowNamed(sharing, name)?.tone]))
+            .toEqual([["Address", "text"], ["Internet address", "warning"], ["Internet address", "warning"]]);
     });
 
     test("names the terms the command line set", () => {
@@ -56,7 +58,8 @@ describe("what the panel says about sharing", () => {
         const sharing = textsOf(rowsOf({...SHARED, buildsAllowed: true, encrypted: true}));
         expect([sharing.includes(EDITORS_CAN_BUILD), sharing.includes(ENCRYPTED)]).toEqual([true, true]);
         expect(textsOf(rowsOf({...NOT_SHARED, addresses: [{host: "127.0.0.1", interfaceNameOrNull: "lo", reach: ShareReach.ThisComputer}]}))[1]).toBe(ONLY_THIS_COMPUTER_CAN_JOIN);
-        expect(textsOf(rowsOf({...NOT_SHARED, addresses: []})).includes(NO_ADDRESS)).toBe(true);
+        const withoutAddress = textsOf(rowsOf({...NOT_SHARED, addresses: []}));
+        expect([withoutAddress.includes(NO_ADDRESS), withoutAddress.includes(NETWORK_CAN_JOIN)]).toEqual([true, true]);
     });
 
     test("while it is shared: since when, the address, both codes with their end, and what each button does", () => {
