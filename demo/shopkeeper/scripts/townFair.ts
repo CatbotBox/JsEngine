@@ -4,7 +4,7 @@ import {PEOPLE_FILE} from "./configFile";
 import {goodsCountOf, goodsTally, listPriceOf, requireItemNamed, stockChangedBy, stockOf} from "./goods";
 import {amountIn, countIn, pickedOf} from "./picking";
 import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/config";
-import type {FairCrowd, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
 
 const NONE = 0;
 const ONE = 1;
@@ -124,6 +124,15 @@ export function clearLot(state: ShopState): void {
 export function fairResultLineOf(config: ShopConfig, {fair}: ShopPeople, lot: Readonly<FairLot>): string {
     const {sold, gold} = auctionResultOf(lot);
     return formatHudText(sold ? fair.sold : fair.cameBack, {goods: goodsTally(config, [lot]), gold});
+}
+
+export function isFairKnown(config: ShopConfig, people: ShopPeople, day: number, lotIsAway: boolean, {order, lastYear, lot}: Readonly<FairNotes>): boolean {
+    const {crowds, firstDay} = people.fair;
+    if (order.length === NONE) return lastYear.length === NONE && lot === undefined;
+    if (order.length !== crowds.length || lastYear.length !== crowds.length || crowds.some((_, crowd) => !order.includes(crowd))) return false;
+    if (lot === undefined) return true;
+    const offered = lot.limits.length === FAIR_BIDDERS && lot.bids.length !== NONE;
+    return order[day - firstDay] !== undefined && lot.item < config.items.length && lot.count >= ONE && lot.lowestGold >= LEAST_GOLD && offered === lotIsAway;
 }
 
 export function requireValidFair(config: ShopConfig, people: ShopPeople): void {
