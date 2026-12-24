@@ -1,11 +1,12 @@
 import {spawn} from "child_process";
-import {mkdirSync, readdirSync, rmSync} from "fs";
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join, relative, resolve} from "path";
 import {nodeCommandFor, unbundledNodeCommandFor} from "../tests/support/childServers";
 import type {Command} from "../tests/support/childServers";
 import {recordedSkips, SKIPS_FILE_VARIABLE} from "../tests/support/integrationSkips";
 import type {IntegrationSkip} from "../tests/support/integrationSkips";
 import {inTemporaryFolder} from "../tests/support/temporaryFolder";
+import {CHECKS_FOLDER, runInTurn, SKIP_QUEUE_VARIABLE} from "./heavyJobQueue";
 import {eachAtOnce, jobsAtOnceOn} from "./jobsAtOnce";
 
 const ROOT = resolve(__dirname, "..");
@@ -14,12 +15,17 @@ const INTEGRATION_SUFFIX = ".integration.ts";
 const RUN_FOLDER_PREFIX = "jsengine-integration-";
 const SKIPS_FILE = "skips.jsonl";
 const ON_NODE_FLAG = "--on-node";
+const NO_ORPHANS_FLAG = "--no-orphans";
 const LOADS_PROJECT_MODULES_BY_PATH = /(blueprintProject|demo3dSetup|newProjectTemplates|projectDataAssets|projectSchemas|restoreOrder|systemOrder)\.integration/;
 const TIMED_ALONE = /editorWorker|perf/;
 const ONE_AT_ONCE = 1;
+const MOST_FILES_WITHOUT_WAITING = 2;
 const FIRST_ARGUMENT = 2;
 const ARGUMENTS = process.argv.slice(FIRST_ARGUMENT);
 const ON_NODE = ARGUMENTS.includes(ON_NODE_FLAG);
+const TIMES_FILE = join(CHECKS_FOLDER, `integrationMs.${ON_NODE ? "node" : "bun"}.json`);
+
+type FileTimes = Readonly<Record<string, number>>;
 
 interface FileOutcome {
     readonly output: string;
@@ -28,6 +34,7 @@ interface FileOutcome {
 
 interface FileResult {
     readonly name: string;
+    readonly ms: number;
     readonly passed: boolean;
     readonly skips: readonly IntegrationSkip[];
 }
@@ -59,23 +66,41 @@ function outcomeOf(file: string, folder: string, skipsFile: string): Promise<Fil
 }
 
 async function runFile(file: string, folder: string): Promise<FileResult> {
-    const name = nameOf(file), skipsFile = join(folder, SKIPS_FILE);
+    const name = nameOf(file), skipsFile = join(folder, SKIPS_FILE), started = performance.now();
     mkdirSync(folder);
     const {output, passed} = await outcomeOf(file, folder, skipsFile).catch((error: Error) => ({output: `${error.stack}\n`, passed: false}));
     const skips = recordedSkips(skipsFile);
     rmSync(folder, {recursive: true, force: true});
     process.stdout.write(`=== ${name}\n${output}`);
-    return {name, passed, skips};
+    return {name, ms: Math.round(performance.now() - started), passed, skips};
+}
+
+function knownTimes(): FileTimes {
+    try {
+        return existsSync(TIMES_FILE) ? JSON.parse(readFileSync(TIMES_FILE, "utf8")) as FileTimes : {};
+    } catch {
+        return {};
+    }
+}
+
+function keepTimes(results: readonly FileResult[]): void {
+    mkdirSync(CHECKS_FOLDER, {recursive: true});
+    writeFileSync(TIMES_FILE, JSON.stringify({...knownTimes(), ...Object.fromEntries(results.map(({name, ms}) => [name, ms]))}));
+}
+
+function longestFirst(files: readonly string[], times: FileTimes): string[] {
+    const msOf = (file: string): number => times[nameOf(file)] ?? Number.MAX_VALUE;
+    return [...files].sort((a, b) => msOf(b) - msOf(a));
 }
 
 async function resultsOf(files: readonly string[]): Promise<FileResult[]> {
-    const isTimed = (file: string): boolean => TIMED_ALONE.test(nameOf(file)), results: FileResult[] = [];
+    const ordered = longestFirst(files, knownTimes()), isTimed = (file: string): boolean => TIMED_ALONE.test(nameOf(file)), results: FileResult[] = [];
     await inTemporaryFolder(RUN_FOLDER_PREFIX, async folder => {
         const runNext = async (file: string): Promise<void> => {
             results.push(await runFile(file, join(folder, String(files.indexOf(file)))));
         };
-        await eachAtOnce(files.filter(file => !isTimed(file)), jobsAtOnceOn(), runNext);
-        await eachAtOnce(files.filter(isTimed), ONE_AT_ONCE, runNext);
+        await eachAtOnce(ordered.filter(file => !isTimed(file)), jobsAtOnceOn(), runNext);
+        await eachAtOnce(ordered.filter(isTimed), ONE_AT_ONCE, runNext);
     });
     return results.sort((a, b) => a.name < b.name ? -1 : 1);
 }
@@ -96,7 +121,12 @@ async function main(): Promise<void> {
         process.exit(1);
     }
 
+    if (files.length > MOST_FILES_WITHOUT_WAITING && process.env[SKIP_QUEUE_VARIABLE] === undefined) {
+        process.exit(await runInTurn([process.execPath, NO_ORPHANS_FLAG, __filename, ...ARGUMENTS]));
+    }
+
     const results = await resultsOf(files);
+    keepTimes(results);
     const failed = results.filter(result => !result.passed);
     const skipped = results.filter(result => result.passed && result.skips.some(isWholeFile));
     const passed = results.filter(result => result.passed && !skipped.includes(result));

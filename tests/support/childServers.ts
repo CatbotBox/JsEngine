@@ -5,6 +5,7 @@ import {basename, join} from "path";
 const BUN_EXECUTABLE_ON_PATH = "bun";
 const WINDOWS_PLATFORM = "win32";
 const TERMINATE_SIGNAL = "SIGTERM";
+const ONLY_ASK_SIGNAL = 0;
 const BUNDLE_SCRIPT = join(__dirname, "bundleForNode.ts");
 const TYPESCRIPT_EXTENSION = ".ts";
 const BUNDLE_EXTENSION = ".js";
@@ -42,6 +43,15 @@ export function printedPort(child: ChildProcess, line: RegExp, timeoutMs: number
         });
         child.on("exit", () => settle(undefined));
     });
+}
+
+export function isRunning(processId: number): boolean {
+    try {
+        process.kill(processId, ONLY_ASK_SIGNAL);
+        return true;
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === "EPERM";
+    }
 }
 
 export function killProcessGroup(child: ChildProcess): void {
