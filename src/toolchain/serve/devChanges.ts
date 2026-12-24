@@ -3,6 +3,7 @@ import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {DEV_DATA_ASSETS_EVENT, DEV_RELOAD_EVENT} from "../../hosts/web/devReload";
 import type {DevDataAssetsChange} from "../../hosts/web/devReload";
 import {isInside} from "../generate/projectSources";
+import {projectBelow} from "../project";
 import {projectSlug} from "../projectLayout";
 import {webSiteProjectFolders} from "../projectSites";
 import {slashed} from "../repoPaths";
@@ -20,7 +21,7 @@ function isDataAssetFile(path: string): boolean {
 
 function sitePathOf(file: string, projectFolders: readonly string[]): string | undefined {
     const folder = projectFolders.find(candidate => isInside(candidate, file));
-    if (folder === undefined) return undefined;
+    if (folder === undefined || projectBelow(folder, file) !== undefined) return undefined;
     return SITE_SEPARATOR + projectSlug(folder) + SITE_SEPARATOR + slashed(relative(folder, file));
 }
 

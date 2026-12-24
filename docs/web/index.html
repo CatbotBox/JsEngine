@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-default-backend="gpu">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JsEngine documentation</title>
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="demo.css">
+    <style>
+        html, body { background: #241636; color: #efe8f7; }
+        [data-theme="light"], [data-theme="light"] body { background: #ffffff; color: #2b1a3f; }
+        [data-theme="light"] a { color: #4a35b8; }
+        noscript { position: relative; display: block; padding: 2rem; line-height: 1.6; }
+        a { color: #b9a8ff; }
+    </style>
+    <script>
+        (() => {
+            const THEME_KEY = "jsengine-docs-theme";
+            const THEMES = ["dark", "light"];
+            const MENU_KEY = "jsengine-docs-menu";
+            const HIDDEN_MENU = "hidden";
+            const START_PARAMETERS = ["autostart", "channel", "theme", "motion", "menu"];
+            const PLACE_PARAMETERS = ["page", "heading"];
+            const WEB_PROTOCOLS = ["http:", "https:"];
+            const TITLE_END = " - JsEngine documentation";
+
+            const stored = key => {
+                try {
+                    return localStorage.getItem(key);
+                } catch {
+                    return null;
+                }
+            };
+            const store = (key, value) => {
+                try {
+                    localStorage.setItem(key, value);
+                } catch {
+                    return;
+                }
+            };
+            const showTheme = theme => {
+                document.documentElement.dataset.theme = theme;
+            };
+            const indexOf = state => Number.isSafeInteger(state?.index) && state.index >= 0 ? state.index : 0;
+            const addressOf = ({address, heading}) => {
+                const others = new URLSearchParams(location.search);
+                for (const name of [...START_PARAMETERS, ...PLACE_PARAMETERS]) others.delete(name);
+                const place = `page=${encodeURI(address)}${heading === "" ? "" : `&heading=${encodeURIComponent(heading)}`}`;
+                return `${location.pathname}?${place}${others.size === 0 ? "" : `&${others}`}`;
+            };
+            const leaveTo = address => {
+                if (!URL.canParse(address, location.href)) return;
+                const target = new URL(address, location.href);
+                if (!WEB_PROTOCOLS.includes(target.protocol)) return;
+                if (target.origin === location.origin) {
+                    location.assign(target.href);
+                    return;
+                }
+                const opened = window.open(target.href, "_blank");
+                if (opened === null) location.assign(target.href);
+                else opened.opener = null;
+            };
+
+            const name = `docs-${Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(36)).join("-")}`;
+            const channel = new BroadcastChannel(name);
+            channel.onmessage = ({data}) => {
+                switch (data?.kind) {
+                    case "hello":
+                        channel.postMessage({kind: "hello", index: indexOf(history.state)});
+                        break;
+                    case "opened":
+                        history[data.replaces ? "replaceState" : "pushState"]({index: data.index}, "", addressOf(data.place));
+                        document.title = data.title + TITLE_END;
+                        break;
+                    case "leave":
+                        leaveTo(data.url);
+                        break;
+                    case "step":
+                        history.go(data.steps);
+                        break;
+                    case "theme":
+                        store(THEME_KEY, data.theme);
+                        showTheme(data.theme);
+                        break;
+                    case "menu":
+                        store(MENU_KEY, data.menu);
+                        break;
+                }
+            };
+            window.addEventListener("popstate", ({state}) => {
+                const place = new URLSearchParams(location.search);
+                channel.postMessage({kind: "visit", index: indexOf(state), address: place.get("page") ?? "", heading: place.get("heading") ?? ""});
+            });
+
+            const start = new URLSearchParams(location.search);
+            const theme = THEMES.find(known => known === stored(THEME_KEY)) ?? THEMES[0];
+            start.set("autostart", "1");
+            start.set("channel", name);
+            start.set("theme", theme);
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) start.set("motion", "reduced");
+            else start.delete("motion");
+            if (stored(MENU_KEY) === HIDDEN_MENU) start.set("menu", HIDDEN_MENU);
+            else start.delete("menu");
+            history.replaceState(history.state, "", `${location.pathname}?${start}`);
+            showTheme(theme);
+        })();
+    </script>
+</head>
+<body>
+<div id="terminal"></div>
+<div id="focus-hint"></div>
+<button id="play" type="button">Open the documentation</button>
+<noscript>This version of the JsEngine documentation is made with the engine and needs JavaScript. <a href="../index.html">Read the documentation as plain web pages</a> instead.</noscript>
+<script type="module" src="docs.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
+import {App, EntityQuery, INCLUDING_DISABLED, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readdirSync, readFileSync} from "fs";
 import {basename, dirname, join} from "path";
@@ -6,6 +6,7 @@ import {SpriteAnimator, TweenUiOffset} from "../../src/engine/animation";
 import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine/audio";
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
 import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
+import {SettingRow, SETTINGS_DOCUMENT, SettingValue} from "../../src/engine/gameSettings";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/hostWindow";
 import {GamepadButton, Input, InputDevice, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
@@ -17,8 +18,8 @@ import {SceneLoader} from "../../src/engine/scene";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
-import {LocalPosition} from "../../src/engine/translation";
-import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListRow, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip} from "../../src/engine/ui";
+import {LocalPosition, Parent} from "../../src/engine/translation";
+import {formatHudText, NOT_IN_TREE, UiButton, UiFocus, UiInteractable, UiList, UiListRow, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip, UiTreeIndex} from "../../src/engine/ui";
 import type {HudValues} from "../../src/engine/ui";
 import {COLUMN_METRICS} from "../../src/engine/ui/text/textMetrics";
 import {wrapTextLines} from "../../src/engine/ui/text/wrapTextLines";
@@ -27,9 +28,10 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {ConsoleOutput, expect, finishTest, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {CoachTip, EVERY_COACH_TIP, shopCoachingOf} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopSalePopup, ShopStepArrow, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor} from "../../demo/shopkeeper/scripts/components";
 import {openingAskOf, orderFineOf, repairGoldOf} from "../../demo/shopkeeper/scripts/dealRules";
 import {capitalized, goodsCountOf, goodsPhrase, goodsTally, listPriceOf, NO_ITEM, requireItemNamed, stockOf, unitsIn} from "../../demo/shopkeeper/scripts/goods";
+import {loadedSettingsOf} from "../../demo/shopkeeper/scripts/loadedSettings";
 import {leaningOf, mannerNamed, NO_MANNER} from "../../demo/shopkeeper/scripts/manners";
 import {deliveryCostOf, marketCostOf, rolledMarketOf} from "../../demo/shopkeeper/scripts/market";
 import {NO_REGULAR} from "../../demo/shopkeeper/scripts/regulars";
@@ -39,8 +41,8 @@ import {customersLostToGossip, customersPerDayOf, highestPriceFactorOf, NO_EVENT
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {goalDescription, hasEarnedGoal, shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
-import {COACHING_DOCUMENT, DECOR_DOCUMENT, DISPLAY_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
-import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
+import {COACHING_DOCUMENT, DECOR_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORDS_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import type {SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {NO_SPECIAL, planSpecialDay, startSpecialDay} from "../../demo/shopkeeper/scripts/specialDays";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf, soldItemsOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
@@ -74,7 +76,6 @@ const OUTRAGEOUS_ASK_GOLD = 999;
 const HAGGLER_NAME = "Haggler";
 const HAGGLER_OFFER_GOLD = 6;
 const PLAIN_MANNER = "plain";
-const HURRIED_MANNER = "hurried";
 const LATE_DAY = 99;
 const PAIR = 2;
 const SHOWN_CUT_LINES = 5;
@@ -114,6 +115,9 @@ const FULL_VOLUME = 1;
 const MUSIC_STEPS_UP = 3;
 const RAISED_MUSIC_VOLUME = 0.3;
 const LOWERED_SOUND_VOLUME = 0.9;
+const MUSIC_VOLUME_FIELD = "musicVolumePercent";
+const NEXT = 1;
+const PREVIOUS = -1;
 const NO_CUSTOMER_X = Number.NaN;
 const EMPTY_FLOOR_X = 30;
 const EMPTY_FLOOR_Y = 10;
@@ -127,6 +131,7 @@ const ASK_STEPPER_ROW = / Sell \d+g +- +\d+ +\+ +Ask +No /;
 const EASY_NAME = "Easy";
 const NORMAL_NAME = "Normal";
 const HARD_NAME = "Hard";
+const UNLISTED_DIFFICULTY = "Nightmare";
 const NOT_LISTED = -1;
 const SPARE_GOLD = 10;
 const FIRST_RANK = 0;
@@ -134,13 +139,10 @@ const FIRST_REGULAR = 0;
 const SECOND_RANK = 1;
 const SECOND_RANK_NUMBER = 2;
 const EASY_WINS = 2;
-const OLDER_RECORD_VERSION = 1;
-const OLDER_RECORD_DAYS = 7;
-const OLDER_SAVE_DAY = 3;
+const RECORD_DAYS = 7;
+const GIVEN_UP_DAY = 3;
 const UNKNOWN_INDEX = 99;
 const IMPOSSIBLE_INDEX = -2;
-const OLDER_SAVE_GOLD = 55;
-const OLDER_SAVE_STOCK = [1, 2, 3, 0];
 const VILLAGER_NAME = "Villager";
 const HERBS_NAME = "Herbs";
 const SWORD_NAME = "Sword";
@@ -182,7 +184,6 @@ const MENU_ROWS_LIMIT = 12;
 const HOW_TO_PLAY = "How to play";
 const TITLE_BUTTONS_BELOW_NEW_SHOP: readonly ShopMenuAction[] = [ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings, ShopMenuAction.Quit];
 const FIRST_SHOP_TIPS: readonly CoachTip[] = [CoachTip.Offer, CoachTip.Ask, CoachTip.Reply, CoachTip.Rush, CoachTip.Rent, CoachTip.Evening];
-const COACHING_VERSION_WITHOUT_PEOPLE = 1;
 const TIPS_ON_LABEL = "Shop tips: on";
 const TIPS_OFF_LABEL = "Shop tips: off";
 const FULLSCREEN_ON_LABEL = "Fullscreen: on";
@@ -238,6 +239,14 @@ interface Shop {
     musicTrack(): AudioClip | undefined;
     busVolume(name: string): number | undefined;
     paused(): boolean;
+}
+
+function pauseMenuCount(world: DebugWorld): number {
+    let count = 0;
+    new EntityQuery(world, [ShopMenuButton]).stream({read: {button: ShopMenuButton}}, INCLUDING_DISABLED).consume(({button}) => {
+        if (button.action === ShopMenuAction.Resume) count++;
+    });
+    return count;
 }
 
 async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPlayer): Promise<Shop> {
@@ -345,7 +354,7 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
         },
         musicTrack: () => world.resources.get(MusicPlayer).track,
         busVolume: name => world.resources.get(AudioMixer).buses.find(bus => bus.name === name)?.volume,
-        paused: () => state().paused && new EntityQuery(world, [ShopPauseMenu]).entityCountIncludingDisabled() > 0,
+        paused: () => state().paused && pauseMenuCount(world) > 0,
     };
 }
 
@@ -414,12 +423,22 @@ function shownLanternSlots(shop: Shop): number {
     return shown;
 }
 
-function volumeSlider(shop: Shop, volume: ShopVolume): Entity {
+function volumeSlider(shop: Shop, field: string): Entity {
     let found: Entity | undefined;
-    new EntityQuery(shop.world, [ShopVolumeSlider]).stream({read: {slider: ShopVolumeSlider}}, {includeEntity: true}).forEach(({entity, slider}) => {
-        if (slider.volume === volume) found = entity;
+    new EntityQuery(shop.world, [SettingValue, Parent]).stream({read: {parent: Parent}}, {includeEntity: true}).forEach(({entity, parent}) => {
+        if (component(shop, parent.entity, SettingRow).field === field) found = entity;
     });
-    if (found === undefined) throw new Error(`no ${volume} volume slider`);
+    if (found === undefined) throw new Error(`no ${field} slider`);
+    return found;
+}
+
+function stepArrow(shop: Shop, step: number): Entity {
+    const drawn = shop.world.resources.get(UiTreeIndex);
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopStepArrow]).stream({read: {arrow: ShopStepArrow}}, {includeEntity: true}).forEach(({entity, arrow}) => {
+        if (arrow.step === step && drawn.indexOf(entity) !== NOT_IN_TREE) found = entity;
+    });
+    if (found === undefined) throw new Error(`no arrow for step ${step}`);
     return found;
 }
 
@@ -562,7 +581,7 @@ function checkPause(shop: Shop, config: ShopConfig): void {
 
 async function checkVolumes(shop: Shop, store: MemorySaveDataStore): Promise<void> {
     openSettingsFromPause(shop);
-    const slider = component(shop, volumeSlider(shop, ShopVolume.Music), UiRect);
+    const slider = component(shop, volumeSlider(shop, MUSIC_VOLUME_FIELD), UiRect);
     shop.clickAt(slider.x + SLIDER_TRACK_START_UNITS, slider.y + slider.height * HALF);
     const clickedVolume = shop.busVolume(MUSIC_BUS_NAME);
     for (let press = 0; press < MUSIC_STEPS_UP; press++) shop.tap(Key.Right);
@@ -572,7 +591,7 @@ async function checkVolumes(shop: Shop, store: MemorySaveDataStore): Promise<voi
         `a click on the music slider, Right on the music row and the D-pad on the sound row set the bus volumes (${clickedVolume}, ${shop.busVolume(MUSIC_BUS_NAME)}, ${shop.busVolume(EFFECTS_BUS)})`);
     expect(shop.screen.text().includes("30%") && shop.screen.text().includes("90%"), "the sliders show the volumes");
     await shop.world.resources.get(SaveData).flush();
-    expect(store.texts.has(VOLUMES_DOCUMENT.key), "volume changes are saved");
+    expect(store.texts.has(SETTINGS_DOCUMENT.key), "volume changes are saved");
     shop.tap(Key.Escape);
     shop.tap(Key.Escape);
 }
@@ -626,11 +645,6 @@ function storedData(store: MemorySaveDataStore, key: string): unknown {
     return text === undefined ? undefined : savedEnvelopeOf(text)?.data;
 }
 
-function storedVersion(store: MemorySaveDataStore, key: string): number | undefined {
-    const text = store.texts.get(key);
-    return text === undefined ? undefined : savedEnvelopeOf(text)?.version;
-}
-
 function storedRecords(store: MemorySaveDataStore): Record<string, {days: number; goldLeft: number}[]> {
     return (storedData(store, SHOP_RECORDS_DOCUMENT.key) ?? {}) as Record<string, {days: number; goldLeft: number}[]>;
 }
@@ -659,9 +673,9 @@ async function checkDifficultyChoice(): Promise<void> {
     const afterRight = shownDifficulty(picker), hardTerms = picker.screen.text().includes(`Deed ${hard.deedGold}g`);
     picker.tapPad(GamepadButton.DPadRight);
     const afterPad = shownDifficulty(picker);
-    picker.click(picker.menuButton(ShopMenuAction.NextDifficulty));
+    picker.click(stepArrow(picker, NEXT));
     const afterClick = shownDifficulty(picker);
-    tapOn(picker, picker.menuButton(ShopMenuAction.PreviousDifficulty));
+    tapOn(picker, stepArrow(picker, PREVIOUS));
     expect(afterRight === HARD_NAME && hardTerms && afterPad === EASY_NAME && afterClick === NORMAL_NAME && shownDifficulty(picker) === EASY_NAME,
         `Right, the D-pad, a click on > and a tap on < step the difficulty and wrap (${afterRight}, ${afterPad}, ${afterClick}, ${shownDifficulty(picker)})`);
     picker.click(picker.menuButton(ShopMenuAction.NewShop));
@@ -671,7 +685,7 @@ async function checkDifficultyChoice(): Promise<void> {
     expect(hudShows(picker, EASY_NAME, FIRST_DAY, easy.startingGold, easy.deedGold) && picker.screen.text().includes(`Rent ${easy.rent.firstDayGold}g`),
         "the HUD shows the difficulty, its rent and its deed price and progress at 80x24");
     await picker.world.resources.get(SaveData).flush();
-    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && (storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
+    expect((storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
         && (storedData(store, RUN_OPTIONS_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME, "the shop save and the run options name the difficulty");
 
     expect(await backToTitleFromPause(picker) && picker.screen.text().includes(`Continue (${EASY_NAME})`), "the title names the saved shop's difficulty on Continue");
@@ -924,7 +938,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
 
     await shop.world.resources.get(SaveData).flush();
     const savedEvening = storedData(store, SHOP_DOCUMENT.key) as SavedShop;
-    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && savedEvening.hour === "evening" && savedEvening.upgrades.join() === bought.join(), "the save holds the upgrades and the open evening");
+    expect(savedEvening.hour === "evening" && savedEvening.upgrades.join() === bought.join(), "the save holds the upgrades and the open evening");
     const goldAfterUpgrades = shop.state().gold, customersServed = shop.state().customersServed;
     shop.world.stop();
 
@@ -1060,6 +1074,11 @@ function checkPausedShopIgnoresInput(shop: Shop): void {
     expect(shop.paused() && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "while paused the shop's buttons, keys and pad do nothing");
     shop.tap(Key.Escape);
     expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "Esc resumes the haggle");
+    for (const button of [GamepadButton.South, GamepadButton.East]) {
+        shop.tapPad(GamepadButton.Start);
+        shop.tapPad(button);
+    }
+    expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "the pad button that closes the pause menu neither sells nor refuses");
 }
 
 function coachText(shop: Shop): string | undefined {
@@ -1148,7 +1167,7 @@ async function checkCoaching(): Promise<void> {
     expect(eveningTip() === coachLineOf(config, CoachTip.Evening) && shop.screen.text().includes(eveningTip()), "the first evening weighs upgrades against the deed");
     checkFullestEvening(shop, config);
     await shop.world.resources.get(SaveData).flush();
-    expect([...(storedData(store, COACHING_DOCUMENT.key) as SavedCoaching).seen].sort().join() === [...FIRST_SHOP_TIPS].sort().join(), "every tip shown is saved as seen");
+    expect([...(storedData(store, COACHING_DOCUMENT.key) as {seen: string[]}).seen].sort().join() === [...FIRST_SHOP_TIPS].sort().join(), "every tip shown is saved as seen");
     shop.world.stop();
 
     const continued = await openShop(store, ShopMenuAction.Continue);
@@ -1199,7 +1218,7 @@ class CoachNote {
     }
 
     show(shown: boolean): void {
-        shopCoachingOf(this._shop.world).on = shown;
+        loadedSettingsOf(this._shop.world).tips = shown;
     }
 
     press(device: InputDevice): void {
@@ -1321,15 +1340,6 @@ async function checkCoachingOff(): Promise<void> {
     nextCustomer(reopened, POTION, TWO_TRIES);
     expect(coachText(reopened) === undefined, "the tips stay off after a restart");
     reopened.world.stop();
-
-    const begunWithoutTips = new MemorySaveDataStore([[COACHING_DOCUMENT.key, saveDocumentText(COACHING_VERSION_WITHOUT_PEOPLE, {on: false, seen: []})]]);
-    for (const [who, earlier] of [["with a deed", veteranStore()], ["whose first shop was before there were tips", begunWithoutTips]] as const) {
-        const veteran = await openShop(earlier, ShopMenuAction.NewShop), hurried = mannerNamed(peopleOf(veteran), HURRIED_MANNER);
-        const {goods, offer, limit, patience} = nextCustomer(veteran, POTION, TWO_TRIES), aboutOffers = coachText(veteran);
-        setVisit(veteran, {goods, offer, limit, patience, manner: hurried});
-        expect(aboutOffers === undefined && coachText(veteran) === coachLineOf(veteran.world.resources.get(ShopConfig), CoachTip.Manner), `a player ${who} gets no first-shop tips, but the ones about people`);
-        veteran.world.stop();
-    }
 }
 
 function shownHelpPage(shop: Shop): string | undefined {
@@ -1346,7 +1356,10 @@ async function checkHowToPlay(): Promise<void> {
     shop.step(SETTLE_FRAMES);
     const config = shop.world.resources.get(ShopConfig), {pages, controls} = config.howToPlay;
     const titleButtons = menuEntityCount(shop), lastPage = controls.title;
-    const closed = () => shownHelpPage(shop) === undefined && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.HowToPlay;
+    const closed = () => {
+        shop.step(KEY_FRAMES);
+        return shownHelpPage(shop) === undefined && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.HowToPlay;
+    };
     shop.tap(Key.Down);
     shop.tap(Key.Enter);
     const openedOn = shownHelpPage(shop), focused = shop.focusedMenuAction(), unread: string[] = [];
@@ -1374,14 +1387,14 @@ async function checkHowToPlay(): Promise<void> {
     shop.tapPad(GamepadButton.East);
     expect(padPage === pages[1].title && closed(), "the pad opens it, turns the page and leaves with East");
     shop.click(shop.menuButton(ShopMenuAction.HowToPlay));
-    shop.click(shop.menuButton(ShopMenuAction.NextPage));
+    shop.click(stepArrow(shop, NEXT));
     const clickedNext = shownHelpPage(shop);
-    shop.click(shop.menuButton(ShopMenuAction.PreviousPage));
+    shop.click(stepArrow(shop, PREVIOUS));
     const clickedPrevious = shownHelpPage(shop);
     shop.click(shop.menuButton(ShopMenuAction.ClosePage));
     expect(clickedNext === pages[1].title && clickedPrevious === pages[0].title && closed(), "the mouse opens it, turns the pages and leaves");
     shop.touch(shop.menuButton(ShopMenuAction.HowToPlay));
-    shop.touch(shop.menuButton(ShopMenuAction.NextPage));
+    shop.touch(stepArrow(shop, NEXT));
     const tappedNext = shownHelpPage(shop);
     shop.touch(shop.menuButton(ShopMenuAction.ClosePage));
     expect(tappedNext === pages[1].title && closed(), "taps open it, turn the page and leave");
@@ -1403,7 +1416,7 @@ async function checkHowToPlay(): Promise<void> {
 }
 
 function settingsOpen(shop: Shop): boolean {
-    return new EntityQuery(shop.world, [ShopSettings]).entityCountIncludingDisabled() > 0;
+    return new EntityQuery(shop.world, [SettingRow]).entityCountIncludingDisabled() > 0;
 }
 
 function overlaps(left: UiRect, right: UiRect): boolean {
@@ -1414,7 +1427,10 @@ async function checkSettings(): Promise<void> {
     const shop = await openGame(new MemorySaveDataStore());
     shop.step(SETTLE_FRAMES);
     const config = shop.world.resources.get(ShopConfig), titleButtons = menuEntityCount(shop);
-    const closed = () => !settingsOpen(shop) && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Settings;
+    const closed = () => {
+        shop.step(KEY_FRAMES);
+        return !settingsOpen(shop) && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Settings;
+    };
     moveTo(shop, ShopMenuAction.Settings);
     shop.tap(Key.Enter);
     const text = shop.screen.text();
@@ -1477,12 +1493,15 @@ async function checkFullscreen(): Promise<void> {
     const offered = shop.screen.text().includes(FULLSCREEN_OFF_LABEL);
     moveTo(shop, ShopMenuAction.ToggleFullscreen);
     shop.tap(Key.Enter);
-    expect(offered && fullscreenRequestsOf(player).join() === `${FULLSCREEN}` && shop.screen.text().includes(FULLSCREEN_OFF_LABEL), "where the host can switch, Settings offers Fullscreen, asks the host once and shows what the host did");
+    expect(offered && fullscreenRequestsOf(player).join() === `${FULLSCREEN}` && shop.screen.text().includes(FULLSCREEN_ON_LABEL), "where the host can switch, Settings offers Fullscreen, asks the host once and shows the choice");
     reportWindow(FULLSCREEN);
+    const shownOn = shop.screen.text().includes(FULLSCREEN_ON_LABEL);
     shop.tap(Key.Left);
-    expect(shop.screen.text().includes(FULLSCREEN_ON_LABEL) && fullscreenRequestsOf(player).join() === `${FULLSCREEN},${WINDOWED}`, "a host in fullscreen shows it as on, and Left asks to leave it");
+    expect(shownOn && fullscreenRequestsOf(player).join() === `${FULLSCREEN},${WINDOWED}`, "a host in fullscreen shows it as on, and Left asks to leave it");
+    reportWindow(WINDOWED);
+    reportWindow(FULLSCREEN);
     await shop.world.resources.get(SaveData).flush();
-    expect((storedData(store, DISPLAY_DOCUMENT.key) as {fullscreen?: boolean}).fullscreen === FULLSCREEN, "the host's last fullscreen state is saved");
+    expect((storedData(store, SETTINGS_DOCUMENT.key) as {fullscreen?: boolean}).fullscreen === FULLSCREEN, "the host's last fullscreen state is saved");
     shop.world.stop();
 
     const laterPlayer = new MemoryHostCommandPlayer(), later = await openGame(store, laterPlayer);
@@ -1495,7 +1514,7 @@ async function checkFullscreen(): Promise<void> {
 }
 
 async function checkBrowserFullscreen(): Promise<void> {
-    const store = new MemorySaveDataStore([[DISPLAY_DOCUMENT.key, saveDocumentText(DISPLAY_DOCUMENT.version, {fullscreen: FULLSCREEN})]]);
+    const store = new MemorySaveDataStore([[SETTINGS_DOCUMENT.key, saveDocumentText(SETTINGS_DOCUMENT.version, {fullscreen: FULLSCREEN})]]);
     const player = new MemoryHostCommandPlayer(), shop = await openGame(store, player);
     const reportWindow = (fullscreen: boolean) => {
         shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: NEEDS_PLAYER_ACTION});
@@ -1557,10 +1576,10 @@ function gapBelow(shop: Shop, upper: ShopMenuAction, lower: Entity): number {
     return component(shop, lower, UiRect).y - bottomOf(shop, shop.menuButton(upper));
 }
 
-function titleHint(shop: Shop): Entity {
+function titleHint(shop: Shop, kind: ShopHintKind = ShopHintKind.Title): Entity {
     let found: Entity | undefined;
     new EntityQuery(shop.world, [ShopHintText]).stream({read: {hint: ShopHintText}}, {includeEntity: true}).forEach(({entity, hint}) => {
-        if (hint.hint === ShopHintKind.Title) found = entity;
+        if (hint.hint === kind) found = entity;
     });
     if (found === undefined) throw new Error("the title has no hint");
     return found;
@@ -1586,7 +1605,7 @@ async function checkBrowserNeverQuits(): Promise<void> {
     const down = focusOrderOf(shop, Key.Down, TITLE_BUTTONS_IN_BROWSER.length), up = focusOrderOf(shop, Key.Up, TITLE_BUTTONS_IN_BROWSER.length);
     const [first, ...others] = TITLE_BUTTONS_IN_BROWSER;
     expect(down === [...others, first].join() && up === [...[...others].reverse(), first].join(), `the browser title wraps past Settings both ways (${down}; ${up})`);
-    const rowGap = component(shop, titleHint(shop), UiRect).y - bottomOf(shop, shop.menuButton(ShopMenuAction.Settings));
+    const rowGap = component(shop, titleHint(shop, ShopHintKind.TitleWithoutQuit), UiRect).y - bottomOf(shop, shop.menuButton(ShopMenuAction.Settings));
     const buttonGap = gapBelow(shop, ShopMenuAction.Goals, shop.menuButton(ShopMenuAction.Settings));
 
     for (const action of [ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings]) {
@@ -1667,14 +1686,13 @@ async function checkDesktopQuits(): Promise<void> {
 }
 
 async function checkResetRecords(): Promise<void> {
-    const wins = {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
+    const wins = {[NORMAL_NAME]: [{days: RECORD_DAYS, goldLeft: SPARE_GOLD}]};
     const store = new MemorySaveDataStore([
         [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, wins)],
-        [SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})],
     ]);
     const shop = await openGame(store), kept = () => storedData(store, SHOP_RECORDS_DOCUMENT.key) !== undefined;
     shop.step(SETTLE_FRAMES);
-    const bestBefore = shop.screen.text().includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`);
+    const bestBefore = shop.screen.text().includes(`Best: the deed in ${RECORD_DAYS} days`);
     moveTo(shop, ShopMenuAction.Settings);
     shop.tap(Key.Enter);
     moveTo(shop, ShopMenuAction.ResetRecords);
@@ -1842,19 +1860,16 @@ async function checkGoals(): Promise<void> {
     const saved = (storedData(store, GOALS_DOCUMENT.key) as {earned: string[]}).earned;
     expect(saved.length === config.goals.length + 1 && saved.includes(UNKNOWN_GOAL), "goals are saved apart from the run, and a name this version does not know is kept");
     shop.world.stop();
-
-    const veteran = await openGame(new MemorySaveDataStore([
-        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: NO_GOLD}]})],
-    ]));
-    veteran.step(SETTLE_FRAMES);
-    expect(reachedGoals(veteran) === "deedNormal,quickDeed" && !veteran.screen.text().includes(GOAL_REACHED), "deeds bought before there were goals count at once, without a toast");
-    veteran.world.stop();
 }
 
 async function checkGoalsPage(): Promise<void> {
     const shop = await openGame(goalsStore(["greatSale", UNKNOWN_GOAL])), config = shop.world.resources.get(ShopConfig);
     shop.step(SETTLE_FRAMES);
-    const titleButtons = menuEntityCount(shop), closed = () => menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Goals;
+    const titleButtons = menuEntityCount(shop);
+    const closed = () => {
+        shop.step(KEY_FRAMES);
+        return menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Goals;
+    };
     moveTo(shop, ShopMenuAction.Goals);
     shop.tap(Key.Enter);
     const rows = shop.screen.text().split(LINE_BREAK), rewards = new Map(config.decorSlots.flatMap(({options}) => options).map(({goal, name}) => [goal, name]));
@@ -1897,6 +1912,12 @@ async function checkDecorate(): Promise<void> {
     shop.click(decorArrow(shop, plant, 1));
     shop.touch(decorArrow(shop, cat, -1));
     expect(names("Fern", "Ginger cat") && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "a click on > and a tap on < bring in the fern and the cat");
+    moveTo(shop, ShopMenuAction.ClosePage);
+    const rowsAndBack = slots.length + 1, stepped = Array.from({length: rowsAndBack}, () => {
+        shop.tap(Key.Down);
+        return shop.focusedMenuAction();
+    });
+    expect(stepped.join() === [...slots.map(() => ShopMenuAction.ChangeDecor), ShopMenuAction.ClosePage].join(), `Down walks the rows and Back and never stops on an arrow (${stepped.join()})`);
     shop.tap(Key.Escape);
     const backOnGoals = names("Goals: 3 of");
     shop.tap(Key.Escape);
@@ -2072,7 +2093,10 @@ async function checkMoneyAndStockEffects(): Promise<void> {
 }
 
 function veteranStore(): MemorySaveDataStore {
-    return new MemorySaveDataStore([[SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})]]);
+    return new MemorySaveDataStore([
+        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, {[NORMAL_NAME]: [{days: RECORD_DAYS, goldLeft: NO_GOLD}]})],
+        [COACHING_DOCUMENT.key, saveDocumentText(COACHING_DOCUMENT.version, {on: true, seen: FIRST_SHOP_TIPS})],
+    ]);
 }
 
 async function checkSummaries(): Promise<void> {
@@ -2365,7 +2389,7 @@ async function checkEveningStrip(): Promise<void> {
 }
 
 async function checkGivingUpShop(): Promise<void> {
-    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), day = OLDER_SAVE_DAY;
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), day = GIVEN_UP_DAY;
     refuseUntil(shop, ShopPhase.DayOver);
     shop.state().day = day - 1;
     openNextShop(shop);
@@ -2549,7 +2573,7 @@ async function checkAnsweredCustomer(way: ReturnWay): Promise<void> {
         }
     }
     const store = veteranStore(), broke = await way.comeBack(await shopWithAnswer(store, CUSTOMER_ANSWERS[1], {name: "", last: true, goldAtClosing: () => NO_GOLD, nextPhase: ShopPhase.Bankrupt}), store);
-    const bankrupt = broke.waitFor(ShopPhase.Bankrupt), forgotten = broke.world.resources.get(SaveData).load(SHOP_DOCUMENT).shop === undefined;
+    const bankrupt = broke.waitFor(ShopPhase.Bankrupt), forgotten = broke.world.resources.get(SaveData).load(SHOP_DOCUMENT) === undefined;
     expect(bankrupt && broke.screen.text().includes("bankrupt") && summaryCount(broke) === 1 && forgotten, `${way.name} after the last refusal cannot dodge a rent the shop cannot pay, and the save is forgotten`);
     broke.world.stop();
 }
@@ -2599,31 +2623,28 @@ async function checkSavedCustomerReading(): Promise<void> {
 }
 
 async function checkUnreadableSaves(): Promise<void> {
-    const saved = await savedShopWithCustomer(), records = {[HARD_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
-    const olderVersions = Array.from({length: SHOP_DOCUMENT.version - 1}, (_, index) => index + 1);
-    expect(olderVersions.every(version => {
-        const slot = SHOP_DOCUMENT.read(saved, version);
-        return slot !== undefined && slot.shop === undefined;
-    }), `a shop saved in any of the ${olderVersions.length} older versions reads as no shop`);
-    const damaged: readonly unknown[] = [{...saved, gold: "a lot"}, {...saved, regulars: undefined}, {...saved, customer: {...saved.customer!, visit: {...saved.customer!.visit, offer: HALF}}}, [], null];
-    expect(damaged.every(data => SHOP_DOCUMENT.read(data, SHOP_DOCUMENT.version) === undefined), "a damaged save of this version is refused whole");
-    for (const [name, version, data] of [["an older", SHOP_DOCUMENT.version - 1, {day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK}], ["a damaged", SHOP_DOCUMENT.version, damaged[0]]] as const) {
+    const saved = await savedShopWithCustomer(), records = {[HARD_NAME]: [{days: RECORD_DAYS, goldLeft: SPARE_GOLD}]};
+    const unusable: readonly (readonly [string, number, unknown])[] = [
+        ["an older", SHOP_DOCUMENT.version - 1, {day: saved.day, gold: saved.gold, stock: saved.stock}], ["a damaged", SHOP_DOCUMENT.version, {...saved, gold: "a lot"}],
+        ["an unlisted difficulty's", SHOP_DOCUMENT.version, {...saved, difficulty: UNLISTED_DIFFICULTY}],
+    ];
+    for (const [name, version, data] of unusable) {
         const store = new MemorySaveDataStore([
             [SHOP_DOCUMENT.key, saveDocumentText(version, data)],
             [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, records)],
             [RUN_OPTIONS_DOCUMENT.key, saveDocumentText(RUN_OPTIONS_DOCUMENT.version, {difficulty: HARD_NAME})],
             [GOALS_DOCUMENT.key, saveDocumentText(GOALS_DOCUMENT.version, {earned: ["greatSale"]})],
             [DECOR_DOCUMENT.key, saveDocumentText(DECOR_DOCUMENT.version, {Walls: "Green walls"})],
-            [VOLUMES_DOCUMENT.key, saveDocumentText(VOLUMES_DOCUMENT.version, {musicVolume: RAISED_MUSIC_VOLUME, soundVolume: LOWERED_SOUND_VOLUME})],
+            [SETTINGS_DOCUMENT.key, saveDocumentText(SETTINGS_DOCUMENT.version, {[MUSIC_VOLUME_FIELD]: RAISED_MUSIC_VOLUME * PERCENT})],
         ]);
         const logged = recordConsole({output: ConsoleOutput.Hidden}), shop = await openGame(store, new MemoryHostCommandPlayer()), hard = difficultyNamed(shop.world.resources.get(ShopConfig), HARD_NAME);
         shop.step(SETTLE_FRAMES);
-        const title = shop.screen.text(), kept = shownDifficulty(shop) === HARD_NAME && title.includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`) && reachedGoals(shop) === "greatSale" && decorOf(shop, "Walls") === "Green walls" && shop.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME;
+        const title = shop.screen.text(), kept = shownDifficulty(shop) === HARD_NAME && title.includes(`Best: the deed in ${RECORD_DAYS} days`) && reachedGoals(shop) === "greatSale" && decorOf(shop, "Walls") === "Green walls" && shop.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME;
         shop.tap(Key.Enter);
-        const opened = await shop.enterScene(SHOP_SCENE_FILE), {day, gold} = shop.state(), quiet = logged.errors.length === 0 && (logged.warnings.length === 0 || version === SHOP_DOCUMENT.version);
+        const opened = await shop.enterScene(SHOP_SCENE_FILE), {day, gold} = shop.state();
         stopRecordingConsole();
         expect(!title.includes("Continue") && kept && opened && day === FIRST_DAY && gold === hard.startingGold, `${name} shop save starts a fresh shop, and the difficulty, records, goals, decorations and volumes stay`);
-        expect(quiet, `${name} shop save logs no error${version === SHOP_DOCUMENT.version ? "" : " and no warning"} (${[...logged.errors, ...logged.warnings].join("; ")})`);
+        expect(logged.errors.length === 0, `${name} shop save logs no error (${logged.errors.join("; ")})`);
         shop.world.stop();
     }
 }
@@ -2670,7 +2691,7 @@ async function checkLeavingInEveryPhase(): Promise<void> {
 
 async function checkMashing(): Promise<void> {
     const shop = await openGame(veteranStore()), random = new Random(SEED), roll = (sides: number) => Math.floor(random.next() * sides), problems: string[] = [], phases = new Set<ShopPhase>();
-    const summaries = new EntityQuery(shop.world, [ShopDaySummary]), menus = new EntityQuery(shop.world, [ShopPauseMenu]);
+    const summaries = new EntityQuery(shop.world, [ShopDaySummary]);
     const pads = [GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North, GamepadButton.Start, GamepadButton.LeftBumper, GamepadButton.RightBumper, GamepadButton.DPadUp, GamepadButton.DPadDown];
     shop.step(SETTLE_FRAMES);
     for (let press = 0; press < MASHED_PRESSES; press++) {
@@ -2683,7 +2704,7 @@ async function checkMashing(): Promise<void> {
         const {gold, stock, phase, paused} = shop.state();
         phases.add(phase);
         if (!Number.isInteger(gold) || gold < NO_GOLD || stock.some(count => count < EMPTY_SHELF)) problems.push(`press ${press}: gold ${gold}, stock ${stock.join()}`);
-        if (customerCount(shop) > 1 || summaries.entityCountIncludingDisabled() > 1 || menus.entityCountIncludingDisabled() > 1) problems.push(`press ${press}: doubled customer or panel`);
+        if (customerCount(shop) > 1 || summaries.entityCountIncludingDisabled() > 1 || pauseMenuCount(shop.world) > 1) problems.push(`press ${press}: doubled customer or panel`);
         if (paused && phase === ShopPhase.DayOver) problems.push(`press ${press}: paused evening`);
     }
     expect(problems.length === 0 && [ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving].every(phase => phases.has(phase)),
@@ -2873,6 +2894,7 @@ async function checkFirstRuns(): Promise<void> {
     const musicBus = audio.find((command): command is BusGainCommand => command.kind === "setBusGain" && command.gain === RAISED_MUSIC_VOLUME);
     expect(musicBus !== undefined && audio.some(command => command.kind === "play" && command.loop && command.bus === musicBus.bus),
         "the audio command stream decodes, sends the saved music volume to its bus and loops the music on that bus");
+    expect(musicBus !== undefined && audio.indexOf(musicBus) < audio.findIndex(command => command.kind === "play"), "the saved music volume is sent before the first sound plays");
     await reopened.world.resources.get(SaveData).flush();
     reopened.world.stop();
 

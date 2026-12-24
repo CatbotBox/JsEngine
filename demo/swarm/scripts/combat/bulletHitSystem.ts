@@ -1,6 +1,6 @@
-import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import {particlesOf} from "@jsengine/engine/particles";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {Bullet, Explosive, Needle} from "./combatComponents";
@@ -10,7 +10,6 @@ import {presentsEffects} from "../session";
 import {playBurstSound, playHitSounds} from "../audio/sounds";
 import {KillCause, scoreKill} from "../fx/killScoring";
 import {armourOf, liveEnemyOf, removeEnemy, woundEnemy} from "./enemyDamage";
-import {spawnExplosionAt} from "./combatEffects";
 
 const MIN_HIT_DAMAGE = 1;
 const HIT_ROWS = {read: {collider: SphereCollider, localToWorld: LocalToWorld}, write: {bullet: Bullet}, optional: {needle: Needle, explosive: Explosive}};
@@ -84,7 +83,7 @@ export class BulletHitSystem extends System {
             if (enemy !== undefined) this.damage(state, buffer, entity, enemy, damage);
         }
         if (!presentsEffects(this.world)) return;
-        spawnExplosionAt(buffer, this.world, x, y, WHITE_RGB);
+        particlesOf(this.world).burst(this.world.resources.get(SwarmConfig).effects.enemyExplosion, x, y);
         playBurstSound(this.world);
     }
 

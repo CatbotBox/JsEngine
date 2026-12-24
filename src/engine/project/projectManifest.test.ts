@@ -7,6 +7,8 @@ import {DEFAULT_SPLASH_DURATION_MS} from "./projectSplash";
 const BASE = {name: "Game", entry: "src/game.ts"};
 const CODE_PATH = "editor/extensions.ts";
 const IMAGE_PATH = "art/logo.png";
+const HOSTED_FOLDERS = ["examples/flock", "examples/tower", "examples/flock/more"];
+const EMPTY_FOLDER = "examples/empty";
 const CREDIT_SPLASH = {durationMs: DEFAULT_SPLASH_DURATION_MS, skippable: true};
 const OUTSIDE = "must be a relative path that stays inside the project folder";
 const SPLASH_FORMS = `"splash" must be true, false or an object {"image"?, "text"?, "durationMs"?, "skippable"?} when present`;
@@ -18,7 +20,7 @@ const UI_FONTS = `"uiFont" must be "system" or "pixel" when present (UI text on 
 type Settings = Readonly<Record<string, unknown>>;
 
 function exists(path: string): boolean {
-    return [BASE.entry, CODE_PATH, IMAGE_PATH].includes(path);
+    return [BASE.entry, CODE_PATH, IMAGE_PATH, EMPTY_FOLDER, ...HOSTED_FOLDERS, ...HOSTED_FOLDERS.map(folder => `${folder}/${PROJECT_MANIFEST_FILE}`)].includes(path);
 }
 
 function validated(settings: Settings): ProjectManifestValidation {
@@ -68,6 +70,8 @@ describe("validateProjectManifest", () => {
         [{targets: {window: {pixelScale: 16}, server: {}}}, {targets: {window: {pixelScale: 16}, server: {}}}],
         [{targets: {server: {port: 0}}}, {targets: {server: {port: 0}}}],
         [{targets: {server: {port: 65535}}}, {targets: {server: {port: 65535}}}],
+        [{projects: []}, {projects: []}],
+        [{projects: [" ./examples\\flock ", "examples/tower"]}, {projects: ["examples/flock", "examples/tower"]}],
     ];
     for (const [settings, manifest] of accepted) {
         test(`accepts ${JSON.stringify(settings)}, normalised and with defaults`, () => expect(validated(settings)).toEqual({ok: true, manifest: {...BASE, ...manifest}}));
@@ -156,6 +160,21 @@ describe("validateProjectManifest", () => {
         ...[-1, 65536, 80.5, "7777", null].map((port): [Settings, string] => [{targets: {server: {port}}}, `${PORTS}, got ${JSON.stringify(port)}`]),
         [{targets: {server: {backend: "cells"}}}, `"targets.server.backend" is not a server setting; the settings are port`],
         [{targets: {server: true}}, `"targets.server" must be an object {"port"?} ({} keeps the defaults), got true`],
+        [{projects: "examples/flock"}, `"projects" must be an array of project folders below this one when present, got "examples/flock"`],
+        [
+            {projects: ["", 3, "../flock", ".", "examples/missing", EMPTY_FOLDER]},
+            `"projects[0]" must be a non-empty folder path, got ""`,
+            `"projects[1]" must be a non-empty folder path, got 3`,
+            `"projects[2]" "../flock" must be a relative path to a folder below the project folder`,
+            `"projects[3]" "." must be a relative path to a folder below the project folder`,
+            `"projects[4]" names examples/missing, which does not exist in the project folder`,
+            `"projects[5]" names examples/empty, which has no ${PROJECT_MANIFEST_FILE}`,
+        ],
+        [
+            {projects: ["examples/flock", "examples/flock/more", "./examples/flock"]},
+            `"projects[1]" "examples/flock/more" is inside "projects[0]"; list projects that are not inside each other`,
+            `"projects[2]" "examples/flock" is already listed by "projects[0]"`,
+        ],
     ];
     for (const [settings, ...problems] of refused) {
         test(`names every problem in ${JSON.stringify(settings)}`, () => expect(problemsOf(validated(settings))).toEqual(problems));

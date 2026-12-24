@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
 import type {MarbleEnding} from "../generated/config";
-import {spawnSparkles} from "./sparkles";
+import {burstSparkles} from "./effectsLevel";
 
 const NO_MS = 0;
 const FIRST_ROUND = 0;
@@ -21,7 +21,7 @@ export class EndingFireworks {
         this._nextInMs -= deltaMs;
         if (this._nextInMs > NO_MS) return;
         const origin = origins[this._round % origins.length];
-        spawnSparkles(world, ending.burst, {xUnits: Vec.x(origin), yUnits: Vec.y(origin), zUnits: Vec.z(origin)});
+        burstSparkles(world, ending.burst, {xUnits: Vec.x(origin), yUnits: Vec.y(origin), zUnits: Vec.z(origin)});
         this._round++;
         this._nextInMs += ending.burstGapMs;
     }

@@ -52,7 +52,7 @@
     },
     "ShockwaveVariant": {
       "radiusUnits": "number",
-      "prefab": "asset<prefab>?"
+      "effect": "asset<ParticleEffect>?"
     },
     "BombConfig": {
       "startBombs": "integer",
@@ -63,45 +63,18 @@
       "earnedEveryWaves": "integer",
       "maxBombs": "integer"
     },
-    "SparkConfig": {
-      "prefab": "asset<prefab>?",
-      "minLifetimeMs": "number",
-      "maxLifetimeMs": "number",
-      "minReachFraction": "number",
-      "maxReachFraction": "number",
-      "tints": [
-        "rgb"
-      ],
-      "shipDestroyedCount": "integer",
-      "shipDestroyedReachUnits": "number"
-    },
-    "ExplosionConfig": {
-      "prefab": "asset<prefab>?",
-      "bossPrefab": "asset<prefab>?"
-    },
-    "MotesConfig": {
-      "capacity": "integer",
-      "depthUnits": "number",
-      "dragPerSecond": "number",
-      "thrust": "asset<spriteAnimation>?",
-      "thrustIntervalMs": "number",
-      "thrustLifeMs": "number",
-      "thrustOffsetUnits": "number",
-      "thrustUnitsPerSecond": "number",
-      "minThrustUnitsPerSecond": "number",
-      "minBankFraction": "number",
-      "shard": "asset<spriteAnimation>?",
-      "shardsPerExplosion": "integer",
-      "shardsPerBossExplosion": "integer",
-      "shardUnitsPerSecond": "number",
-      "shardLifeMs": "number"
-    },
     "EffectsConfig": {
-      "shipHit": "asset<prefab>?",
-      "augmentPicked": "asset<prefab>?",
-      "magazineFull": "asset<prefab>?",
-      "rearMuzzle": "asset<prefab>?",
-      "rearMuzzleOffsetUnits": "number"
+      "enemyExplosion": "asset<ParticleEffect>?",
+      "bossExplosion": "asset<ParticleEffect>?",
+      "shipHit": "asset<ParticleEffect>?",
+      "shipDestroyed": "asset<ParticleEffect>?",
+      "thrust": "asset<ParticleEffect>?",
+      "augmentPicked": "asset<ParticleEffect>?",
+      "magazineFull": "asset<ParticleEffect>?",
+      "rearMuzzle": "asset<ParticleEffect>?",
+      "thrustIntervalMs": "number",
+      "minThrustUnitsPerSecond": "number",
+      "minBankFraction": "number"
     },
     "AugmentConfig": {
       "name": "string",
@@ -818,9 +791,6 @@
     ],
     "weapon": "WeaponConfig",
     "bomb": "BombConfig",
-    "sparks": "SparkConfig",
-    "explosion": "ExplosionConfig",
-    "motes": "MotesConfig",
     "effects": "EffectsConfig",
     "augments": "AugmentsConfig",
     "feel": "FeelConfig",
@@ -1192,93 +1162,60 @@
       "shockwaves": [
         {
           "radiusUnits": 18,
-          "prefab": {
-            "path": "prefabs/shockwave.prefab.json"
+          "effect": {
+            "path": "effects/shockwave.asset.json"
           }
         },
         {
           "radiusUnits": 25,
-          "prefab": {
-            "path": "prefabs/shockwave25.prefab.json"
+          "effect": {
+            "path": "effects/shockwave25.asset.json"
           }
         },
         {
           "radiusUnits": 35,
-          "prefab": {
-            "path": "prefabs/shockwave35.prefab.json"
+          "effect": {
+            "path": "effects/shockwave35.asset.json"
           }
         },
         {
           "radiusUnits": 49,
-          "prefab": {
-            "path": "prefabs/shockwave49.prefab.json"
+          "effect": {
+            "path": "effects/shockwave49.asset.json"
           }
         }
       ],
       "earnedEveryWaves": 2,
       "maxBombs": 3
     },
-    "sparks": {
-      "prefab": {
-        "path": "prefabs/spark.prefab.json"
-      },
-      "minLifetimeMs": 450,
-      "maxLifetimeMs": 1100,
-      "minReachFraction": 0.5,
-      "maxReachFraction": 1,
-      "tints": [
-        "#ffffff",
-        "#fff4c0",
-        "#ffd040",
-        "#ff8020",
-        "#ff4040"
-      ],
-      "shipDestroyedCount": 160,
-      "shipDestroyedReachUnits": 14
-    },
-    "explosion": {
-      "prefab": {
-        "path": "prefabs/explosion.prefab.json"
-      },
-      "bossPrefab": {
-        "path": "prefabs/bossExplosion.prefab.json"
-      }
-    },
-    "motes": {
-      "capacity": 240,
-      "depthUnits": 2.5,
-      "dragPerSecond": 3,
-      "thrust": {
-        "path": "sprites/thrust.spriteanim.json"
-      },
-      "thrustIntervalMs": 14,
-      "thrustLifeMs": 220,
-      "thrustOffsetUnits": 2.4,
-      "thrustUnitsPerSecond": 9,
-      "minThrustUnitsPerSecond": 3,
-      "minBankFraction": 0.45,
-      "shard": {
-        "path": "sprites/shard.spriteanim.json"
-      },
-      "shardsPerExplosion": 5,
-      "shardsPerBossExplosion": 10,
-      "shardUnitsPerSecond": 34,
-      "shardLifeMs": 420
-    },
     "effects": {
+      "enemyExplosion": {
+        "path": "effects/enemyExplosion.asset.json"
+      },
+      "bossExplosion": {
+        "path": "effects/bossExplosion.asset.json"
+      },
       "shipHit": {
-        "path": "prefabs/shipHit.prefab.json"
+        "path": "effects/shipHit.asset.json"
+      },
+      "shipDestroyed": {
+        "path": "effects/shipDestroyed.asset.json"
+      },
+      "thrust": {
+        "path": "effects/thrust.asset.json"
       },
       "augmentPicked": {
-        "path": "prefabs/augmentPicked.prefab.json"
+        "path": "effects/augmentPicked.asset.json"
       },
       "magazineFull": {
-        "path": "prefabs/magazineFull.prefab.json"
+        "path": "effects/magazineFull.asset.json"
       },
       "rearMuzzle": {
-        "path": "prefabs/rearMuzzle.prefab.json"
+        "path": "effects/rearMuzzle.asset.json"
       },
-      "rearMuzzleOffsetUnits": 3.5
+      "thrustIntervalMs": 14,
+      "minThrustUnitsPerSecond": 3,
+      "minBankFraction": 0.45
     },
     "augments": {
       "pickAfterWaves": [

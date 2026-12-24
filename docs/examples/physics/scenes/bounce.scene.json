@@ -1,0 +1,374 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Ball 1",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "restitution": 0.8,
+          "gravityFactor": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -3.4,
+            2.2,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {
+          "everySeconds": 6
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Ball 2",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "restitution": 0.8,
+          "gravityFactor": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            -1.7,
+            2.6500000000000004,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff5d9e"
+        },
+        "FallsAgain": {
+          "everySeconds": 6
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Ball 3",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "restitution": 0.8,
+          "gravityFactor": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            0.0,
+            3.1,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {
+          "everySeconds": 6
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Ball 4",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "restitution": 0.8,
+          "gravityFactor": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            1.7,
+            3.5500000000000003,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff5d9e"
+        },
+        "FallsAgain": {
+          "everySeconds": 6
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ball 5",
+      "enabled": true,
+      "components": {
+        "PhysicsBody": {
+          "restitution": 0.8,
+          "gravityFactor": 1
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "LocalPosition": {
+          "xyz": [
+            3.4,
+            4.0,
+            2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff8f4a"
+        },
+        "FallsAgain": {
+          "everySeconds": 6
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            3,
+            -8
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.078459,
+            0.0,
+            0.0,
+            0.996917
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.628319
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Directional Light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.382207,
+            0.312451,
+            -0.139112,
+            0.858452
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 1
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.5
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.5,
+            4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            40,
+            1,
+            24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#54439c"
+        },
+        "PhysicsBody": {
+          "motionType": "Static"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

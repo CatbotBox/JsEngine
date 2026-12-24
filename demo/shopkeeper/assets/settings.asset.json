@@ -1,0 +1,17 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopSettings",
+  "schema": {
+    "musicVolumePercent": "integer",
+    "soundVolumePercent": "integer",
+    "fullscreen": "boolean",
+    "tips": "boolean"
+  },
+  "fields": {
+    "musicVolumePercent": 50,
+    "soundVolumePercent": 100,
+    "fullscreen": false,
+    "tips": true
+  }
+}

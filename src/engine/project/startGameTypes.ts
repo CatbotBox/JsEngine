@@ -6,6 +6,7 @@ import type {SchemaChangePolicy} from "../scene/schemaChanges";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import type {UnknownComponentTypePolicy} from "../scene/sceneLoadPlan";
 import type {ProjectAssetFiles} from "./assetFiles";
+import type {HostedProjectTable} from "../hostedWorlds/hostedProjects";
 import type {ProjectResourceBinding} from "./projectManifest";
 import type {NO_SPLASH, ProjectSplash} from "./projectSplash";
 
@@ -32,6 +33,7 @@ export interface GameHost {
     readonly networkRoles?: NetworkRoles;
     readonly splash?: GameSplash | typeof NO_SPLASH;
     readonly ready?: Promise<void>;
+    readonly hostStartScene?: string;
 }
 
 export interface GameOptions extends GameHost {
@@ -45,6 +47,7 @@ export interface GameOptions extends GameHost {
 
 export interface ProjectHost extends GameHost {
     readonly backendSystems?: readonly SystemCtor<System>[];
+    readonly hostedProjects?: HostedProjectTable;
 }
 
 export interface StartedGame {

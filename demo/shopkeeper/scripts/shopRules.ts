@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
+import {NOT_RANKED} from "@jsengine/engine/saveData";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
-import {beginCoachingFirstShop} from "./coaching";
 import {CustomerMood} from "./components";
 import type {Customer} from "./components";
 import {goodsCountOf, stockChangedBy, stockOf} from "./goods";
@@ -10,8 +10,8 @@ import {difficultyAt, difficultyOf} from "./runOptions";
 import {deliveryCostOf, marketCostOf, restockCostOf, rolledMarketOf} from "./market";
 import {forgetRumour, rumourVerdictOf, spreadRumour} from "./rumours";
 import {customersLostToGossip, customersPerDayOf, eventOf, rolledNewsFor, startRolledDay} from "./shopEvents";
-import {earnDeedGoals, earnRentGoals, earnUpgradeGoals, saveShopGoals} from "./shopGoals";
-import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
+import {earnDeedGoals, earnRentGoals, earnUpgradeGoals} from "./shopGoals";
+import {addShopRecord, FIRST_RANK, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";
@@ -267,14 +267,12 @@ function restoreBestDays(world: World): void {
 }
 
 export function resetShopRecords(world: World): void {
-    saveShopGoals(world);
     forgetShopRecords(world);
     restoreBestDays(world);
 }
 
 export function startNewShop(world: World, difficulty: number): void {
     reloadShopState(world);
-    beginCoachingFirstShop(world);
     const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState), random = world.resources.getOrCreate(Random);
     state.gold = difficultyAt(config, difficulty).startingGold;
     state.difficulty = difficulty;

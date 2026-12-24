@@ -2,8 +2,11 @@ import {glyphColumnsOf, wholeColumnsIn} from "./textColumns";
 import {CARET_COLUMNS} from "./textFieldGeometry";
 import type {UiTextPainter} from "./textPainter";
 
+export const UI_PROSE_FACE = 0;
+export const UI_HEADING_FACE = 1;
+
 export interface UiTextMetrics {
-    advanceOf(codePoint: number): number;
+    advanceOf(codePoint: number, face?: number): number;
     readonly caretUnits: number;
     readonly version?: number;
     readonly painter?: UiTextPainter;

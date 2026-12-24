@@ -7,7 +7,7 @@ import {directionIndexOf, directionXOf, directionYOf} from "../directions";
 import {TankLook, TankSighting, UNSEEN_POSITION} from "../look/lookComponents";
 import {fineArtOf} from "../art/tanksArt";
 import type {TanksArt} from "../art/tanksArt";
-import {TanksEffects} from "./effects";
+import {burstEffect} from "./effects";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
 import {effectStepMs} from "./effectClock";
@@ -73,8 +73,7 @@ export class TankJuiceSystem extends System {
         look.smokeRemainingMs -= this._stepMs;
         if (look.smokeRemainingMs > NO_TIME) return;
         look.smokeRemainingMs += Math.max(smoke.intervalMs, this._stepMs);
-        const effects = this._config.effects;
-        this.world.resources.get(TanksEffects).spawnBursts(this.world, this._buffer, effects.randomSeed, smoke.bursts, x, y, smoke.riseUnitsPerSecond);
+        burstEffect(this.world, smoke.puff, x, y);
     }
 
     private followTreads(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {
@@ -107,7 +106,7 @@ export class TankJuiceSystem extends System {
         if (this._art === undefined || look.dustUnits < dust.spacingUnits) return;
         look.dustUnits = NO_MOVEMENT;
         const direction = directionIndexOf(tank.heading), back = effects.treadMarks.backOffsetUnits + DUST_BEHIND_UNITS;
-        this.world.resources.get(TanksEffects).spawnBursts(this.world, this._buffer, effects.randomSeed, dust.bursts, x - directionXOf(direction) * back, y - directionYOf(direction) * back);
+        burstEffect(this.world, dust.puff, x - directionXOf(direction) * back, y - directionYOf(direction) * back);
     }
 
     private markTread(x: number, y: number, forwardX: number, forwardY: number, side: number, direction: number): void {

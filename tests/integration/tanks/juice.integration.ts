@@ -23,7 +23,7 @@ import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions"
 import {isAlive, isProtectedAt, NO_PLAYER, Shell, Tank} from "../../../demo/tanks/scripts/components";
 import {directionIndexOf} from "../../../demo/tanks/scripts/directions";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
-import {TankLook, TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
+import {TankLook} from "../../../demo/tanks/scripts/look/lookComponents";
 import {TankImages, TREAD_PHASES} from "../../../demo/tanks/scripts/look/tankImages";
 import {tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {tankKindAt} from "../../../demo/tanks/scripts/tankKinds";
@@ -31,7 +31,8 @@ import {Decal, DecalKind, DecalPool} from "../../../demo/tanks/scripts/fx/decals
 import {CameraShake} from "../../../src/engine/cameraControllers/2d";
 import {HitStop} from "../../../demo/tanks/scripts/fx/hitStop";
 import {KillPopup} from "../../../demo/tanks/scripts/fx/killPopups";
-import {SpawnRing} from "../../../demo/tanks/scripts/fx/spawnShimmer";
+import {particlesOf} from "../../../src/engine/particles";
+import type {Particles} from "../../../src/engine/particles";
 
 const FRAMES_PER_SECOND = 60;
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
@@ -63,7 +64,6 @@ const TELEPORT_GAP_FRAMES = 20;
 const TELEPORT_X_STEP = 3;
 const ONLINE_START_X = -30;
 const ONLINE_KILL_FRAMES = FRAMES_PER_SECOND;
-const FX_PREFAB_FOLDER = "prefabs/fx/";
 
 recordConsole();
 
@@ -71,7 +71,7 @@ function closeTo(actual: number, expected: number): boolean {
     return Math.abs(actual - expected) <= SHAKE_TOLERANCE;
 }
 
-function countOf(world: World, type: typeof TanksEffect | typeof Decal | typeof KillPopup | typeof SpawnRing | typeof Shell): number {
+function countOf(world: World, type: typeof Decal | typeof KillPopup | typeof Shell): number {
     const query = new EntityQuery(world, [type]);
     const count = query.entityCountIncludingDisabled();
     query.dispose();
@@ -313,14 +313,14 @@ async function checkKillFeel(driver: TanksDriver): Promise<void> {
 
 async function checkNoLeakAfterStage(driver: TanksDriver): Promise<void> {
     const world = driver.world, state = driver.state, stage = driver.config.stages[state.stage];
-    const effectsBefore = countOf(world, TanksEffect), decalsBefore = countOf(world, Decal);
+    const effectsBefore = particlesOf(world).aliveCount(), decalsBefore = countOf(world, Decal);
     driver.setPlayerKills(stage.killsToWin);
     const cleared = await driver.runUntil(() => state.phase === TanksPhase.StageClear, MAX_WAIT_FRAMES);
     const leaving = await driver.runUntil(() => state.phase === TanksPhase.Starting, STAGE_CLEAR_FRAMES);
     await driver.step(ONE_TICK);
-    const left = [TanksEffect, Decal, KillPopup, SpawnRing].map(type => countOf(world, type as typeof TanksEffect));
+    const left = [particlesOf(world).aliveCount(), countOf(world, Decal), countOf(world, KillPopup)];
     expect(cleared && leaving && effectsBefore > NONE && decalsBefore > NONE && left.every(count => count === NONE),
-        `leaving a stage removes every effect (${effectsBefore} effects and ${decalsBefore} decals before, ${left.join("/")} effects/decals/popups/rings after)`);
+        `leaving a stage removes every effect (${effectsBefore} effects and ${decalsBefore} decals before, ${left.join("/")} effects/decals/popups after)`);
     const next = await driver.runUntil(() => state.phase === TanksPhase.Playing && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
     holdBotsStill(world);
     driver.hold([Key.W]);
@@ -361,13 +361,11 @@ function spyOnEffects(world: World): EffectSpy {
             spy.resimulating = false;
         }
     };
-    const spawner = world.resources.get(PrefabSpawner), spawn = spawner.spawn.bind(spawner);
-    spawner.spawn = (writer: Parameters<PrefabSpawner["spawn"]>[0], prefab: PrefabAsset): SpawnedPrefab => {
-        if (prefab.sourcePath.includes(FX_PREFAB_FOLDER)) {
-            spy.effectSpawns++;
-            if (spy.resimulating) spy.effectSpawnsWhileResimulating++;
-        }
-        return spawn(writer, prefab);
+    const particles = particlesOf(world), burst = particles.burst.bind(particles);
+    particles.burst = (...args: Parameters<Particles["burst"]>): void => {
+        spy.effectSpawns++;
+        if (spy.resimulating) spy.effectSpawnsWhileResimulating++;
+        burst(...args);
     };
     const place = DecalPool.prototype.place;
     DecalPool.prototype.place = function placeSpied(this: DecalPool, ...args: Parameters<DecalPool["place"]>): void {

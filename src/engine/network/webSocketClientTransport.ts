@@ -1,10 +1,12 @@
 import {NetworkCloseReason} from "./networkCloseReason";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
-import {closeReasonOfWebSocketCode, WEBSOCKET_NORMAL_CLOSURE_CODE, webSocketCloseDetail} from "./webSocketClose";
+import {closeReasonOfWebSocketCode, WEBSOCKET_NORMAL_CLOSURE_CODE, webSocketCloseDetail, webSocketFailureDetail} from "./webSocketClose";
 import {errorText} from "../debugging/errorText";
 
 const ARRAY_BUFFER_BINARY_TYPE = "arraybuffer";
 const TEXT_MESSAGE_DETAIL = "received a text message, expected binary";
+
+export const CLOSE_AFTER_ERROR_WAIT_MS = 250;
 
 export interface WebSocketMessageEvent {
     readonly data: unknown;
@@ -38,13 +40,14 @@ export type WebSocketConstructor = new (url: string) => WebSocketLike;
 class WebSocketClientConnection implements NetworkTransportConnection {
     private wasOpened = false;
     private reported = false;
+    private closeWait: ReturnType<typeof setTimeout> | undefined;
 
     public constructor(private readonly socket: WebSocketLike, private readonly handlers: NetworkTransportHandlers) {
         socket.binaryType = ARRAY_BUFFER_BINARY_TYPE;
         socket.onopen = () => this.opened();
         socket.onmessage = event => this.messaged(event);
         socket.onclose = event => this.socketClosed(event);
-        socket.onerror = () => undefined;
+        socket.onerror = event => this.failed(event);
     }
 
     public send(message: Uint8Array): void {
@@ -53,6 +56,7 @@ class WebSocketClientConnection implements NetworkTransportConnection {
 
     public close(): void {
         this.reported = true;
+        clearTimeout(this.closeWait);
         this.socket.close(WEBSOCKET_NORMAL_CLOSURE_CODE);
     }
 
@@ -72,6 +76,11 @@ class WebSocketClientConnection implements NetworkTransportConnection {
         this.socket.close(WEBSOCKET_NORMAL_CLOSURE_CODE);
     }
 
+    private failed(event: unknown): void {
+        if (this.wasOpened || this.reported) return;
+        this.closeWait ??= setTimeout(() => this.reportClosed(NetworkCloseReason.Refused, webSocketFailureDetail(event)), CLOSE_AFTER_ERROR_WAIT_MS);
+    }
+
     private socketClosed(event: WebSocketCloseEvent): void {
         if (!this.wasOpened) this.reportClosed(NetworkCloseReason.Refused, webSocketCloseDetail(event.code, event.reason));
         else this.reportClosed(closeReasonOfWebSocketCode(event.code), webSocketCloseDetail(event.code, event.reason));
@@ -80,6 +89,7 @@ class WebSocketClientConnection implements NetworkTransportConnection {
     private reportClosed(reason: NetworkCloseReason, detail: string): void {
         if (this.reported) return;
         this.reported = true;
+        clearTimeout(this.closeWait);
         this.handlers.closed(reason, detail);
     }
 }

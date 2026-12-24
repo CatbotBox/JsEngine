@@ -1,4 +1,5 @@
 import {App, EntityQuery} from "../../src/engine/core";
+import {particlesOf} from "../../src/engine/particles";
 import type {DebugWorld} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
@@ -140,10 +141,9 @@ async function runDemo2d(): Promise<void> {
     expect(pixelRgbAt(moved, centerX, centerY - PLAYER_STEP_PX) === playerRgb && pixelRgbAt(moved, centerX, centerY + PLAYER_STEP_PX - 1) !== playerRgb,
         "half a screen unit up moves the player cross 8 px");
 
-    const entitiesBeforeSpace = world.enabledEntityCount;
     keyDown(input, Key.Space);
     for (let frame = 0; frame < SPAWN_SETTLE_FRAMES; frame++) tick();
-    expect(world.enabledEntityCount === entitiesBeforeSpace + PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${entitiesBeforeSpace} -> ${world.enabledEntityCount})`);
+    expect(particlesOf(world).aliveCount() === PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${particlesOf(world).aliveCount()})`);
 
     keyDown(input, Key.H);
     tick();

@@ -2,6 +2,7 @@ import {Resource} from "../../engine/core";
 import type {World} from "../../engine/core";
 import {GpuFrame} from "./gpuFrame";
 import type {GpuFrameRepeats} from "./gpuFrame";
+import type {GpuTextureSurface} from "./gpuTextureSurface";
 import type {GpuDevice} from "./gpuTypes";
 
 const MISSING_DEVICE = "This world has no GpuDeviceResource: the host must insert one "
@@ -18,7 +19,9 @@ export interface OpenedGpuDevice {
     readonly format: GPUTextureFormat;
 }
 
-export type GpuCanvasAttacher = (canvas: OffscreenCanvas) => GpuFrame;
+export type GpuDrawingTarget = OffscreenCanvas | GpuTextureSurface;
+
+export type GpuTargetAttacher = (target: GpuDrawingTarget) => GpuFrame;
 
 export interface GpuRepeatedFrameSkipping {
     readonly device: GpuDevice;
@@ -37,7 +40,7 @@ export class GpuDeviceResource extends Resource {
         public readonly device: GpuDevice,
         public readonly frame: GpuFrame,
         private readonly release: () => void = releaseNothing,
-        private readonly attachCanvas?: GpuCanvasAttacher,
+        private readonly attachTarget?: GpuTargetAttacher,
     ) {
         super();
     }
@@ -84,14 +87,15 @@ export class GpuDeviceResource extends Resource {
         const skipping = repeatedFrameSkippingOrNone?.(device);
         const drawingDevice = skipping?.device ?? device;
         return new GpuDeviceResource(drawingDevice, new GpuFrame(device, context, canvas, format), release, target => {
+            if ("getCurrentTexture" in target) return new GpuFrame(drawingDevice, target, target, format, () => target.dispose(), skipping?.frameRepeats());
             const targetContext = configure(target);
             return new GpuFrame(drawingDevice, targetContext, target, format, () => targetContext.unconfigure(), skipping?.frameRepeats());
         });
     }
 
-    public frameOn(canvas: OffscreenCanvas): GpuFrame {
-        if (this.attachCanvas === undefined) throw new Error(NO_OTHER_CANVASES);
-        return this.attachCanvas(canvas);
+    public frameOn(target: GpuDrawingTarget): GpuFrame {
+        if (this.attachTarget === undefined) throw new Error(NO_OTHER_CANVASES);
+        return this.attachTarget(target);
     }
 
     public dispose(): void {

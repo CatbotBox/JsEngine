@@ -1,3 +1,4 @@
+import {grownFloat64} from "../../datatypes/grownArrays";
 import type {ColliderParts} from "../colliderParts";
 import type {OwnerSlots} from "../ownerSlots";
 import {DEFAULT_FRICTION, NO_BOUNCE} from "../physicsBody";
@@ -46,6 +47,7 @@ export class SolverBodies {
     public gravityFactor: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public linearDampingPerSecond: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public angularDampingPerSecond: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
+    private previousInverseMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private deferredInertiaMass: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     private flags: Uint16Array = new Uint16Array(INITIAL_SLOT_CAPACITY);
     private readonly centreOffset = new Float64Array(CENTRE_OFFSET_FLOATS);
@@ -57,6 +59,9 @@ export class SolverBodies {
     public reset(slotEnd: number): void {
         if (slotEnd > this.capacity) this.grow(Math.max(slotEnd, this.capacity * GROWTH_FACTOR));
         this.slotEnd = slotEnd;
+        const finished = this.previousInverseMass;
+        this.previousInverseMass = this.inverseMass;
+        this.inverseMass = finished;
         this.inverseMass.fill(IMMOVABLE, FIRST_SLOT, slotEnd);
         this.inverseInertia.fill(IMMOVABLE, FIRST_SLOT, slotEnd * INERTIA_STRIDE);
         this.velocityX.fill(STILL, FIRST_SLOT, slotEnd);
@@ -139,6 +144,10 @@ export class SolverBodies {
     public makeDynamic(slot: number, inverseMass: number): void {
         this.inverseMass[slot] = inverseMass;
         this.flags[slot] |= DYNAMIC_FLAG;
+    }
+
+    public hasNewInverseMass(slot: number): boolean {
+        return this.inverseMass[slot] !== this.previousInverseMass[slot];
     }
 
     public markTrigger(slot: number): void {
@@ -256,7 +265,8 @@ export class SolverBodies {
     }
 
     private grow(capacity: number): void {
-        this.inverseMass = new Float64Array(capacity);
+        this.inverseMass = grownFloat64(this.inverseMass, capacity);
+        this.previousInverseMass = new Float64Array(capacity);
         this.inverseInertia = new Float64Array(capacity * INERTIA_STRIDE);
         this.velocityX = new Float64Array(capacity);
         this.velocityY = new Float64Array(capacity);
