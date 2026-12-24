@@ -15,7 +15,7 @@ demo/3d web pixels page: 32 modules, 32127 bytes minified
 demo/3d web pixels worker: 463 modules, 553519 bytes minified
 demo/3d web gpu page: 33 modules, 32615 bytes minified
 demo/3d web gpu worker: 522 modules, 651011 bytes minified
-demo/swarm terminal cells main: 852 modules, 956507 bytes minified
+demo/swarm terminal cells main: 861 modules, 969438 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 71 modules, 84037 bytes minified
 demo/swarm web cells worker: 851 modules, 963237 bytes minified
@@ -55,7 +55,7 @@ demo/shopkeeper web pixels page: 71 modules, 78034 bytes minified
 demo/shopkeeper web pixels worker: 654 modules, 740986 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78530 bytes minified
 demo/shopkeeper web gpu worker: 706 modules, 831441 bytes minified
-demo/tanks terminal cells main: 835 modules, 1007153 bytes minified
+demo/tanks terminal cells main: 844 modules, 1020089 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 84037 bytes minified
 demo/tanks web cells worker: 834 modules, 1013900 bytes minified
@@ -2761,12 +2761,21 @@ src/editor/app web gpu worker: 1584 modules, 2050865 bytes minified
   src/engine/ui/uiWindowColors.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/util/event.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/util/tokenUtils.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/hosts/server/bunWebSocketServerTransport.ts: 17,57
+  src/hosts/server/bunWebSocketUpgrades.ts: 17,57
+  src/hosts/server/gameServer.ts: 17,57
+  src/hosts/server/localGameServer.ts: 17,57
+  src/hosts/server/nodeWebSocketServerTransport.ts: 17,57
+  src/hosts/server/nodeWebSocketUpgrades.ts: 17,57
+  src/hosts/server/webSocketFrames.ts: 17,57
+  src/hosts/server/webSocketServerLimits.ts: 17,57
   src/hosts/terminal/ansi/ansiCellEncoder.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/ansiCellPresenter.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/ansiEncoding.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/glyphText.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/sgrColorEscapes.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/fileLogger.ts: 1,9,17,25,33,41,49,57,65
+  src/hosts/terminal/lanAddresses.ts: 17,57
   src/hosts/terminal/nodeFiles.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodePlatform.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodeStdio.ts: 1,9,17,25,33,41,49,57,65
