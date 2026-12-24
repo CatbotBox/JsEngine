@@ -125,7 +125,7 @@ beforeEach(async () => {
     fs.writeFileSync(path.join(dist, EDITOR_SITE, "index.html"), EDITOR_PAGE_TEXT);
     server = createProjectServer({bun: {unavailableReason: "no bun in tests"}, browse: false});
     projectId = (await server.openProject(folder)).id;
-    share = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, isLocalAddress: () => false});
+    share = new ProjectShare({server, projectId, builds: SharedBuilds.Refused});
     listener = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: distSiteResponder(dist)});
 });
 
@@ -169,7 +169,7 @@ describe("the share listener", () => {
     test("a pairing request holds a short body and must send it in time", async () => {
         const tooLong = JSON.stringify({code: "x".repeat(MAX_PAIRING_BODY_BYTES)});
         expect((await fetch(`${base()}/__project/pair`, {method: "POST", body: tooLong})).status).toBe(HTTP_PAYLOAD_TOO_LARGE);
-        const hurried = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, isLocalAddress: () => false, pairingBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
+        const hurried = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, pairingBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
         const impatient = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share: hurried, respondToSite: distSiteResponder(dist), unreadBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
         try {
             expect(await heldRequest(impatient.port, "pair", "{", HELD_REQUEST_PATIENCE_MS)).toEqual({statuses: [`HTTP/1.1 ${HTTP_REQUEST_TIMEOUT}`], closed: true});
