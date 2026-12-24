@@ -8,7 +8,7 @@ import {DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {TERMINAL_EDITOR_MAIN, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalEditorCommand} from "../launch/terminalEditorLaunch";
 import {REPO_ROOT} from "../repoPaths";
 import {usageErrorOf} from "../testing/cliFailures";
-import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
+import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pairingCodeOfInvitation, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
 
 const EDITED_PROJECT = "demo/2d";
 const EDITOR_APP_PROJECT = "src/editor/app";
@@ -60,10 +60,11 @@ describe("jsengine edit --share and --connect", () => {
         expect(await usageErrorOf(editCommand(["--share"]))).toBe(SHARE_NEEDS_PROJECT);
     });
 
-    test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps only the URL's origin", () => {
+    test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps the URL's origin and takes the code out of an invitation", () => {
         expect([sharePortOf(undefined), sharePortOf("0"), sharePortOf("9000")]).toEqual([DEFAULT_SHARE_PORT, 0, 9000]);
         for (const port of ["", "x", "1.5", "-1", "65536"]) expect(() => sharePortOf(port)).toThrow(`--port must be a whole number from 0 to 65535; got "${port}"`);
         expect(connectedOriginOf(`${REMOTE_URL}/app/?backend=gpu`)).toBe(REMOTE_URL);
+        expect([pairingCodeOfInvitation(`${REMOTE_URL}/app/?backend=gpu&pairing-code=ABCD-EFGH-JKMN`), pairingCodeOfInvitation(REMOTE_URL)]).toEqual(["ABCD-EFGH-JKMN", undefined]);
     });
 
     test("the terminal editor's command line carries the share or the connection", () => {

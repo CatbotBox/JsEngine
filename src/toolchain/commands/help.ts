@@ -46,7 +46,8 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
                                                 editors build and package
             [--tls-cert <pem> --tls-key <pem>]  shares over HTTPS and WSS and prints the certificate's SHA-256 fingerprint
                                                 (a certificate from mkcert or your own CA; none is generated here)
-            [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
+            [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code;
+                                                <url> may be the invitation the Network panel copies, which holds the code
             [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
                                                 with that fingerprint (browsers must trust the certificate themselves)
             --target terminal opens the editor in this terminal (cells, under bun), its project server in-process
