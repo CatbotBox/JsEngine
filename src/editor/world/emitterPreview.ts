@@ -7,6 +7,7 @@ import {LocalToWorld} from "../../engine/translation/localToWorld";
 import type {EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import {EmitterPlayback} from "../model/emitterPlayback";
 import type {PlayedEmitter} from "../model/emitterPlayback";
+import {MOST_PREVIEWED_PER_LAYER} from "../model/previewLimits";
 
 const EMITTER_TYPE = ComponentType.of(ParticleEmitter);
 const LOCAL_TO_WORLD_TYPE = ComponentType.of(LocalToWorld);
@@ -19,6 +20,7 @@ function isSameEmitter(played: PlayedEmitter, other: PlayedEmitter | undefined):
 export class EmitterPreview {
     private _playback: EmitterPlayback | undefined;
     private _paused = false;
+    private _gamesMostPerLayer = 0;
     private _reported: EmitterPreviewState = {emitters: 0, paused: false};
 
     public constructor(private readonly world: World, private readonly report: (state: EmitterPreviewState) => void) {
@@ -39,7 +41,7 @@ export class EmitterPreview {
         if (playback === undefined) return this.state;
         if (action === "restart") playback.restart();
         else this._paused = action !== "play";
-        if (action === "step") playback.advance(this.world.loopTiming.tickDeltaMs);
+        if (action === "step") playback.step(this.world.loopTiming.tickDeltaMs);
         this.reportChange();
         return this.state;
     }
@@ -54,6 +56,7 @@ export class EmitterPreview {
         if (particles !== undefined) {
             particles.clear();
             particles.timeScale = FULL_SPEED;
+            if (this._playback !== undefined) particles.mostPerLayer = this._gamesMostPerLayer;
         }
         this._playback = undefined;
         this._paused = false;
@@ -65,6 +68,8 @@ export class EmitterPreview {
         if (selected.length === played.length && played.every((emitter, index) => isSameEmitter(emitter, selected[index]))) return;
         this.clear();
         if (particles === undefined || selected.length === 0) return;
+        this._gamesMostPerLayer = particles.mostPerLayer;
+        particles.mostPerLayer = Math.min(particles.mostPerLayer, MOST_PREVIEWED_PER_LAYER);
         this._playback = new EmitterPlayback(particles);
         this._playback.open(selected);
     }
