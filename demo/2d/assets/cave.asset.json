@@ -1,0 +1,84 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TileSet",
+  "fields": {
+    "image": {
+      "path": "sprites/cave.pattern.json"
+    },
+    "tileWidthPx": 8,
+    "tileHeightPx": 8,
+    "tiles": [
+      {
+        "letter": "#",
+        "name": "rock",
+        "cell": 0,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": true,
+        "solid": true,
+        "numbers": [
+          {
+            "name": "diggable",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "letter": "_",
+        "name": "floor",
+        "cell": 16,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": false,
+        "solid": false,
+        "numbers": []
+      },
+      {
+        "letter": "~",
+        "name": "water",
+        "cell": 17,
+        "frames": 3,
+        "frameMs": 300,
+        "edges": false,
+        "solid": false,
+        "numbers": []
+      },
+      {
+        "letter": "c",
+        "name": "crate",
+        "cell": 20,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": false,
+        "solid": true,
+        "numbers": [
+          {
+            "name": "diggable",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "letter": "r",
+        "name": "rubble",
+        "cell": 21,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": false,
+        "solid": false,
+        "numbers": []
+      },
+      {
+        "letter": "W",
+        "name": "wall",
+        "cell": 22,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": false,
+        "solid": true,
+        "numbers": []
+      }
+    ]
+  }
+}

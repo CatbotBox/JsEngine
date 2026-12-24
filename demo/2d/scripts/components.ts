@@ -18,3 +18,20 @@ export class Demo2dHud extends Component {
     public entityCounter: Entity = NULL_ENTITY;
     public fpsCounter: Entity = NULL_ENTITY;
 }
+
+export class CaveGround extends Component {
+    public static readonly category = DEMO_2D_CATEGORY;
+}
+
+export class CaveRock extends Component {
+    public static readonly category = DEMO_2D_CATEGORY;
+}
+
+export class CaveWalker extends Component {
+    public static readonly category = DEMO_2D_CATEGORY;
+
+    public speedUnitsPerSecond = 0;
+    public reachUnits = 0;
+    public facingX = 1;
+    public facingY = 0;
+}
