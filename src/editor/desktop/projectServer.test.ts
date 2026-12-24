@@ -575,6 +575,25 @@ describe("project server", () => {
         expect(shown.map(shownPath => fs.realpathSync(shownPath))).toEqual([path.join(root, "art", "a.png"), path.join(root, "art"), root]);
     });
 
+    test("git's own folder is neither read nor written, by any route, spelling or link, as its settings can start programs", async () => {
+        const gitFolder = path.join(folder, ".git"), configFile = path.join(gitFolder, "config"), original = "[core]\n";
+        fs.mkdirSync(gitFolder);
+        fs.writeFileSync(configFile, original);
+        const {id} = await opened(folder);
+        await request(`${id}/file/config`, {method: "PUT", body: "[core]\nfsmonitor = anything\n"});
+        for (const file of [".git/config", ".GIT/config", "art%2F..%2F.git%2Fconfig", ".git/hooks/post-checkout", "library/.git/config"]) {
+            expect([file, (await request(`${id}/file/${file}`, {method: "PUT", body: "x"})).ok]).toEqual([file, false]);
+        }
+        expect((await request(`${id}/file/.git/config`)).status).toBe(HTTP_FORBIDDEN);
+        expect((await request(`${id}/file/.git/config`, {method: "DELETE"})).status).toBe(HTTP_FORBIDDEN);
+        expect((await post(`${id}/mkdir`, {path: "library/.git"})).status).toBe(HTTP_FORBIDDEN);
+        expect((await post(`${id}/rename`, {moves: [{from: "config", to: ".git/config.worktree"}]})).status).toBe(HTTP_FORBIDDEN);
+        fs.symlinkSync(gitFolder, path.join(folder, "notes"), DIRECTORY_LINK_TYPE);
+        expect((await request(`${id}/file/notes/config`, {method: "PUT", body: "x"})).status).toBe(HTTP_FORBIDDEN);
+        expect([fs.readFileSync(configFile, "utf8"), fs.readdirSync(gitFolder), fs.existsSync(path.join(folder, "library"))]).toEqual([original, ["config"], false]);
+        expect((await request(`${id}/file/.gitignore`, {method: "PUT", body: "dist\n"})).status).toBe(HTTP_OK);
+    });
+
     test("a link pointing outside the folder is not followed", async () => {
         const outside = fs.mkdtempSync(path.join(os.tmpdir(), "jsengine-outside-"));
         try {
