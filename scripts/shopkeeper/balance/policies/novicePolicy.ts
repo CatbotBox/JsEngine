@@ -1,6 +1,8 @@
 import type {RandomSource} from "../../../../src/engine/math";
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
 import {VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {favouriteLot} from "./fairLots";
+import type {LotPlan} from "./fairLots";
 import {ACCEPT, askFor, REFUSE, suggest} from "./shopPolicy";
 import type {Answer, ShopPolicy} from "./shopPolicy";
 
@@ -30,7 +32,7 @@ export class NovicePolicy implements ShopPolicy {
     }
 
     public itemToRestock(view: ShopView): number | undefined {
-        return !view.isMorning ? undefined : view.items().find(({stock, restockCost}) => stock < MORNING_UNITS && view.gold - restockCost >= view.rentTonight)?.item;
+        return !view.isMorning ? undefined : view.items().find(({stock, lotUnits, restockCost}) => stock - lotUnits < MORNING_UNITS && stock < view.shelfCapacity && view.gold - restockCost >= view.rentTonight)?.item;
     }
 
     public restocksForCustomer(view: ShopView, {missing}: CustomerView): boolean {
@@ -59,6 +61,14 @@ export class NovicePolicy implements ShopPolicy {
     }
 
     public seeSale(): void {
+    }
+
+    public lotToSend(view: ShopView, onlyItemOrNullForAny: number | null): LotPlan | undefined {
+        return favouriteLot(view, onlyItemOrNullForAny, ({item, count}) => view.item(item).listPrice * count);
+    }
+
+    public upgradeForFair(): undefined {
+        return undefined;
     }
 
     public upgradeToBuy(view: ShopView, offered: readonly UpgradeView[]): number | undefined {

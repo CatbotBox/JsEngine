@@ -34,8 +34,12 @@ function stockGoldOf(view: ShopView): number {
     return view.items().reduce((total, {usualRestockCost, stock}) => total + (stock === NOTHING ? usualRestockCost : NOTHING), NOTHING);
 }
 
+export function goldEarnedPerDay(view: ShopView, log: SalesLog): number {
+    return log.profitPerCustomer * view.customersToday - view.rentTomorrow;
+}
+
 function daysToDeed(view: ShopView, log: SalesLog): number {
-    const goldPerDay = log.profitPerCustomer * view.customersToday - view.rentTomorrow;
+    const goldPerDay = goldEarnedPerDay(view, log);
     return goldPerDay <= NOTHING ? Number.POSITIVE_INFINITY : (view.deedGold - view.gold) / goldPerDay;
 }
 

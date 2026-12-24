@@ -56,6 +56,11 @@ export function goalReport(groups: readonly LabelledRuns[]): string {
     return ["== goals (share of runs that reached each)", ...rows].join(LINE_BREAK);
 }
 
+export function fairReport(groups: readonly LabelledRuns[]): string {
+    const rows = groups.map(([label, runs]) => `${label}: ${groupSummaryOf(runs).lots.map(({crowd, item, lots, soldPercent, soldGold}) => `${crowd} ${item} ${lots} ${fixed(soldPercent, NO_DECIMALS)}% ${fixed(soldGold, NO_DECIMALS)}g`).join(", ")}`);
+    return ["== town fair (lots by crowd and item, share sold, gold for a sold one)", ...rows].join(LINE_BREAK);
+}
+
 export function formReport(groups: readonly LabelledRuns[]): string {
     const rows = groups.map(([label, runs]) => `${label}: ${groupSummaryOf(runs).forms.map(({form, visitPercent, goldPerVisit}) => `${form} ${fixed(visitPercent, NO_DECIMALS)}% ${fixed(goldPerVisit, ONE_DECIMAL)}g`).join(", ")}`);
     return ["== visits (share of all visits, gold gained by one)", ...rows].join(LINE_BREAK);
