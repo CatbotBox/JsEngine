@@ -172,6 +172,44 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
+    test("a rebuild that left the running game code as it is reloads nothing, but tells its type errors", async () => {
+        const {server, lines, spawned, opening, session, typeErrors} = openSession();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, {...rebuiltEvent(FIRST_WORKER_URL), typeDiagnostics: [TYPE_ERROR]});
+        expect(await waitUntil(() => typeErrors.length === 2)).toBe(true);
+        for (const build of [rebuiltEvent(SECOND_WORKER_URL), rebuiltEvent(SECOND_WORKER_URL)]) server.send(PROJECT_EVENT_REBUILT, build);
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        await nextTask();
+        expect(spawned.map(worker => worker.url)).toEqual([FIRST_WORKER_URL, SECOND_WORKER_URL]);
+        session.dispose();
+    });
+
+    for (const [changed, builtUrl] of [["unchanged", FIRST_WORKER_URL], ["changed", SECOND_WORKER_URL]] as const) {
+        test(`a server that was started again gets the project opened and built again, and tells what changed on disk meanwhile; ${changed} game code`, async () => {
+            const {server, lines, spawned, opening, session} = openSession();
+            server.files.set(START_SCENE, new Uint8Array(1));
+            await opening;
+            const files = session.editorSessionOver(new EditorEventRelay())!.files;
+            const changedPaths: string[] = [];
+            files.onChange(change => changedPaths.push(...change.paths));
+            await files.list();
+            expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+            server.stop();
+            expect(await waitUntil(() => session.serverTrouble === "away")).toBe(true);
+            server.files.set(START_SCENE, new Uint8Array(2));
+            server.buildResult = rebuiltEvent(builtUrl);
+            server.startAgain();
+            expect(await waitUntil(() => server.knowsProject)).toBe(true);
+            expect(await waitUntil(() => server.builtTargets.length === 2)).toBe(true);
+            expect([session.serverTrouble, changedPaths]).toEqual([undefined, [START_SCENE]]);
+            if (builtUrl === SECOND_WORKER_URL) expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+            await nextTask();
+            expect(spawned.map(worker => worker.url)).toEqual(builtUrl === FIRST_WORKER_URL ? [FIRST_WORKER_URL] : [FIRST_WORKER_URL, SECOND_WORKER_URL]);
+            session.dispose();
+        });
+    }
+
     test("the opening build and each rebuild for the shown target tell their type errors", async () => {
         const server = new FakeProjectServer();
         server.buildResult = {...rebuiltEvent(FIRST_WORKER_URL), typeDiagnostics: [TYPE_ERROR]};

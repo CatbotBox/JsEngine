@@ -1,0 +1,79 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "DocsColours",
+  "types": {
+    "DocsPalette": {
+      "page": "textColor",
+      "raised": "textColor",
+      "hovered": "textColor",
+      "line": "textColor",
+      "text": "textColor",
+      "strong": "textColor",
+      "quiet": "textColor",
+      "accent": "textColor",
+      "marked": "textColor",
+      "link": "textColor",
+      "comment": "textColor",
+      "keyword": "textColor",
+      "string": "textColor",
+      "number": "textColor",
+      "value": "textColor",
+      "valueEdge": "textColor",
+      "valueText": "textColor",
+      "action": "textColor",
+      "actionEdge": "textColor",
+      "actionText": "textColor"
+    }
+  },
+  "schema": {
+    "dark": "DocsPalette",
+    "light": "DocsPalette"
+  },
+  "fields": {
+    "dark": {
+      "page": "#241636",
+      "raised": "#2f1f45",
+      "hovered": "#3a2854",
+      "line": "#473460",
+      "text": "#efe8f7",
+      "strong": "#ffffff",
+      "quiet": "#b3a4c6",
+      "accent": "#b9a8ff",
+      "marked": "#ff7fb6",
+      "link": "#b9a8ff",
+      "comment": "#b3a4c6",
+      "keyword": "#b9a8ff",
+      "string": "#d9c2f0",
+      "number": "#f0bfd8",
+      "value": "#35d0a5",
+      "valueEdge": "#1c9574",
+      "valueText": "#14281f",
+      "action": "#ffcf3a",
+      "actionEdge": "#c99a10",
+      "actionText": "#2b1a3f"
+    },
+    "light": {
+      "page": "#ffffff",
+      "raised": "#f4f0f9",
+      "hovered": "#e9e2f3",
+      "line": "#ddd3e8",
+      "text": "#2b1a3f",
+      "strong": "#1a0d29",
+      "quiet": "#6b5b80",
+      "accent": "#4a35b8",
+      "marked": "#c2185b",
+      "link": "#4a35b8",
+      "comment": "#6b5b80",
+      "keyword": "#4a35b8",
+      "string": "#5b3a72",
+      "number": "#7a2f5c",
+      "value": "#35d0a5",
+      "valueEdge": "#1c9574",
+      "valueText": "#14281f",
+      "action": "#ffcf3a",
+      "actionEdge": "#c99a10",
+      "actionText": "#2b1a3f"
+    }
+  }
+}

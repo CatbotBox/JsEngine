@@ -109,7 +109,7 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         tree.show(workspace, START_SCENE_SUFFIX);
         const shown = tree.versionOf();
         expect(tree.badgeOf(VIEW, HAT)).toBeUndefined();
-        members = [{id: 2, name: "ben", color: BEN_COLOR, role: "editor", presence: {activeScene: MAIN_PATH, selection: [{path: MAIN_PATH, recordId: HAT_RECORD}]}}];
+        members = [{id: 2, name: "ben", color: BEN_COLOR, role: "editor", presence: {activeScene: MAIN_PATH, selection: [{path: MAIN_PATH, recordId: HAT_RECORD}], unsavedFiles: []}}];
         tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.badgeOf(VIEW, HAT)?.text, tree.badgeOf(VIEW, HAT)?.background, tree.badgeOf(VIEW, HERO)]).toEqual([shown + 1, "B", TextColor.packedRgb(BEN_COLOR), undefined]);
     });

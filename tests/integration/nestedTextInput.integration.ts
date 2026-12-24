@@ -73,8 +73,9 @@ function noProjectFiles(): ProjectFileSystem {
         readText: unsupported,
         write: unsupported,
         remove: unsupported,
-        rename: unsupported,
+        move: unsupported,
         makeDirectory: unsupported,
+        usesOf: unsupported,
         onChange: () => () => undefined,
     };
 }

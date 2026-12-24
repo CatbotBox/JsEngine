@@ -2,8 +2,9 @@ import {NO_PREVIOUS_NODE} from "../layout/flexAxis";
 import {DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, FLEX_ARRANGE_CHANGE, FLEX_MEASURE_CHANGE, FLEX_NO_CHANGE, FLEX_PLACE_CHANGE} from "../layout/flexLayout";
 import type {FlexLayoutTree} from "../layout/flexLayout";
 import {borderInsetOf} from "../layout/flexStyle";
+import type {FlexFormattedText} from "../layout/flexStyle";
 
-type LayoutInput = number | string | boolean;
+type LayoutInput = number | string | boolean | FlexFormattedText;
 
 const ABSENT = false;
 const PRESENT = true;
@@ -119,7 +120,7 @@ export class UiLayoutInputs {
         this.put(base + OFFSET_PRESENT, tree.offsets[node] === undefined ? ABSENT : PRESENT);
         const text = tree.texts[node];
         this.put(base + TEXT_PRESENT, text === undefined ? ABSENT : PRESENT);
-        this.put(base + TEXT, text?.text ?? NO_TEXT);
+        this.put(base + TEXT, text?.formatted ?? text?.text ?? NO_TEXT);
         this.put(base + WRAP, text?.wrap ?? NO_TEXT);
         this.put(base + LEADING_COLUMNS, text?.leadingColumns ?? NO_UNITS);
         this.put(base + TRAILING_COLUMNS, text?.trailingColumns ?? NO_UNITS);

@@ -44,6 +44,7 @@ const FILE_PATHS: Readonly<Record<string, string>> = {
     audioClip: "sounds/beep.wav",
     prefab: "prefabs/row.prefab.json",
     spriteAnimation: "anim/coin.spriteanim.json",
+    fontFile: "fonts/body.woff2",
 };
 const FILE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
 const INLINE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 1.5}, {time: 0.7, value: 1.1, inTangent: 0.25, outTangent: -0.5}];

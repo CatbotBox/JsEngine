@@ -149,8 +149,8 @@ describe("the editor app's Network panel", () => {
 
     test("lists the collaborators in their colours, this editor first marked as you, and drops them when the session ends", async () => {
         let members: readonly CollabMember[] = [
-            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: "scenes/main.scene.json", selection: []}},
-            {id: SELF_ID + 1, name: "Ben", color: BEN_COLOR, role: "editor", presence: {activeScene: null, selection: []}},
+            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: "scenes/main.scene.json", selection: [], unsavedFiles: []}},
+            {id: SELF_ID + 1, name: "Ben", color: BEN_COLOR, role: "editor", presence: {activeScene: null, selection: [], unsavedFiles: []}},
         ];
         const network = await opened(undefined, collaborationWith(() => members));
         expect([network.shown("networkEmpty"), network.shown("networkSessions")]).toEqual([false, true]);
@@ -163,8 +163,8 @@ describe("the editor app's Network panel", () => {
 
     test("marks read-only guests, shows the chat in the senders' colours, sends typed messages and counts unread ones on the tab while hidden", async () => {
         const members: readonly CollabMember[] = [
-            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: null, selection: []}},
-            {id: SELF_ID + 1, name: "Gus", color: BEN_COLOR, role: "guest", presence: {activeScene: null, selection: []}},
+            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: null, selection: [], unsavedFiles: []}},
+            {id: SELF_ID + 1, name: "Gus", color: BEN_COLOR, role: "guest", presence: {activeScene: null, selection: [], unsavedFiles: []}},
         ];
         const chat = new FakeChat();
         chat.messages = [{id: 1, memberId: SELF_ID + 1, name: "Gus", color: BEN_COLOR, text: "hi all", timeMs: CHAT_TIME_MS}];

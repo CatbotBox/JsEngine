@@ -7,6 +7,7 @@ export const EDIT_DURING_TWEEN_PREVIEW_TEXT = "Cannot edit the scene while tween
 export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect>> = {
     describeSchemas: "keeps",
     listEntities: "keeps",
+    listEntityChanges: "keeps",
     getEntity: "keeps",
     getField: "keeps",
     setField: "rejects",
@@ -28,6 +29,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     getSystem: "keeps",
     revertPrefabInstance: "rejects",
     applyPrefabInstance: "rejects",
+    checkPrefabInstances: "ends",
     updatePrefabInstances: "ends",
     pickEntities: "keeps",
     setEditorCamera: "keeps",

@@ -4,7 +4,11 @@ import type {NetworkPlaySettings} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
+import {projectFileVersionOf} from "../project/projectFileVersions";
+import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {EditorNoticeLevel} from "./editorSession";
+import {askForFileConflictChoice, conflictOf, versionToOverwrite} from "./fileConflicts";
+import type {ChoicePrompts} from "./fileConflicts";
 import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "./inputMapDraft";
 import type {InputMapDraft} from "./inputMapDraft";
 import type {KeptProjectSettings} from "./keptChanges";
@@ -19,6 +23,7 @@ import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectSettingsServices {
     readonly files: () => ProjectFileSystem;
+    readonly prompts: ChoicePrompts;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly manifestSaved?: () => Promise<void>;
@@ -30,16 +35,21 @@ export type NetworkPlayState =
     | {readonly kind: "loaded", readonly saved: NetworkPlaySettings, readonly draft: NetworkPlayDraft};
 
 export type ManifestState =
-    | {readonly kind: "loaded", readonly savedText: string, readonly draft: ManifestDraft}
+    | {readonly kind: "loaded", readonly savedText: string, readonly version: ProjectFileVersion, readonly draft: ManifestDraft}
     | {readonly kind: "broken", readonly problems: readonly string[]};
 
 export type InputMapState =
     | {readonly kind: "unbound"}
     | {readonly kind: "missing", readonly path: string}
     | {readonly kind: "broken", readonly path: string, readonly problems: readonly string[]}
-    | {readonly kind: "loaded", readonly path: string, readonly savedText: string, readonly saved: InputMapDraft, readonly draft: InputMapDraft};
+    | {readonly kind: "loaded", readonly path: string, readonly savedText: string, readonly version: ProjectFileVersion, readonly saved: InputMapDraft, readonly draft: InputMapDraft};
 
 export type ProjectSettingsDocument = "manifest" | "inputMap";
+
+interface LoadedText {
+    readonly text: string;
+    readonly version: ProjectFileVersion;
+}
 
 export interface GenerateReportLine {
     readonly level: EditorNoticeLevel;
@@ -149,8 +159,8 @@ export class ProjectSettingsModel {
         if (!this.dirty) return this.keptOrNone;
         const {manifest, inputMap, network} = this;
         return {
-            manifest: this.manifestDirty && manifest?.kind === "loaded" ? {path: PROJECT_MANIFEST_FILE, baseText: manifest.savedText, draft: manifest.draft} : undefined,
-            inputMap: this.inputMapDirty && inputMap.kind === "loaded" ? {path: inputMap.path, baseText: inputMap.savedText, draft: inputMap.draft} : undefined,
+            manifest: this.manifestDirty && manifest?.kind === "loaded" ? {path: PROJECT_MANIFEST_FILE, baseVersion: manifest.version, draft: manifest.draft} : undefined,
+            inputMap: this.inputMapDirty && inputMap.kind === "loaded" ? {path: inputMap.path, baseVersion: inputMap.version, draft: inputMap.draft} : undefined,
             network: this.networkDirty && network.kind === "loaded" ? network.draft : undefined,
         };
     }
@@ -178,10 +188,7 @@ export class ProjectSettingsModel {
         this.saving = true;
         try {
             if (this.networkDirty) await this.saveNetwork();
-            if (this.inputMapDirty) await this.saveInputMap();
-            if (this.manifestDirty) await this.saveManifest();
-            this.changedOnDisk.clear();
-            return true;
+            return (!this.inputMapDirty || await this.saveInputMap()) && (!this.manifestDirty || await this.saveManifest());
         } catch (error) {
             this.services.report("error", `Could not save the project settings: ${errorText(error)}`);
             return false;
@@ -199,17 +206,20 @@ export class ProjectSettingsModel {
         try {
             if (!this.projectFiles.has(path)) await files.write(path, inputMapText(EMPTY_INPUT_MAP));
             else if (!openInputMapDraft(await files.readText(path), path).ok) throw new Error(`${path} already exists and is not an ${INPUT_MAP_RESOURCE_NAME} data asset`);
-            if (inputMap.kind === "unbound") {
-                const edit = manifestWithResource(manifest.savedText, {type: INPUT_MAP_RESOURCE_NAME, path});
-                if (!edit.ok) throw new Error(`${PROJECT_MANIFEST_FILE}: ${edit.problems.join("; ")}`);
-                await this.writeManifest(edit.text);
-                await this.afterManifestSaved();
-            }
-            this.services.report("info", `${path} holds the project's input map`);
+            const isBound = inputMap.kind === "missing" || await this.bindInputMap(manifest.savedText, manifest.version, path);
+            if (isBound) this.services.report("info", `${path} holds the project's input map`);
         } catch (error) {
             this.services.report("error", `Could not create the input map: ${errorText(error)}`);
         }
         await this.load();
+    }
+
+    private async bindInputMap(manifestText: string, manifestVersion: ProjectFileVersion, path: string): Promise<boolean> {
+        const edit = manifestWithResource(manifestText, {type: INPUT_MAP_RESOURCE_NAME, path});
+        if (!edit.ok) throw new Error(`${PROJECT_MANIFEST_FILE}: ${edit.problems.join("; ")}`);
+        if (!await this.writeManifest(edit.text, manifestVersion)) return false;
+        await this.afterManifestSaved();
+        return true;
     }
 
     public async filesChanged(paths: readonly string[]): Promise<void> {
@@ -227,16 +237,16 @@ export class ProjectSettingsModel {
         const lost: ProjectSettingsTabName[] = [];
         if (kept.manifest !== undefined) {
             if (manifest?.kind === "loaded") {
-                this.manifest = {...manifest, draft: kept.manifest.draft};
-                if (manifest.savedText !== kept.manifest.baseText) this.changedOnDisk.add("manifest");
+                this.manifest = {...manifest, version: kept.manifest.baseVersion, draft: kept.manifest.draft};
+                if (manifest.version !== kept.manifest.baseVersion) this.changedOnDisk.add("manifest");
             } else {
                 lost.push("manifest");
             }
         }
         if (kept.inputMap !== undefined) {
             if (inputMap.kind === "loaded" && inputMap.path === kept.inputMap.path) {
-                this.inputMap = {...inputMap, draft: kept.inputMap.draft};
-                if (inputMap.savedText !== kept.inputMap.baseText) this.changedOnDisk.add("inputMap");
+                this.inputMap = {...inputMap, version: kept.inputMap.baseVersion, draft: kept.inputMap.draft};
+                if (inputMap.version !== kept.inputMap.baseVersion) this.changedOnDisk.add("inputMap");
             } else {
                 lost.push("inputMap");
             }
@@ -257,20 +267,53 @@ export class ProjectSettingsModel {
         }
     }
 
-    private async readText(path: string): Promise<string | undefined> {
-        return await this.services.files().readText(path).catch(() => undefined);
+    private async read(path: string): Promise<LoadedText | undefined> {
+        try {
+            const bytes = await this.services.files().read(path);
+            return {text: new TextDecoder().decode(bytes), version: await projectFileVersionOf(bytes)};
+        } catch {
+            return undefined;
+        }
+    }
+
+    private async write(document: ProjectSettingsDocument, path: string, text: string, loadedVersion: ProjectFileVersion): Promise<boolean> {
+        const files = this.services.files();
+        try {
+            await files.write(path, text, loadedVersion);
+            return true;
+        } catch (error) {
+            const conflict = conflictOf(error);
+            if (conflict === undefined) throw error;
+            const choice = await askForFileConflictChoice(this.services.prompts, conflict);
+            if (choice === "overwrite") {
+                await files.write(path, text, versionToOverwrite(conflict));
+                return true;
+            }
+            if (choice === "reload") {
+                await this.loadDocument(document);
+                return false;
+            }
+            this.changedOnDisk.add(document);
+            this.services.report("info", `${path} was not saved; your changes are still open`);
+            return false;
+        }
+    }
+
+    private async loadDocument(document: ProjectSettingsDocument): Promise<void> {
+        if (document === "manifest") await this.loadManifest();
+        if (document === "inputMap" || !this.inputMapDirty) await this.loadInputMap();
     }
 
     private async loadManifest(): Promise<void> {
         this.revision++;
         this.changedOnDisk.delete("manifest");
-        const text = await this.readText(PROJECT_MANIFEST_FILE);
-        if (text === undefined) {
+        const loaded = await this.read(PROJECT_MANIFEST_FILE);
+        if (loaded === undefined) {
             this.manifest = {kind: "broken", problems: [`${PROJECT_MANIFEST_FILE} could not be read`]};
             return;
         }
-        const opened = openManifestDraft(text);
-        this.manifest = opened.ok ? {kind: "loaded", savedText: text, draft: opened.draft} : {kind: "broken", problems: opened.problems};
+        const opened = openManifestDraft(loaded.text);
+        this.manifest = opened.ok ? {kind: "loaded", savedText: loaded.text, version: loaded.version, draft: opened.draft} : {kind: "broken", problems: opened.problems};
     }
 
     private async loadInputMap(): Promise<void> {
@@ -286,30 +329,29 @@ export class ProjectSettingsModel {
             this.inputMap = {kind: "missing", path};
             return;
         }
-        const text = await this.readText(path);
-        const opened = text === undefined ? {ok: false as const, problems: [`${path} could not be read`]} : openInputMapDraft(text, path);
-        this.inputMap = opened.ok && text !== undefined
-            ? {kind: "loaded", path, savedText: text, saved: opened.draft, draft: opened.draft}
+        const loaded = await this.read(path);
+        const opened = loaded === undefined ? {ok: false as const, problems: [`${path} could not be read`]} : openInputMapDraft(loaded.text, path);
+        this.inputMap = opened.ok && loaded !== undefined
+            ? {kind: "loaded", path, savedText: loaded.text, version: loaded.version, saved: opened.draft, draft: opened.draft}
             : {kind: "broken", path, problems: opened.ok ? [] : opened.problems};
     }
 
     private async manifestChangedOnDisk(): Promise<void> {
         const manifest = this.manifest;
-        const text = await this.readText(PROJECT_MANIFEST_FILE);
-        if (manifest?.kind === "loaded" && text === manifest.savedText) return;
+        const loaded = await this.read(PROJECT_MANIFEST_FILE);
+        if (manifest?.kind === "loaded" && loaded?.version === manifest.version) return;
         if (manifest?.kind === "loaded" && this.manifestDirty) {
             this.changedOnDisk.add("manifest");
             return;
         }
-        await this.loadManifest();
-        if (!this.inputMapDirty) await this.loadInputMap();
+        await this.loadDocument("manifest");
     }
 
     private async inputMapChangedOnDisk(): Promise<void> {
         const inputMap = this.inputMap;
         if (inputMap.kind === "loaded") {
-            const text = await this.readText(inputMap.path);
-            if (text === inputMap.savedText) return;
+            const loaded = await this.read(inputMap.path);
+            if (loaded?.version === inputMap.version) return;
             if (this.inputMapDirty) {
                 this.changedOnDisk.add("inputMap");
                 return;
@@ -339,30 +381,33 @@ export class ProjectSettingsModel {
         this.services.report("info", NETWORK_SAVED_TEXT);
     }
 
-    private async saveInputMap(): Promise<void> {
+    private async saveInputMap(): Promise<boolean> {
         const inputMap = this.inputMap;
-        if (inputMap.kind !== "loaded") return;
+        if (inputMap.kind !== "loaded") return false;
         const text = inputMapText(inputMap.draft);
-        await this.services.files().write(inputMap.path, text);
-        this.inputMap = {...inputMap, savedText: text, saved: inputMap.draft};
+        if (!await this.write("inputMap", inputMap.path, text, inputMap.version)) return false;
+        this.inputMap = {...inputMap, savedText: text, version: await projectFileVersionOf(text), saved: inputMap.draft};
         this.changedOnDisk.delete("inputMap");
         this.services.report("info", `Saved the input map ${inputMap.path}`);
+        return true;
     }
 
-    private async saveManifest(): Promise<void> {
-        const check = this.manifestCheck();
-        if (check === undefined || !check.valid) return;
-        await this.writeManifest(check.text);
+    private async saveManifest(): Promise<boolean> {
+        const manifest = this.manifest, check = this.manifestCheck();
+        if (manifest?.kind !== "loaded" || check === undefined || !check.valid) return false;
+        if (!await this.writeManifest(check.text, manifest.version)) return false;
         await this.afterManifestSaved();
+        return true;
     }
 
-    private async writeManifest(text: string): Promise<void> {
-        await this.services.files().write(PROJECT_MANIFEST_FILE, text);
+    private async writeManifest(text: string, loadedVersion: ProjectFileVersion): Promise<boolean> {
+        if (!await this.write("manifest", PROJECT_MANIFEST_FILE, text, loadedVersion)) return false;
         const opened = openManifestDraft(text);
-        if (opened.ok) this.manifest = {kind: "loaded", savedText: text, draft: opened.draft};
+        if (opened.ok) this.manifest = {kind: "loaded", savedText: text, version: await projectFileVersionOf(text), draft: opened.draft};
         this.revision++;
         this.changedOnDisk.delete("manifest");
         this.services.report("info", `Saved ${PROJECT_MANIFEST_FILE}`);
+        return true;
     }
 
     private async afterManifestSaved(): Promise<void> {

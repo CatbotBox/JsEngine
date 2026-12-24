@@ -49,14 +49,19 @@ async function loadResources(world: World, scenes: SceneManager, registry: Compo
     for (const resource of loaded) world.resources.insert(resource);
 }
 
+function startSceneOf({hostStartScene, startScene}: GameOptions): string | undefined {
+    return hostStartScene ?? startScene;
+}
+
 function gameSplashOf(options: GameOptions): GameSplash | undefined {
     return typeof options.splash === "object" ? options.splash : undefined;
 }
 
 async function startPlaying(world: World, scenes: SceneManager, options: GameOptions): Promise<SceneHandle | undefined> {
     createSystems(world, options.systems ?? NO_SYSTEMS, options.networkRoles);
-    if (options.startScene === undefined) return NO_START_SCENE;
-    const prepared = await scenes.prepare(options.startScene);
+    const startScene = startSceneOf(options);
+    if (startScene === undefined) return NO_START_SCENE;
+    const prepared = await scenes.prepare(startScene);
     return scenes.loadPrepared(prepared, {mode: START_SCENE_LOAD_MODE, activation: options.startSceneActivation ?? DEFAULT_START_SCENE_ACTIVATION}).handle;
 }
 
@@ -86,7 +91,8 @@ export async function startGame(world: World, options: GameOptions): Promise<Sta
         const startScene = await startPlaying(world, scenes, options);
         return {registry, scenes, startScene, startSceneLoaded: Promise.resolve(startScene), splashShown: false};
     }
-    const prefetched = options.startScene === undefined ? Promise.resolve() : scenes.prefetch(options.startScene);
+    const startScenePath = startSceneOf(options);
+    const prefetched = startScenePath === undefined ? Promise.resolve() : scenes.prefetch(startScenePath);
     const startable = Promise.all([prefetched, options.ready]);
     return {registry, scenes, startScene: NO_START_SCENE, startSceneLoaded: startPlayingAfterSplash(shown, startable, () => startPlaying(world, scenes, options)), splashShown: true};
 }

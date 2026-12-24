@@ -37,6 +37,7 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
 
     private _hooksRunning = NO_HOOKS_RUNNING;
     private _addedHookDeferrals = NO_DEFERRALS;
+    private _lastNameChangeStamp = 0;
     private readonly _deferredAddedHooks = new DeferredAddedHooks();
 
     constructor(
@@ -291,7 +292,13 @@ export class EntityManager implements EntityWriteOptions, EntityReadOptions {
 
     public setName(entity: Entity, name: string | undefined): void {
         requireOwner(this._world, entity);
+        if (getEntityName(entity) === name) return;
         setEntityName(entity, name);
+        this._lastNameChangeStamp = this._world.changeStamps.current;
+    }
+
+    public get lastNameChangeStamp(): number {
+        return this._lastNameChangeStamp;
     }
 
     private static tokenOf(component: Component): AnyCT {

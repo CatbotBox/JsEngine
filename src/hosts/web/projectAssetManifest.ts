@@ -6,6 +6,7 @@ export const PROJECT_ASSET_MANIFEST_FILE = "jsengine.assets.json";
 export interface AssetManifestFile extends PreloadEntry {
     readonly size: number;
     readonly mtimeMs: number;
+    readonly startOf?: string;
 }
 
 export interface AssetManifestPrefab {

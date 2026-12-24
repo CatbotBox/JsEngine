@@ -2,6 +2,10 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
 import {ProjectFileNotLoadedError, ProjectFileSource} from "./projectFileSource";
 import type {ProjectFilesChannel} from "./projectFileSource";
+import {NOTHING_UPDATED} from "./projectFileMoves";
+import type {MoveFilesResult} from "./projectFileMoves";
+import {NO_FILE_USES} from "./projectFileUses";
+import type {ProjectFileUses} from "./projectFileUses";
 import {serveProjectFiles} from "./projectFileServing";
 import type {ProjectFilesPort} from "./projectFileServing";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
@@ -48,10 +52,15 @@ class MemoryProjectFiles implements ProjectFileSystem {
     public async remove(): Promise<void> {
     }
 
-    public async rename(): Promise<void> {
+    public async move(): Promise<MoveFilesResult> {
+        return NOTHING_UPDATED;
     }
 
     public async makeDirectory(): Promise<void> {
+    }
+
+    public async usesOf(): Promise<ProjectFileUses> {
+        return NO_FILE_USES;
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {
