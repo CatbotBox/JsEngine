@@ -1,12 +1,12 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 448 modules, 479742 bytes minified
+demo/2d terminal cells main: 448 modules, 479771 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
 demo/2d web cells page: 42 modules, 45714 bytes minified
-demo/2d web cells worker: 445 modules, 484656 bytes minified
+demo/2d web cells worker: 445 modules, 484685 bytes minified
 demo/2d web pixels page: 42 modules, 39720 bytes minified
-demo/2d web pixels worker: 467 modules, 506726 bytes minified
+demo/2d web pixels worker: 467 modules, 506755 bytes minified
 demo/2d web gpu page: 43 modules, 40206 bytes minified
-demo/2d web gpu worker: 523 modules, 600029 bytes minified
+demo/2d web gpu worker: 523 modules, 600058 bytes minified
 demo/3d terminal cells main: 448 modules, 528800 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
 demo/3d web cells page: 32 modules, 38114 bytes minified
