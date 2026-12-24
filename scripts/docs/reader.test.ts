@@ -258,9 +258,9 @@ describe("the documentation reader", () => {
     test("an idle page draws no frames", async () => {
         const run = await runExampleOnPixels(".", {widthPx: 1280, heightPx: 720});
         run.runTicks(IDLE_TICKS);
-        const before = run.presenter.frames.length;
+        const before = run.presenter.frameCount;
         run.runTicks(IDLE_TICKS);
-        expect(run.presenter.frames.length).toBe(before);
+        expect(run.presenter.frameCount).toBe(before);
     });
 
     test("another window size keeps the text at the top of the page", async () => {

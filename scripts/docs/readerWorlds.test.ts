@@ -49,7 +49,7 @@ class ThrowingSystem extends System {
 }
 
 async function openPage(backend: ReaderBackend, page: string, options: ReaderRunOptions = WIDE): Promise<WorldRun> {
-    return new WorldRun(await runReader(backend, {...options, query: `page=${page}`}));
+    return new WorldRun(await runReader(backend, {picture: "sketch", ...options, query: `page=${page}`}));
 }
 
 function ticksOf(run: WorldRun, index: number): number {
@@ -84,7 +84,7 @@ for (const backend of BACKENDS) {
     describe(`a world on ${backend}`, () => {
         for (const page of [FIRST_GAME, FLOCK, PHYSICS]) {
             test(`the first world of ${page} runs once it is seen`, async () => {
-                const run = await openPage(backend, page), {message} = run.world(FIRST).place!, {entityManager} = run.reading.world;
+                const run = await openPage(backend, page, {...WIDE, picture: "full"}), {message} = run.world(FIRST).place!, {entityManager} = run.reading.world;
                 await run.seeWorld(FIRST);
                 const before = ticksOf(run, FIRST);
                 await run.run(TICKS_WATCHED);
@@ -345,9 +345,9 @@ describe("what is drawn", () => {
         await run.seeWorld(TOWER);
         await run.press(Key.Slash);
         await run.run(TICKS_WATCHED * 2);
-        const before = run.frames.length;
+        const before = run.frameCount;
         await run.run(TICKS_WATCHED);
-        expect(run.frames.length).toBe(before);
+        expect(run.frameCount).toBe(before);
     }, RUN_TIMEOUT_MS);
 });
 
