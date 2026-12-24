@@ -98,11 +98,11 @@ export class ShopFairAuctionSystem extends ShopSystem {
     }
 
     private callBids(lot: Readonly<FairLot>, crowd: FairCrowd, called: number, skipped: boolean): void {
-        const {bid: goldText, bidForeground, lastBidForeground, slideMs, slideUnits} = this.world.resources.get(ShopPeople).fair.auction, buffer = commandBufferOf(this.world);
+        const people = this.world.resources.get(ShopPeople), {bid: goldText, bidForeground, lastBidForeground, slideMs, slideUnits} = people.fair.auction, buffer = commandBufferOf(this.world);
         this._bids.stream(BIDS, ENTITIES_INCLUDING_DISABLED).forEach(({entity, bid: {slot, bidder, gold}}) => {
             if (slot >= called) return;
             const foreground = slot === called - ONE ? lastBidForeground : bidForeground;
-            writeUiText(this.world, bidder, bidderOf(crowd, lot, slot), foreground);
+            writeUiText(this.world, bidder, bidderOf(people, crowd, lot, slot), foreground);
             writeUiText(this.world, gold, formatHudText(goldText, {gold: lot.bids[slot]}), foreground);
             showUiNode(this.world, entity, true);
             if (slot >= this._shownBids && !skipped) TweenUiOffset.start(buffer, entity, Vec2.alloc(NONE, NONE), slideMs, {ease: Ease.QuadOut, from: Vec2.alloc(-slideUnits, NONE)});

@@ -3557,7 +3557,7 @@ async function checkAuction(): Promise<void> {
         const audio = new MemoryHostCommandPlayer(), store = veteranStore(), shop = await shopAtFair(store, audio), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state(), {auction} = people.fair, crowd = fairCrowdOn(people, state, state.day)!;
         sendLanterns(shop, lowestGold);
         goToAuction(shop);
-        const lot = lotIn(shop), {sold, gold} = auctionResultOf(lot), stockBefore = state.stock.join(), result = formatHudText(sold ? auction.sold : auction.cameBack, {gold}), every = lot.bids.map((bid, index) => `${bidderOf(crowd, lot, index)} ${bid}g`);
+        const lot = lotIn(shop), {sold, gold} = auctionResultOf(lot), stockBefore = state.stock.join(), result = formatHudText(sold ? auction.sold : auction.cameBack, {gold}), every = lot.bids.map((bid, index) => `${bidderOf(people, crowd, lot, index)} ${bid}g`);
         const quietFirst = shownBids(shop).length === 0, one = hears(audio, "haggle", () => shop.step(framesFor(auction.bidsMs / (lot.bids.length + 1))));
         expect(quietFirst && one && shownBids(shop).join() === every[0] && !shop.screen.text().includes(result), `the bids come one after another, each with a sound (${every.join(", ")})`);
         const heard = hears(audio, sold ? isGreatSale(config, [lot], gold) ? "greatSale" : "sale" : "badNews", () => shop.tap(Key.B));
