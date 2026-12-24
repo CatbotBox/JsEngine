@@ -1,9 +1,15 @@
 import {spawnSync} from "child_process";
 import type {ChildProcess} from "child_process";
+import {basename, join} from "path";
 
 const BUN_EXECUTABLE_ON_PATH = "bun";
 const WINDOWS_PLATFORM = "win32";
 const TERMINATE_SIGNAL = "SIGTERM";
+const BUNDLE_SCRIPT = join(__dirname, "bundleForNode.ts");
+const TYPESCRIPT_EXTENSION = ".ts";
+const BUNDLE_EXTENSION = ".js";
+
+export type Command = readonly [string, ...string[]];
 
 export const HAS_PROCESS_GROUPS = process.platform !== WINDOWS_PLATFORM;
 
@@ -11,7 +17,13 @@ export function bunExecutable(): string {
     return typeof Bun !== "undefined" ? process.execPath : BUN_EXECUTABLE_ON_PATH;
 }
 
-export function nodeCommandFor(script: string): readonly [string, ...string[]] {
+export function nodeCommandFor(script: string, bundleFolder: string): Command {
+    const build = spawnSync(bunExecutable(), [BUNDLE_SCRIPT, script, bundleFolder], {encoding: "utf8"});
+    if (build.status !== 0) throw new Error(`bun could not bundle ${script} for node: ${build.error?.message ?? build.stderr}`);
+    return ["node", "--enable-source-maps", join(bundleFolder, basename(script, TYPESCRIPT_EXTENSION) + BUNDLE_EXTENSION)];
+}
+
+export function unbundledNodeCommandFor(script: string): Command {
     return ["node", "-r", "ts-node/register/transpile-only", script];
 }
 

@@ -10,6 +10,7 @@ interchangeably. The `jsengine` CLI (building, serving, the editor, packaging) n
 
 - Run a game in the terminal under node: add `--node` to the `--target terminal` command below.
 - Tests: `bun run check` runs every suite under both runtimes, except the toolchain's unit tests, which run on bun only like the toolchain itself; `bun run test:node` runs the unit tests under node only.
+- For node, bun first bundles the tests into a temporary folder. Integration files run several at once, the ones that measure time alone at the end; `bun run test:integration <part of a name>` runs only the matching files.
 
 ```sh
 bun install
