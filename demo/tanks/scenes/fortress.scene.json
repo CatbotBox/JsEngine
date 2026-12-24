@@ -791,6 +791,29 @@
           "stage": 28
         }
       }
+    },
+    {
+      "id": 111,
+      "name": "paths",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "PathGrid": {
+          "cellUnits": 2,
+          "cellsPerStep": 20000
+        },
+        "PathColliders": {
+          "widthUnits": 80,
+          "heightUnits": 46
+        }
+      }
     }
   ],
   "resources": {
