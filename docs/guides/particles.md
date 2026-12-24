@@ -6,12 +6,13 @@ then play that effect wherever something happens.
 ## Make an effect
 
 An effect is a data asset of the type `ParticleEffect`. In the editor's Project panel, right-click a folder and choose **Create**,
-**Data Asset**, **ParticleEffect**. The **Data Assets** panel then shows its values, and above them the effect plays.
+**Data Asset**, **ParticleEffect**. The **Data Assets** panel then shows its values, and beside them the effect plays.
 
 - A change shows at once, before you save it.
 - **Pause** holds the particles, **Step** moves them on by one step of the game, and **Restart** begins again.
-- The number beside the buttons says how many particles live right now.
+- The number under the buttons says how many particles live right now.
 - An effect that is over starts again by itself.
+- The editor shows at most 10,000 particles of a layer, so that a mistyped number doesn't stop it. A game shows them all.
 
 An effect has layers, for example one for the flash and one for the smoke. These values say how many particles a layer makes:
 
@@ -60,5 +61,7 @@ particlesOf(this.world).burst(this.explosion, position.x, position.y);
 ## What to look out for
 
 - `maxPerLayer` limits how many particles of one layer live at the same time. When there are more, the oldest ones go.
+- `particlesOf(this.world).mostPerLayer` sets a limit for all effects at once, for example lower on a slow device. It has none at
+  first.
 - An effect with a `perSecond` above 0 never ends by itself. Set `playing` of its emitter to `false` to stop it.
 - Particles are only drawn. They touch nothing, and a game on a server has none.
