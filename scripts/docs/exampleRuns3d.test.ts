@@ -17,6 +17,7 @@ import {Turning} from "../../docs/examples/light/scripts/turning";
 import {Builder} from "../../docs/examples/street/scripts/builder";
 import {DOCS_FOLDER, runExampleOnCells, runExampleOnPixels, stopExampleWorlds} from "./exampleRun";
 import type {ExampleRun} from "./exampleRun";
+import {drawMeshesCoarsely} from "./testing/sketch";
 
 afterEach(stopExampleWorlds);
 
@@ -48,7 +49,7 @@ type AnyExampleRun = ExampleRun<unknown>;
 type StartExample = (directory: string, scene: string) => Promise<AnyExampleRun>;
 
 const BACKENDS: readonly (readonly [name: string, start: StartExample])[] = [
-    ["pixels", (directory, scene) => runExampleOnPixels(directory, undefined, undefined, scenePath(scene))],
+    ["pixels", (directory, scene) => runExampleOnPixels(directory, undefined, drawMeshesCoarsely, scenePath(scene))],
     ["cells", (directory, scene) => runExampleOnCells(directory, undefined, undefined, scenePath(scene))],
 ];
 

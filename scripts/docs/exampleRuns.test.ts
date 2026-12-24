@@ -18,6 +18,7 @@ import {Plate} from "../../docs/examples/physics/scripts/plates";
 import {Ball, Crate} from "../../docs/examples/physics/scripts/tower";
 import {runExampleOnCells, runExampleOnPixels, stopExampleWorlds} from "./exampleRun";
 import type {ExampleRun} from "./exampleRun";
+import {drawMeshesCoarsely} from "./testing/sketch";
 
 afterEach(stopExampleWorlds);
 
@@ -58,7 +59,7 @@ interface Place {
 }
 
 const BACKENDS: readonly (readonly [name: string, start: StartExample])[] = [
-    ["pixels", (directory, scene) => runExampleOnPixels(directory, undefined, undefined, scene)],
+    ["pixels", (directory, scene) => runExampleOnPixels(directory, undefined, drawMeshesCoarsely, scene)],
     ["cells", (directory, scene) => runExampleOnCells(directory, undefined, undefined, scene)],
 ];
 
