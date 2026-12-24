@@ -461,6 +461,13 @@ export class ProjectServer {
         this.announceEditors(project);
     }
 
+    public unshareProject(id: string): void {
+        const project = this.projects.get(id);
+        if (project === undefined || !project.shared) return;
+        project.shared = false;
+        this.announceEditors(project);
+    }
+
     private announceEditors(project: OpenProject): void {
         const announced: CollabEditorsEvent = {count: project.events.subscriberCount, shared: project.shared};
         project.events.send(SESSION_EDITORS_EVENT, announced);
