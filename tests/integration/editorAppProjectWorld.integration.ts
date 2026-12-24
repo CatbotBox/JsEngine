@@ -5,6 +5,7 @@ import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiVectorFieldState} from "../../src/engine/ui";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
+import {openDocumentsOf} from "../../src/editor/app/scripts/changedDocuments";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
@@ -243,7 +244,7 @@ async function answerChoice(prompts: EditorAppPrompts, value: unknown): Promise<
 }
 
 async function verifyProjectFileOperations(project: EditorAppProject, workspace: EditorWorkspace, folder: string): Promise<void> {
-    const panel = new ProjectPanel(workspace, {prompts: project.prompts, openBlueprint: path => project.blueprints.open(path)});
+    const panel = new ProjectPanel(workspace, {prompts: project.prompts, documents: openDocumentsOf(project, workspace), openBlueprint: path => project.blueprints.open(path)});
     const created = join(folder, CREATED_FOLDER), renamed = join(folder, RENAMED_FOLDER);
     try {
         panel.bind();

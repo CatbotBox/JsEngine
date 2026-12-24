@@ -1,6 +1,7 @@
 import {describeSchemaChange} from "../../engine/scene/schemaChanges";
 import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import type {ExportSnapshotResult, ImportSnapshotRequest, ImportSnapshotResult} from "../editorProtocol";
+import {EditorRequestTimeoutError} from "./editorClient";
 import type {EditorClient} from "./editorClient";
 import type {EditorNoticeLevel, EntityRemap} from "./editorSession";
 import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
@@ -27,6 +28,9 @@ export const GRAPHICS_RESTART_TEXTS: ReloadTexts = {
     done: "The game's views are back",
     failed: "The game's views could not start again and show no new pictures; changes can still be saved",
 };
+
+export class PreviousGameSilentError extends Error {
+}
 
 export interface ReloadNotice {
     readonly level: EditorNoticeLevel;
@@ -95,6 +99,14 @@ function startedWithin<Session extends ReloadableSession>(starting: Promise<Sess
     });
 }
 
+async function exportedFrom(previous: EditorClient): Promise<ExportSnapshotResult> {
+    try {
+        return await previous.request({op: "exportSnapshot"});
+    } catch (error) {
+        throw error instanceof EditorRequestTimeoutError ? new PreviousGameSilentError(error.message) : error;
+    }
+}
+
 async function changesSettled(client: EditorClient, deadline: number): Promise<void> {
     let seen: number;
     do {
@@ -119,7 +131,7 @@ export async function reloadIntoSession<Session extends ReloadableSession>(
         const deadline = performance.now() + unchangedTimeoutMs;
         for (let round = FIRST_ROUND; ; round++) {
             const changes = previous.changesRequested;
-            const exported = await previous.request({op: "exportSnapshot"});
+            const exported = await exportedFrom(previous);
             const imported = await next.client.request(importSnapshotRequest(exported));
             if (round === FIRST_ROUND) await prepare?.();
             if (previous.changesRequested === changes) return {session: next, remap: entityRemapOf(exported, imported), imported};

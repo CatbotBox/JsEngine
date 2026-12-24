@@ -102,6 +102,7 @@ export class UiKeyboardSystem extends System {
         const focusedNode = tree.indexOf(focused);
         if (focusedNode === NOT_IN_TREE) return this.fireGlobalShortcut(event, tree, focused);
         const activatesFocused = isActivation(event) && this.accepts(focused, "click");
+        if (activatesFocused && event.repeat) return true;
         if (activatesFocused) {
             const click = this._events!.emit("click", focused, focused, NO_POSITION, NO_POSITION);
             click.button = PointerButton.Left;

@@ -127,16 +127,16 @@ describe("the watch for a game that no longer answers", () => {
     test("whoever keeps waiting is asked again a minute later, and nothing starts again by itself, a sleep in between or not", () => {
         hang(HANG_LIMITS.noticeMs);
         watch.keepWaiting();
-        expect(watch.hangs).toBe(false);
+        expect(watch.noticeIsDue).toBe(false);
         pass(ASK_AGAIN_MS - PULSE_INTERVAL_MS, SILENT);
-        expect(watch.hangs).toBe(false);
+        expect(watch.noticeIsDue).toBe(false);
         pass(PULSE_INTERVAL_MS, SILENT);
-        expect([watch.hangs, restartedAfterMs]).toEqual([true, []]);
+        expect([watch.noticeIsDue, restartedAfterMs]).toEqual([true, []]);
         watch.keepWaiting();
         nowMs += SLEPT_MS;
         watch.tick();
         pass(ASK_AGAIN_MS - PULSE_INTERVAL_MS, SILENT);
-        expect(watch.hangs).toBe(false);
+        expect(watch.noticeIsDue).toBe(false);
         watch.answered(asked[0]);
         hang(HANG_LIMITS.restartMs);
         expect(restartedAfterMs).toEqual([HANG_LIMITS.restartMs]);

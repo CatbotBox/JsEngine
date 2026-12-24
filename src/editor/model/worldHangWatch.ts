@@ -40,6 +40,7 @@ export class WorldHangWatch {
     private nextPulse = FIRST_PULSE;
     private unanswered: number | undefined;
     private tickedAtMs: number;
+    private askedAtMs: number;
     private answeredAtMs: number;
     private silence = NO_SILENCE_MS;
     private limits = HANG_LIMITS;
@@ -47,7 +48,7 @@ export class WorldHangWatch {
     private waiting = false;
 
     public constructor(private readonly options: HangWatchOptions) {
-        this.tickedAtMs = this.answeredAtMs = options.now();
+        this.tickedAtMs = this.askedAtMs = this.answeredAtMs = options.now();
     }
 
     public get lastAnsweredMs(): number {
@@ -59,7 +60,15 @@ export class WorldHangWatch {
     }
 
     public get hangs(): boolean {
+        return this.silence >= this.limits.noticeMs;
+    }
+
+    public get noticeIsDue(): boolean {
         return this.silence >= this.noticeAtMs;
+    }
+
+    public get answerIsOverdue(): boolean {
+        return this.unanswered !== undefined && this.options.now() - this.askedAtMs >= HANG_LIMITS.noticeMs;
     }
 
     public get restartsItself(): boolean {
@@ -72,6 +81,7 @@ export class WorldHangWatch {
         this.tickedAtMs = nowMs;
         if (this.unanswered === undefined) {
             this.unanswered = this.nextPulse++;
+            this.askedAtMs = nowMs;
             ask(this.unanswered);
             return;
         }
@@ -98,6 +108,11 @@ export class WorldHangWatch {
     public keepWaiting(): void {
         this.waiting = true;
         this.noticeAtMs = this.silence + ASK_AGAIN_MS;
+    }
+
+    public stopWaiting(): void {
+        this.waiting = false;
+        this.noticeAtMs = this.limits.noticeMs;
     }
 
     private countFromNow(): void {

@@ -32,8 +32,7 @@
           "actions": 7,
           "buttons": 8,
           "note": 9,
-          "page": 13,
-          "back": 15
+          "page": 13
         },
         "UiBox": {
           "border": "none",
@@ -378,8 +377,8 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopMenuButton": {
-          "action": "PreviousPage"
+        "ShopStepArrow": {
+          "step": -1
         },
         "ShopTouchButton": {
           "paddingX": 2,
@@ -431,8 +430,8 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopMenuButton": {
-          "action": "NextPage"
+        "ShopStepArrow": {
+          "step": 1
         },
         "ShopTouchButton": {
           "paddingX": 2,

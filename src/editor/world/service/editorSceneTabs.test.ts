@@ -235,10 +235,9 @@ describe("editor scene tabs against the world", () => {
         expect(JSON.parse(page.files.text(PROJECT_MANIFEST_FILE)!)).toEqual({name: PROJECT_NAME, startScene: OTHER_PATH});
         expect(scenes.startScene).toBe(OTHER_PATH);
 
-        await page.files.rename("scenes", "levels");
-        scenes.pathRenamed("scenes", "levels");
+        await page.workspace.files.move({moves: [{from: "scenes", to: "levels"}], updates: {}});
         expect(scenes.activeTab.main?.path).toBe("levels/level.scene.json");
-        await page.workspace.run(() => Promise.resolve());
+        await scenes.manifestChanged();
         expect(scenes.startScene).toBe("levels/other.scene.json");
         expect(JSON.parse(page.files.text(PROJECT_MANIFEST_FILE)!).startScene).toBe("levels/other.scene.json");
     });

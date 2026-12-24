@@ -5,6 +5,7 @@ import type {EditorPrompts} from "./editorPrompts";
 import type {LoadedFileVersions} from "./loadedFileVersions";
 
 export type FileConflictChoice = "overwrite" | "reload";
+export type ChoicePrompts = Pick<EditorPrompts, "askForChoice">;
 
 export const FILE_CONFLICT_TITLE = "File changed on disk";
 export const OVERWRITE_CHOICE_LABEL = "Overwrite";
@@ -20,7 +21,7 @@ export function fileConflictMessage(conflict: ProjectFileConflictError): string 
     return `${conflict.path} ${what} after you opened it. Overwrite it with your version, reload theirs and drop your changes, or cancel?`;
 }
 
-export function askForFileConflictChoice(prompts: EditorPrompts, conflict: ProjectFileConflictError): Promise<FileConflictChoice | undefined> {
+export function askForFileConflictChoice(prompts: ChoicePrompts, conflict: ProjectFileConflictError): Promise<FileConflictChoice | undefined> {
     return prompts.askForChoice<FileConflictChoice>({title: FILE_CONFLICT_TITLE, message: fileConflictMessage(conflict), choices: FILE_CONFLICT_CHOICES});
 }
 

@@ -12,7 +12,9 @@ import {UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {FOLDER_FILE_TYPE} from "../../model/fileTypeIcons";
 import {builtInPictureSprite} from "./fileIconPictures";
+import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
 import {EMPTY_FOLDER_TEXT, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
+import {EditorAppProject} from "./editorAppProject";
 import {EditorAppProjectItemPart, PROJECT_ITEM_PARTS} from "./projectComponents";
 import {iconRgbOf, thumbnailSpriteOf} from "./projectItemLook";
 import {EditorAppProjectPanel} from "./projectPanelResource";
@@ -245,6 +247,15 @@ describe("the editor app's Project panel", () => {
         expect([app.files.files.has("NOTES 1.md"), app.workspace.undo.undoLabel]).toEqual([false, "Delete NOTES 1.md"]);
         await app.workspace.undoLast();
         expect(app.files.files.has("NOTES 1.md")).toBe(true);
+    });
+
+    test("a guest's F2 on a file says why it is not renamed, and the letters typed after it are taken as its name", async () => {
+        Object.defineProperty(app.workspace, "readOnly", {value: true});
+        await app.click(app.cellOf("README.md"));
+        await app.focus(app.entity("projectItems"));
+        await key(Key.F2);
+        const {commands} = app.world.resources.getOrCreate(EditorAppProject);
+        expect([app.workspace.status.text, commands.refusedRename.takesNameKey({type: "keyDown", key: Key.W, repeat: false, ...NO_MODIFIERS}, app.world.platform.now())]).toEqual([`Rename: ${READ_ONLY_GUEST_REASON}`, true]);
     });
 
     test("New Folder asks for a name and creates it in the shown folder", async () => {

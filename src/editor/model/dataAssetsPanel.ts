@@ -62,6 +62,10 @@ export class DataAssetsPanel {
         return [...this.drafts.values()].some(isDraftDirty);
     }
 
+    public get unsavedPaths(): string[] {
+        return [...this.drafts.values()].filter(isDraftDirty).map(({path}) => path);
+    }
+
     public get selectedPath(): string | undefined {
         return this.selected;
     }
@@ -121,10 +125,16 @@ export class DataAssetsPanel {
     }
 
     public async save(): Promise<void> {
-        const path = this.selected;
-        const draft = path === undefined ? undefined : this.drafts.get(path);
-        if (path === undefined || draft === undefined) return;
-        const workspace = this.workspace;
+        const draft = this.selected === undefined ? undefined : this.drafts.get(this.selected);
+        if (draft !== undefined) await this.saveDraft(draft);
+    }
+
+    public async saveAll(): Promise<void> {
+        for (const draft of [...this.drafts.values()].filter(isDraftDirty)) await this.saveDraft(draft);
+    }
+
+    private async saveDraft(draft: DataAssetDraft): Promise<void> {
+        const {workspace} = this, {path} = draft;
         const description = workspace.resourceSchemas.get(draft.type);
         if (description === undefined) {
             workspace.notice("warn", unregisteredTypeText(draft.type));

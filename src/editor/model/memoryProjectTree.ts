@@ -1,4 +1,8 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
+import {plannedUpdates} from "../project/projectFileMoves";
+import type {FileMove, MoveFilesRequest, MoveFilesResult} from "../project/projectFileMoves";
+import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
+import type {ProjectFileContents, ProjectFileUses, UnsavedEdits} from "../project/projectFileUses";
 import {projectFileVersionOf, throwIfVersionDiffers} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 
@@ -14,7 +18,9 @@ function inside(root: string, path: string): boolean {
 export class MemoryProjectTree implements ProjectFileSystem {
     public readonly files = new Map<string, Uint8Array>();
     public readonly directories = new Set<string>();
+    public readonly otherProjects = new Set<string>();
     public readonly log: string[] = [];
+    public unsavedEdits: readonly UnsavedEdits[] = [];
     private readonly listeners = new Set<(change: ProjectFileChange) => void>();
 
     public constructor(public readonly rootLabel: string = DEFAULT_ROOT_LABEL) {
@@ -22,7 +28,7 @@ export class MemoryProjectTree implements ProjectFileSystem {
 
     public async list(): Promise<readonly ProjectEntry[]> {
         return [
-            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: NO_SIZE, mtimeMs: NO_MTIME_MS})),
+            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: NO_SIZE, mtimeMs: NO_MTIME_MS, ...this.otherProjects.has(path) ? {isOtherProject: true} : {}})),
             ...[...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: NO_MTIME_MS})),
         ];
     }
@@ -68,9 +74,26 @@ export class MemoryProjectTree implements ProjectFileSystem {
         for (const directory of [...this.directories]) if (inside(path, directory)) this.directories.delete(directory);
     }
 
-    public async rename(from: string, to: string): Promise<void> {
+    public async move(request: MoveFilesRequest): Promise<MoveFilesResult> {
+        for (const {from, to} of request.moves) {
+            if (!this.files.has(from) && !this.directories.has(from)) throw new Error(`no ${from}`);
+            if (this.files.has(to) || this.directories.has(to)) throw new Error(`${to} already exists`);
+        }
+        const planned = await plannedUpdates([...this.files.keys()], this.filesNamingPaths(), request);
+        for (const {path, after} of planned) {
+            this.log.push(`update ${path}`);
+            this.files.set(path, after);
+        }
+        for (const move of request.moves) this.moveOne(move);
+        return {updated: planned.map(({updated}) => updated)};
+    }
+
+    private filesNamingPaths(): ProjectFileContents[] {
+        return [...this.files].flatMap(([path, contents]) => mayNameProjectFiles(path) ? [{path, contents}] : []);
+    }
+
+    private moveOne({from, to}: FileMove): void {
         this.log.push(`rename ${from} ${to}`);
-        if (this.files.has(to) || this.directories.has(to)) throw new Error(`${to} already exists`);
         const moved = (path: string): string => to + path.slice(from.length);
         for (const [file, contents] of [...this.files]) {
             if (!inside(from, file)) continue;
@@ -89,6 +112,10 @@ export class MemoryProjectTree implements ProjectFileSystem {
         this.log.push(`mkdir ${path}`);
         this.addParents(path);
         this.directories.add(path);
+    }
+
+    public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        return {...await fileUsesIn(this.filesNamingPaths(), filesUnder(paths, [...this.files.keys()])), unsavedEdits: this.unsavedEdits};
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {

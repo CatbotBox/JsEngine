@@ -400,6 +400,7 @@
     "salePopupPrefab": "asset<prefab>?",
     "pauseMenuPrefab": "asset<prefab>?",
     "settingsPrefab": "asset<prefab>?",
+    "resetConfirmPrefab": "asset<prefab>?",
     "goalsPrefab": "asset<prefab>?",
     "decoratePrefab": "asset<prefab>?",
     "customerKinds": [
@@ -430,7 +431,6 @@
     "difficulties": [
       "Difficulty"
     ],
-    "olderSaveDifficulty": "string",
     "recordsPerDifficulty": "integer",
     "ledgerLength": "integer",
     "sounds": "ShopSounds",
@@ -533,6 +533,9 @@
     },
     "settingsPrefab": {
       "path": "prefabs/settings.prefab.json"
+    },
+    "resetConfirmPrefab": {
+      "path": "prefabs/resetConfirm.prefab.json"
     },
     "goalsPrefab": {
       "path": "prefabs/goals.prefab.json"
@@ -1031,7 +1034,6 @@
         "customersPerDay": 6
       }
     ],
-    "olderSaveDifficulty": "Normal",
     "recordsPerDifficulty": 5,
     "ledgerLength": 40,
     "sounds": {

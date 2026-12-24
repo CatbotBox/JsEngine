@@ -24,8 +24,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "ShopPauseMenu": {}
+        }
       }
     },
     {
@@ -52,8 +51,7 @@
           "borderColor": "#c8963c",
           "background": "#2a1c17"
         },
-        "UiFocusScope": {},
-        "ShopBehindPage": {}
+        "UiFocusScope": {}
       }
     },
     {

@@ -4,19 +4,17 @@ import {saveDataOf} from "@jsengine/engine/saveData";
 import {ChangeKeeping} from "../../model/changeKeeping";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {KeptChangeRecords} from "../../model/keptChangeRecords";
-import type {ChangedDocuments, KeptProjectSettings} from "../../model/keptChanges";
+import type {KeptProjectSettings} from "../../model/keptChanges";
+import {changedDocumentsOf, unsavedFilesOf} from "./changedDocuments";
 import {EditorAppProject} from "./editorAppProject";
 
-function changedDocumentsOf(project: EditorAppProject, workspace: EditorWorkspace): ChangedDocuments {
-    const settings = project.projectSettings ?? {changesToKeep: () => project.keptSettings};
-    return {workspace, blueprints: project.blueprints.editors(), dataAssets: project.dataAssets, settings};
-}
 
 export class EditorAppKeptChangesSystem extends System {
     private _followed: EditorWorkspace | undefined;
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject), workspace = project.workspace;
+        workspace?.setUnsavedFiles(unsavedFilesOf(project));
         if (workspace === this._followed) return;
         this._followed = workspace;
         if (workspace !== undefined) void this.keepChangesOf(project, workspace);

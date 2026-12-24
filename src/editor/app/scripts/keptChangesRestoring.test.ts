@@ -30,10 +30,14 @@ afterEach(() => {
     for (const app of apps.splice(0)) app.dispose();
 });
 
-function renamed(): ManifestDraft {
+function savedDraft(): ManifestDraft {
     const opened = openManifestDraft(MANIFEST);
     if (!("draft" in opened)) throw new Error("the manifest did not open");
-    return {...opened.draft, name: RENAMED};
+    return opened.draft;
+}
+
+function renamed(): ManifestDraft {
+    return {...savedDraft(), name: RENAMED};
 }
 
 async function openedPage(files: MemoryProjectTree, store: SaveDataStore, extras?: EditorSessionExtras) {
@@ -88,6 +92,16 @@ describe("unsaved changes over a reload the host has to make", () => {
         const {platform} = await openedPage(files, store);
         await platform.reloadHolds.settledOrUndefined();
         expect(store.texts.size).toBe(0);
+    });
+});
+
+describe("the unsaved files other editors are told about", () => {
+    test("list the project settings as long as they have changes", async () => {
+        const files = new MemoryProjectTree(), {app} = await pageWithUnsavedSettings(files, new MemorySaveDataStore()), workspace = app.project.workspace!;
+        expect(workspace.unsavedFiles).toEqual([MANIFEST_PATH]);
+        app.project.projectSettings!.setManifestDraft(savedDraft());
+        await app.settle();
+        expect(workspace.unsavedFiles).toEqual([]);
     });
 });
 
