@@ -94,7 +94,7 @@ import type {ProjectSharingControl} from "./projectSharingControl";
 import {StreamedSessions} from "./streamedSessions";
 import {moveFiles} from "./projectFileMoving";
 import type {AbsoluteMove} from "./projectFileMoving";
-import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
+import {isUnfinishedSave, removeAbandonedSaves, saveFile, undefinedIfMissing} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
@@ -902,13 +902,14 @@ export class ProjectServer {
                 if (child.isSymbolicLink() || isUnfinishedSave(child.name)) continue;
                 const path = prefix.length === 0 ? child.name : `${prefix}/${child.name}`;
                 const absolute = join(directory, child.name);
+                if (child.isDirectory() && IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
+                const info = await stat(absolute).catch(undefinedIfMissing);
+                if (info === undefined) continue;
                 if (child.isDirectory()) {
-                    if (IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
-                    const info = await stat(absolute), isOtherProject = await pathExists(join(absolute, PROJECT_MANIFEST_FILE));
+                    const isOtherProject = await pathExists(join(absolute, PROJECT_MANIFEST_FILE));
                     entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs, ...isOtherProject ? {isOtherProject} : {}});
-                    if (!isOtherProject) await walk(absolute, path);
+                    if (!isOtherProject) await walk(absolute, path).catch(undefinedIfMissing);
                 } else if (child.isFile()) {
-                    const info = await stat(absolute);
                     entries.push({path, kind: "file", size: info.size, mtimeMs: info.mtimeMs});
                 }
             }
