@@ -16,6 +16,7 @@ const RUN_FOLDER_PREFIX = "jsengine-integration-";
 const SKIPS_FILE = "skips.jsonl";
 const ON_NODE_FLAG = "--on-node";
 const NO_ORPHANS_FLAG = "--no-orphans";
+const INHERITED_NO_ORPHANS_VARIABLE = "BUN_FEATURE_FLAG_NO_ORPHANS";
 const LOADS_PROJECT_MODULES_BY_PATH = /(blueprintProject|demo3dSetup|newProjectTemplates|projectDataAssets|projectSchemas|restoreOrder|systemOrder)\.integration/;
 const TIMED_ALONE = /editorWorker|perf/;
 const FILE_LIMIT_MINUTES = 15;
@@ -60,7 +61,7 @@ function commandFor(file: string, folder: string): Command {
 
 function outcomeOf(file: string, folder: string, skipsFile: string): Promise<FileOutcome> {
     return new Promise((settle, fail) => {
-        const [executable, ...args] = commandFor(file, folder), output: Buffer[] = [], child = spawn(executable, args, {cwd: ROOT, detached: HAS_PROCESS_GROUPS, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, [SKIPS_FILE_VARIABLE]: skipsFile}});
+        const [executable, ...args] = commandFor(file, folder), output: Buffer[] = [], child = spawn(executable, args, {cwd: ROOT, detached: HAS_PROCESS_GROUPS, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, [INHERITED_NO_ORPHANS_VARIABLE]: undefined, [SKIPS_FILE_VARIABLE]: skipsFile}});
         const settleWith = (passed: boolean, lastLine = ""): void => {
             clearTimeout(limit);
             settle({output: Buffer.concat(output).toString("utf8") + lastLine, passed});
