@@ -6,19 +6,11 @@ export interface PartOutcome {
 
 export type TestCounts = Readonly<Record<TestCountName, number>>;
 
-export interface Machine {
-    readonly cores: number;
-    readonly memoryBytes: number;
-}
-
 const TEST_COUNT_NAMES = ["tests", "suites", "pass", "fail", "cancelled", "skipped", "todo"] as const;
 
 type TestCountName = typeof TEST_COUNT_NAMES[number];
 
 const FILES_PER_PART = 110;
-const MOST_PARTS_AT_ONCE = 4;
-const CORES_PER_PART = 2;
-const MEMORY_BYTES_PER_PART = 3 * 1024 ** 3;
 const ONE_PART = 1;
 const NONE = 0;
 const LINE_BREAK = "\n";
@@ -30,10 +22,6 @@ export function partCountFor(fileCount: number): number {
 
 export function filesOfPart<File>(files: readonly File[], part: number, partCount: number): File[] {
     return files.filter((_, index) => index % partCount === part);
-}
-
-export function partsAtOnceOn({cores, memoryBytes}: Machine): number {
-    return Math.max(ONE_PART, Math.min(MOST_PARTS_AT_ONCE, Math.floor(cores / CORES_PER_PART), Math.floor(memoryBytes / MEMORY_BYTES_PER_PART)));
 }
 
 function summaryIn(output: string): Map<string, number> {

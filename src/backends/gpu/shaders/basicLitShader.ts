@@ -115,7 +115,7 @@ function instanceVector(shaderLocation: number, floatOffset: number): GPUVertexA
     return {shaderLocation, offset: floatOffset * FLOAT_BYTES, format: "float32x4"};
 }
 
-export const BASIC_LIT_VERTEX_BUFFERS: readonly GPUVertexBufferLayout[] = [
+export const BASIC_LIT_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     {
         arrayStride: MESH_VERTEX_FLOATS * FLOAT_BYTES,
         stepMode: "vertex",

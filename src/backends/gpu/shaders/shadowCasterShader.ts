@@ -23,7 +23,7 @@ export const SHADOW_CASTER_BIND_GROUP_LAYOUT: GPUBindGroupLayoutDescriptor = {
     ],
 };
 
-export const SHADOW_CASTER_VERTEX_BUFFERS: readonly GPUVertexBufferLayout[] = [
+export const SHADOW_CASTER_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     {
         arrayStride: MESH_VERTEX_FLOATS * FLOAT_BYTES,
         stepMode: "vertex",

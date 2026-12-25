@@ -31,7 +31,7 @@ export interface WebSocketLike {
     onmessage: WebSocketEventListeners["message"] | null;
     onclose: WebSocketEventListeners["close"] | null;
     onerror: WebSocketEventListeners["error"] | null;
-    send(data: Uint8Array): void;
+    send(data: Uint8Array<ArrayBuffer>): void;
     close(code?: number, reason?: string): void;
 }
 
@@ -50,7 +50,7 @@ class WebSocketClientConnection implements NetworkTransportConnection {
         socket.onerror = event => this.failed(event);
     }
 
-    public send(message: Uint8Array): void {
+    public send(message: Uint8Array<ArrayBuffer>): void {
         this.socket.send(message);
     }
 

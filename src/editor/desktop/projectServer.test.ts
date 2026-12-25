@@ -47,6 +47,7 @@ const LOSS_ABOVE_ONE = 1.5;
 const BUN_STUB = "bun-stub";
 const NEW_COMMAND = "new";
 const NAME_ARGUMENT = "--name";
+const FOLDERS_DELETED_DURING_LISTING = 100;
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const EXIT_USAGE = 2;
@@ -417,6 +418,22 @@ describe("project server", () => {
         ]);
         expect((await request(`${id}/file/moved`, {method: "DELETE"})).status).toBe(HTTP_OK);
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
+    });
+
+    test("folders deleted while the files are listed do not fail the listing", async () => {
+        const {id} = await opened(folder);
+        const deleted = Array.from({length: FOLDERS_DELETED_DURING_LISTING}, (_, index) => path.join(folder, `deleted${index}`));
+        for (const target of deleted) {
+            fs.mkdirSync(target);
+            fs.writeFileSync(path.join(target, "notes.txt"), "");
+        }
+        const statuses = new Set<number>();
+        for (const target of deleted) {
+            const listing = request(`${id}/files`);
+            await fs.promises.rm(target, {recursive: true});
+            statuses.add((await listing).status);
+        }
+        expect([...statuses]).toEqual([HTTP_OK]);
     });
 
     test("file-uses lists the data files and the lines of code that name a file, or any file in a folder; paths must be a list of texts", async () => {
