@@ -11,6 +11,7 @@ import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPromp
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
 import {DataAssetsPanelWorld} from "../../src/editor/app/scripts/dataAssetsTestHarness";
+import {textIn} from "../../src/editor/app/scripts/widgetValues";
 import type {World} from "../../src/engine/core";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
@@ -75,15 +76,16 @@ const TUNING_TYPE_NAME = "GalleryTuning";
 const TUNING_KEY = "speed";
 const TUNING_ASSET = "assets/tuning.asset.json";
 const TUNING_FILE_NAME = "tuning.asset.json";
+const TUNING_IN_FILE = 1;
 const TYPED_TUNING = "7";
 const SAVED_TUNING = 7;
 const TUNING_SCRIPT_SOURCE = `import {Resource} from "@jsengine/engine/core";
 
 export class ${TUNING_TYPE_NAME} extends Resource {
-    public ${TUNING_KEY} = 1;
+    public ${TUNING_KEY} = ${TUNING_IN_FILE};
 }
 `;
-const TUNING_ASSET_SOURCE = JSON.stringify({format: "jsengine-asset", version: 1, type: TUNING_TYPE_NAME, fields: {[TUNING_KEY]: 1}});
+const TUNING_ASSET_SOURCE = JSON.stringify({format: "jsengine-asset", version: 1, type: TUNING_TYPE_NAME, fields: {[TUNING_KEY]: TUNING_IN_FILE}});
 const SCENE_PIXELS_PER_UNIT_X = 8;
 const SCENE_PIXELS_PER_UNIT_Y = 16;
 const ARROW_GRAB_SHARE = 0.7;
@@ -347,15 +349,15 @@ async function verifyDataAssetEditAndSave(project: EditorAppProject, folder: str
     await assets.settle();
     await assets.click(assets.rowOf(TUNING_FILE_NAME)!);
     const field = (): Entity | undefined => assets.state.form.bindingOf(TUNING_TYPE_NAME, TUNING_KEY)?.drawer.widgets[0];
-    const opened = await appShows(assets.world, () => field() !== undefined && assets.world.entityManager.exists(field()!));
-    expect(opened, `the Data Assets panel opens ${TUNING_ASSET} with a ${TUNING_TYPE_NAME}.${TUNING_KEY} drawer`);
+    const opened = await appShows(assets.world, () => field() !== undefined && Number(textIn(assets.world, field()!)) === TUNING_IN_FILE);
+    expect(opened, `the Data Assets panel opens ${TUNING_ASSET} with a ${TUNING_TYPE_NAME}.${TUNING_KEY} drawer that shows ${TUNING_IN_FILE}`);
     if (!opened) return;
     await assets.typeAndSubmit(field()!, TYPED_TUNING);
     const dirty = project.dataAssets?.dirty === true;
     await assets.click(assets.entity("assetsSave"));
     const savedText = (): unknown => JSON.parse(readFileSync(join(folder, ...TUNING_ASSET.split(PROJECT_PATH_SEPARATOR)), "utf8")).fields?.[TUNING_KEY];
-    const saved = await waitUntil(() => savedText() === SAVED_TUNING, SAVE_TIMEOUT_MS);
-    expect(dirty && saved && project.dataAssets?.dirty === false, `editing ${TUNING_TYPE_NAME}.${TUNING_KEY} marked the draft dirty and Save wrote ${JSON.stringify(savedText())} to ${TUNING_ASSET} on disk`);
+    const saved = await waitUntil(() => savedText() === SAVED_TUNING && project.dataAssets?.dirty === false, SAVE_TIMEOUT_MS);
+    expect(dirty && saved, `editing ${TUNING_TYPE_NAME}.${TUNING_KEY} marked the draft dirty and Save wrote ${JSON.stringify(savedText())} to ${TUNING_ASSET} on disk`);
 }
 
 async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPlay, projectConsole: ProjectWorldConsole): Promise<void> {
@@ -366,6 +368,7 @@ async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPla
     expect(play.mode === "paused" && play.gameplayTicks > 0, `Step pauses it after one more gameplay tick (${play.stateText})`);
     const logged = await waitUntil(() => projectConsole.log.entries.some(entry => entry.level === "info" && entry.text === PLAY_LOG_TEXT), CONSOLE_TIMEOUT_MS);
     expect(logged, `the project's console.info from its first gameplay tick reaches the console log (${JSON.stringify(projectConsole.log.entries.map(entry => entry.text))})`);
+    await play.step();
     const spawned = (await entityNamesOf(session)).filter(name => name === SPAWNED_IN_PLAY).length;
     expect(spawned === SPAWNED_IN_PLAY_COUNT && !editedNames.includes(SPAWNED_IN_PLAY), `gameplay ran: ${PLAY_SCRIPT} spawned ${SPAWNED_IN_PLAY} (${spawned})`);
     await play.togglePlay();
