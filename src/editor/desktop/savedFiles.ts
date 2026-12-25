@@ -24,7 +24,7 @@ function errorCodeOf(error: unknown): string | undefined {
     return (error as {readonly code?: string}).code;
 }
 
-function undefinedIfMissing(error: unknown): undefined {
+export function undefinedIfMissing(error: unknown): undefined {
     if (errorCodeOf(error) !== MISSING_FILE) throw error;
     return undefined;
 }

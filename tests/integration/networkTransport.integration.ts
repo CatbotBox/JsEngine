@@ -11,10 +11,13 @@ import {
 } from "../../src/engine/network";
 import type {NetworkLinkSettings} from "../../src/engine/network";
 import {bunExecutable, nodeCommandFor, printedPort} from "../support/childServers";
+import type {Command} from "../support/childServers";
 import {expect, finishTest} from "../support/integrationReport";
+import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
 
 const ECHO_SERVER_SCRIPT = join(__dirname, "..", "support", "networkEchoServer.ts");
+const BUNDLE_FOLDER_PREFIX = "jsengine-echo-server-";
 const LOOPBACK_HOSTNAME = "127.0.0.1";
 const PING_INTERVAL_MS = 50;
 const POLL_INTERVAL_MS = 5;
@@ -33,15 +36,19 @@ const CLIENT_LINK_SETTINGS: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTI
 
 interface EchoServer {
     readonly label: string;
-    readonly command: readonly [string, ...string[]];
+    readonly command: (bundleFolder: string) => Command;
     readonly transport: "bun" | "node";
     readonly compresses: boolean;
 }
 
+function echoServerOnBun(): Command {
+    return [bunExecutable(), ECHO_SERVER_SCRIPT];
+}
+
 const ECHO_SERVERS: readonly EchoServer[] = [
-    {label: "bun's transport", command: [bunExecutable(), ECHO_SERVER_SCRIPT], transport: "bun", compresses: true},
-    {label: "the node transport under bun", command: [bunExecutable(), ECHO_SERVER_SCRIPT], transport: "node", compresses: false},
-    {label: "the node transport under node", command: nodeCommandFor(ECHO_SERVER_SCRIPT), transport: "node", compresses: false},
+    {label: "bun's transport", command: echoServerOnBun, transport: "bun", compresses: true},
+    {label: "the node transport under bun", command: echoServerOnBun, transport: "node", compresses: false},
+    {label: "the node transport under node", command: folder => nodeCommandFor(ECHO_SERVER_SCRIPT, folder), transport: "node", compresses: false},
 ];
 
 function urlOf(port: number): string {
@@ -118,8 +125,8 @@ async function checkRefused(port: number): Promise<void> {
     expect(link.closeReason === NetworkCloseReason.Refused, `connecting to a port nothing listens on is refused (${link.closeReason}: ${link.closeDetail})`);
 }
 
-async function checkEchoServer(server: EchoServer): Promise<void> {
-    const [executable, ...args] = server.command;
+async function checkEchoServer(server: EchoServer, bundleFolder: string): Promise<void> {
+    const [executable, ...args] = server.command(bundleFolder);
     const child = spawn(executable, [...args, LOOPBACK_HOSTNAME, server.transport], {stdio: ["ignore", "pipe", "inherit"]});
     try {
         const port = await printedPort(child, PORT_LINE, SERVER_START_DEADLINE_MS);
@@ -136,7 +143,9 @@ async function checkEchoServer(server: EchoServer): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    for (const server of ECHO_SERVERS) await checkEchoServer(server);
+    await inTemporaryFolder(BUNDLE_FOLDER_PREFIX, async folder => {
+        for (const server of ECHO_SERVERS) await checkEchoServer(server, folder);
+    });
     finishTest("network transport integration test");
 }
 
