@@ -39,6 +39,10 @@
       "path": "assets/coop.asset.json"
     },
     {
+      "type": "LeaderboardSettings",
+      "path": "assets/leaderboards.asset.json"
+    },
+    {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
     }
