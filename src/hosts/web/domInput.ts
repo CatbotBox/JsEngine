@@ -14,6 +14,7 @@ import type {
     DomListenerOptions,
     DomModifierState,
     DomPointerEvent,
+    DomTextInputEvent,
     DomWheelEvent,
 } from "./domInputEvents";
 import {consumesKey, isImeKey, keyOf, typedText} from "./domKeys";
@@ -45,6 +46,7 @@ const WHEEL_LINES_PER_NOTCH = 3;
 const WHEEL_PAGES_PER_NOTCH = 1;
 
 const PLAIN_TEXT_FORMAT = "text/plain";
+const INSERTED_TEXT = "insertText";
 const NO_TEXT = "";
 const NO_COMPOSITION_CARET = 0;
 
@@ -105,6 +107,7 @@ class DomInput {
         this.listen("paste", this.onPaste, CAPTURE);
         this.listen("compositionupdate", this.onCompositionUpdate, CAPTURE);
         this.listen("compositionend", this.onCompositionEnd, CAPTURE);
+        this.listen("input", this.onTextInput, CAPTURE);
     }
 
     public uninstall(): void {
@@ -244,6 +247,11 @@ class DomInput {
         this.options.sink.enqueue({type: "composition", text: NO_TEXT, caret: NO_COMPOSITION_CARET});
         if (event.data.length > 0) this.options.sink.enqueue({type: "text", text: event.data});
         event.stopPropagation();
+    };
+
+    private readonly onTextInput = ({inputType, data, isComposing}: DomTextInputEvent): void => {
+        if (inputType !== INSERTED_TEXT || isComposing || data === null || data.length === 0) return;
+        this.options.sink.enqueue({type: "text", text: data});
     };
 
     private copyText(): string {
