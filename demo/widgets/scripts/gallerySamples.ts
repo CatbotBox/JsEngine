@@ -1,4 +1,5 @@
-import {formattedNumber, hexColorText, NO_MIXED_AXES, vectorAxisBit} from "@jsengine/engine/ui";
+import {Color, hexColorText} from "@jsengine/engine/rendering";
+import {formattedNumber, NO_MIXED_AXES, vectorAxisBit} from "@jsengine/engine/ui";
 import {GallerySample} from "./galleryFieldsComponents";
 
 export const GALLERY_LAYERS: readonly string[] = ["Default", "UI", "Player", "Enemies"];
@@ -15,7 +16,7 @@ const SPEED_DECIMALS = 1;
 const POSITION_DECIMALS = 2;
 const VALUE_SEPARATOR = ", ";
 const UNKNOWN_LAYER = "?";
-const RESET_SAMPLE: Readonly<Partial<GallerySample>> = {enabled: true, speed: 0, x: 0, y: 0, z: 0, visible: true, layer: 0, tint: 0xFFFFFF};
+const RESET_SAMPLE: Readonly<Partial<GallerySample>> = {enabled: true, speed: 0, x: 0, y: 0, z: 0, visible: true, layer: 0, tint: Color.hex("#ffffff")};
 
 export function samplesDiffer(samples: readonly Readonly<GallerySample>[], key: GallerySampleValueKey): boolean {
     return samples.some(sample => sample[key] !== samples[0][key]);

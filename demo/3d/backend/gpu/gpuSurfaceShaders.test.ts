@@ -1,7 +1,7 @@
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {commandBufferOf, World} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
-import {Camera, GpuRenderBackend, ShaderSource} from "@jsengine/engine/rendering";
+import {Camera, Color, GpuRenderBackend, ShaderSource} from "@jsengine/engine/rendering";
 import {FieldOfView, Material, Mesh, MeshBuilder, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import {MemoryPixelPresenter, PixelPresenterResource} from "@jsengine/backends/pixels";
@@ -28,7 +28,7 @@ function quad(): Mesh {
     builder.vertices.push(Vec.alloc3(-1, -1, 0), Vec.alloc3(1, -1, 0), Vec.alloc3(1, 1, 0), Vec.alloc3(-1, 1, 0));
     builder.uvs.push(Vec.alloc2(0, 0), Vec.alloc2(1, 0), Vec.alloc2(1, 1), Vec.alloc2(0, 1));
     builder.triangles.push(Vec.alloc3(0, 2, 1), Vec.alloc3(0, 3, 2));
-    builder.materials.push(new Material("flat", 0x336699));
+    builder.materials.push(new Material("flat", Color.hex("#336699")));
     builder.vertexMaterial.push(0, 0, 0, 0);
     builder.generateNormals();
     return new Mesh(builder);
