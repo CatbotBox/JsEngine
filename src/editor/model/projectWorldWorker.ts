@@ -9,6 +9,10 @@ import type {FetchRelayServing, RelayableFetch} from "../project/fetchRelayServi
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
+import {GameHosting} from "./gameHosting";
+import type {GameHostingOptions} from "./gameHosting";
+import {passFramesFromPlayers, serveWorldToPlayers} from "./servedPlayers";
+import type {ServedPlayers} from "./servedPlayers";
 import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
 import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {WorkerEditorEvents} from "./workerEditorEvents";
@@ -38,6 +42,8 @@ export interface ProjectWorldWorkerStart {
     readonly launchQuery?: string;
     readonly requestTimeoutMs?: number;
     readonly network?: ProjectWorldNetworkJoin;
+    readonly hosting?: GameHostingOptions;
+    readonly players?: ServedPlayers;
     readonly givenUp?: AbortSignal;
     readonly openHostCommandScope?: () => HostCommandScope;
     readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
@@ -76,6 +82,7 @@ export class ProjectWorldWorker implements HostedWorker {
         private readonly fileServing: ProjectFileServing,
         private readonly fetchRelay: FetchRelayServing,
         private readonly stopResizing: () => void,
+        private readonly hostingOrNone: GameHosting | undefined,
         private readonly hostCommandsOrNone: HostCommandScope | undefined,
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
@@ -95,6 +102,8 @@ export class ProjectWorldWorker implements HostedWorker {
         const worker = start.spawnWorker(start.workerUrl);
         const network = start.network;
         if (network !== undefined) worker.postMessage(joinNetworkSessionMessage(network.port, network.conditions), [network.port]);
+        if (start.players !== undefined) serveWorldToPlayers(worker, start.players);
+        const hosting = start.hosting === undefined ? undefined : new GameHosting(worker, start.hosting);
         const events = new WorkerEditorEvents(worker);
         const fileServing = serveProjectFiles(worker, start.files);
         const fetchRelay = serveFetchRelay(worker, start.fetch);
@@ -122,6 +131,7 @@ export class ProjectWorldWorker implements HostedWorker {
                 if (stopped) return;
                 stopped = true;
                 stopResizing();
+                hosting?.stop();
                 hostCommands?.close();
                 fileServing.dispose();
                 fetchRelay.dispose();
@@ -159,7 +169,7 @@ export class ProjectWorldWorker implements HostedWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: start.requestTimeoutMs ?? PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput, runningSystem);
+                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hosting, hostCommands, new EditorClient(worker, {timeoutMs: start.requestTimeoutMs ?? PROJECT_WORKER_REQUEST_TIMEOUT_MS, onRequest: request => hosting?.follow(request)}), events, textInput, runningSystem);
                     resolve(world);
                 } else if (fields.type === GRAPHICS_LOST_MESSAGE_TYPE) {
                     graphicsLost(String(fields.message));
@@ -224,6 +234,10 @@ export class ProjectWorldWorker implements HostedWorker {
         else this.worker.postMessage(acceptNetworkPortMessage(port), [port]);
     }
 
+    public passFromPlayers(frames: Uint8Array[]): void {
+        if (!this.disposed) passFramesFromPlayers(this.worker, frames);
+    }
+
     public setNetworkConditions(conditions: NetworkConditions): void {
         if (!this.disposed) this.worker.postMessage(networkConditionsMessage(conditions));
     }
@@ -232,6 +246,7 @@ export class ProjectWorldWorker implements HostedWorker {
         if (this.disposed) return;
         this.disposed = true;
         this.stopResizing();
+        this.hostingOrNone?.stop();
         this.hostCommandsOrNone?.close();
         this.sceneViewListeners.clear();
         this.frameListeners.clear();

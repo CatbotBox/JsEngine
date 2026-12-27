@@ -1,3 +1,4 @@
+import type {HttpRequestInit} from "./httpFetch";
 import {ServerEventParser} from "./serverEventParser";
 import type {ServerEvent} from "./serverEventParser";
 
@@ -11,12 +12,7 @@ export interface StreamingResponse {
     readonly body: {getReader(): StreamReaderLike} | null;
 }
 
-export interface StreamingRequestInit {
-    readonly signal?: AbortSignal;
-    readonly cache?: RequestCache;
-}
-
-export type StreamingFetch = (url: string, init: StreamingRequestInit) => Promise<StreamingResponse>;
+export type StreamingFetch = (url: string, init: HttpRequestInit) => Promise<StreamingResponse>;
 
 export interface ServerEventStreamOptions {
     readonly fetch: StreamingFetch;

@@ -1,7 +1,7 @@
-import {App, createSystems, NetworkRoles} from "../../engine/core";
+import {App} from "../../engine/core";
 import type {World} from "../../engine/core";
-import {NETWORK_SYSTEMS, NetworkServer, networkLinkSettingsOf} from "../../engine/network";
-import type {NetworkServerTransport, RunningLocalGameServer} from "../../engine/network";
+import {startServedWorld} from "../../engine/network";
+import type {NetworkServerTransport, RunningLocalGameServer, ServedWorldStart} from "../../engine/network";
 import {hasFeature} from "../../engine/platform";
 import type {Platform} from "../../engine/platform";
 import {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
@@ -11,8 +11,6 @@ import type {WebSocketServerLimits} from "./webSocketServerLimits";
 export interface GameServerOptions {
     readonly defaultPort: number;
 }
-
-export type GameServerStart = (world: World) => Promise<unknown>;
 
 const PORT_FLAG = "--port";
 const PORT_ASSIGNMENT_PREFIX = "--port=";
@@ -42,42 +40,15 @@ export function portFromArguments(args: readonly string[], defaultPort: number):
     return port;
 }
 
-class StartedGameServer implements RunningLocalGameServer {
-    private stopped = false;
-
-    public constructor(private readonly world: World, private readonly server: NetworkServer, public readonly port: number) {
-        world.onStopped.add(() => {
-            this.stopped = true;
-        });
-    }
-
-    public stop(): void {
-        this.server.close();
-        if (!this.stopped) this.world.stop();
-    }
-}
-
-async function serverTransportFor(port: number, limits: WebSocketServerLimits): Promise<NetworkServerTransport> {
+export async function webSocketServerTransport(port: number, limits: WebSocketServerLimits): Promise<NetworkServerTransport> {
     return hasFeature("bun") ? new BunWebSocketServerTransport(limits) : await NodeWebSocketServerTransport.bind(port, limits);
 }
 
-export async function startGameServer(world: World, port: number, start: GameServerStart): Promise<RunningLocalGameServer> {
-    try {
-        createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-        await start(world);
-        const settings = networkLinkSettingsOf(world);
-        const server = world.resources.getOrCreate(NetworkServer);
-        const transport = await serverTransportFor(port, {maxMessageBytes: settings.maxMessageBytes});
-        const listener = server.listen(transport, port, settings, world.platform.now);
-        world.startLoop();
-        return new StartedGameServer(world, server, listener.port);
-    } catch (error) {
-        world.stop();
-        throw error;
-    }
+export function startGameServer(world: World, port: number, start: ServedWorldStart): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes}));
 }
 
-export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: GameServerStart): Promise<void> {
+export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {
     const port = portFromArguments(process.argv, options.defaultPort);
     const world = new App({platform}).createWorld();
     const server = await startGameServer(world, port, start);

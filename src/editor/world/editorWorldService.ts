@@ -112,6 +112,7 @@ import {
 import {linksAcrossGroups} from "./entityLinks";
 import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {setParent} from "./hierarchyEditing";
+import {PlayEndListeners} from "./playEndListeners";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
@@ -1154,6 +1155,7 @@ export class EditorWorldService {
         this.options.networkServer?.close();
         this.discardPendingCommands();
         this.world.resources.getOrCreate(PlaySessions).end();
+        this.world.resources.tryGet(PlayEndListeners)?.notify();
         this._mode = "edit";
         this.tickCounter.ticks = 0;
         this.blueprints.stopped();

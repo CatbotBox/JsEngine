@@ -183,6 +183,9 @@ export {restrictToNetworkRoles, systemClassesOutsideNetworkRoles} from "./networ
 export {JOIN_QUERY_PARAMETER, joinServer, joinUrlProblem} from "./joinServer";
 export {LocalGameServer, LocalGameServerState, NO_LOCAL_SERVER_PORT} from "./localGameServer";
 export type {LocalGameServerLauncher, RunningLocalGameServer} from "./localGameServerLauncher";
+export {NetworkSchemas} from "./networkSchemas";
+export {startServedWorld} from "./servedWorld";
+export type {ServedWorldStart, ServerTransportFor} from "./servedWorld";
 export {interpolationDelaySnapshotsOf, ticksPerSnapshot, ticksPerSnapshotOf} from "./snapshotCadence";
 export {EMPTY_COMPONENT_SET_VERSION, ServerGhost} from "./serverGhost";
 export {ConnectionGhost} from "./connectionGhost";

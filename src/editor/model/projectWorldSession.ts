@@ -48,6 +48,11 @@ import type {ProjectWorldNetworkJoin} from "./projectWorldWorker";
 import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
+import type {GameHostingOptions} from "./gameHosting";
+import type {ServedPlayers} from "./servedPlayers";
+import {HostedGameLink} from "../project/hostedGameLink";
+import type {HostedGameFetch} from "../project/hostedGameLink";
+import {NO_OWNER_RIGHTS, ownerHeaders} from "../project/ownerRights";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
 import type {WebSocketConstructor} from "../../engine/network";
 import {CollabRole} from "../project/collabProtocol";
@@ -65,6 +70,7 @@ export interface ProjectWorldHost extends ProjectServerReach {
     readonly webSocketOrNone?: WebSocketConstructor;
     readonly isShown?: () => boolean;
     readonly wake?: () => void;
+    readonly quietFetch?: HostedGameFetch;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -96,6 +102,7 @@ interface WorldWorkerStart {
     readonly frames: ProjectWorldFrames;
     readonly events: ProjectWorldEvents;
     readonly network?: ProjectWorldNetworkJoin;
+    readonly players?: ServedPlayers;
     readonly givenUp?: AbortSignal;
 }
 
@@ -430,11 +437,27 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             createCanvas,
             openHostCommandScope,
             ...(start.network === undefined ? {} : {network: start.network}),
+            ...(start.players === undefined ? {hosting: this.hostingFor(project, start.workerUrl)} : {players: start.players}),
             ...(start.givenUp === undefined ? {} : {givenUp: start.givenUp}),
             onFrame: start.events.frame,
             onFailed: start.events.failed,
             onGraphicsLost: start.events.graphicsLost,
         });
+    }
+
+    private hostingFor(project: OpenedProjectWorld, workerUrl: string): GameHostingOptions {
+        const {ownerRights = NO_OWNER_RIGHTS, quietFetch = this.options.fetch} = this.options;
+        return {
+            openPortOrNone: ownerRights.kind === "owner" ? request => HostedGameLink.open(quietFetch, ownerHeaders(ownerRights), request) : undefined,
+            startServer: (players, failed) => this.startWorldWorker(project, {
+                workerUrl,
+                players,
+                runMode: FREE_RUNNING,
+                frames: new ProjectWorldFrames(CELLS_BACKEND),
+                events: {frame: (_world, frame) => frame.release(), failed: (_world, text) => failed(text)},
+            }),
+            notice: (level, text) => this.report(level, text),
+        };
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string, givenUp?: AbortSignal): Promise<ProjectWorldWorker> {
