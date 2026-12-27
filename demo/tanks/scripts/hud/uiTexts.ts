@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import {UiBox, writeUiText} from "@jsengine/engine/ui";
 import {fineArtOf} from "../art/tanksArt";
 import type {PlateStyle} from "../art/plateArt";
@@ -9,9 +9,9 @@ import type {UiBorderStyle} from "@jsengine/engine/ui";
 
 const NO_TEXT = "";
 const PLATED_BORDER = "none";
-const PLAIN_ACCENT_RGB = 0x59646f;
+const PLAIN_ACCENT_RGB = Color.hex("#59646f");
 
-export function showUiText(world: World, entity: Entity, text: string, rgb: number): void {
+export function showUiText(world: World, entity: Entity, text: string, rgb: Color): void {
     writeUiText(world, entity, text, TextColor.packedRgb(rgb));
 }
 
@@ -31,7 +31,7 @@ export function plateUiBox(world: World, entity: Entity, style: PlateStyle, back
     styleUiBox(world, entity, TextColor.DEFAULT, PLATED_BORDER, TextColor.DEFAULT);
 }
 
-export function plateUiText(world: World, entity: Entity, style: PlateStyle, text: string, accentRgb: number): void {
+export function plateUiText(world: World, entity: Entity, style: PlateStyle, text: string, accentRgb: Color): void {
     if (entity !== NULL_ENTITY && fineArtOf(world) !== undefined) world.resources.getOrCreate(UiPlates).ask(entity, style, accentRgb, text !== NO_TEXT);
 }
 

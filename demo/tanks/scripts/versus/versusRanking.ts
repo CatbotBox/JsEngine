@@ -3,6 +3,7 @@ import type {FreeForAllHudConfig, TanksConfig} from "../../generated/config";
 import {NO_PLAYER} from "../components";
 import {playerTintOf, tankTintOf} from "../look/playerTints";
 import {VersusStanding} from "./versusComponents";
+import type {Color} from "@jsengine/engine/rendering";
 import type {EntityQuery} from "@jsengine/engine/core";
 
 const PERCENT = 100;
@@ -73,7 +74,7 @@ export function longNameOf(hud: FreeForAllHudConfig, participant: Participant): 
     return formatHudText(participant.bot ? hud.botLongName : hud.playerLongName, {slot: participant.slot});
 }
 
-export function participantTintOf(config: TanksConfig, participant: Participant): number {
+export function participantTintOf(config: TanksConfig, participant: Participant): Color {
     return participant.bot ? tankTintOf(config, NO_PLAYER, participant.botStyle) : playerTintOf(config, participant.slot);
 }
 

@@ -1,3 +1,4 @@
+import type {Color} from "@jsengine/engine/rendering";
 import {scaledRgb} from "../look/pixelCanvas";
 import type {ArtCanvas} from "./artCanvas";
 import type {ArtNoise} from "./artNoise";
@@ -20,18 +21,18 @@ const RIPPLE_GAP_SCALE = 0.3;
 const RIPPLE_GAP_THRESHOLD = 0.52;
 
 interface GroundShades {
-    readonly base: number;
-    readonly patch: number;
-    readonly light: number;
-    readonly dark: number;
-    readonly seam: number;
+    readonly base: Color;
+    readonly patch: Color;
+    readonly light: Color;
+    readonly dark: Color;
+    readonly seam: Color;
 }
 
 function wrapped(value: number, period: number): number {
     return value - Math.floor(value / period) * period;
 }
 
-function tileRgb(column: number, row: number, look: GroundLook, shades: GroundShades, noise: ArtNoise, tileColumns: number, tileRows: number, staggered: number): number {
+function tileRgb(column: number, row: number, look: GroundLook, shades: GroundShades, noise: ArtNoise, tileColumns: number, tileRows: number, staggered: number): Color {
     const tileRow = Math.floor(row / tileRows), shifted = column + Math.round(staggered * noise.cell(tileRow, STAGGER_KEY) * tileColumns);
     if (wrapped(shifted, tileColumns) < WHOLE || wrapped(row, tileRows) < WHOLE) return shades.seam;
     const chance = noise.cell(Math.floor(shifted / tileColumns), tileRow);
@@ -39,7 +40,7 @@ function tileRgb(column: number, row: number, look: GroundLook, shades: GroundSh
     return chance > WHOLE - ODD_TILE_SHARE * look.lightShare ? shades.light : shades.base;
 }
 
-function markRgb(column: number, row: number, look: GroundLook, shades: GroundShades, noise: ArtNoise, base: number): number {
+function markRgb(column: number, row: number, look: GroundLook, shades: GroundShades, noise: ArtNoise, base: Color): Color {
     const cellColumn = Math.floor(column / MARK_CELL_PIXELS), cellRow = Math.floor(row / MARK_CELL_PIXELS), chance = noise.cell(cellColumn, cellRow);
     if (chance > look.markShare) return base;
     const inX = wrapped(column, MARK_CELL_PIXELS) - Math.floor(noise.cell(cellColumn + MARK_KEY, cellRow) * (MARK_CELL_PIXELS - 2)), inY = wrapped(row, MARK_CELL_PIXELS) - Math.floor(noise.cell(cellColumn, cellRow + MARK_KEY) * (MARK_CELL_PIXELS - 2));
@@ -48,7 +49,7 @@ function markRgb(column: number, row: number, look: GroundLook, shades: GroundSh
     return inY === NONE && (inX === NONE || inX === 2) || inY === 1 && inX === 1 ? shades.light : base;
 }
 
-function groundRgb(column: number, row: number, canvas: ArtCanvas, look: GroundLook, shades: GroundShades, noise: ArtNoise): number {
+function groundRgb(column: number, row: number, canvas: ArtCanvas, look: GroundLook, shades: GroundShades, noise: ArtNoise): Color {
     const ppu = canvas.pixelsPerUnit, x = canvas.xUnitsAt(column), y = canvas.yUnitsAt(row), base = noise.cloudy(x / look.patchUnits, y / look.patchUnits) > PATCH_THRESHOLD ? shades.patch : shades.base;
     const fromCentreX = column - canvas.width / 2, fromCentreY = row - canvas.height / 2, tilePixels = Math.round(look.tileUnits * ppu);
     switch (look.pattern) {

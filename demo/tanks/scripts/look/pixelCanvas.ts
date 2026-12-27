@@ -1,4 +1,4 @@
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "@jsengine/engine/rendering";
+import {CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 
 const RGBA_BYTES = 4;
@@ -11,7 +11,7 @@ const FULL_OPACITY = 1;
 const WHOLE = 1;
 const FIRST_PIXEL = 0;
 
-function channelOf(rgb: number, shift: number): number {
+function channelOf(rgb: Color, shift: number): number {
     return (rgb >> shift) & CHANNEL_MASK;
 }
 
@@ -19,15 +19,15 @@ function clampedChannel(value: number): number {
     return Math.max(NO_CHANNEL, Math.min(CHANNEL_MAX, Math.round(value)));
 }
 
-function rgbOf(red: number, green: number, blue: number): number {
-    return (clampedChannel(red) << RED_SHIFT) | (clampedChannel(green) << GREEN_SHIFT) | clampedChannel(blue);
+function rgbOf(red: number, green: number, blue: number): Color {
+    return Color.rgb(clampedChannel(red), clampedChannel(green), clampedChannel(blue));
 }
 
-export function scaledRgb(rgb: number, factor: number): number {
+export function scaledRgb(rgb: Color, factor: number): Color {
     return rgbOf(channelOf(rgb, RED_SHIFT) * factor, channelOf(rgb, GREEN_SHIFT) * factor, channelOf(rgb, NO_CHANNEL) * factor);
 }
 
-export function mixedRgb(from: number, to: number, fraction: number): number {
+export function mixedRgb(from: Color, to: Color, fraction: number): Color {
     const keep = WHOLE - fraction;
     return rgbOf(
         channelOf(from, RED_SHIFT) * keep + channelOf(to, RED_SHIFT) * fraction,
@@ -43,7 +43,7 @@ export class PixelCanvas {
         this.rgba = new Uint8Array(width * height * RGBA_BYTES);
     }
 
-    public paint(x: number, y: number, rgb: number, opacity: number = FULL_OPACITY): void {
+    public paint(x: number, y: number, rgb: Color, opacity: number = FULL_OPACITY): void {
         if (x < FIRST_PIXEL || y < FIRST_PIXEL || x >= this.width || y >= this.height) return;
         const at = (y * this.width + x) * RGBA_BYTES;
         this.rgba[at + RED] = channelOf(rgb, RED_SHIFT);
@@ -52,7 +52,7 @@ export class PixelCanvas {
         this.rgba[at + ALPHA] = clampedChannel(opacity * CHANNEL_MAX);
     }
 
-    public fill(left: number, top: number, width: number, height: number, rgb: number): void {
+    public fill(left: number, top: number, width: number, height: number, rgb: Color): void {
         for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) this.paint(x, y, rgb);
     }
 
@@ -61,7 +61,7 @@ export class PixelCanvas {
     }
 }
 
-export function silhouetteOf(image: SpriteImage, rgb: number): SpriteImage {
+export function silhouetteOf(image: SpriteImage, rgb: Color): SpriteImage {
     const rgba = image.rgba.slice();
     for (let at = 0; at < rgba.length; at += RGBA_BYTES) {
         if (rgba[at + ALPHA] === NO_CHANNEL) continue;

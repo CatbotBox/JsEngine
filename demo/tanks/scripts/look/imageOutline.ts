@@ -1,3 +1,4 @@
+import type {Color} from "@jsengine/engine/rendering";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 
@@ -19,7 +20,7 @@ function touchesOpaque(rgba: Uint8Array, width: number, height: number, x: numbe
     return NEIGHBOUR_STEPS.some(([stepX, stepY]) => isOpaqueAt(rgba, width, height, x + stepX, y + stepY));
 }
 
-export function outlinedOf(image: SpriteImage, rgb: number): SpriteImage {
+export function outlinedOf(image: SpriteImage, rgb: Color): SpriteImage {
     const width = image.sizeX, height = image.sizeY, source = image.rgba, rgba = source.slice();
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {

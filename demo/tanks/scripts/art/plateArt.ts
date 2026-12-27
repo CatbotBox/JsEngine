@@ -1,3 +1,4 @@
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {mixedRgb} from "../look/pixelCanvas";
 import {ArtCanvas} from "./artCanvas";
@@ -22,8 +23,8 @@ interface PlateLook {
     readonly chamfer: number;
     readonly frame: number;
     readonly accent: number;
-    readonly topRgb: number;
-    readonly bottomRgb: number;
+    readonly topRgb: Color;
+    readonly bottomRgb: Color;
     readonly accentShare: number;
     readonly opacity: number;
     readonly edgeOpacity: number;
@@ -32,17 +33,17 @@ interface PlateLook {
 }
 
 const PLATE_LOOKS: Readonly<Record<PlateStyle, PlateLook>> = {
-    panel: {growX: 1, growRows: 1, chamfer: 1.3, frame: 0.62, accent: 0.2, topRgb: 0x232b34, bottomRgb: 0x10151b, accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 1, rivets: true},
-    bar: {growX: 0, growRows: 0, chamfer: 0.5, frame: 0.16, accent: 0, topRgb: 0x2a323b, bottomRgb: 0x141a20, accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
-    badge: {growX: 1, growRows: 0.2, chamfer: 0.6, frame: 0.12, accent: 0.14, topRgb: 0x1d242c, bottomRgb: 0x0e1217, accentShare: 0.06, opacity: 1, edgeOpacity: 1, shadow: 0.5, rivets: false},
-    caption: {growX: 1, growRows: 0.1, chamfer: 0.6, frame: 0, accent: 0.13, topRgb: 0x0a0d11, bottomRgb: 0x0a0d11, accentShare: 0, opacity: 0.6, edgeOpacity: 0.7, shadow: 0, rivets: false},
-    focus: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: 0x2c3c4a, bottomRgb: 0x1a2732, accentShare: 0.4, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
+    panel: {growX: 1, growRows: 1, chamfer: 1.3, frame: 0.62, accent: 0.2, topRgb: Color.hex("#232b34"), bottomRgb: Color.hex("#10151b"), accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 1, rivets: true},
+    bar: {growX: 0, growRows: 0, chamfer: 0.5, frame: 0.16, accent: 0, topRgb: Color.hex("#2a323b"), bottomRgb: Color.hex("#141a20"), accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
+    badge: {growX: 1, growRows: 0.2, chamfer: 0.6, frame: 0.12, accent: 0.14, topRgb: Color.hex("#1d242c"), bottomRgb: Color.hex("#0e1217"), accentShare: 0.06, opacity: 1, edgeOpacity: 1, shadow: 0.5, rivets: false},
+    caption: {growX: 1, growRows: 0.1, chamfer: 0.6, frame: 0, accent: 0.13, topRgb: Color.hex("#0a0d11"), bottomRgb: Color.hex("#0a0d11"), accentShare: 0, opacity: 0.6, edgeOpacity: 0.7, shadow: 0, rivets: false},
+    focus: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: Color.hex("#2c3c4a"), bottomRgb: Color.hex("#1a2732"), accentShare: 0.4, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
 };
 
 const UNITS_PER_ROW = 2;
 const SHADOW_MARGIN_UNITS = 1.6;
-const STEEL_RGB = 0x59646f;
-const OUTLINE_RGB = 0x07090c;
+const STEEL_RGB = Color.hex("#59646f");
+const OUTLINE_RGB = Color.hex("#07090c");
 const OUTLINE_UNITS = 0.13;
 const FRAME_RELIEF = 0.55;
 const RIVET_INSET_UNITS = 1.5;
@@ -64,10 +65,10 @@ function chamferedDistance(x: number, y: number, halfX: number, halfY: number, c
     return Math.max(outX, outY, (outX + outY + chamfer) * SQRT_HALF);
 }
 
-function rivets(halfX: number, halfY: number, accentRgb: number): readonly ArtPart[] {
+function rivets(halfX: number, halfY: number, accentRgb: Color): readonly ArtPart[] {
     const x = halfX - RIVET_INSET_UNITS, y = halfY - RIVET_INSET_UNITS, strip = Math.min(6, halfX * 0.3);
     return [
-        ...[-1, 1].flatMap(sideX => [-1, 1].flatMap(sideY => [disc(sideX * x, sideY * y, 0.27, {rgb: 0x3c444c}), disc(sideX * x - 0.04, sideY * y - 0.05, 0.2, {rgb: 0x9aa5b0})])),
+        ...[-1, 1].flatMap(sideX => [-1, 1].flatMap(sideY => [disc(sideX * x, sideY * y, 0.27, {rgb: Color.hex("#3c444c")}), disc(sideX * x - 0.04, sideY * y - 0.05, 0.2, {rgb: Color.hex("#9aa5b0")})])),
         ...[-1, 1].flatMap(side => [0, 1, 2, 3].map(index => {
             const left = side * (halfX - strip - 1) + side * index * 0.95;
             return polygon([[left - 0.3, -halfY + 0.55], [left + 0.3, -halfY + 0.55], [left + 0.05, -halfY + 0.12], [left - 0.55, -halfY + 0.12]], 0, {rgb: accentRgb, opacity: 0.85});
@@ -75,7 +76,7 @@ function rivets(halfX: number, halfY: number, accentRgb: number): readonly ArtPa
     ];
 }
 
-export function drawnPlate(style: PlateStyle, widthUnits: number, rows: number, accentRgb: number, pixelsPerUnit: number): SpriteImage {
+export function drawnPlate(style: PlateStyle, widthUnits: number, rows: number, accentRgb: Color, pixelsPerUnit: number): SpriteImage {
     const look = PLATE_LOOKS[style], halfX = widthUnits * HALF + look.growX, halfY = (rows * HALF + look.growRows) * UNITS_PER_ROW, margin = look.shadow > 0 ? SHADOW_MARGIN_UNITS : 0;
     const canvas = new ArtCanvas((halfX + margin) * 2, (halfY + margin) * 2, pixelsPerUnit), noise = new ArtNoise(NOISE_SEED);
     const fills = Array.from({length: GRADIENT_STEPS + 1}, (_, step) => mixedRgb(mixedRgb(look.topRgb, look.bottomRgb, step / GRADIENT_STEPS), accentRgb, look.accentShare));
@@ -96,7 +97,7 @@ export function drawnPlate(style: PlateStyle, widthUnits: number, rows: number, 
         }
     }
     if (look.rivets) paintParts(canvas, rivets(halfX, halfY, accentRgb), SMOOTH_FRAME);
-    if (style === PlateStyle.Focus && halfX > ARROWED_HALF_UNITS) paintParts(canvas, [-1, 1].map(side => polygon([[side * (halfX - 0.75), -0.5], [side * (halfX - 1.55), 0], [side * (halfX - 0.75), 0.5]], 0, {rgb: 0xffffff, opacity: 0.9})), SMOOTH_FRAME);
+    if (style === PlateStyle.Focus && halfX > ARROWED_HALF_UNITS) paintParts(canvas, [-1, 1].map(side => polygon([[side * (halfX - 0.75), -0.5], [side * (halfX - 1.55), 0], [side * (halfX - 0.75), 0.5]], 0, {rgb: Color.hex("#ffffff"), opacity: 0.9})), SMOOTH_FRAME);
     if (look.shadow > 0) canvas.softShadowBeneath(0.3, 0.5, 0.7, HALF * look.shadow + 0.1);
     return canvas.toImage();
 }
@@ -104,7 +105,7 @@ export function drawnPlate(style: PlateStyle, widthUnits: number, rows: number, 
 const LOGO_BLOCK = "█";
 const LOGO_DEPTH_UNITS = 0.55;
 
-export function drawnLogo(lines: readonly string[], rgb: number, pixelsPerUnit: number): SpriteImage {
+export function drawnLogo(lines: readonly string[], rgb: Color, pixelsPerUnit: number): SpriteImage {
     const width = Math.max(...lines.map(line => line.length)), height = lines.length * UNITS_PER_ROW, canvas = new ArtCanvas(width, height, pixelsPerUnit);
     const left = -width * HALF, top = -height * HALF, isBlock = (column: number, row: number): boolean => lines[row]?.[column] === LOGO_BLOCK;
     const cells = (shiftX: number, shiftY: number, grow: number, style: Omit<ArtPart, "shape">): readonly ArtPart[] => lines.flatMap((line, row) => [...line].flatMap((char, column) => {
@@ -113,9 +114,9 @@ export function drawnLogo(lines: readonly string[], rgb: number, pixelsPerUnit: 
         const y0 = top + row * UNITS_PER_ROW - (isBlock(column, row - 1) ? 0.02 : grow), y1 = top + (row + 1) * UNITS_PER_ROW + (isBlock(column, row + 1) ? 0.02 : grow);
         return [box((x0 + x1) * HALF + shiftX, (y0 + y1) * HALF + shiftY, (x1 - x0) * HALF, (y1 - y0) * HALF, 0, style)];
     }));
-    paintParts(canvas, cells(0.12, LOGO_DEPTH_UNITS * HALF, 0, {rgb: 0x05070a}), SMOOTH_FRAME);
+    paintParts(canvas, cells(0.12, LOGO_DEPTH_UNITS * HALF, 0, {rgb: Color.hex("#05070a")}), SMOOTH_FRAME);
     paintParts(canvas, cells(0, 0.1, -0.08, {rgb, tone: 0.42}), SMOOTH_FRAME);
-    paintParts(canvas, cells(0, -0.12, -0.12, {rgb: mixedRgb(rgb, 0xffffff, 0.45)}), SMOOTH_FRAME);
+    paintParts(canvas, cells(0, -0.12, -0.12, {rgb: mixedRgb(rgb, Color.hex("#ffffff"), 0.45)}), SMOOTH_FRAME);
     const face = new ArtCanvas(width, height, pixelsPerUnit), noise = new ArtNoise(NOISE_SEED);
     paintParts(face, cells(0, -0.02, -0.24, {rgb}), SMOOTH_FRAME);
     for (let row = 0; row < canvas.height; row++) {

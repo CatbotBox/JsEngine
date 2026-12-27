@@ -2,15 +2,16 @@ import {mixedRgb, scaledRgb} from "../look/pixelCanvas";
 import {box, disc, inPixels, line} from "./artKit";
 import type {ArtFrame, ArtPart} from "./artParts";
 import type {ArtPoint} from "./artShapes";
+import {Color} from "@jsengine/engine/rendering";
 import {TankModel} from "../../generated/config";
 
-const SOOT_RGB = 0x14110f;
-const EMBER_RGB = 0xff7a1e;
+const SOOT_RGB = Color.hex("#14110f");
+const EMBER_RGB = Color.hex("#ff7a1e");
 const SOOT_OPACITY = 0.6;
-const CHAR_RGB = 0x4b423b;
+const CHAR_RGB = Color.hex("#4b423b");
 const CHAR_SHARE = 0.72;
 const CHAR_TONE = 0.95;
-const NO_TINT = 0;
+const NO_TINT = Color.BLACK;
 
 export const WRECK_TURRET_SHIFT: ArtFrame = {x: -1 / 3, y: 2 / 3, turnRad: 0.5, tint: NO_TINT};
 

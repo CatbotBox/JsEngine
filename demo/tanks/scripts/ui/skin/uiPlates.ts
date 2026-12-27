@@ -1,12 +1,13 @@
 import {NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import type {Color} from "@jsengine/engine/rendering";
 import type {PlateStyle} from "../../art/plateArt";
 
 export class UiPlate {
     public entity: Entity = NULL_ENTITY;
     public shown = true;
 
-    public constructor(public readonly host: Entity, public style: PlateStyle, public accentRgb: number) {
+    public constructor(public readonly host: Entity, public style: PlateStyle, public accentRgb: Color) {
     }
 }
 
@@ -27,7 +28,7 @@ export class UiPlates extends Resource {
         return this._plates.get(host);
     }
 
-    public ask(host: Entity, style: PlateStyle, accentRgb: number, shown: boolean): UiPlate {
+    public ask(host: Entity, style: PlateStyle, accentRgb: Color, shown: boolean): UiPlate {
         let plate = this._plates.get(host);
         if (plate === undefined) {
             plate = new UiPlate(host, style, accentRgb);
