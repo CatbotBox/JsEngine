@@ -26,6 +26,8 @@ const OPEN_TIMEOUT_MS = 180_000;
 const ANSWER_TIMEOUT_MS = 15_000;
 const STEP_PAUSE_MS = 5;
 const PLAYING_MS = 1_000;
+const HOST_SCRIPT_FILE = "scripts/hostAtStart.ts";
+const SAVED_AGAIN = "export const SAVED_AGAIN = true;\n";
 const HOST_PLAYS_TOO = "the host plays in its own game";
 const HOST_SCRIPT = `import {Component, System} from "@jsengine/engine/core";
 import {LocalGameServer, LocalGameServerState, NetworkClient, NetworkClientState} from "@jsengine/engine/network";
@@ -74,7 +76,7 @@ function projectThatHostsOn(port: number): (folder: string) => void {
         scene.entities[0].components.HostAtStart = {};
         writeFileSync(join(folder, PROJECT_FILE), JSON.stringify({...project, targets: {server: {port}}}));
         writeFileSync(join(folder, SCENE), JSON.stringify(scene));
-        writeProjectFiles(folder, {"scripts/hostAtStart.ts": HOST_SCRIPT});
+        writeProjectFiles(folder, {[HOST_SCRIPT_FILE]: HOST_SCRIPT});
     };
 }
 
@@ -182,6 +184,9 @@ async function verify(server: ProjectServer, folder: string, port: number): Prom
     expect(!await takesConnections(port), "nothing listens before Play");
     await verifyEnding(editor, port, "Play stops", () => editor.stop());
     await verifyConsoleSaysClosed(editor, port);
+    await verifyEnding(editor, port, "a saved script reloads the game", () => writeProjectFiles(folder, {[HOST_SCRIPT_FILE]: HOST_SCRIPT + SAVED_AGAIN}));
+    await verifyConsoleSaysClosed(editor, port);
+    await editor.stop();
     await verifyEnding(editor, port, "the editor's page goes away", () => editor.close());
     const last = await new Editor(server, folder, rights).opened();
     await verifyEnding(last, port, "the editor's server ends", () => server.close());
