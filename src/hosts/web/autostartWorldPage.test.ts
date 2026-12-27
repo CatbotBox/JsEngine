@@ -1,4 +1,5 @@
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
+import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {FIRST_FRAME_EVENT} from "./firstFrameSignal";
@@ -62,7 +63,7 @@ class RockPage extends FakeDomTarget {
     public readonly signals: string[] = [];
     public readonly replacedBy: string[] = [];
     public readonly unlocks: string[] = [];
-    public readonly dataset: {firstFrame?: string} = {};
+    public readonly dataset: {firstFrame?: string, autostart?: string} = {};
     public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement()};
     public keyOrNull: string | null = null;
     public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => this.keyElementOrNull(), getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
@@ -72,8 +73,9 @@ class RockPage extends FakeDomTarget {
     private readonly animationFrames = new FakeAnimationFrames();
     private nowMs = 0;
 
-    public constructor(public readonly search: string) {
+    public constructor(public readonly search: string, autostart?: string) {
         super();
+        this.dataset.autostart = autostart;
     }
 
     public get location() {
@@ -133,8 +135,8 @@ function openOnPixels(): RockPage {
     return opened;
 }
 
-function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null): RockPage {
-    page = new RockPage(search);
+function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null, autostart?: string): RockPage {
+    page = new RockPage(search, autostart);
     page.keyOrNull = keyOrNull;
     for (const [key, value] of Object.entries(stored)) page.stored.set(key, value);
     const globals = {window: page, document: page.document, location: page.location, sessionStorage: page.sessionStorage, Worker: PageWorker};
@@ -172,6 +174,21 @@ describe("a world page opened with ?autostart=1", () => {
         expect([workers.length, elements.play.removed, elements["focus-hint"].removed, unlocks]).toEqual([1, true, false, ["clicked"]]);
         page.dispatch("focus");
         expect(displays[0].focuses).toBe(0);
+    });
+});
+
+describe("a world page that says it starts by itself", () => {
+    test("starts at once with the key its server gave it", () => {
+        const {workers, elements} = open("?backend=gpu", NOTHING_STORED, KEY, PAGE_AUTOSTARTS);
+        expect([elements.play.removed, keysGivenTo(workers)]).toEqual([true, [KEY]]);
+    });
+
+    test("waits for the click of a window that gives it the key later", () => {
+        const {workers, elements} = open("?backend=gpu&autostart=0", NOTHING_STORED, null, PAGE_AUTOSTARTS);
+        expect(workers.length).toBe(0);
+        page.keyOrNull = KEY;
+        elements.play.dispatch("click");
+        expect(keysGivenTo(workers)).toEqual([KEY]);
     });
 });
 

@@ -1,3 +1,4 @@
+import {startsByItself} from "../../engine/project/pageAutostart";
 import {WINDOW_CLOSE_REQUEST_EVENT} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {WindowCloseAnswer} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
@@ -5,7 +6,7 @@ import {connectWorldWorker, displayBackendOf} from "./worldWorkerPage";
 import type {WorldWorkerPage} from "./worldWorkerPage";
 import type {WorldDisplay} from "./worldDisplay";
 import {projectPathsIn, siteFolderOf, takeDevDataAssetsChanges} from "./devReload";
-import {autostartFromQuery, requestedRasterWorkersFromQuery} from "./pageQueryParameters";
+import {requestedRasterWorkersFromQuery} from "./pageQueryParameters";
 import {canvasContentCheck} from "./canvasContentCheck";
 import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
@@ -156,7 +157,7 @@ export function startWorldPage(
         start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window), launchKeyOrNone: keyAtLoadOrNone ?? takeLaunchKey(document)}, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
-    if (autostartFromQuery(location.search)) {
+    if (startsByItself(location.search, document.documentElement.dataset.autostart)) {
         if (deviceLostNotice !== undefined) warnOnConsole(deviceLostNotice);
         document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();
         startAs("autostarted");
