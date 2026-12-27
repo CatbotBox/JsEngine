@@ -15,14 +15,14 @@ demo/3d web pixels page: 39 modules, 34006 bytes minified
 demo/3d web pixels worker: 469 modules, 554628 bytes minified
 demo/3d web gpu page: 40 modules, 34494 bytes minified
 demo/3d web gpu worker: 529 modules, 652145 bytes minified
-demo/swarm terminal cells main: 871 modules, 973934 bytes minified
+demo/swarm terminal cells main: 873 modules, 974184 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 78 modules, 85875 bytes minified
-demo/swarm web cells worker: 863 modules, 969867 bytes minified
+demo/swarm web cells worker: 864 modules, 970057 bytes minified
 demo/swarm web pixels page: 78 modules, 79915 bytes minified
-demo/swarm web pixels worker: 897 modules, 1000518 bytes minified
+demo/swarm web pixels worker: 898 modules, 1000708 bytes minified
 demo/swarm web gpu page: 79 modules, 80407 bytes minified
-demo/swarm web gpu worker: 949 modules, 1090468 bytes minified
+demo/swarm web gpu worker: 950 modules, 1090656 bytes minified
 demo/widgets terminal cells main: 651 modules, 686612 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 50 modules, 52935 bytes minified
@@ -55,22 +55,22 @@ demo/shopkeeper web pixels page: 78 modules, 79925 bytes minified
 demo/shopkeeper web pixels worker: 667 modules, 764836 bytes minified
 demo/shopkeeper web gpu page: 79 modules, 80422 bytes minified
 demo/shopkeeper web gpu worker: 720 modules, 855306 bytes minified
-demo/tanks terminal cells main: 860 modules, 1032053 bytes minified
+demo/tanks terminal cells main: 862 modules, 1032217 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 78 modules, 85875 bytes minified
-demo/tanks web cells worker: 852 modules, 1028007 bytes minified
+demo/tanks web cells worker: 853 modules, 1028111 bytes minified
 demo/tanks web pixels page: 78 modules, 79915 bytes minified
-demo/tanks web pixels worker: 888 modules, 1057962 bytes minified
+demo/tanks web pixels worker: 889 modules, 1058067 bytes minified
 demo/tanks web gpu page: 79 modules, 80407 bytes minified
-demo/tanks web gpu worker: 945 modules, 1151891 bytes minified
-src/editor/app terminal cells main: 1752 modules, 2072104 bytes minified
+demo/tanks web gpu worker: 946 modules, 1151996 bytes minified
+src/editor/app terminal cells main: 1759 modules, 2079996 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 63 modules, 61796 bytes minified
-src/editor/app web cells worker: 1752 modules, 2069432 bytes minified
+src/editor/app web cells worker: 1759 modules, 2077323 bytes minified
 src/editor/app web pixels page: 65 modules, 56219 bytes minified
-src/editor/app web pixels worker: 1769 modules, 2088219 bytes minified
+src/editor/app web pixels worker: 1776 modules, 2096107 bytes minified
 src/editor/app web gpu page: 67 modules, 56869 bytes minified
-src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
+src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1543,6 +1543,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/editor/model/floatingPanelBounds.ts: 65,68,70,72
   src/editor/model/folderPicking.ts: 65,68,70,72
   src/editor/model/gameCodeReport.ts: 65,68,70,72
+  src/editor/model/gameHosting.ts: 65,68,70,72
   src/editor/model/gameStats.ts: 65,68,70,72
   src/editor/model/gameTargetCommand.ts: 65,68,70,72
   src/editor/model/gameTargetNames.ts: 65,68,70,72
@@ -1555,6 +1556,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/editor/model/hierarchyDrops.ts: 65,68,70,72
   src/editor/model/hierarchyMenus.ts: 65,68,70,72
   src/editor/model/hierarchySearch.ts: 65,68,70,72
+  src/editor/model/hostedGameMessages.ts: 65,68,70,72
   src/editor/model/hotReload.ts: 65,68,70,72
   src/editor/model/imageExtraction.ts: 65,68,70,72
   src/editor/model/inputBindingChoices.ts: 65,68,70,72
@@ -1699,6 +1701,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/editor/model/schemaTypesFlows.ts: 65,68,70,72
   src/editor/model/schemaValueConversion.ts: 65,68,70,72
   src/editor/model/schemaValueDefaults.ts: 65,68,70,72
+  src/editor/model/servedPlayers.ts: 65,68,70,72
   src/editor/model/serverTrouble.ts: 65,68,70,72
   src/editor/model/settingsLooks.ts: 65,68,70,72
   src/editor/model/settingsResources.ts: 65,68,70,72
@@ -1754,12 +1757,15 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/editor/project/fetchRelayServing.ts: 65,68,70,72
   src/editor/project/gameViewProtocol.ts: 65,68,70,72
   src/editor/project/heldControls.ts: 65,68,70,72
+  src/editor/project/hostedGameApi.ts: 65,68,70,72
+  src/editor/project/hostedGameLink.ts: 65,68,70,72
   src/editor/project/httpFetch.ts: 65,68,70,72
   src/editor/project/httpProjectFileSystem.ts: 65,68,70,72
   src/editor/project/networkPlaySettings.ts: 65,68,70,72
   src/editor/project/newProjectTemplates.ts: 65,68,70,72
   src/editor/project/ownerRights.ts: 65,68,70,72
   src/editor/project/ownerSharingClient.ts: 65,68,70,72
+  src/editor/project/playerFrames.ts: 65,68,70,72
   src/editor/project/projectFileMoves.ts: 65,68,70,72
   src/editor/project/projectFileServing.ts: 65,68,70,72
   src/editor/project/projectFileUses.ts: 65,68,70,72
@@ -2067,7 +2073,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/engine/network/connectionInputCommands.ts: 17,20,22,24,57,60,62,64
   src/engine/network/copyFields.ts: 17,20,22,24,57,60,62,64
   src/engine/network/fnv1a32.ts: 17,20,22,24,57,60,62,64
-  src/engine/network/gameServerRoutes.ts: 20,22,24,60,62,64
+  src/engine/network/gameServerRoutes.ts: 20,22,24,60,62,64-65,68,70,72
   src/engine/network/ghost.ts: 17,20,22,24,57,60,62,64-65,68,70,72
   src/engine/network/ghostInterpolationSystem.ts: 17,20,22,24,57,60,62,64
   src/engine/network/ghostOwner.ts: 17,20,22,24,57,60,62,64-65,68,70,72
@@ -2106,6 +2112,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/engine/network/networkMessages.ts: 17,20,22,24,57,60,62,64
   src/engine/network/networkPayload.ts: 17,20,22,24,57,60,62,64
   src/engine/network/networkRoleRestriction.ts: 17,20,22,24,57,60,62,64
+  src/engine/network/networkSchemas.ts: 17,20,22,24,57,60,62,64
   src/engine/network/networkServer.ts: 17,20,22,24,57,60,62,64
   src/engine/network/networkSettings.ts: 17,20,22,24,57,60,62,64
   src/engine/network/networkStats.ts: 17,20,22,24,57,60,62,64-65,68,70,72
@@ -2128,6 +2135,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/engine/network/room/networkRoomConnections.ts: 65,68,70,72
   src/engine/network/room/networkRoomMessages.ts: 65,68,70,72
   src/engine/network/schemas.ts: 17,20,22,24,57,60,62,64-65,68,70,72
+  src/engine/network/servedWorld.ts: 17,57
   src/engine/network/serverGhost.ts: 17,20,22,24,57,60,62,64
   src/engine/network/serverGhosts.ts: 17,20,22,24,57,60,62,64
   src/engine/network/snapshotCadence.ts: 17,20,22,24,57,60,62,64
@@ -2934,6 +2942,7 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/hosts/server/bunWebSocketServerTransport.ts: 17,57
   src/hosts/server/bunWebSocketUpgrades.ts: 17,57
   src/hosts/server/gameServer.ts: 17,57
+  src/hosts/server/lanAddresses.ts: 17,57
   src/hosts/server/localGameServer.ts: 17,57
   src/hosts/server/nodeWebSocketServerTransport.ts: 17,57
   src/hosts/server/nodeWebSocketUpgrades.ts: 17,57
@@ -2946,7 +2955,6 @@ src/editor/app web gpu worker: 1868 modules, 2227329 bytes minified
   src/hosts/terminal/ansi/glyphText.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/sgrColorEscapes.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/fileLogger.ts: 1,9,17,25,33,41,49,57,65
-  src/hosts/terminal/lanAddresses.ts: 17,57
   src/hosts/terminal/nodeFiles.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodePlatform.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodeStdio.ts: 1,9,17,25,33,41,49,57,65

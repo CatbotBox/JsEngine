@@ -66,6 +66,14 @@ bun run jsengine build --target web --project <dir>       # -> dist/web/<folder>
 bun run jsengine package --target window --project <dir>  # desktop app
 ```
 
+### Playing together
+
+A game with a `server` target can host co-op from its own menu, as `demo/tanks` and `demo/swarm` do. You can host in the
+terminal, in a desktop window, in a packaged game and in the editor's Play. A game on a web page can only join. The others
+type in the address that the host's game shows. The port opens when somebody presses HOST and closes when the host leaves,
+and the host's firewall has to let it through. It is `targets.server.port` in `jsengine.project.json`: 7790 in Tanks, 7777
+in Swarm. If you use the editor through an SSH tunnel, forward that port as well.
+
 ### Splash screen
 
 Set `"splash"` in `jsengine.project.json` to show a screen before the start scene. `true` shows the engine logo and

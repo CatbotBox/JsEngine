@@ -1,5 +1,6 @@
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
-import type {StreamingFetch, StreamingRequestInit, StreamingResponse, StreamReaderLike} from "../project/serverEvents";
+import type {StreamingFetch, StreamingResponse, StreamReaderLike} from "../project/serverEvents";
+import {framesToPlayersOf} from "./hostedGameMessages";
 import {carriesProjectWorldFrame, hostCommandBatchOf} from "./projectWorldMessages";
 import type {ProjectWorker} from "./projectWorker";
 import type {ProjectWorldHost} from "./projectWorldSession";
@@ -37,8 +38,8 @@ function wakingResponse(response: HostResponse, wake: Wake): HostResponse {
 }
 
 function wakingFetch(fetch: HttpFetch & StreamingFetch, wake: Wake): HttpFetch & StreamingFetch {
-    const fetchResponse = fetch as (url: string, init?: HttpRequestInit | StreamingRequestInit) => Promise<HostResponse>;
-    const wrapped = (url: string, init?: HttpRequestInit | StreamingRequestInit): Promise<HostResponse> =>
+    const fetchResponse = fetch as (url: string, init?: HttpRequestInit) => Promise<HostResponse>;
+    const wrapped = (url: string, init?: HttpRequestInit): Promise<HostResponse> =>
         waking(fetchResponse(url, init), wake).then(response => wakingResponse(response, wake));
     return wrapped as HttpFetch & StreamingFetch;
 }
@@ -79,7 +80,7 @@ class WakingProjectWorker implements ProjectWorker {
     }
 
     private wakesFor(data: unknown): boolean {
-        if (carriesProjectWorldFrame(data) || hostCommandBatchOf(data) !== undefined || pulseIdOf(data) !== undefined || this._editorAnswers.repeatsLastAnswer(data)) return false;
+        if (carriesProjectWorldFrame(data) || hostCommandBatchOf(data) !== undefined || pulseIdOf(data) !== undefined || framesToPlayersOf(data) !== undefined || this._editorAnswers.repeatsLastAnswer(data)) return false;
         const sceneView = sceneViewWorkerFieldsOf(data);
         if (sceneView === undefined || sceneView.kind === "error") return true;
         const key = frameInfoKeyOf(sceneView.info);
@@ -94,6 +95,7 @@ export function wakingProjectWorldHost(host: ProjectWorldHost, wake: Wake): Proj
         ...host,
         wake,
         fetch: wakingFetch(host.fetch, wake),
+        quietFetch: host.fetch,
         spawnWorker: url => new WakingProjectWorker(host.spawnWorker(url), wake),
     };
 }

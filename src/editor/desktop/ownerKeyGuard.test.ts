@@ -5,6 +5,7 @@ import type * as Path from "path";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {HTTP_FORBIDDEN, HTTP_NOT_FOUND} from "../project/projectServerApi";
 import type {OpenProjectResult, ProjectApiError} from "../project/projectServerApi";
+import {HOSTED_GAME_QUERY_PARAMETER, HOSTED_GAME_ROUTE} from "../project/hostedGameApi";
 import {OWNER_KEY_HEADER} from "../project/sharingApi";
 import {OwnerKey} from "./ownerKey";
 import {createProjectServer, LOOPBACK_HOSTNAMES, OWNER_KEY_NEEDED} from "./projectServer";
@@ -19,6 +20,8 @@ const HTTP_OK = 200;
 const SCRIPT_FILE = "scripts/game.ts";
 const NO_HEADERS = {};
 const SCRIPT_HEADERS: Readonly<Record<string, string>> = {"Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty", "Sec-Fetch-Site": "same-origin", Origin: ORIGIN};
+const HOSTED_PORT = 7790;
+const HOSTED_GAME = {port: HOSTED_PORT, maxMessageBytes: 1024};
 const REFUSED = [HTTP_FORBIDDEN, {error: OWNER_KEY_NEEDED}];
 
 type Headers = Readonly<Record<string, string>>;
@@ -94,6 +97,7 @@ describe("a request without the owner's key", () => {
             ["browse", undefined], [`browse?path=${encodeURIComponent(other)}`, undefined], [`browse?path=${encodeURIComponent(missing)}`, undefined],
             ["open", {path: other}], ["open", {path: missing}], ["open", {path: owned}], ["open", {}], ["open", "no object"],
             ["create", {path: missing, name: "Made"}], ["create", {}], ["pick-folder", {}], ["sharing", undefined], ["sharing", {action: "start", projectId: id}],
+            [HOSTED_GAME_ROUTE, HOSTED_GAME], [HOSTED_GAME_ROUTE, {}], [`${HOSTED_GAME_ROUTE}?${HOSTED_GAME_QUERY_PARAMETER}=unknown`, {}],
             [`${id}/open-external`, {path: SCRIPT_FILE}], [`${id}/open-external`, {path: "missing.ts"}], [`${id}/show-in-folder`, {path: ""}], ["unknown/open-external", {path: SCRIPT_FILE}],
         ];
         const keyless: readonly Headers[] = [NO_HEADERS, SCRIPT_HEADERS, {...SCRIPT_HEADERS, [OWNER_KEY_HEADER]: ""}, {...SCRIPT_HEADERS, [OWNER_KEY_HEADER]: new OwnerKey().value}];

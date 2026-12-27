@@ -2907,8 +2907,8 @@
         "escortCapPerExtraPlayer": 0.5
       },
       "shipChoiceWaitMs": 2000,
-      "hostHudFormat": "HOST {addresses}   ",
-      "hostPauseNoteFormat": "friends join {address}",
+      "hostHudFormat": "hosting {address}",
+      "hostPauseNoteFormat": "friends join {addresses}",
       "lanAddressesShown": 2
     },
     "backdrop": {

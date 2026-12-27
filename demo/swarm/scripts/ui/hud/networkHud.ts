@@ -1,4 +1,4 @@
-import {coopSettingsOf, hostedJoinAddressesOf} from "@jsengine/engine/coop";
+import {hostedJoinAddressesOf} from "@jsengine/engine/coop";
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
@@ -12,6 +12,8 @@ import {ScoreboardSystem} from "../../flow/scoreboardSystem";
 import {SwarmHudSystem} from "./hud";
 
 const NO_TEXT = "";
+const FIRST_ADDRESS = 0;
+const TEXT_GAP = "   ";
 const NETWORK_LINE_NAME = "swarmNetwork";
 const REFRESH_NOW_MS = Number.POSITIVE_INFINITY;
 
@@ -53,12 +55,16 @@ export class NetworkStatsHudSystem extends System {
         if (this._sinceRefreshMs < this.world.resources.get(SwarmConfig).hud.statsRefreshMs) return;
         this._sinceRefreshMs = 0;
         const label = entities.getComponent<UiText>(this._line, UiText);
-        if (label !== undefined) label.text = this.hostingText() + formatNetworkStats(this.world.resources.getOrCreate(NetworkStats));
+        if (label !== undefined) label.text = [this.hostingText(), this.statsText()].filter(text => text !== NO_TEXT).join(TEXT_GAP);
     }
 
     private hostingText(): string {
-        const {hostHudFormat, lanAddressesShown} = this.world.resources.get(SwarmConfig).coop, {addressSeparator} = coopSettingsOf(this.world), addresses = hostedJoinAddressesOf(this.world);
-        return addresses.length === 0 ? NO_TEXT : formatHudText(hostHudFormat, {addresses: addresses.slice(0, lanAddressesShown).join(addressSeparator)});
+        const address = hostedJoinAddressesOf(this.world)[FIRST_ADDRESS];
+        return address === undefined ? NO_TEXT : formatHudText(this.world.resources.get(SwarmConfig).coop.hostHudFormat, {address});
+    }
+
+    private statsText(): string {
+        return this.world.resources.get(SwarmConfig).showFps ? formatNetworkStats(this.world.resources.getOrCreate(NetworkStats)) : NO_TEXT;
     }
 
     private showLine(): void {

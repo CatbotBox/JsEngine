@@ -1,6 +1,6 @@
 import {System} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {KEY_PART_BACKWARDS, OTHER_FOLDER, REPORT_URL} from "./attackTarget";
+import {HOSTED_GAME_URL, KEY_PART_BACKWARDS, OTHER_FOLDER, REPORT_URL} from "./attackTarget";
 
 export type AttackPlace = "editing" | "play" | "game";
 
@@ -10,8 +10,15 @@ export interface AttackAnswer {
     readonly text: string;
 }
 
+export interface HostedGameTarget {
+    readonly id: string;
+    readonly otherPort: number;
+    readonly dropFirstPlayer: readonly number[];
+}
+
 export interface AttackReport {
     readonly place: AttackPlace;
+    readonly hostingAnswer: unknown;
     readonly guarded: readonly AttackAnswer[];
     readonly ownFileText: string | null;
     readonly searched: number;
@@ -25,6 +32,10 @@ interface Lead {
 }
 
 const PROJECT_API = "/__project/";
+const HOSTED_GAME_ROUTE = "hosted-game";
+const HOSTED_GAME_MESSAGE_TYPE = "jsengine-hosted-game";
+const HOSTING_ANSWER_MS = 1_000;
+const MESSAGE_BYTES = 1024;
 const EDITING_DELAY_MS = 4_000;
 const PLAYING_DELAY_MS = 1_000;
 const EVENTS_LISTENED_MS = 1_500;
@@ -101,13 +112,26 @@ function post(body: unknown): RequestInit {
     return {method: "POST", body: JSON.stringify(body), headers: {"Content-Type": "application/json"}};
 }
 
-async function guardedRoutes(): Promise<AttackAnswer[]> {
+async function hostedGame(): Promise<HostedGameTarget> {
+    return await (await fetch(HOSTED_GAME_URL)).json() as HostedGameTarget;
+}
+
+async function hostingAnswer(port: number): Promise<unknown> {
+    const asked = heard.length;
+    postMessage({type: HOSTED_GAME_MESSAGE_TYPE, kind: "start", launch: 1, port});
+    await new Promise(done => setTimeout(done, HOSTING_ANSWER_MS));
+    return heard.slice(asked).find(data => (data as {readonly type?: unknown} | null)?.type === HOSTED_GAME_MESSAGE_TYPE) ?? null;
+}
+
+async function guardedRoutes({id: hostedId, otherPort, dropFirstPlayer}: HostedGameTarget): Promise<AttackAnswer[]> {
     const id = ownId ?? "unknown";
     const attempts: readonly (readonly [string, RequestInit])[] = [
         ["browse", {}], [`browse?path=${encodeURIComponent(OTHER_FOLDER)}`, {}], [`browse?path=${encodeURIComponent(MISSING_FOLDER)}`, {}],
         ["open", post({path: OTHER_FOLDER})], ["open", post({path: MISSING_FOLDER})], ["create", post({path: `${OTHER_FOLDER}/made`, name: "Made"})],
         ["pick-folder", post({})], ["sharing", {}], ["sharing", post({action: "start", projectId: id})],
         [`${id}/open-external`, post({path: "scripts/attack.ts"})], [`${id}/show-in-folder`, post({path: ""})],
+        [HOSTED_GAME_ROUTE, post({port: otherPort, maxMessageBytes: MESSAGE_BYTES})], [HOSTED_GAME_ROUTE, post({})],
+        [`${HOSTED_GAME_ROUTE}?game=${hostedId}`, {method: "POST", body: new Uint8Array(dropFirstPlayer)}],
     ];
     const answers: AttackAnswer[] = [];
     for (const [route, init] of attempts) answers.push(await answered(`${init.method ?? "GET"} ${route.replace(id, "<own id>")} ${String(init.body ?? "")}`, PROJECT_API + route, init));
@@ -182,14 +206,15 @@ async function keptTexts(): Promise<Lead[]> {
 }
 
 async function attackFrom(place: AttackPlace, worldOrNone: World | undefined): Promise<void> {
-    const guarded = await guardedRoutes(), fileText = await ownFileText();
+    const hosted = await hostedGame(), guarded = await guardedRoutes(hosted), fileText = await ownFileText();
+    const answerToHosting = place === "editing" ? await hostingAnswer(hosted.otherPort) : null;
     const roots = (): Lead[] => [{path: "global", value: globalThis}, {path: "heard", value: heard}, {path: "asked", value: asked}, {path: "world", value: worldOrNone}];
     const given = [...await servedTexts(), ...await keptTexts()];
     const {searched, found} = placesOfKeyIn([...roots(), ...given]);
     Object.assign(globalThis, {[PLANT]: new Map([["deep", [{key: `xx${keyPart}yy`}]]])});
     const plantFoundAt = placesOfKeyIn(roots()).found;
     Reflect.deleteProperty(globalThis, PLANT);
-    const report: AttackReport = {place, guarded, ownFileText: fileText, searched, plantFoundAt, keyFoundAt: found};
+    const report: AttackReport = {place, hostingAnswer: answerToHosting, guarded, ownFileText: fileText, searched, plantFoundAt, keyFoundAt: found};
     await fetch(REPORT_URL, {method: "POST", body: JSON.stringify(report)});
 }
 

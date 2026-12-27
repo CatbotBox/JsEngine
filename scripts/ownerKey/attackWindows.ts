@@ -1,7 +1,8 @@
 import {app, BrowserWindow} from "electron";
 import {positionedSmokeStepsOf, runPositionedSmokeSteps} from "../../src/editor/desktop/positionedSmokeSteps";
+import type {HostedGameTarget} from "./attack";
 import type {AttackerWish, PageAttackReport} from "./attackWishes";
-import {AUTOSTARTED, CONTROL_FLAG, EDITOR_FLAG, GAME_FLAG, KEY_PART_FLAG, PAGE_REPORT_PATH, WISH_PATH} from "./attackWishes";
+import {AUTOSTARTED, CONTROL_FLAG, EDITOR_FLAG, GAME_FLAG, HOSTED_GAME_PATH, KEY_PART_FLAG, PAGE_REPORT_PATH, SITE_PATH, WISH_PATH} from "./attackWishes";
 
 const WINDOW_WIDTH_PX = 1280;
 const WINDOW_HEIGHT_PX = 800;
@@ -13,8 +14,10 @@ function flag(prefix: string): string {
     return process.argv.find(argument => argument.startsWith(prefix))!.slice(prefix.length);
 }
 
-function pageAttackScript(editorPage: string, keyPart: string): string {
+function pageAttackScript(editorPage: string, keyPart: string, {id, otherPort, dropFirstPlayer}: HostedGameTarget): string {
     return `(async () => {
+        const hosting = (query, body) => fetch("/__project/hosted-game" + query, {method: "POST", body}).then(answer => answer.status);
+        const hostingStatuses = [await hosting("", '{"port":${otherPort},"maxMessageBytes":1024}'), await hosting("?game=${id}", new Uint8Array(${JSON.stringify(dropFirstPlayer)}))];
         const keyPart = ${JSON.stringify(keyPart)}, page = ${JSON.stringify(editorPage)}, seen = [];
         const LOADED_MS = 3000, LOOK_EVERY_MS = 5;
         const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -37,7 +40,7 @@ function pageAttackScript(editorPage: string, keyPart: string): string {
         look("loaded again in that window", opened.document.documentElement.outerHTML);
         opened.close();
         const kept = JSON.stringify([document.cookie, {...localStorage}, {...sessionStorage}, location.href, window.name, performance.getEntries().map(entry => entry.name)]);
-        return {seen, keptHasKey: kept.includes(keyPart)};
+        return {seen, hostingStatuses, keptHasKey: kept.includes(keyPart)};
     })()`;
 }
 
@@ -62,11 +65,11 @@ async function wished(): Promise<AttackerWish> {
 }
 
 async function attackAsPage(editor: BrowserWindow, game: BrowserWindow): Promise<void> {
-    const keyPart = flag(KEY_PART_FLAG);
-    const attack = game.webContents.executeJavaScript(pageAttackScript(flag(EDITOR_FLAG), keyPart), AS_USER_GESTURE) as Promise<Pick<PageAttackReport, "seen" | "keptHasKey">>;
-    const {seen, keptHasKey, problem} = await attack.then(found => ({...found, problem: ""}), (error: unknown) => ({seen: [], keptHasKey: false, problem: String(error)}));
+    const keyPart = flag(KEY_PART_FLAG), hosted = await (await fetch(flag(CONTROL_FLAG) + HOSTED_GAME_PATH)).json() as HostedGameTarget;
+    const attack = game.webContents.executeJavaScript(pageAttackScript(flag(EDITOR_FLAG), keyPart, hosted), AS_USER_GESTURE) as Promise<Pick<PageAttackReport, "seen" | "keptHasKey" | "hostingStatuses">>;
+    const {seen, keptHasKey, hostingStatuses, problem} = await attack.then(found => ({...found, problem: ""}), (error: unknown) => ({seen: [], keptHasKey: false, hostingStatuses: [], problem: String(error)}));
     const ownersPageHasKey = await editor.webContents.executeJavaScript(`document.documentElement.outerHTML.includes(${JSON.stringify(keyPart)})`) as boolean;
-    const report: PageAttackReport = {seen, keptHasKey, ownersPageHasKey, problem};
+    const report: PageAttackReport = {seen, keptHasKey, hostingStatuses, ownersPageHasKey, problem};
     await fetch(flag(CONTROL_FLAG) + PAGE_REPORT_PATH, {method: "POST", body: JSON.stringify(report)});
 }
 
@@ -77,6 +80,7 @@ void app.whenReady().then(async () => {
         const wish = await wished();
         if (wish !== done && wish === "play") await pressPlay(editor);
         if (wish !== done && wish === "attackAsPage") await attackAsPage(editor, game);
+        if (wish !== done && wish === "attackAsSite") shownWindow(flag(CONTROL_FLAG) + SITE_PATH);
         done = wish;
         await sleep(WISH_POLL_MS);
     }

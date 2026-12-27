@@ -964,7 +964,7 @@ describe("project server toolchain server", () => {
         const bundle = writeBundle();
         serverWithToolchainServer((request, fake) => replyTo(request, fake, builtReport(bundle)));
         const project = await createProject("Told");
-        const events = new ServerEventStream(projectApiUrl(`${project.id}/events`), {fetch: (url, init) => request(url.slice(PROJECT_API_PREFIX.length), init)});
+        const events = new ServerEventStream(projectApiUrl(`${project.id}/events`), {fetch: (url, init) => request(url.slice(PROJECT_API_PREFIX.length), init as RequestInit)});
         const told: unknown[] = [];
         let connected = false;
         events.onConnection(connection => void (connected = connection.kind === "open"));

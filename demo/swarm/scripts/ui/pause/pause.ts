@@ -18,7 +18,7 @@ import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {simulationSystems} from "./simulationSystems";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
-const FIRST_ADDRESS = 0;
+const LINE_BREAK = "\n";
 const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 
 export class SwarmPauseMenuSystem extends System {
@@ -97,7 +97,7 @@ export class SwarmPauseMenuSystem extends System {
     }
 
     private networkedNote(): string {
-        const {coop, menu} = this.world.resources.get(SwarmConfig), address = hostedJoinAddressesOf(this.world)[FIRST_ADDRESS];
-        return address === undefined ? menu.coopPauseNote : formatHudText(coop.hostPauseNoteFormat, {address});
+        const {coop, menu} = this.world.resources.get(SwarmConfig), addresses = hostedJoinAddressesOf(this.world).slice(0, coop.lanAddressesShown);
+        return addresses.length === 0 ? menu.coopPauseNote : formatHudText(coop.hostPauseNoteFormat, {addresses: addresses.join(LINE_BREAK)});
     }
 }

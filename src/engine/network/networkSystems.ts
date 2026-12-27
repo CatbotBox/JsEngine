@@ -16,6 +16,7 @@ import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {NetworkClient, NetworkClientState} from "./networkClient";
 import {restrictToNetworkRoles, systemClassesOutsideNetworkRoles} from "./networkRoleRestriction";
+import {NetworkSchemas} from "./networkSchemas";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
@@ -34,7 +35,7 @@ function activeScenePathOf(world: World): string {
 }
 
 export function replicationRegistryOf(world: World): ComponentSchemaRegistry | undefined {
-    return world.resources.tryGet(PrefabSpawner)?.registry;
+    return world.resources.tryGet(NetworkSchemas)?.registry ?? world.resources.tryGet(PrefabSpawner)?.registry;
 }
 
 export class NetworkServerSystem extends System {
