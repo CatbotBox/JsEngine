@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import type {MemoryFileSource} from "../../testing/memoryPlatform";
+import {Color} from "../color";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {SpriteImage} from "./spriteImage";
 import {SPRITE_IMAGE_ASSET_TYPE} from "./spriteImageAssetType";
@@ -15,14 +16,14 @@ import {
 } from "./spritePatternFile";
 
 const SHIP_ROWS = ["  #  ", " #o# ", "#####", "#   #"];
-const HULL_RGB = 0x40E0FF;
-const COCKPIT_RGB = 0xFFFFFF;
-const BULLET_RGB = 0xFFFF80;
-const OTHER_RGB = 0x102030;
+const HULL_RGB = Color.hex("#40e0ff");
+const COCKPIT_RGB = Color.hex("#ffffff");
+const BULLET_RGB = Color.hex("#ffff80");
+const OTHER_RGB = Color.hex("#102030");
 const PATTERN_PATH = "sprites/ship.pattern.json";
 const NEWER_VERSION = SPRITE_PATTERN_FILE_VERSION + 1;
 
-function colors(...entries: readonly [string, number][]): SpritePatternColor[] {
+function colors(...entries: readonly [string, Color][]): SpritePatternColor[] {
     return entries.map(([char, rgb]) => new SpritePatternColor(char, rgb));
 }
 

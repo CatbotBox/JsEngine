@@ -1,4 +1,4 @@
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {silhouetteOf} from "./pixelCanvas";
 
@@ -27,7 +27,7 @@ export class CrateImages {
     public flashOf(rest: SpriteImage): SpriteImage {
         let flash = this._flashes.get(rest);
         if (flash === undefined) {
-            flash = silhouetteOf(rest, WHITE_RGB);
+            flash = silhouetteOf(rest, Color.WHITE);
             this._flashes.set(rest, flash);
             this._rests.set(flash, rest);
         }

@@ -7,6 +7,7 @@ import {parseMtl} from "../../assets/mtlParser";
 import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
+import {Color} from "../color";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
 
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
@@ -203,7 +204,7 @@ f 1//1 2 3//1
         expect(uvs.size).toBeGreaterThan(8);
         expect(mesh.materials.length).toBe(1);
         expect(mesh.materials[0].name).toBe("Material");
-        expect(mesh.materials[0].diffuseColor).toBe(0xFFFFFF);
+        expect(mesh.materials[0].diffuseColor).toBe(Color.hex("#ffffff"));
     });
 
     test("extra components on v lines do not spill into the next vertex", () => {
@@ -256,8 +257,8 @@ f 2 4 3
 
     test("materials named in the obj but absent from the library render as default white", () => {
         const mesh = Mesh.parseObj(TWO_MATERIAL_OBJ, parseMtl("newmtl red\nKd 1 0 0\n"));
-        expect(mesh.materials[0].diffuseColor).toBe(0xFF0000);
-        expect(mesh.materials[1].diffuseColor).toBe(0xFFFFFF);
+        expect(mesh.materials[0].diffuseColor).toBe(Color.hex("#ff0000"));
+        expect(mesh.materials[1].diffuseColor).toBe(Color.hex("#ffffff"));
     });
 
     test("faces before any usemtl, and a MeshBuilder without materials, use one default white material", () => {
@@ -265,7 +266,7 @@ f 2 4 3
         builder.generateUvs();
         builder.generateNormals();
         for (const mesh of [Mesh.parseObj(CCW_XY_TRIANGLE_OBJ), new Mesh(builder)]) {
-            expect(mesh.materials.map(material => [material.name, material.diffuseColor])).toEqual([[Material.DEFAULT_NAME, 0xFFFFFF]]);
+            expect(mesh.materials.map(material => [material.name, material.diffuseColor])).toEqual([[Material.DEFAULT_NAME, Color.hex("#ffffff")]]);
             expect(Array.from(mesh.vertexMaterial)).toEqual([0, 0, 0]);
         }
     });
@@ -295,7 +296,7 @@ d 1.0
         expect(library.size).toBe(2);
         expect(library.get("leaf")!.diffuseColor).toBe(packRgb(0.2, 0.8, 0.4));
         expect(library.get("leaf")!.diffuseTexturePath!.replace(/\\/g, "/")).toBe("models/textures/leaf.png");
-        expect(library.get("bark")!.diffuseColor).toBe(0x804000);
+        expect(library.get("bark")!.diffuseColor).toBe(Color.hex("#804000"));
         expect(library.get("bark")!.diffuseTexturePath).toBeUndefined();
     });
 
@@ -338,9 +339,9 @@ describe("packed color helpers", () => {
     test("multiplying scales each channel and keeps the other colour when one is white; packRgb clamps", () => {
         for (const value of [0, 1, 2, 127, 128, 254, 255]) {
             const packed = packRgb(value / 255, value / 255, value / 255);
-            expect([multiplyPackedRgb(0xFFFFFF, packed), multiplyPackedRgb(packed, 0xFFFFFF)]).toEqual([packed, packed]);
+            expect([multiplyPackedRgb(Color.hex("#ffffff"), packed), multiplyPackedRgb(packed, Color.hex("#ffffff"))]).toEqual([packed, packed]);
         }
-        expect(multiplyPackedRgb(0x808080, 0x808080)).toBe(0x404040);
-        expect(packRgb(2, -1, 0.5)).toBe(0xFF0080);
+        expect(multiplyPackedRgb(Color.hex("#808080"), Color.hex("#808080"))).toBe(Color.hex("#404040"));
+        expect(packRgb(2, -1, 0.5)).toBe(Color.hex("#ff0080"));
     });
 });

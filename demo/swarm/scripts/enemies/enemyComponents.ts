@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
-import type {Int, Rgb} from "@jsengine/engine/scene";
+import type {Int} from "@jsengine/engine/scene";
 import {SWARM_CATEGORY, UNSEEN_COUNT} from "../componentConventions";
 
 export const NORMAL_DAMAGE_TAKEN = 1;
@@ -24,7 +24,7 @@ export class Enemy extends Component {
     public speedUnitsPerSecond = 0;
     public points: Int = 0;
     public armour: Int = 0;
-    public woundedTint: Rgb = WHITE_RGB;
+    public woundedTint: Color = Color.WHITE;
     public steerCos = NO_STEER_COS;
     public steerSin = NO_STEER_SIN;
     public shownHitPoints = UNSEEN_COUNT;

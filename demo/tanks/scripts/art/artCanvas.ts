@@ -1,4 +1,4 @@
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "@jsengine/engine/rendering";
+import {CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 
 const CHANNELS = 4;
@@ -11,7 +11,7 @@ const SOLID = 1;
 const HALF = 0.5;
 const SIDES = 2;
 const SOLID_ALPHA = 0.95;
-const SHADOW_RGB = 0;
+const SHADOW_RGB = Color.BLACK;
 const NO_TRIM = 0;
 const FAINTEST = 0.012;
 
@@ -47,7 +47,7 @@ export class ArtCanvas {
         return this._data[(row * this.width + column) * CHANNELS + ALPHA];
     }
 
-    public blend(column: number, row: number, rgb: number, light: number, opacity: number): void {
+    public blend(column: number, row: number, rgb: Color, light: number, opacity: number): void {
         const data = this._data, at = (row * this.width + column) * CHANNELS, keep = SOLID - opacity, gain = light * opacity;
         data[at + RED] = data[at + RED] * keep + ((rgb >> RED_SHIFT) & CHANNEL_MASK) * gain;
         data[at + GREEN] = data[at + GREEN] * keep + ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) * gain;
@@ -75,7 +75,7 @@ export class ArtCanvas {
         }
     }
 
-    public outlineBeneath(rgb: number, opacity: number = SOLID): void {
+    public outlineBeneath(rgb: Color, opacity: number = SOLID): void {
         this.paintBeneath((column, row) => Math.max(this.alphaAt(column - 1, row), this.alphaAt(column + 1, row), this.alphaAt(column, row - 1), this.alphaAt(column, row + 1)) >= SOLID_ALPHA, rgb, opacity);
     }
 
@@ -147,7 +147,7 @@ export class ArtCanvas {
         return to;
     }
 
-    private paintBeneath(isBeneath: (column: number, row: number) => boolean, rgb: number, opacity: number): void {
+    private paintBeneath(isBeneath: (column: number, row: number) => boolean, rgb: Color, opacity: number): void {
         const beneath: number[] = [];
         for (let row = 0; row < this.height; row++) {
             for (let column = 0; column < this.width; column++) if (this.alphaAt(column, row) < SOLID_ALPHA && isBeneath(column, row)) beneath.push(row * this.width + column);

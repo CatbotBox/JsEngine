@@ -90,7 +90,8 @@ describe("the code of a project", () => {
         database.run("create table tokens (token text)");
         database.close();
         const {success, logs} = await bundled(`import tokens from "${away}/secret.db" with {type: "sqlite", embed: "true"};\nconsole.log(tokens);\n`, {target: "bun"});
-        expect([success, String(logs[0]).includes("is not a file of the project")]).toEqual([false, true]);
+        const said = logs.map(String).join("\n");
+        expect([success, said.includes("is not a file of the project") || said]).toEqual([false, true]);
     });
 
     test("uses its own files, its packages and the engine", async () => {

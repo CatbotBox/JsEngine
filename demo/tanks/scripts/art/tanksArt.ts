@@ -2,6 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import type {SpriteAnimation} from "@jsengine/engine/animation";
 import {ParticleEffect} from "@jsengine/engine/particles";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {EffectLook, TankModel, TanksEffect} from "../../generated/config";
 import {arenaDrawing} from "./arenaArt";
@@ -17,7 +18,7 @@ import type {TankRim} from "./tankArt";
 import {TankImageSet} from "./tankImageSet";
 
 const FLASH_OPACITY = 0.45;
-const POPUP_RGB = 0xffc83c;
+const POPUP_RGB = Color.hex("#ffc83c");
 const NO_FLASH = 0;
 const WOBBLE_UNITS = 0.3;
 const SINGLE_IMAGE = 0;
@@ -52,7 +53,7 @@ export class TanksArt extends Resource {
         this._drawingArena = undefined;
     }
 
-    public tank(model: TankModel, tint: number, rim: TankRim): TankImageSet {
+    public tank(model: TankModel, tint: Color, rim: TankRim): TankImageSet {
         for (const set of this._tanks) if (set.matches(model, tint, rim)) return set;
         const added = new TankImageSet(model, tint, rim, this._pixelsPerUnit);
         this._tanks.push(added);
@@ -87,11 +88,11 @@ export class TanksArt extends Resource {
         return this.cached(flashing ? "crateFlash" : "crate", (damage * CRATE_VARIANTS + kind) * 3 + side + 1, () => drawnCrate(kind, damage, side * WOBBLE_UNITS, flashing ? FLASH_OPACITY : NO_FLASH, this._pixelsPerUnit))!;
     }
 
-    public shell(direction: number, radiusUnits: number, coreRgb: number, glowRgb: number): SpriteImage {
+    public shell(direction: number, radiusUnits: number, coreRgb: Color, glowRgb: Color): SpriteImage {
         return this.cached(`shell ${radiusUnits} ${glowRgb}`, direction, () => drawnShell(direction, radiusUnits, coreRgb, glowRgb, this._pixelsPerUnit))!;
     }
 
-    public pickup(kind: number, tint: number, frame: number): SpriteImage {
+    public pickup(kind: number, tint: Color, frame: number): SpriteImage {
         return this.cached("pickup", kind * PICKUP_FRAMES + frame, () => drawnPickup(kind, tint, frame, this._pixelsPerUnit))!;
     }
 
@@ -124,11 +125,11 @@ export class TanksArt extends Resource {
         return this.cached("splinterPile", variant % DECAL_VARIANTS, () => drawnSplinterPile(variant % DECAL_VARIANTS, this._pixelsPerUnit))!;
     }
 
-    public plate(style: PlateStyle, widthUnits: number, rows: number, accentRgb: number): SpriteImage {
+    public plate(style: PlateStyle, widthUnits: number, rows: number, accentRgb: Color): SpriteImage {
         return this.cached(`plate ${style} ${widthUnits} ${rows} ${accentRgb}`, SINGLE_IMAGE, () => drawnPlate(style, widthUnits, rows, accentRgb, this._uiPixelsPerUnit))!;
     }
 
-    public logo(lines: readonly string[], rgb: number): SpriteImage {
+    public logo(lines: readonly string[], rgb: Color): SpriteImage {
         return this.cached(`logo ${rgb}`, SINGLE_IMAGE, () => drawnLogo(lines, rgb, this._uiPixelsPerUnit))!;
     }
 

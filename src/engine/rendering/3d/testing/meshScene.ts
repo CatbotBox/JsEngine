@@ -14,9 +14,10 @@ import type {Mesh} from "../mesh";
 import {createUnitCubeMesh} from "../meshAssetType";
 import {MeshRenderSettings} from "../meshRenderSettings";
 import {RenderMesh} from "../renderMesh";
+import {Color} from "../../color";
 import {Texture} from "../texture";
 
-const CUBE_RGB = 0x996633, OTHER_RGB = 0x3366CC;
+const CUBE_RGB = Color.hex("#996633"), OTHER_RGB = Color.hex("#3366cc");
 const DISABLED = false, ENABLED = true;
 const DIM = 0.4;
 const NARROWER_RADIANS = 0.7;

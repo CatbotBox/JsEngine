@@ -20,7 +20,7 @@ const BOOT_WIDTH_PX = 6;
 const FAR_SHADE = 0.28;
 const HALF = 0.5;
 const ELBOW_BACK_PX = 1.5;
-const SHADOW = flat(0x120a0c, 90);
+const SHADOW = flat("#120a0c", 90);
 const BOOT_ROWS = [
     "bbbb  ",
     "bbbbb ",
@@ -39,7 +39,7 @@ const PURSE_ROWS = [
     "ppppp",
     " ppp ",
 ];
-const PURSE = shaded(0xf0d8a8, 0xd0aa70, 0x94703f);
+const PURSE = shaded("#f0d8a8", "#d0aa70", "#94703f");
 const PURSE_LEFT_OF_HAND_PX = 1;
 const COIN_ROWS = [
     " cc ",

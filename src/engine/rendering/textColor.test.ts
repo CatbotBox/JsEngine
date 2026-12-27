@@ -1,9 +1,10 @@
+import {Color} from "./color";
 import {describe, expect, test} from "../testing/harness";
 import {TextColor} from "./textColor";
 
 describe("TextColor", () => {
     test("default, palette and RGB colours are distinct, including palette black and RGB black", () => {
-        const colors = [TextColor.DEFAULT, TextColor.BLACK, TextColor.rgb(0, 0, 0), TextColor.palette(16), TextColor.packedRgb(0xFFFFFF)];
+        const colors = [TextColor.DEFAULT, TextColor.BLACK, TextColor.rgb(0, 0, 0), TextColor.palette(16), TextColor.hex("#ffffff")];
         expect(new Set(colors).size).toBe(colors.length);
         expect(TextColor.isDefault(TextColor.DEFAULT)).toBe(true);
         expect(TextColor.isPalette(TextColor.BLACK)).toBe(true);
@@ -24,8 +25,8 @@ describe("TextColor", () => {
 
     test("accessors read back what the constructors packed", () => {
         expect(TextColor.paletteIndexOf(TextColor.palette(231))).toBe(231);
-        expect(TextColor.rgbOf(TextColor.rgb(0x12, 0x34, 0x56))).toBe(0x123456);
-        expect(TextColor.rgbOf(TextColor.packedRgb(0xAB123456))).toBe(0x123456);
+        expect(TextColor.rgbOf(TextColor.rgb(18, 52, 86))).toBe(Color.hex("#123456"));
+        expect(TextColor.rgbOf(TextColor.packedRgb(0xAB123456 as Color))).toBe(Color.hex("#123456"));
         expect(TextColor.rgb(256 + 1, 2, 3)).toBe(TextColor.rgb(1, 2, 3));
     });
 
@@ -38,7 +39,7 @@ describe("TextColor", () => {
     });
 
     test("isTextColor accepts exactly the encodable values", () => {
-        expect([TextColor.DEFAULT, TextColor.palette(255), TextColor.packedRgb(0xFFFFFF)].every(TextColor.isTextColor)).toBe(true);
-        expect([1, -1, 0.5, TextColor.palette(255) + 1, TextColor.packedRgb(0xFFFFFF) + 1, "0", undefined].some(TextColor.isTextColor)).toBe(false);
+        expect([TextColor.DEFAULT, TextColor.palette(255), TextColor.hex("#ffffff")].every(TextColor.isTextColor)).toBe(true);
+        expect([1, -1, 0.5, TextColor.palette(255) + 1, TextColor.hex("#ffffff") + 1, "0", undefined].some(TextColor.isTextColor)).toBe(false);
     });
 });

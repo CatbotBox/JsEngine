@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {Entity} from "../../../engine/core";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
@@ -42,7 +43,7 @@ function atlasTextures(device: FakeGpuDevice): FakeGpuTexture[] {
 }
 
 function overlayPixelsDrawn(scene: GpuUiScene): number {
-    return tileMarksOf(scene.world.resources.get(PixelFramebuffer), 0).drawnTiles;
+    return tileMarksOf(scene.world.resources.get(PixelFramebuffer), Color.BLACK).drawnTiles;
 }
 
 async function panelScene(skipsRepeatedFrames?: boolean): Promise<{scene: GpuUiScene, label: Entity}> {
@@ -82,13 +83,13 @@ describe("the gpu UI pass", () => {
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
         world.resources.insert(new UiButtonTheme());
         createLinesScene(em, LINES_UNITS, LINES_UNITS).line(1, 2, 10, 2, TextColor.RED);
-        em.createEntity("box paint", [fixedSize(6, 2), offsetBy(1, 5), boxPaintOf({fillColor: TextColor.packedRgb(0x203040)})]);
-        em.createEntity("image", [pictureOf(SpriteImage.solid(16, 16, 0x336699)), offsetBy(10, 5)]);
+        em.createEntity("box paint", [fixedSize(6, 2), offsetBy(1, 5), boxPaintOf({fillColor: TextColor.hex("#203040")})]);
+        em.createEntity("image", [pictureOf(SpriteImage.solid(16, 16, Color.hex("#336699"))), offsetBy(10, 5)]);
         em.createEntity("toggle", [Object.assign(new UiToggle(), {on: true, look: "checkbox"}), Object.assign(new UiButton(), {border: "none", paddingX: 0}), labelled("Log"), offsetBy(1, 8)]);
         await scene.settle();
         const instances = scene.drawnInstances(), countOf = (kind: number) => instances.filter(instance => instance.kind === kind).length;
         expect([countOf(UI_GPU_LINE), countOf(UI_GPU_IMAGE), countOf(UI_GPU_GLYPH), countOf(UI_GPU_FILL) + countOf(UI_GPU_ROUNDED_FILL) > 0]).toEqual([1, 2, 3, true]);
-        expect(decodedRgbOf(instances.find(({kind}) => kind === UI_GPU_LINE)!.color)).toBe(resolveTextColorRgb(TextColor.RED, 0));
+        expect(decodedRgbOf(instances.find(({kind}) => kind === UI_GPU_LINE)!.color)).toBe(resolveTextColorRgb(TextColor.RED, Color.BLACK));
         const last = scene.uiPasses().at(-1)!, draws = last.callsOf("draw").map(call => call.args as number[]);
         expect(draws.map(([, , , first]) => first)).toEqual(draws.map((_, index) => draws.slice(0, index).reduce((sum, [, count]) => sum + count, 0)));
         expect(draws.reduce((sum, [, count]) => sum + count, 0)).toBe(instances.length);
@@ -147,7 +148,7 @@ describe("the gpu UI pass", () => {
 describe("UiGpuDrawing", () => {
     function filled(count: number): UiGpuInstances {
         const instances = new UiGpuInstances(), clip = new SnappedUiRect().set(0, 0, 240, 160);
-        for (let index = 0; index < count; index++) instances.pushFill(UI_GPU_FILL, index, index, index + 4, index + 4, clip, uiGpuColorOf(0x336699, CHANNEL_MAX), 0);
+        for (let index = 0; index < count; index++) instances.pushFill(UI_GPU_FILL, index, index, index + 4, index + 4, clip, uiGpuColorOf(Color.hex("#336699"), CHANNEL_MAX), 0);
         return instances;
     }
 
@@ -180,7 +181,7 @@ describe("UiGpuDrawing", () => {
     });
 
     test("draws each batch from its first instance, setting the texture group only when the batch's texture changes", () => {
-        const {device, draw} = drawingOnFakeDevice(), image = SpriteImage.solid(4, 4, 0x336699), other = SpriteImage.solid(4, 4, 0x996633), batches = new UiGpuBatches();
+        const {device, draw} = drawingOnFakeDevice(), image = SpriteImage.solid(4, 4, Color.hex("#336699")), other = SpriteImage.solid(4, 4, Color.hex("#996633")), batches = new UiGpuBatches();
         batches.bind(image, 0);
         batches.bind(other, 3);
         batches.bind(image, 5);

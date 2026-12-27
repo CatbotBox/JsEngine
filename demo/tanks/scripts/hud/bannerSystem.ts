@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} 
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {PlateStyle} from "../art/plateArt";
@@ -32,7 +32,7 @@ const NO_SECONDS = -1;
 const NO_TARGET = -1;
 const NO_TIME = -1;
 const NO_GAINED_LIVES = 0;
-const UNTINTED_RGB = 0;
+const UNTINTED_RGB = Color.BLACK;
 const LINE_SEPARATOR = "\n";
 const CALLOUT_WHITE_SHARE = 0.6;
 
@@ -130,8 +130,8 @@ export class BannerSystem extends System {
         this.showCalloutText(callout, this._botCallouts.text, style?.tint ?? config.hud.textRgb);
     }
 
-    private showCalloutText(callout: Entity, text: string, rgb: number): void {
-        showUiText(this.world, callout, text, fineArtOf(this.world) === undefined ? rgb : mixedRgb(rgb, WHITE_RGB, CALLOUT_WHITE_SHARE));
+    private showCalloutText(callout: Entity, text: string, rgb: Color): void {
+        showUiText(this.world, callout, text, fineArtOf(this.world) === undefined ? rgb : mixedRgb(rgb, Color.WHITE, CALLOUT_WHITE_SHARE));
         plateUiText(this.world, callout, PlateStyle.Caption, text, rgb);
     }
 

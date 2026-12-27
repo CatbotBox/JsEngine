@@ -1,5 +1,5 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {formatHudText, UI_SIZE_MODES, UiImage, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {ShipModel, SwarmConfig} from "../../../generated/config";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
@@ -22,7 +22,7 @@ function showPicker(world: World, picker: Entity, description: Entity, text: str
 function showPreview(world: World, nodes: SwarmShipSelection, config: SwarmConfig, ship: ShipModel, unlocked: boolean): void {
     const entities = world.entityManager, preview = entities.getComponent<UiImage>(nodes.shipPreview, UiImage), title = config.hud.title;
     if (preview === undefined) return;
-    const tint = unlocked ? WHITE_RGB : title.lockedTint, image = shipPreviewImageOf(world, ship, title.shipPreviewScale);
+    const tint = unlocked ? Color.WHITE : title.lockedTint, image = shipPreviewImageOf(world, ship, title.shipPreviewScale);
     if (preview.image !== image) preview.image = image;
     if (preview.tint !== tint) preview.tint = tint;
     const frame = entities.getComponent<UiSize>(nodes.shipPreviewFrame, UiSize), size = entities.getComponent<UiSize>(nodes.shipPreview, UiSize);

@@ -1,25 +1,25 @@
+import {hexColorText} from "../../rendering/hexColor";
+import {Color} from "../../rendering/color";
 import {describe, expect, test} from "../../testing/harness";
-import {colorLuma, hexColorText, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./uiColorValue";
+import {colorLuma, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./uiColorValue";
 
-const RED = 0xFF0000;
-const YELLOW = 0xFFFF00;
-const GREEN = 0x00FF00;
-const CYAN = 0x00FFFF;
-const BLUE = 0x0000FF;
-const MAGENTA = 0xFF00FF;
-const WHITE = 0xFFFFFF;
-const BLACK = 0x000000;
-const MID_GREY = 0x808080;
+const RED = Color.hex("#ff0000");
+const YELLOW = Color.hex("#ffff00");
+const GREEN = Color.hex("#00ff00");
+const CYAN = Color.hex("#00ffff");
+const BLUE = Color.hex("#0000ff");
+const MAGENTA = Color.hex("#ff00ff");
+const WHITE = Color.hex("#ffffff");
+const BLACK = Color.hex("#000000");
+const MID_GREY = Color.hex("#808080");
 const SIXTH_TURN = 1 / 6;
 const MID_GREY_BRIGHTNESS = 0x80 / 0xFF;
 const KEPT_HUE = 0.7;
 const KEPT_SATURATION = 0.4;
 const CHANNEL_STEP = 15;
 const CHANNEL_LIMIT = 0xFF;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 
-function hsvOf(rgb: number, fallbackHue = 0, fallbackSaturation = 0): [number, number, number] {
+function hsvOf(rgb: Color, fallbackHue = 0, fallbackSaturation = 0): [number, number, number] {
     const hsv = hsvOfRgbInto(new UiHsvColor(), rgb, fallbackHue, fallbackSaturation);
     return [hsv.hue, hsv.saturation, hsv.brightness];
 }
@@ -46,7 +46,7 @@ describe("colour values", () => {
         for (let red = 0; red <= CHANNEL_LIMIT; red += CHANNEL_STEP) {
             for (let green = 0; green <= CHANNEL_LIMIT; green += CHANNEL_STEP) {
                 for (let blue = 0; blue <= CHANNEL_LIMIT; blue += CHANNEL_STEP) {
-                    const rgb = (red << RED_SHIFT) | (green << GREEN_SHIFT) | blue;
+                    const rgb = Color.rgb(red, green, blue);
                     const [hue, saturation, brightness] = hsvOf(rgb);
                     if (rgbOfHsv(hue, saturation, brightness) !== rgb) mismatched.push(rgb);
                 }
@@ -56,11 +56,11 @@ describe("colour values", () => {
     });
 
     test("hex text is a lowercase #rrggbb", () => {
-        expect([hexColorText(0xABCDEF), hexColorText(BLUE), hexColorText(BLACK)]).toEqual(["#abcdef", "#0000ff", "#000000"]);
+        expect([hexColorText(Color.hex("#abcdef")), hexColorText(BLUE), hexColorText(BLACK)]).toEqual(["#abcdef", "#0000ff", "#000000"]);
     });
 
     test("hex parsing takes #rgb, rrggbb and #rrggbb in any case, ignoring surrounding spaces", () => {
-        expect(["#abc", "#ABC", "abcdef", "#AbCdEf", " #123456 ", "000000"].map(parsedHexColor)).toEqual([0xAABBCC, 0xAABBCC, 0xABCDEF, 0xABCDEF, 0x123456, BLACK]);
+        expect(["#abc", "#ABC", "abcdef", "#AbCdEf", " #123456 ", "000000"].map(parsedHexColor)).toEqual([Color.hex("#aabbcc"), Color.hex("#aabbcc"), Color.hex("#abcdef"), Color.hex("#abcdef"), Color.hex("#123456"), BLACK]);
     });
 
     test("hex parsing rejects anything else", () => {

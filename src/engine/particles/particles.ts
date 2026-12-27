@@ -4,6 +4,7 @@ import {SystemGroup} from "../core/systemGroup";
 import type {World} from "../core/world";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {MS_PER_SECOND} from "../math/units";
+import type {Color} from "../rendering/color";
 import {PredictionTick} from "../network/predictionTick";
 import type {ParticleCrowd, ParticleReport, ParticleSpot} from "./particleCrowd";
 import type {ParticleEffect, ParticleLayer} from "./particleEffect";
@@ -18,7 +19,7 @@ const AT_LAST_STEP = 0;
 const VERSIONS_PER_CHANGE = 2;
 
 export interface BurstOptions {
-    readonly color?: number;
+    readonly color?: Color;
     readonly direction?: ReadonlyVec3;
     readonly countFraction?: number;
     readonly follow?: Entity;

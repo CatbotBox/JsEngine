@@ -1,21 +1,22 @@
 import {Texture} from "./texture";
 import type {AssetLoadOptions} from "../../platform";
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../packedRgb";
+import {Color} from "../color";
+import {CHANNEL_MASK, CHANNEL_MAX, clampToByte, GREEN_SHIFT, RED_SHIFT} from "../packedRgb";
 
 
 export class Material {
     public static readonly DEFAULT_NAME = "default";
 
     public diffuseTexture?: Texture;
-    public specularColor: number = 0;
+    public specularColor: Color = Color.BLACK;
     public shininess: number = 0;
-    public emissiveColor: number = 0;
+    public emissiveColor: Color = Color.BLACK;
     public specularTexturePath?: string;
     public specularTexture?: Texture;
 
     public constructor(
         public readonly name: string = Material.DEFAULT_NAME,
-        public diffuseColor: number = WHITE_RGB,
+        public diffuseColor: Color = Color.WHITE,
         public diffuseTexturePath?: string,
     ) {
     }
@@ -55,13 +56,13 @@ export function loadMaterialTextures(materials: readonly Material[], options: As
     }
 }
 
-export function packRgb(r: number, g: number, b: number): number {
-    return (clampToByte(r * CHANNEL_MAX) << RED_SHIFT) | (clampToByte(g * CHANNEL_MAX) << GREEN_SHIFT) | clampToByte(b * CHANNEL_MAX);
+export function packRgb(r: number, g: number, b: number): Color {
+    return Color.rgb(clampToByte(r * CHANNEL_MAX), clampToByte(g * CHANNEL_MAX), clampToByte(b * CHANNEL_MAX));
 }
 
-export function multiplyPackedRgb(a: number, b: number): number {
+export function multiplyPackedRgb(a: Color, b: Color): Color {
     const r = (((a >> RED_SHIFT) & CHANNEL_MASK) * ((b >> RED_SHIFT) & CHANNEL_MASK)) / CHANNEL_MAX;
     const g = (((a >> GREEN_SHIFT) & CHANNEL_MASK) * ((b >> GREEN_SHIFT) & CHANNEL_MASK)) / CHANNEL_MAX;
     const bl = ((a & CHANNEL_MASK) * (b & CHANNEL_MASK)) / CHANNEL_MAX;
-    return (clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(bl);
+    return Color.rgb(clampToByte(r), clampToByte(g), clampToByte(bl));
 }

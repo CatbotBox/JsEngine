@@ -18,6 +18,8 @@ export const UnlockedOption = {
 
 export type UnlockedOption = typeof UnlockedOption[keyof typeof UnlockedOption];
 
+const NO_TIPS: ReadonlySet<string> = new Set();
+
 const UNLOCK_LISTS = {
     [UnlockedOption.Ship]: "ships",
     [UnlockedOption.Difficulty]: "difficulties",
@@ -40,6 +42,7 @@ export class SwarmProgress extends Resource {
     public highScores: HighScoreBook = emptyHighScoreBook();
     public stats: LifetimeStats = noLifetimeStats();
     public seenTips = false;
+    public hiddenTips = NO_TIPS;
     public newHighScore: NewHighScore | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
     public revision = 0;
@@ -73,11 +76,17 @@ export function recordHighScore(world: World, mode: HighScoreMode, difficulty: s
     return rank;
 }
 
-export function markTipsSeen(world: World): void {
+export function isTipUnseen(world: World, tip: string): boolean {
+    const {seenTips, hiddenTips} = swarmProgressOf(world);
+    return !seenTips || hiddenTips.has(tip);
+}
+
+export function markTipsSeen(world: World, exceptHidden = NO_TIPS): void {
     const progress = swarmProgressOf(world);
-    if (progress.seenTips) return;
+    if (progress.seenTips && exceptHidden.size === progress.hiddenTips.size) return;
     progress.seenTips = true;
-    saveDataOf(world).save(TIPS_DOCUMENT, {seen: true});
+    progress.hiddenTips = exceptHidden;
+    saveDataOf(world).save(TIPS_DOCUMENT, {seen: true, hidden: new Set(exceptHidden)});
 }
 
 export function saveRunOptions(world: World): void {

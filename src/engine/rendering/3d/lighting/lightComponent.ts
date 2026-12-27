@@ -1,20 +1,21 @@
 import {Component} from "../../../core";
-import {WHITE_RGB, PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../packedRgb";
+import {Color} from "../../color";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../packedRgb";
 
 
 export abstract class LightComponent extends Component {
-    protected constructor(private _color: number = WHITE_RGB, private _intensity: number = 1) {
+    protected constructor(private _color: Color = Color.WHITE, private _intensity: number = 1) {
         super();
         this.color = _color;
         this.intensity = _intensity;
     }
 
-    get color(): number {
+    get color(): Color {
         return this._color;
     }
 
-    set color(packedRgb: number) {
-        this._color = packedRgb & PACKED_RGB_MASK;
+    set color(packedRgb: Color) {
+        this._color = Color.packedRgb(packedRgb);
     }
 
     get intensity(): number {
@@ -30,7 +31,7 @@ export abstract class LightComponent extends Component {
     }
 }
 
-export function writeScaledPackedRgb(packedRgb: number, intensity: number, out: Float32Array, offset: number): void {
+export function writeScaledPackedRgb(packedRgb: Color, intensity: number, out: Float32Array, offset: number): void {
     const scale = intensity / CHANNEL_MAX;
     out[offset] = ((packedRgb >> RED_SHIFT) & CHANNEL_MASK) * scale;
     out[offset + 1] = ((packedRgb >> GREEN_SHIFT) & CHANNEL_MASK) * scale;

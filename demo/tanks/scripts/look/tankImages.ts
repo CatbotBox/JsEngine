@@ -1,5 +1,5 @@
 import {Resource} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {LookConfig, TankShapeKind} from "../../generated/config";
 import {DIRECTIONS} from "../directions";
@@ -30,24 +30,24 @@ const CRACK_EMBER_PATTERN = 0;
 const DARKENING_PER_DAMAGE = 0.25;
 const FULLY_DARKENED = 1;
 
-type PartRgb = (part: TankPart, x: number, y: number) => number;
+type PartRgb = (part: TankPart, x: number, y: number) => Color;
 
 function isTrackOrGun(part: TankPart): boolean {
     return part === TankPart.Tread || part === TankPart.TreadLink || part === TankPart.Barrel;
 }
 
-function partRgb(part: TankPart, tint: number, treadPhase: number, look: LookConfig): number {
+function partRgb(part: TankPart, tint: Color, treadPhase: number, look: LookConfig): Color {
     switch (part) {
         case TankPart.Tread: return treadPhase === LINKED_PHASE ? look.treadLinkRgb : look.treadRgb;
         case TankPart.TreadLink: return treadPhase === LINKED_PHASE ? look.treadRgb : look.treadLinkRgb;
         case TankPart.Hull: return scaledRgb(tint, look.hullShadeFactor);
-        case TankPart.Turret: return mixedRgb(tint, WHITE_RGB, look.turretLightenFraction);
+        case TankPart.Turret: return mixedRgb(tint, Color.WHITE, look.turretLightenFraction);
         case TankPart.Barrel: return look.barrelRgb;
         default: return tint;
     }
 }
 
-function damagedRgb(part: TankPart, x: number, y: number, direction: number, damage: number, rgb: number, look: LookConfig): number {
+function damagedRgb(part: TankPart, x: number, y: number, direction: number, damage: number, rgb: Color, look: LookConfig): Color {
     if (damage === NO_DAMAGE || isTrackOrGun(part)) return rgb;
     const pattern = (x * CRACK_X_WEIGHT + y * CRACK_Y_WEIGHT + direction) % CRACK_SPACING;
     if (pattern === CRACK_EMBER_PATTERN && damage > FIRST_DAMAGE) return look.wreckEmberRgb;
@@ -55,7 +55,7 @@ function damagedRgb(part: TankPart, x: number, y: number, direction: number, dam
     return mixedRgb(rgb, look.wreckRgb, Math.min(FULLY_DARKENED, damage * DARKENING_PER_DAMAGE));
 }
 
-function wreckRgb(part: TankPart, x: number, y: number, direction: number, look: LookConfig): number {
+function wreckRgb(part: TankPart, x: number, y: number, direction: number, look: LookConfig): Color {
     if (isTrackOrGun(part)) return look.wreckTreadRgb;
     if (part === TankPart.Turret) return scaledRgb(look.wreckRgb, WRECK_TURRET_FACTOR);
     return (x * EMBER_X_WEIGHT + y * EMBER_Y_WEIGHT + direction) % EMBER_SPACING === EMBER_REMAINDER ? look.wreckEmberRgb : look.wreckRgb;
@@ -75,7 +75,7 @@ class ShapeImages {
     public constructor(shape: TankShapeKind, look: LookConfig) {
         this.parts = Array.from({length: DIRECTIONS}, (_, direction) => tankPartsFacing(shape, direction));
         this.wrecks = Array.from({length: DIRECTIONS}, (_, direction) => this.drawn(direction, NO_RECOIL, (part, x, y) => wreckRgb(part, x, y, direction, look), look));
-        this.flashes = Array.from({length: DIRECTIONS}, (_, direction) => this.drawn(direction, NO_RECOIL, () => WHITE_RGB));
+        this.flashes = Array.from({length: DIRECTIONS}, (_, direction) => this.drawn(direction, NO_RECOIL, () => Color.WHITE));
     }
 
     public drawn(direction: number, retractedBarrelPixels: number, rgbOf: PartRgb, scorchLookOrNone?: LookConfig): SpriteImage {
@@ -105,7 +105,7 @@ export class TankImages extends Resource {
         return this.shapeImages(shape).parts[direction].barrelPixels;
     }
 
-    public facing(shape: TankShapeKind, direction: number, tint: number, damage: number, retractedBarrelPixels: number = NO_RECOIL, treadPhase: number = RESTING_PHASE): SpriteImage {
+    public facing(shape: TankShapeKind, direction: number, tint: Color, damage: number, retractedBarrelPixels: number = NO_RECOIL, treadPhase: number = RESTING_PHASE): SpriteImage {
         const images = this.shapeImages(shape), look = this._look!, barrelPixels = images.parts[direction].barrelPixels;
         let cached = images.byTint.get(tint);
         if (cached === undefined) {

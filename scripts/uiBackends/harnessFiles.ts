@@ -1,3 +1,5 @@
+import type {Color} from "../../src/engine/rendering";
+
 export const HARNESS_SCHEME = "harness";
 export const HARNESS_ORIGIN = `${HARNESS_SCHEME}://bundle`;
 export const HARNESS_DIRECTORY_FLAG = "--harness-dir=";
@@ -20,7 +22,7 @@ export interface HarnessFixture {
     readonly file: string;
     readonly widthPx: number;
     readonly heightPx: number;
-    readonly backgroundRgb: number;
+    readonly backgroundRgb: Color;
     readonly instanceCount: number;
     readonly atlasSidePx: number;
     readonly textures: readonly HarnessTextureSize[];

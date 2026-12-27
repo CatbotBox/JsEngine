@@ -19,11 +19,11 @@ export interface EffectClip {
 
 const BUBBLE_WIDTH_PX = 28;
 const BUBBLE_HEIGHT_PX = 26;
-const CREAM = shaded(0xfffcf2, 0xf4ead8, 0xd8c4aa);
-const ALARM = shaded(0xffe890, 0xf4c04a, 0xc8862c);
-const STORM = shaded(0x584058, 0x3e2a40, 0x281a2c);
+const CREAM = shaded("#fffcf2", "#f4ead8", "#d8c4aa");
+const ALARM = shaded("#ffe890", "#f4c04a", "#c8862c");
+const STORM = shaded("#584058", "#3e2a40", "#281a2c");
 const SYMBOL: Palette = {
-    a: flat(0x8a5a2a), r: flat(0xd03a3a), R: flat(0x942232), k: flat(0x3a2230), g: flat(0x2f8a46), y: flat(0xffd84c), Y: flat(0xe89a30), b: flat(0x4a78c0), B: flat(0x9cc8f0), w: flat(0xffffff), p: flat(0xf08a98),
+    a: flat("#8a5a2a"), r: flat("#d03a3a"), R: flat("#942232"), k: flat("#3a2230"), g: flat("#2f8a46"), y: flat("#ffd84c"), Y: flat("#e89a30"), b: flat("#4a78c0"), B: flat("#9cc8f0"), w: flat("#ffffff"), p: flat("#f08a98"),
 };
 
 function bubble(paper: Ink, symbol: readonly string[], shiftY: number): () => Picture {
@@ -60,7 +60,7 @@ export const EMOTES: EffectArt = {
     ],
 };
 
-const DUST = shaded(0xf0e0c4, 0xd4bc98, 0xa88c6c);
+const DUST = shaded("#f0e0c4", "#d4bc98", "#a88c6c");
 const DUST_FRAMES = [
     [[14, 9, 2.4], [18, 9, 1.8]], [[11, 8.5, 2.8], [20, 8.5, 2.4], [16, 9, 2]], [[8, 8, 2.4], [23, 8, 2.2], [15, 8, 1.6]], [[5, 7, 1.5], [26, 7, 1.4]],
 ] as const;
@@ -78,16 +78,16 @@ export const PUFFS: EffectArt = {
             canvas.detail(layer => clouds.forEach(([x, y, radius]) => layer.ellipse(x, y, radius, radius, DUST)));
             return canvas;
         })},
-        {name: "sparkle", frameMs: 90, loop: "Once", pictures: SPARKLE_FRAMES.map(rows => () => new Canvas(32, 12).detail(layer => layer.stamp(rows, 11, 1, {y: flat(0xffe27a), w: SHINE})))},
+        {name: "sparkle", frameMs: 90, loop: "Once", pictures: SPARKLE_FRAMES.map(rows => () => new Canvas(32, 12).detail(layer => layer.stamp(rows, 11, 1, {y: flat("#ffe27a"), w: SHINE})))},
     ],
 };
 
 export const COIN: StillArt = {
     name: "coin",
-    picture: () => new Canvas(8, 8).detail(layer => layer.stamp([" gggg ", "gggggg", "gggggg", "gggggg", "gggggg", " gggg "], 1, 1, {g: BRASS})).detail(layer => layer.rect(3, 3, 2, 2, flat(0xb88430)).put(2, 2, SHINE)).outline(),
+    picture: () => new Canvas(8, 8).detail(layer => layer.stamp([" gggg ", "gggggg", "gggggg", "gggggg", "gggggg", " gggg "], 1, 1, {g: BRASS})).detail(layer => layer.rect(3, 3, 2, 2, flat("#b88430")).put(2, 2, SHINE)).outline(),
 };
 
 export const CONFETTI: StillArt = {
     name: "confetti",
-    picture: () => new Canvas(3, 3).detail(layer => layer.stamp(["ww ", "www", " dd"], 0, 0, {w: SHINE, d: flat(0xc8c8c8)})),
+    picture: () => new Canvas(3, 3).detail(layer => layer.stamp(["ww ", "www", " dd"], 0, 0, {w: SHINE, d: flat("#c8c8c8")})),
 };

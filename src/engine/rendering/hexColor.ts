@@ -1,3 +1,8 @@
+import type {Color} from "./color";
+import {PACKED_RGB_MASK} from "./packedRgb";
+
+export type HexColorText = `#${string}`;
+
 export const HEX_COLOR_PREFIX = "#";
 const HEX_COLOR_DIGITS = 6;
 const HEX_RADIX = 16;
@@ -17,14 +22,14 @@ function isHexDigit(code: number): boolean {
         || (code >= CODE_A && code <= CODE_F);
 }
 
-export function hexColorOf(rgb: number): string {
-    return HEX_COLOR_PREFIX + rgb.toString(HEX_RADIX).padStart(HEX_COLOR_DIGITS, "0");
+export function hexColorText(color: Color): HexColorText {
+    return `${HEX_COLOR_PREFIX}${(color & PACKED_RGB_MASK).toString(HEX_RADIX).padStart(HEX_COLOR_DIGITS, "0")}`;
 }
 
-export function rgbOfHexColorText(json: unknown): number | undefined {
+export function rgbOfHexColorText(json: unknown): Color | undefined {
     if (typeof json !== "string" || json.length !== HEX_COLOR_PREFIX.length + HEX_COLOR_DIGITS || !json.startsWith(HEX_COLOR_PREFIX)) return undefined;
     for (let i = HEX_COLOR_PREFIX.length; i < json.length; i++) {
         if (!isHexDigit(json.charCodeAt(i))) return undefined;
     }
-    return Number.parseInt(json.slice(HEX_COLOR_PREFIX.length), HEX_RADIX);
+    return Number.parseInt(json.slice(HEX_COLOR_PREFIX.length), HEX_RADIX) as Color;
 }

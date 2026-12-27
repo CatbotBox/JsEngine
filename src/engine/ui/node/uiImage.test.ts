@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {attachChildren, componentOf, createUiTestWorld, drawnCommandsOf, fixedSize, labelled, rectOf, spawnRoot} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
+import {Color} from "../../rendering/color";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {UiBox} from "./uiBox";
 import {UI_DRAW_IMAGE, UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
@@ -9,12 +10,12 @@ import {UiImage} from "./uiImage";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const CROSS_RGB = 0xFFFFFF;
-const TINT_RGB = 0x00FFCC;
+const CROSS_RGB = Color.hex("#ffffff");
+const TINT_RGB = Color.hex("#00ffcc");
 const HALF_OPAQUE = 0.5;
 const CROSS_SIDE = 3;
 const WIDE_SIDE = 6;
-const OUT_OF_RANGE_RGB = 0x1FFFFFF;
+const OUT_OF_RANGE_RGB = 0x1FFFFFF as Color;
 const FRAMED_WIDTH = 4;
 const FRAMED_HEIGHT = 3;
 
@@ -27,7 +28,7 @@ function imagesOf(list: UiDrawList) {
         kind === UI_DRAW_IMAGE ? [{x, y, width, height, clip, image: list.images[command], tint: list.tints[command], opacity: list.opacities[command]}] : []);
 }
 
-function imageOf(image: SpriteImage | undefined, tint: number = CROSS_RGB, opacity: number = 1): UiImage {
+function imageOf(image: SpriteImage | undefined, tint: Color = CROSS_RGB, opacity: number = 1): UiImage {
     return Object.assign(new UiImage(), {image, tint, opacity});
 }
 

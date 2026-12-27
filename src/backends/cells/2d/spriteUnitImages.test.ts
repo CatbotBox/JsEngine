@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {imageAtOnePixelPerUnit} from "./spriteUnitImages";
 
@@ -15,12 +16,12 @@ function imageOf(width: number, height: number, pixels: readonly (readonly numbe
 
 describe("imageAtOnePixelPerUnit", () => {
     test("an image at one pixel per unit is itself", () => {
-        const image = SpriteImage.solid(2, 1, 0x123456);
+        const image = SpriteImage.solid(2, 1, Color.hex("#123456"));
         expect(imageAtOnePixelPerUnit(image)).toBe(image);
     });
 
     test("an image drawn finer comes back at one pixel per unit, computed once", () => {
-        const plain = SpriteImage.fromPattern(["r b", " rb"], {r: 0xFF0000, b: 0x0000FF});
+        const plain = SpriteImage.fromPattern(["r b", " rb"], {r: Color.hex("#ff0000"), b: Color.hex("#0000ff")});
         const fine = finerSpriteImage(plain, PIXELS_PER_UNIT), unit = imageAtOnePixelPerUnit(fine);
         expect([unit.sizeX, unit.sizeY]).toEqual([plain.sizeX, plain.sizeY]);
         expect([...unit.rgba]).toEqual([...plain.rgba]);

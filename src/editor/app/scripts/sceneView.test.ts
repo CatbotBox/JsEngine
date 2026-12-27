@@ -2,7 +2,7 @@ import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engin
 import {NO_MODIFIERS} from "@jsengine/engine/input";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import {HALF} from "@jsengine/engine/math";
-import {TextColor} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiEvents, UiFocus, UiRect, UiText, UiWorldView} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import {editorSessionOf} from "../../model/editorSession";
@@ -28,8 +28,8 @@ const CTRL = {...NO_MODIFIERS, ctrl: true};
 const PREFAB = "prefabs/box.prefab.json";
 const SCRIPT = "scripts/game.ts";
 const SELECTION_NAME = "selectionName";
-const BEN = memberNamed(2, "Ben", 0xF76B15);
-const CLEO = memberNamed(3, "Cleo", 0x30A46C);
+const BEN = memberNamed(2, "Ben", Color.hex("#f76b15"));
+const CLEO = memberNamed(3, "Cleo", Color.hex("#30a46c"));
 const NO_CAMERA_PROBLEM = "The scene has no camera to look through";
 
 const worlds: SceneViewTestWorld[] = [];
@@ -38,7 +38,7 @@ afterEach(() => {
     for (const world of worlds.splice(0)) world.dispose();
 });
 
-function memberNamed(id: number, name: string, color: number): CollabMember {
+function memberNamed(id: number, name: string, color: Color): CollabMember {
     return {id, name, color, role: "editor", presence: {activeScene: null, selection: [], unsavedFiles: []}};
 }
 

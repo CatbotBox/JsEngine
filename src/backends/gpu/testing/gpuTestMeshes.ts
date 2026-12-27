@@ -1,4 +1,5 @@
 import {Vec} from "../../../engine/math/types/vec";
+import {Color} from "../../../engine/rendering/color";
 import {Material} from "../../../engine/rendering/3d/material";
 import {Mesh} from "../../../engine/rendering/3d/mesh";
 import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
@@ -6,7 +7,7 @@ import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
 export const LOD_GRID_CELLS = [32, 16, 8, 2];
 const GRID_HALF_SIZE = 1;
 
-export function quad(material: Material = new Material("flat", 0x336699)): Mesh {
+export function quad(material: Material = new Material("flat", Color.hex("#336699"))): Mesh {
     const builder = new MeshBuilder();
     builder.vertices.push(Vec.alloc3(-1, -1, 0), Vec.alloc3(1, -1, 0), Vec.alloc3(1, 1, 0), Vec.alloc3(-1, 1, 0));
     builder.uvs.push(Vec.alloc2(0, 0), Vec.alloc2(1, 0), Vec.alloc2(1, 1), Vec.alloc2(0, 1));
@@ -39,7 +40,7 @@ function grid(cellsPerSide: number, material: Material): Mesh {
 }
 
 export function meshWithLods(): Mesh {
-    const material = new Material("grid", 0x669933);
+    const material = new Material("grid", Color.hex("#669933"));
     const [finest, ...coarser] = LOD_GRID_CELLS.map(cells => grid(cells, material));
     finest.attachLods(coarser);
     return finest;

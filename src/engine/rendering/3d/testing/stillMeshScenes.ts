@@ -19,6 +19,7 @@ import {SpriteImage} from "../../2d/spriteImage";
 import {FrameRedraw} from "../../frameRedraw";
 import type {RenderWalkCounter} from "../meshRenderStats";
 import {createUnitCubeMesh} from "../meshAssetType";
+import {Color} from "../../color";
 import {RenderMesh} from "../renderMesh";
 import {MESH_SCENE_CHANGES, MESH_SCENE_REPEATS, MeshScene} from "./meshScene";
 import type {MeshSceneChange} from "./meshScene";
@@ -28,7 +29,7 @@ const STILL_STEPS = 10;
 const FALLING_STEPS = 10;
 const MOST_STEPS_TO_SLEEP = 600;
 const NO_DRAWING = 0;
-const FLOOR_RGB = 0x808080, BOX_RGB = 0x996633;
+const FLOOR_RGB = Color.hex("#808080"), BOX_RGB = Color.hex("#996633");
 const FLOOR_Y = -2, FLOOR_HALF_HEIGHT = 0.5, FLOOR_HALF_WIDTH = 10, BOXES_Z = 6;
 const BOXES_Y = [-0.5, 0.8, 2.1];
 const PUSH_UNITS_PER_SECOND = 3;
@@ -57,7 +58,7 @@ function redrawn(rig: StillMeshRig): unknown {
     return rig.picture();
 }
 
-function box(world: World, name: string, y: number, body: PhysicsBody, halfWidth: number, rgb: number): Entity {
+function box(world: World, name: string, y: number, body: PhysicsBody, halfWidth: number, rgb: Color): Entity {
     return world.entityManager.createEntity(name, [
         new RenderMesh(createUnitCubeMesh(), rgb), new LocalPosition(0, y, BOXES_Z), new LocalRotation(), new LocalToWorld(),
         new BoxCollider(halfWidth, FLOOR_HALF_HEIGHT, halfWidth), new Velocity(), new AngularVelocity(), body,

@@ -15,7 +15,7 @@ import {
     PredictedGhost,
 } from "../../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
-import type {PrefabAsset, Rgb} from "../../../src/engine/scene";
+import type {PrefabAsset} from "../../../src/engine/scene";
 import {particlesOf} from "../../../src/engine/particles";
 import {LocalPosition} from "../../../src/engine/translation";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
@@ -53,6 +53,7 @@ import {maxEnemiesAliveOf} from "../../../demo/swarm/scripts/bosses/bossActions"
 import {difficultyOf, scaledHitPoints} from "../../../demo/swarm/scripts/flow/runOptions";
 import {extraPlayerScale} from "../../../demo/swarm/scripts/waves/teamScaling";
 import {rampStepsAt, waveCurveValueAt} from "../../../demo/swarm/scripts/waves/waveCurves";
+import type {Color} from "../../../src/engine/rendering";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {UiFocus, UiInteractable} from "../../../src/engine/ui";
@@ -327,7 +328,7 @@ interface BossView {
     readonly phase: BossPhase;
     readonly hitPoints: number;
     readonly maxHitPoints: number;
-    readonly woundedTint: Rgb;
+    readonly woundedTint: Color;
 }
 
 function liveBossesIn(world: World): BossView[] {

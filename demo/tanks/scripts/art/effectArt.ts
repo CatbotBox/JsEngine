@@ -2,7 +2,7 @@ import {LoopMode, SpriteAnimation, SpriteAnimationClip} from "@jsengine/engine/a
 import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
 import {drawTurnsOf, ParticleTurn} from "@jsengine/engine/particles";
 import type {ParticleEffect} from "@jsengine/engine/particles";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {EffectLook} from "../../generated/config";
 import {ArtCanvas} from "./artCanvas";
@@ -24,15 +24,15 @@ interface EffectDrawing {
     readonly draw: (progress: number, random: Random) => readonly ArtPart[];
 }
 
-const WHITE = 0xffffff;
-const HOT_RGB = 0xfff3c4;
-const FLAME_RGB = 0xffa63a;
-const BURN_RGB = 0xd9481c;
-const EMBER_RGB = 0x8a2f1c;
-const SOOT_RGB = 0x4a403a;
-const DARK_SOOT_RGB = 0x2b2522;
-const WOOD_RGB = 0xc8925a;
-const STONE_RGB = 0x7d756d;
+const WHITE = Color.hex("#ffffff");
+const HOT_RGB = Color.hex("#fff3c4");
+const FLAME_RGB = Color.hex("#ffa63a");
+const BURN_RGB = Color.hex("#d9481c");
+const EMBER_RGB = Color.hex("#8a2f1c");
+const SOOT_RGB = Color.hex("#4a403a");
+const DARK_SOOT_RGB = Color.hex("#2b2522");
+const WOOD_RGB = Color.hex("#c8925a");
+const STONE_RGB = Color.hex("#7d756d");
 const VARIANT_SEED = 7919;
 const WHOLE = 1;
 const PUFF_SHADES = 3;
@@ -58,7 +58,7 @@ function puffsAround(random: Random, count: number, radius: number, nearest: num
     });
 }
 
-function shadedPuffs(puffs: readonly Puff[], shades: readonly number[]): readonly ArtPart[] {
+function shadedPuffs(puffs: readonly Puff[], shades: readonly Color[]): readonly ArtPart[] {
     return shades.flatMap((rgb, step) => puffs.map(({x, y, radius}) => {
         const lift = radius * step / PUFF_SHADES;
         return disc(x - lift * 0.45, y - lift * 0.65, radius - lift, {rgb});
@@ -81,7 +81,7 @@ function drawFlash(progress: number, random: Random): readonly ArtPart[] {
 
 function drawSmoke(progress: number, random: Random): readonly ArtPart[] {
     const radius = 0.6 + progress * 0.8, thinning = WHOLE - progress * 0.45;
-    return shadedPuffs([{x: 0, y: 0, radius: radius * 0.6 * thinning}, ...puffsAround(random, 5, radius, 0.45, 0.65, 0.4 * thinning, 0.6 * thinning)], [0xb4b4b4, 0xdadada, 0xf6f6f6]);
+    return shadedPuffs([{x: 0, y: 0, radius: radius * 0.6 * thinning}, ...puffsAround(random, 5, radius, 0.45, 0.65, 0.4 * thinning, 0.6 * thinning)], [Color.hex("#b4b4b4"), Color.hex("#dadada"), Color.hex("#f6f6f6")]);
 }
 
 function drawBlast(progress: number, random: Random): readonly ArtPart[] {
@@ -143,7 +143,7 @@ export function finerLayer(layer: EffectLayer, look: EffectLook, frames: SpriteA
         ...layer, frames,
         ...(pointed === true ? {turn: ALONG_FLIGHT} : {}),
         ...(alone === true ? {burst: ONE_PARTICLE, start: undefined} : {}),
-        ...(ownColours === true ? {colors: [WHITE_RGB], endColor: undefined} : {}),
+        ...(ownColours === true ? {colors: [Color.WHITE], endColor: undefined} : {}),
         ...(unfading === true ? {opacityOverLife: undefined} : {}),
     };
 }

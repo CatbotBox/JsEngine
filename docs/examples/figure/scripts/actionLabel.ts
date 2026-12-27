@@ -5,8 +5,8 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiText} from "@jsengine/engine/ui";
 
 const GLOW_SECONDS = 0.25;
-const LIT = {box: TextColor.packedRgb(0xffcf3a), text: TextColor.packedRgb(0x241636)};
-const UNLIT = {box: TextColor.packedRgb(0x4a3a8c), text: TextColor.packedRgb(0xfaf6f0)};
+const LIT = {box: TextColor.hex("#ffcf3a"), text: TextColor.hex("#241636")};
+const UNLIT = {box: TextColor.hex("#4a3a8c"), text: TextColor.hex("#faf6f0")};
 
 export class ActionLabel extends Component {
     public action = "";

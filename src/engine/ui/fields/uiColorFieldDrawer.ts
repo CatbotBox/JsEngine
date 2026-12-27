@@ -1,14 +1,13 @@
 import {EntityQuery} from "../../core";
 import type {WorldSource} from "../../core/worldSource";
-import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
+import {Color} from "../../rendering/color";
+import {hexColorText} from "../../rendering/hexColor";
 import {TextColor} from "../../rendering/textColor";
-import type {Rgb} from "../../scene/fieldTypeAliases";
 import {UiColorField} from "./uiColorField";
 import {colorHexLeftColumns, colorSwatchColumns} from "./uiColorFieldColumns";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
 import {UiThemeWatch} from "../uiThemeWatch";
 import {builtInUiColorFieldTheme, colorFieldThemeOf} from "./uiColorFieldTheme";
-import {hexColorText} from "./uiColorValue";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
@@ -30,15 +29,15 @@ const MIXED_SWATCH_GLYPH = "▒";
 const FIELD_COMPONENTS = {field: UiColorField, text: UiText};
 const OPTIONAL_COMPONENTS = {interactable: UiInteractable};
 
-function dimmedRgb(rgb: Rgb): Rgb {
-    return (rgb >> HALVING_SHIFT) & DIMMED_CHANNELS_MASK;
+function dimmedRgb(rgb: Color): Color {
+    return ((rgb >> HALVING_SHIFT) & DIMMED_CHANNELS_MASK) as Color;
 }
 
 export class UiColorFieldDrawer implements UiContentDrawer {
     private readonly _query: EntityQuery<[typeof UiRect, typeof UiColorField, typeof UiText]>;
     private readonly _themeWatch = new UiThemeWatch(builtInUiColorFieldTheme());
     private readonly _drawn: boolean[] = [];
-    private readonly _values: Rgb[] = [];
+    private readonly _values: Color[] = [];
     private readonly _foregrounds: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
     private readonly _mixed: boolean[] = [];
@@ -68,7 +67,7 @@ export class UiColorFieldDrawer implements UiContentDrawer {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
             this._drawn[node] = true;
-            this._values[node] = field.value & PACKED_RGB_MASK;
+            this._values[node] = Color.packedRgb(field.value);
             this._foregrounds[node] = text.foreground;
             this._disabled[node] = interactable?.disabled === true;
             this._mixed[node] = field.mixed;

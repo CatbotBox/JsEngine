@@ -2,7 +2,7 @@ import {EntityCommandBuffer, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {asFloat32Array, MAT4_ELEMENT, Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
-import {BLACK_RGB, Camera, CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Camera, CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalRotation, LocalToWorld, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
@@ -32,7 +32,7 @@ interface PlaceRow {
     readonly localToWorld: {readonly matrix: ReadonlyVec<16>};
 }
 
-function channelOf(rgb: number, shift: number): number {
+function channelOf(rgb: Color, shift: number): number {
     return ((rgb >> shift) & CHANNEL_MASK) / CHANNEL_MAX;
 }
 
@@ -50,7 +50,7 @@ export class MarbleSurfaceSystem extends System {
     private readonly viewRotation = Vec.alloc4();
     private readonly glassRotation = Vec.alloc4();
     private marbleRadiusUnits = NO_RADIUS_UNITS;
-    private floorColor = BLACK_RGB;
+    private floorColor = Color.BLACK;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, BoardMeshSystem];

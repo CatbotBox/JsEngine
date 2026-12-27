@@ -2,6 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, Component, System} from "
 import type {EntityCommandBuffer} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {HALF, Vec3} from "@jsengine/engine/math";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
@@ -10,7 +11,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const OVERHANG = 0.25;
-const CRATE_COLORS = [0xffcf3a, 0xff8f4a];
+const CRATE_COLORS = [Color.hex("#ffcf3a"), Color.hex("#ff8f4a")];
 
 export class Crate extends Component {
 }

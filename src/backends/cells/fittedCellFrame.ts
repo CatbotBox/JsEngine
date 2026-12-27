@@ -1,3 +1,4 @@
+import {Color} from "../../engine/rendering/color";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
@@ -60,7 +61,7 @@ function drawPicture(frame: CellFrame, fitted: CellFrame): void {
     }
 }
 
-function drawHalves(fitted: CellFrame, index: number, top: number, bottom: number): void {
+function drawHalves(fitted: CellFrame, index: number, top: Color, bottom: Color): void {
     const isTopOpen = top === NO_COLOR;
     fitted.kind[index] = CellKind.Text;
     fitted.glyph[index] = isTopOpen ? LOWER_HALF_BLOCK : UPPER_HALF_BLOCK;
@@ -68,7 +69,7 @@ function drawHalves(fitted: CellFrame, index: number, top: number, bottom: numbe
     fitted.background[index] = isTopOpen || bottom === NO_COLOR ? fitted.backgroundStyle.background : TextColor.packedRgb(bottom);
 }
 
-function backdropOf({backgroundStyle: {background}}: CellFrame): number {
+function backdropOf({backgroundStyle: {background}}: CellFrame): Color {
     return resolveTextColorRgb(background, NO_COLOR);
 }
 
@@ -79,7 +80,7 @@ function sourceSpans(length: number, sourceLength: number): readonly Span[] {
     });
 }
 
-function averageRgb(frame: CellFrame, columns: Span, halfRows: Span, backdrop: number): number {
+function averageRgb(frame: CellFrame, columns: Span, halfRows: Span, backdrop: Color): Color {
     let red = 0, green = 0, blue = 0, drawn = 0, counted = 0;
     for (let halfRow = halfRows.from; halfRow < halfRows.to; halfRow++) {
         for (let column = columns.from; column < columns.to; column++) {
@@ -94,7 +95,7 @@ function averageRgb(frame: CellFrame, columns: Span, halfRows: Span, backdrop: n
     }
     const samples = (halfRows.to - halfRows.from) * (columns.to - columns.from);
     if (drawn === 0 || counted < samples * LEAST_COVERED_PART) return NO_COLOR;
-    return Math.round(red / counted) << RED_SHIFT | Math.round(green / counted) << GREEN_SHIFT | Math.round(blue / counted);
+    return Color.rgb(Math.round(red / counted), Math.round(green / counted), Math.round(blue / counted));
 }
 
 function rgbAt(frame: CellFrame, column: number, halfRow: number): number {

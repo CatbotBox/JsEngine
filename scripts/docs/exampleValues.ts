@@ -6,6 +6,7 @@ import {ComponentSchemaRegistry, PREFAB_FILE_SUFFIX, registerSchemaEntries} from
 import type {FieldSchema} from "../../src/engine/scene";
 import {ENGINE_SCHEMAS} from "../../src/engine/scene/engineComponentSchemas";
 import {colourText} from "../../docs/scripts/live/liveColour";
+import {Color} from "../../src/engine/rendering";
 import type {ExampleMarker, LiveName} from "../../docs/scripts/text/exampleMarker";
 import {isPublicDocsFile} from "./docsFiles";
 import {changeableFieldsOfClass} from "./sourceDeclarations";
@@ -54,7 +55,7 @@ function valueAt(value: unknown, path: readonly string[]): unknown {
 }
 
 function writtenValue(field: FieldSchema, value: unknown): unknown {
-    if (field.kind === "rgb" && typeof value === "number") return colourText(value);
+    if (field.kind === "rgb" && typeof value === "number") return colourText(Color.packedRgb(value));
     return field.kind === "enum" ? field.members.find(member => member.value === value)?.name : value;
 }
 

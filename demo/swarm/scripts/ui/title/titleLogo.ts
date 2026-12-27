@@ -36,8 +36,8 @@ function drawsTextInColumns(world: World): boolean {
     return uiTextMetricsOf(world) === COLUMN_METRICS;
 }
 
-function sweepColorIndex(step: number, letter: number, colors: number): number {
-    return ((step - letter) % colors + colors) % colors;
+function sweepColorIndex(step: number, letter: number, colorCount: number): number {
+    return ((step - letter) % colorCount + colorCount) % colorCount;
 }
 
 export class TitleLogoSystem extends System {

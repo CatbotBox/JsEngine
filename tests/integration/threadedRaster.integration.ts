@@ -1,5 +1,6 @@
 ﻿import {existsSync} from "fs";
 import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builtinDecoders";
+import {Color} from "../../src/engine/rendering";
 import {MeshRasterizer} from "../../src/engine/rendering/3d/software";
 import {CellResolveTarget} from "../../src/backends/cells/3d/cellResolveTarget";
 import {ScreenBuffer} from "../../src/backends/cells/screenBuffer";
@@ -15,7 +16,7 @@ import {CellRenderSettings} from "../../src/backends/cells/cellRenderSettings";
 import {browserWorkerFactory} from "../../src/hosts/web/worker";
 import {AnsiCellEncoder, nodePlatform} from "../../src/hosts/terminal";
 import type {WorkerFactory} from "../../src/engine/platform";
-import {WHITE_RGB, PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
+import {PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
 import {expect, finishTest, skipPart} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
@@ -29,7 +30,7 @@ const HEAVY_MESH_PATH = "./demo/3d/models/indoor_plant/indoor plant_02.obj";
 const FALLBACK_MESH_PATH = "./demo/3d/models/blender_monkey/blender_monkey.obj";
 const HALF_FOV_RAD = Math.PI / 6;
 const CELL_ASPECT_RATIO = 2;
-const SHADE_RGB = 0xF7A44F;
+const SHADE_RGB = Color.hex("#f7a44f");
 const ONE_SAMPLE = 1, FOUR_SAMPLES = 2;
 const MESH_Z = 8;
 const MESH_SCALE = 3;
@@ -104,9 +105,9 @@ function renderFrame(rasterizer: MeshRasterizer, frame: number, pass: RasterPass
     });
     if (pass.lit) {
         const viewMesh = viewSpaceMesh.transformFrom(mesh, modelView, LocalToWorld.normalMatrix3(fromFloat32Array<16>(modelView), normalMatrix));
-        rasterizer.addViewSpaceMesh(mesh, viewMesh, focal, CELL_ASPECT_RATIO, WHITE_RGB, vertexLighting.shade(viewMesh, SHADE_RGB));
+        rasterizer.addViewSpaceMesh(mesh, viewMesh, focal, CELL_ASPECT_RATIO, Color.WHITE, vertexLighting.shade(viewMesh, SHADE_RGB));
     } else {
-        rasterizer.addMesh(mesh, modelView, focal, CELL_ASPECT_RATIO, WHITE_RGB);
+        rasterizer.addMesh(mesh, modelView, focal, CELL_ASPECT_RATIO, Color.WHITE);
     }
     rasterizer.endFrame();
     return encoder.encodeRows(buffer.toCellFrame()).join(ROW_SEPARATOR);

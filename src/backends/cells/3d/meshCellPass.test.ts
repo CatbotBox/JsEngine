@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {PARTICLE_MESH_SYSTEMS, PARTICLE_SYSTEMS} from "../../../engine/particles";
+import {Color} from "../../../engine/rendering/color";
 import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
@@ -20,7 +21,7 @@ function drawnColumnsAndRows(heightPerWidthOrDefault?: number): number[] {
     scene.world.resources.insert(Object.assign(new MeshCellPassSettings(), {halfBlockCells: false, supersampleX: 1, supersampleY: 1}));
     scene.entityManager.addComponent(scene.camera, new FieldOfView());
     if (heightPerWidthOrDefault !== undefined) scene.entityManager.addComponent(scene.camera, Object.assign(new CellAspectRatio(), {value: heightPerWidthOrDefault}));
-    scene.entityManager.createEntity("cube", [new RenderMesh(createUnitCubeMesh(), 0x996633), new LocalToWorld(), new LocalPosition(0, 0, 4)]);
+    scene.entityManager.createEntity("cube", [new RenderMesh(createUnitCubeMesh(), Color.hex("#996633")), new LocalToWorld(), new LocalPosition(0, 0, 4)]);
     const cells = [...scene.settle().kind.entries()].filter(([, kind]) => kind !== CellKind.Background).map(([cell]) => cell);
     return [new Set(cells.map(cell => cell % COLUMNS)).size, new Set(cells.map(cell => Math.floor(cell / COLUMNS))).size];
 }

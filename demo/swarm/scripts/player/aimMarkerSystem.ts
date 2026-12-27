@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/e
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {ActionInput, GhostOwner, InterpolatedGhost, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
-import {RenderBounds, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, RenderBounds} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
@@ -31,7 +31,7 @@ interface MarkedShip {
     aim: ShipAim;
     aiming: boolean;
     opacity: number;
-    tint: number;
+    tint: Color;
 }
 
 interface ShipRow {
@@ -52,7 +52,7 @@ interface MarkerRow {
 }
 
 function markedShip(): MarkedShip {
-    return {x: 0, y: 0, z: 0, aim: {right: 0, down: 0}, aiming: false, opacity: HIDDEN_OPACITY, tint: WHITE_RGB};
+    return {x: 0, y: 0, z: 0, aim: {right: 0, down: 0}, aiming: false, opacity: HIDDEN_OPACITY, tint: Color.WHITE};
 }
 
 function aimMarkerFadeOf(config: AimMarkerConfig, idleMs: number): number {
@@ -85,7 +85,7 @@ export class AimMarkerSystem extends System {
         shipAimInto(marked.aim, input, this._actions, command, ship);
         marked.aiming = this._firing && isAiming(marked.aim);
         marked.opacity = sprite.opacity;
-        marked.tint = isShipModel(this._swarmConfig, ship.model) ? this._swarmConfig.shipModels[ship.model].aimMarkerTint : WHITE_RGB;
+        marked.tint = isShipModel(this._swarmConfig, ship.model) ? this._swarmConfig.shipModels[ship.model].aimMarkerTint : Color.WHITE;
         this._shipsByEntity.set(entity, marked);
     };
 

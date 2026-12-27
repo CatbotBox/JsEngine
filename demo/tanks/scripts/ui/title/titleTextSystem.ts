@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import {COLUMN_METRICS, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import type {DifficultyConfig, TitleText} from "../../../generated/config";
@@ -128,7 +128,7 @@ export class TanksTitleTextSystem extends System {
     private showLogo(entity: Entity, text: TitleText, blocks: boolean): void {
         showUiText(this.world, entity, blocks ? NO_TEXT : text.logoLines.join(LINE_SEPARATOR), text.logoRgb);
         if (entity === NULL_ENTITY) return;
-        const fine = fineArtOf(this.world)?.logo(text.logoLines, text.logoRgb), tint = fine === undefined ? text.logoRgb : WHITE_RGB;
+        const fine = fineArtOf(this.world)?.logo(text.logoLines, text.logoRgb), tint = fine === undefined ? text.logoRgb : Color.WHITE;
         const imageOrNone = fine ?? (blocks ? this._logoImage.of(text.logoLines) : undefined);
         const image = this.world.entityManager.getComponent<UiImage>(entity, UiImage);
         if (image === undefined) {

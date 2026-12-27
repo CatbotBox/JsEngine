@@ -1,6 +1,8 @@
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
 import {LruCache} from "../../engine/datatypes/lruCache";
 import {Mesh} from "../../engine/rendering/3d/mesh";
+import {Color} from "../../engine/rendering/color";
+import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {decodeProjectImage} from "./projectImages";
 import {isImageKind, normalizeProjectPath, projectFileKind} from "./projectFiles";
@@ -33,7 +35,7 @@ const FIT_MARGIN_FRACTION = 0.08;
 const AMBIENT_LIGHT = 0.3;
 const DIFFUSE_LIGHT = 0.7;
 const LIGHT_DIRECTION: readonly [number, number, number] = [0.35, 0.6, 0.72];
-const MESH_BASE_RGB: readonly [number, number, number] = [196, 206, 222];
+const MESH_BASE_RGB = Color.hex("#c4cede");
 const CORNERS_PER_TRIANGLE = 3;
 const COMPONENTS_PER_POSITION = 3;
 const NO_DEPTH = Number.NEGATIVE_INFINITY;
@@ -248,9 +250,9 @@ export function renderMeshThumbnail(positions: Float32Array, cornerIndices: Floa
                 if (depth <= depths[pixel]) continue;
                 depths[pixel] = depth;
                 const offset = pixel * RGBA_CHANNELS;
-                rgba[offset] = Math.round(MESH_BASE_RGB[0] * shade);
-                rgba[offset + 1] = Math.round(MESH_BASE_RGB[1] * shade);
-                rgba[offset + 2] = Math.round(MESH_BASE_RGB[2] * shade);
+                rgba[offset] = Math.round((MESH_BASE_RGB >> RED_SHIFT & CHANNEL_MASK) * shade);
+                rgba[offset + 1] = Math.round((MESH_BASE_RGB >> GREEN_SHIFT & CHANNEL_MASK) * shade);
+                rgba[offset + 2] = Math.round((MESH_BASE_RGB & CHANNEL_MASK) * shade);
                 rgba[offset + 3] = OPAQUE;
             }
         }

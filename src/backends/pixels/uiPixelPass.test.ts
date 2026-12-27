@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
@@ -25,9 +26,9 @@ const FRAME_WIDTH_PX = 240, FRAME_HEIGHT_PX = 160;
 const SCALED = 1.5;
 const SCALED_UNIT_WIDTH_PX = 12, SCALED_UNIT_HEIGHT_PX = 24;
 const PANEL_COLUMNS = 10, PANEL_ROWS = 6;
-const BLACK = 0x000000;
+const BLACK = Color.hex("#000000");
 
-function rgbOf(color: TextColor): number {
+function rgbOf(color: TextColor): Color {
     return resolveTextColorRgb(color, BLACK);
 }
 
@@ -222,7 +223,7 @@ describe("UiPixelPassSystem", () => {
             stepWith(scene.world, [pointerAt("pointerMove", 8, y)]);
             return scene.settle();
         };
-        const edgesAt = (y: number, rgb: number): number[] => {
+        const edgesAt = (y: number, rgb: Color): number[] => {
             const {left, top, right, bottom} = boundsOf(hoveredAt(y), rgb);
             return [left, top, right, bottom];
         };

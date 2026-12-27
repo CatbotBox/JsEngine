@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../../engine/testing/harness";
 import {Vec} from "../../../engine/math/types/vec";
 import {Quaternions} from "../../../engine/math/quaternions";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
+import {Color} from "../../../engine/rendering/color";
 import {Mesh} from "../../../engine/rendering/3d/mesh";
 import {MeshBuilder} from "../../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../../engine/rendering/3d/material";
@@ -23,7 +24,7 @@ import {
     SMALLEST_SEGMENT_RAY_SPREAD,
 } from "../../../engine/rendering/3d/lighting/shapedLightMath";
 import {VertexLighting} from "../../../engine/rendering/3d/lighting/vertexLighting";
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import {
     GpuLightPacking,
     LIGHT_AXIS_X_OFFSET,
@@ -69,7 +70,7 @@ interface ReferenceLight {
 const DIGITS = 5;
 const VERTICES = 3;
 const NO_GLOSS: Rgb = [1, 1, 1];
-const TINT = 0xE0C0A0;
+const TINT = Color.hex("#e0c0a0");
 const MAT3_FLOATS = 9;
 const ZERO: Rgb = [0, 0, 0];
 const UNLIT: ReferenceLight = {toLight: ZERO, attenuation: 0};
@@ -291,9 +292,9 @@ function tiltedTriangle(material: Material): Mesh {
     return new Mesh(builder);
 }
 
-function material(specularColor: number, shininess: number): Material {
-    const result = new Material("reference", 0xC08040);
-    result.emissiveColor = 0x101820;
+function material(specularColor: Color, shininess: number): Material {
+    const result = new Material("reference", Color.hex("#c08040"));
+    result.emissiveColor = Color.hex("#101820");
     result.specularColor = specularColor;
     result.shininess = shininess;
     return result;
@@ -375,21 +376,21 @@ const everyKind = (lights: SceneLights) => {
 describe("the lit shader's lighting maths against the software VertexLighting", () => {
     test("every light kind matches per vertex on its own, diffuse and Blinn-Phong highlight, glossy and rough", () => {
         for (const addLight of [headLight, sunAndLamp, spotOnTheTriangle, hardEdgedSpot, sphereBulb, fluorescentTube, panel]) {
-            for (const shininess of [0, 8, 24, 64]) expect(highlightOf(addLight, material(0x8040C0, shininess))).toBeGreaterThan(0);
+            for (const shininess of [0, 8, 24, 64]) expect(highlightOf(addLight, material(Color.hex("#8040c0"), shininess))).toBeGreaterThan(0);
         }
     });
 
     test("no specular colour, a light out of range, from behind or facing away and a hemisphere give no highlight, and a negligible one is cut off", () => {
         for (const [addLight, specularColor, shininess] of [
-            [sunAndLamp, 0, 24], [lampOutOfRange, WHITE_RGB, 24], [lightFromBehind, WHITE_RGB, 24], [spotAimedAway, WHITE_RGB, 24], [panelFacingAway, WHITE_RGB, 8], [skyAndGround, WHITE_RGB, 8],
-            [sunAndLamp, WHITE_RGB, 1000],
+            [sunAndLamp, Color.BLACK, 24], [lampOutOfRange, Color.WHITE, 24], [lightFromBehind, Color.WHITE, 24], [spotAimedAway, Color.WHITE, 24], [panelFacingAway, Color.WHITE, 8], [skyAndGround, Color.WHITE, 8],
+            [sunAndLamp, Color.WHITE, 1000],
         ] as const) expect(highlightOf(addLight, material(specularColor, shininess))).toBe(0);
     });
 
     test("every kind at once matches through a turned and moved camera, whose turn leaves the diffuse light where it was", () => {
-        expect(highlightOf(everyKind, material(0x8040C0, 24), TURNED_VIEW)).toBeGreaterThan(0);
-        expect(highlightOf(everyKind, material(0, 24), TURNED_VIEW)).toBe(0);
-        const [straight, turned] = [IDENTITY_VIEW, TURNED_VIEW].map(view => compareWithSoftware(everyKind, material(0, 24), view).diffuse);
+        expect(highlightOf(everyKind, material(Color.hex("#8040c0"), 24), TURNED_VIEW)).toBeGreaterThan(0);
+        expect(highlightOf(everyKind, material(Color.BLACK, 24), TURNED_VIEW)).toBe(0);
+        const [straight, turned] = [IDENTITY_VIEW, TURNED_VIEW].map(view => compareWithSoftware(everyKind, material(Color.BLACK, 24), view).diffuse);
         expect(turned).toBeCloseTo(straight, DIGITS);
     });
 });

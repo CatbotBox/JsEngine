@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
 import type {Component} from "../../../engine/core";
+import {Color} from "../../../engine/rendering/color";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
@@ -16,8 +17,8 @@ import {CELLS_WORLD_TEXT_PASSES} from "./textSpriteCellPassSystem";
 const COLUMNS = 16;
 const WITH_WORLD = true;
 const WITHOUT_WORLD = false;
-const RED = 0xFF0000;
-const QUANTISED_RED = 0xFC0000;
+const RED = Color.hex("#ff0000");
+const QUANTISED_RED = Color.hex("#fc0000");
 
 function signOf(text: string): TextSprite {
     return Object.assign(new TextSprite(), {image: [text]});

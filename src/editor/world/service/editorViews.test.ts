@@ -3,6 +3,7 @@ import {commandBufferOf, System} from "../../../engine/core";
 import type {Entity, World} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
+import {Color} from "../../../engine/rendering/color";
 import {Camera} from "../../../engine/rendering/camera";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
@@ -336,9 +337,9 @@ describe("editor 3D views", () => {
     });
 });
 
-function firstPixelRgb(frame: PixelFrame): number {
+function firstPixelRgb(frame: PixelFrame): Color {
     const rgba = frame.rgba;
-    return (rgba[RED_BYTE] << RED_SHIFT_BITS) | (rgba[GREEN_BYTE] << GREEN_SHIFT_BITS) | rgba[BLUE_BYTE];
+    return Color.rgb(rgba[RED_BYTE], rgba[GREEN_BYTE], rgba[BLUE_BYTE]);
 }
 
 function screenSizeOf(world: World, camera: Entity): number[] {

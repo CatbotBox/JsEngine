@@ -2,7 +2,7 @@ import {createSystems, System, World} from "../../src/engine/core";
 import type {Component, Entity, SystemCtor} from "../../src/engine/core";
 import {asFloat32Array, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y} from "../../src/engine/math";
 import {PredictedGhost, PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "../../src/engine/network";
-import {Camera, RenderingSystemGroup, TextColor, TextSprite} from "../../src/engine/rendering";
+import {Camera, Color, RenderingSystemGroup, TextColor, TextSprite} from "../../src/engine/rendering";
 import {Sprite, SpriteImage} from "../../src/engine/rendering/2d";
 import {FieldOfView, Material, RenderMesh} from "../../src/engine/rendering/3d";
 import {PointLight} from "../../src/engine/rendering/3d/lighting";
@@ -25,8 +25,8 @@ import {expect, finishTest, log, recordConsole} from "../support/integrationRepo
 
 const CELLS = {columns: 40, rows: 20};
 const PIXELS = {widthPx: 160, heightPx: 120};
-const WHITE_RGB = 0xFFFFFF;
-const RED_RGB = 0xFF0000;
+const WHITE_RGB = Color.hex("#ffffff");
+const RED_RGB = Color.hex("#ff0000");
 const SPRITE_SIDE_PIXELS = 4;
 const CAMERA_Z = -6;
 const LIGHT_Z = -2;

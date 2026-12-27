@@ -6,13 +6,14 @@ import type {Entity, EntityManager} from "../../core";
 import {LocalPosition} from "../../translation/localPosition";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {LocalToWorldSystem} from "../../translation/localToWorldSystem";
+import {Color} from "../color";
 import {WorldSpaceRenderBounds} from "../worldSpaceRenderBounds";
 import {Sprite} from "./sprite";
 import {SpriteImage} from "./spriteImage";
 import {SpriteBoundsSystem} from "./spriteBoundsSystem";
 
 const SETTLE_TICKS = 4;
-const WHITE = 0xFFFFFF;
+const WHITE = Color.hex("#ffffff");
 
 class Tag extends Component {
 }

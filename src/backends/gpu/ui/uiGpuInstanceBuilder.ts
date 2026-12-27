@@ -1,4 +1,5 @@
-import {CHANNEL_MAX, WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {Color} from "../../../engine/rendering/color";
+import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import type {GlyphSource} from "../../../engine/rendering/text/glyphSource";
 import {placeUiBoxPaint} from "../../../engine/ui/boxPaint/uiBoxPaintPlacement";
 import {UiBoxPaintPainter} from "../../../engine/ui/boxPaint/uiBoxPaintPainter";
@@ -22,7 +23,7 @@ import {UiGpuPainterTextures} from "./uiGpuPainterTextures";
 import {UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
 
 const NO_COLOR = 0;
-const UNTINTED_OPAQUE = uiGpuColorOf(WHITE_RGB, CHANNEL_MAX);
+const UNTINTED_OPAQUE = uiGpuColorOf(Color.WHITE, CHANNEL_MAX);
 const NO_PAINTER_ENCODERS: UiGpuPainterEncoderList = {encoders: []};
 
 export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink, UiGpuViewSink {
@@ -54,18 +55,18 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink, UiGpuView
         return this.instances;
     }
 
-    public fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: number): void {
+    public fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: Color): void {
         if (!this._clip.overlaps(left, top, right, bottom)) return;
         const kind = cornerRadiusPx > SQUARE_CORNER_RADIUS_PX ? UI_GPU_ROUNDED_FILL : UI_GPU_FILL;
         this.instances.pushFill(kind, left, top, right, bottom, this._clip, uiGpuColorOf(rgb, CHANNEL_MAX), cornerRadiusPx);
     }
 
-    public outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void {
+    public outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void {
         if (!this._clip.overlaps(left, top, right, bottom)) return;
         this.instances.pushOutline(UI_GPU_ALL_EDGES, left, top, right, bottom, this._clip, uiGpuColorOf(rgb, CHANNEL_MAX), thicknessPx, outerRadiusPx, innerRadiusPx);
     }
 
-    public beginGlyphRun(glyphSet: object, sizeKey: number, rgb: number): void {
+    public beginGlyphRun(glyphSet: object, sizeKey: number, rgb: Color): void {
         this._glyphs = this.atlas.tableOf(glyphSet, sizeKey);
         this._glyphColor = uiGpuColorOf(rgb, CHANNEL_MAX);
     }
@@ -112,7 +113,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink, UiGpuView
         if (image === undefined || alpha === UI_GPU_NO_ALPHA || !fitsUiGpuTexture(image.sizeX, image.sizeY)) return;
         const rect = snapImageRect(list, command, unitWidthPx, unitHeightPx, this._rect);
         if (rect.isEmpty || !this._clip.overlaps(rect.left, rect.top, rect.right, rect.bottom)) return;
-        this.pushTexture(image, rect, uiGpuColorOf(list.tints[command], alpha));
+        this.pushTexture(image, rect, uiGpuColorOf(list.tints[command] as Color, alpha));
     }
 
     private placePainterOf(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, pixelsPerScreenUnitX: number): void {

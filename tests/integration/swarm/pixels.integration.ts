@@ -1,7 +1,7 @@
 import {App} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
-import {GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
+import {Color} from "../../../src/engine/rendering";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../../src/backends/pixels";
 import {startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
@@ -18,12 +18,12 @@ import {choosePauseAction, openPauseMenu, pauseMenuOpen} from "../../support/swa
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const HUD_BAND_PX = 16;
 
-function rgbAt(frame: PixelFrame, index: number): number {
+function rgbAt(frame: PixelFrame, index: number): Color {
     const i = index * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
+    return Color.rgb(frame.rgba[i], frame.rgba[i + 1], frame.rgba[i + 2]);
 }
 
-function pixelsMatching(frame: PixelFrame, firstRow: number, lastRow: number, matches: (rgb: number) => boolean): number {
+function pixelsMatching(frame: PixelFrame, firstRow: number, lastRow: number, matches: (rgb: Color) => boolean): number {
     let count = 0;
     for (let index = firstRow * frame.widthPx; index < lastRow * frame.widthPx; index++) if (matches(rgbAt(frame, index))) count++;
     return count;
@@ -43,9 +43,9 @@ async function runOnPixels(): Promise<void> {
         audio.drain();
     });
     const skyRgb = world.resources.get(SwarmConfig).backdrop.sky.sectors[0].pixelsColor;
-    const isPainted = (rgb: number) => rgb !== skyRgb;
+    const isPainted = (rgb: Color) => rgb !== skyRgb;
     const swarmerRgb = swarmerColorOf(world);
-    const isSwarmer = (rgb: number) => rgb === swarmerRgb;
+    const isSwarmer = (rgb: Color) => rgb === swarmerRgb;
 
     driver.step(SETTLE_FRAMES);
     const title = presenter.lastFrame!;

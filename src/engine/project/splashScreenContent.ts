@@ -1,8 +1,8 @@
 import type {Component, Entity, World} from "../core";
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {SPRITE_IMAGE_ASSET_TYPE} from "../rendering/2d/spriteImageAssetType";
 import {Camera} from "../rendering/camera";
-import {GREEN_SHIFT, RED_SHIFT} from "../rendering/packedRgb";
 import {TextColor} from "../rendering/textColor";
 import type {ScenePreload} from "../scene/sceneManager";
 import type {SceneAssetLoader} from "../scene/sceneAssets";
@@ -15,7 +15,6 @@ import {UiLayout} from "../ui/node/uiLayout";
 import {UiSize} from "../ui/node/uiSize";
 import {UiText} from "../ui/node/uiText";
 import {ENGINE_MARK_COLORS, ENGINE_MARK_ROWS} from "./engineMark";
-import type {EngineMarkRgb} from "./engineMark";
 import {showsEngineCredit} from "./projectSplash";
 import type {ProjectSplash} from "./projectSplash";
 import {errorText} from "../debugging/errorText";
@@ -28,20 +27,15 @@ export interface SplashScreenContent {
     readonly text?: string;
 }
 
-const BACKGROUND_RGB = 0x0B0F1C;
-const TEXT_RGB = 0xE6F9FF;
+const BACKGROUND_RGB = Color.hex("#0b0f1c");
+const TEXT_RGB = Color.hex("#e6f9ff");
 const CONTENT_GAP_ROWS = 1;
 const IMAGE_MAX_COLUMNS = 60;
 const IMAGE_MAX_ROWS = 18;
 const NATURAL_SCALE = 1;
 
-function packedMarkRgb([red, green, blue]: EngineMarkRgb): number {
-    return (red << RED_SHIFT) | (green << GREEN_SHIFT) | blue;
-}
-
 function engineMarkImage(): SpriteImage {
-    const palette = Object.fromEntries(Object.entries(ENGINE_MARK_COLORS).map(([symbol, rgb]) => [symbol, packedMarkRgb(rgb)]));
-    return SpriteImage.fromPattern(ENGINE_MARK_ROWS, palette);
+    return SpriteImage.fromPattern(ENGINE_MARK_ROWS, ENGINE_MARK_COLORS);
 }
 
 async function loadedImage(path: string, assets: SceneAssetLoader, preload: ScenePreload): Promise<SpriteImage> {

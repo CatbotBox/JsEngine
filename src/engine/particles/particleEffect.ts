@@ -2,9 +2,9 @@ import type {EaseCurve} from "../animation/easeCurve";
 import type {SpriteAnimation} from "../animation/spriteAnimation";
 import {Resource} from "../core/resource";
 import {Vec3} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {Mesh} from "../rendering/3d/mesh";
-import {WHITE_RGB} from "../rendering/packedRgb";
 import {ParticleAim} from "./particleAim";
 
 const ONE_PARTICLE = 1;
@@ -47,7 +47,7 @@ export class ParticleTurn {
 }
 
 export class ParticleEndColor {
-    public color = WHITE_RGB;
+    public color = Color.WHITE;
     public fraction = WHOLE;
 }
 
@@ -67,7 +67,7 @@ export class ParticleLayer {
     public scaleOverLife: EaseCurve | undefined;
     public opacity = OPAQUE;
     public opacityOverLife: EaseCurve | undefined;
-    public colors: number[] = [];
+    public colors: Color[] = [];
     public endColor: ParticleEndColor | undefined;
     public reports = false;
 }

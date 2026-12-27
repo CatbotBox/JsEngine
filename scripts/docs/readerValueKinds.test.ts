@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../src/engine/testing/harnes
 import {LoopMode, SpriteAnimator} from "../../src/engine/animation";
 import {Key} from "../../src/engine/input";
 import {Sprite} from "../../src/engine/rendering/2d";
-import {TextColor} from "../../src/engine/rendering";
+import {Color, TextColor} from "../../src/engine/rendering";
 import {childEntitiesOf} from "../../src/engine/scene";
 import {LocalPosition, LocalToWorld} from "../../src/engine/translation";
 import {UiBox, UiTextField} from "../../src/engine/ui";
@@ -71,8 +71,8 @@ describe("a colour", () => {
         run.reading.type("0");
         await run.run(TICKS_OF_A_PAUSE);
         expect([textOf(code), textOf(sentence), field.text]).toEqual(["#00c0f0", "#00c0f0", "00C0f0"]);
-        expect(new Set(tintsOf(run))).toEqual(new Set([0x00c0f0]));
-        expect([code, sentence].map(({face}) => run.reading.component(face, UiBox).background)).toEqual([TextColor.packedRgb(0x00c0f0), TextColor.packedRgb(0x00c0f0)]);
+        expect(new Set(tintsOf(run))).toEqual(new Set([Color.hex("#00c0f0")]));
+        expect([code, sentence].map(({face}) => run.reading.component(face, UiBox).background)).toEqual([TextColor.hex("#00c0f0"), TextColor.hex("#00c0f0")]);
         await run.press(Key.Escape);
         expect([textOf(code), tintsOf(run)]).toEqual(["#ff8800", before]);
         await typeInto(run, code, "#0f0");
@@ -107,7 +107,7 @@ describe("a colour", () => {
         await run.pressButton(SHAPES, WorldAction.Reset);
         await run.seeWorld(SHAPES);
         expect(run.child(SHAPES)).not.toBe(first);
-        expect([textOf(code), new Set(tintsOf(run))]).toEqual(["#ff9d00", new Set([0xff9d00])]);
+        expect([textOf(code), new Set(tintsOf(run))]).toEqual(["#ff9d00", new Set([Color.hex("#ff9d00")])]);
     }, RUN_TIMEOUT_MS);
 });
 
@@ -134,7 +134,7 @@ describe("the value of a prefab", () => {
         await run.press(Key.Enter);
         run.child(SHAPES).entityManager.createEntity("later", [new LocalPosition(), new LocalToWorld(), Object.assign(new Sprite(), {tint: START_TINT})]);
         await run.run(2);
-        expect(spritesByName(run)).toEqual({"own lamp": [OWN_TINT, 0.25], "own shade": [0x112233, OWN_OPACITY], lamp: [0x112233, 0.25], coin: [0x112233, 0.25], later: [0x112233, 0.25]});
+        expect(spritesByName(run)).toEqual({"own lamp": [OWN_TINT, 0.25], "own shade": [Color.hex("#112233"), OWN_OPACITY], lamp: [Color.hex("#112233"), 0.25], coin: [Color.hex("#112233"), 0.25], later: [Color.hex("#112233"), 0.25]});
     }, RUN_TIMEOUT_MS);
 });
 

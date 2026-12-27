@@ -1,13 +1,14 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
+import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PointerInWorld, PointerInWorldSystem} from "./pointerInWorld";
 import {Afraid, Wandering} from "./sheep";
 
 const HEARING_UNITS = 20;
-const AFRAID_TINT = 0xffffff;
-const TAME_TINT = 0xffb347;
+const AFRAID_TINT = Color.hex("#ffffff");
+const TAME_TINT = Color.hex("#ffb347");
 
 export class WhistlingSystem extends System {
     private readonly _sheep = this.createEntityQuery([Wandering, LocalPosition, Sprite]);

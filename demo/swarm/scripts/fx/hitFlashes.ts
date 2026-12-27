@@ -1,6 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {Sprite, SpriteImage} from "@jsengine/engine/rendering/2d";
 
 const RGBA_BYTES = 4;
@@ -28,7 +28,7 @@ export class HitFlashes extends Resource {
     public flash(entity: Entity, sprite: Sprite, durationMs: number): void {
         const image = sprite.image;
         if (image !== undefined && !this.isFlashImage(image)) sprite.image = this.silhouetteOf(image);
-        sprite.tint = WHITE_RGB;
+        sprite.tint = Color.WHITE;
         const index = this.entities.indexOf(entity);
         if (index !== NOT_FOUND) {
             this.remainingMs[index] = durationMs;

@@ -1,21 +1,24 @@
-import {RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "./packedRgb";
-export declare enum TextColorBrand {}
+import {Color} from "./color";
+import {hexColorText} from "./hexColor";
+import type {HexColorText} from "./hexColor";
+import {CHANNEL_MASK, PACKED_RGB_MASK} from "./packedRgb";
 
-export type TextColor = TextColorBrand;
+declare const TextColorTag: unique symbol;
+
+export type TextColor = number & {readonly [TextColorTag]: true};
 
 // Packed as tag << 24 | payload: tag 0 = default (whole value 0), 1 = palette (payload = index 0-255), 2 = rgb (payload = 0xRRGGBB).
 const TAG_SHIFT = 24;
 const TAG_DEFAULT = 0;
 const TAG_PALETTE = 1;
 const TAG_RGB = 2;
-const PAYLOAD_MASK = 0xFFFFFF;
 const PALETTE_SIZE = 256;
 
 const PALETTE_BASE = TAG_PALETTE << TAG_SHIFT;
 const RGB_BASE = TAG_RGB << TAG_SHIFT;
 
 function tagOf(color: TextColor): number {
-    return (color as number) >>> TAG_SHIFT;
+    return color >>> TAG_SHIFT;
 }
 
 function palette(index: number): TextColor {
@@ -25,12 +28,16 @@ function palette(index: number): TextColor {
     return (PALETTE_BASE + index) as TextColor;
 }
 
-function packedRgb(rgb: number): TextColor {
-    return (RGB_BASE + (rgb & PAYLOAD_MASK)) as TextColor;
+function packedRgb(color: Color): TextColor {
+    return (RGB_BASE + (color & PACKED_RGB_MASK)) as TextColor;
 }
 
 function rgb(red: number, green: number, blue: number): TextColor {
-    return packedRgb(((red & CHANNEL_MASK) << RED_SHIFT) | ((green & CHANNEL_MASK) << GREEN_SHIFT) | (blue & CHANNEL_MASK));
+    return packedRgb(Color.rgb(red, green, blue));
+}
+
+function hex(text: HexColorText): TextColor {
+    return packedRgb(Color.hex(text));
 }
 
 function isDefault(color: TextColor): boolean {
@@ -47,30 +54,30 @@ function isRgb(color: TextColor): boolean {
 
 function paletteIndexOf(color: TextColor): number {
     if (!isPalette(color)) throw new TypeError(`TextColor.paletteIndexOf: ${describe(color)} is not a palette colour`);
-    return (color as number) & CHANNEL_MASK;
+    return color & CHANNEL_MASK;
 }
 
-function rgbOf(color: TextColor): number {
+function rgbOf(color: TextColor): Color {
     if (!isRgb(color)) throw new TypeError(`TextColor.rgbOf: ${describe(color)} is not an RGB colour`);
-    return (color as number) & PAYLOAD_MASK;
+    return Color.packedRgb(color);
 }
 
 function isTextColor(value: unknown): value is TextColor {
     if (typeof value !== "number" || !Number.isInteger(value)) return false;
     if (value === TAG_DEFAULT) return true;
     if (value >= PALETTE_BASE && value < PALETTE_BASE + PALETTE_SIZE) return true;
-    return value >= RGB_BASE && value <= RGB_BASE + PAYLOAD_MASK;
+    return value >= RGB_BASE && value <= RGB_BASE + PACKED_RGB_MASK;
 }
 
 function describe(color: TextColor): string {
     if (isDefault(color)) return "the default colour";
-    if (isPalette(color)) return `palette colour ${(color as number) & CHANNEL_MASK}`;
-    if (isRgb(color)) return `RGB colour #${((color as number) & PAYLOAD_MASK).toString(16).padStart(6, "0")}`;
-    return `the invalid colour ${color as number}`;
+    if (isPalette(color)) return `palette colour ${color & CHANNEL_MASK}`;
+    if (isRgb(color)) return `RGB colour ${hexColorText(Color.packedRgb(color))}`;
+    return `the invalid colour ${color}`;
 }
 
 export const TextColor = {
-    DEFAULT: 0 as TextColor,
+    DEFAULT: TAG_DEFAULT as TextColor,
     BLACK: palette(0),
     RED: palette(1),
     GREEN: palette(2),
@@ -89,6 +96,7 @@ export const TextColor = {
     BRIGHT_WHITE: palette(15),
     palette,
     rgb,
+    hex,
     packedRgb,
     isDefault,
     isPalette,

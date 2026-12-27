@@ -2,12 +2,13 @@ import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
+import {Color} from "../../../engine/rendering/color";
 import {TRANSPARENT_ALPHA} from "../../pixels/pixelPacking";
 import type {UiGpuTextureSource} from "./uiGpuBatches";
 
 export const UI_GPU_PAINTED_AREA_MAX_SIDE_PX = 2048;
 
-const TRANSPARENT_RGB = 0;
+const TRANSPARENT_RGB = Color.BLACK;
 const ALPHA_BYTE = 3;
 const NO_OFFSET_PX = 0;
 const NO_SIZE_PX = 0;

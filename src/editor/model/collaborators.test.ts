@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
+import {Color} from "../../engine/rendering/color";
 import type {CollabMember} from "../project/collabProtocol";
 import {collaboratorLines, selectorsOfSummary} from "./collaborators";
 import type {CollaboratorWorkspace} from "./collaborators";
@@ -10,8 +11,8 @@ const LEVEL_PATH = "scenes/level.scene.json";
 const LEVEL_SCENE_ID = 4;
 const UNTITLED_SCENE_ID = 5;
 const DOOR_RECORD = 2;
-const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", presence: {activeScene: LEVEL_PATH, selection: [], unsavedFiles: []}};
-const BEN: CollabMember = {id: 2, name: "ben", color: 0xF76B15, role: "editor", presence: {activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}], unsavedFiles: []}};
+const ANA: CollabMember = {id: 1, name: "Ana", color: Color.hex("#0090ff"), role: "editor", presence: {activeScene: LEVEL_PATH, selection: [], unsavedFiles: []}};
+const BEN: CollabMember = {id: 2, name: "ben", color: Color.hex("#f76b15"), role: "editor", presence: {activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}], unsavedFiles: []}};
 
 function collaboration(members: readonly CollabMember[], selfId: number): WorkspaceCollaboration {
     return {

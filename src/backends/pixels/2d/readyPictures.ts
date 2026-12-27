@@ -1,4 +1,5 @@
 import {Resource} from "../../../engine/core";
+import type {Color} from "../../../engine/rendering/color";
 import type {World} from "../../../engine/core";
 import {ReadyPicture} from "./readyPicture";
 import type {SpritePixelSource} from "./readyPicture";
@@ -75,7 +76,7 @@ export class ReadyPictures extends Resource {
         if (frame % FRAMES_KEPT_UNUSED === 0) this.dropUnusedSince(frame - FRAMES_KEPT_UNUSED);
     }
 
-    public pictureOrUndefined(image: SpritePixelSource, widthPx: number, tint: number): ReadyPicture | undefined {
+    public pictureOrUndefined(image: SpritePixelSource, widthPx: number, tint: Color): ReadyPicture | undefined {
         if (widthPx >= MAX_WIDTH_PX) return undefined;
         let pictures = this.images.get(image);
         if (pictures === undefined) this.images.set(image, pictures = new PicturesOfImage());
@@ -85,7 +86,7 @@ export class ReadyPictures extends Resource {
         return picture;
     }
 
-    private keep(image: SpritePixelSource, pictures: PicturesOfImage, key: number, widthPx: number, tint: number): ReadyPicture | undefined {
+    private keep(image: SpritePixelSource, pictures: PicturesOfImage, key: number, widthPx: number, tint: Color): ReadyPicture | undefined {
         const pixels = widthPx * image.sizeY;
         if (this.preparedPixels > 0 && this.preparedPixels + pixels > PIXELS_PREPARED_PER_FRAME) return undefined;
         if (!this.roomFor(pixels * (PIXEL_BYTES + RUN_BYTES))) return undefined;

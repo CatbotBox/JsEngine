@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UiButton, UiButtonTheme, UiToggle} from "../../engine/ui";
@@ -15,7 +16,7 @@ const UNIT_HEIGHT_PX = 16;
 const DARK_CHANNEL_SUM = 0x80;
 const BOX_WIDTH_PX = 24;
 const CENTRE_X = 12, CENTRE_Y = 8;
-const ON = 0x4fa3f7, OFF = 0x8a96a8, MARK = 0x05070b, EMPTY = 0x101820;
+const ON = Color.hex("#4fa3f7"), OFF = Color.hex("#8a96a8"), MARK = Color.hex("#05070b"), EMPTY = Color.hex("#101820");
 
 function render(fields: Partial<UiToggle>): PixelFrame {
     const scene = new PixelScene({systems: [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS], passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES]});
@@ -29,7 +30,7 @@ function render(fields: Partial<UiToggle>): PixelFrame {
     return frame;
 }
 
-function isMostlyMark(rgb: number): boolean {
+function isMostlyMark(rgb: Color): boolean {
     return rgb !== 0 && (rgb >> RED_SHIFT) + (rgb >> GREEN_SHIFT & CHANNEL_MASK) + (rgb & CHANNEL_MASK) < DARK_CHANNEL_SUM;
 }
 

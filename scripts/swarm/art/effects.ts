@@ -1,11 +1,13 @@
+import {Color} from "../../../src/engine/rendering";
 import {cloudNoise} from "./noise";
 import {bandColor} from "./shots";
 import type {FlatArt} from "./shots";
 
 const QUARTER_TURN = Math.PI / 2;
 const NO_WRAP = 4096;
-const FIRE = [0xfff8d0, 0xffc840, 0xf06820, 0x902030] as const;
-const SMOKE_RGB = 0x401828;
+const FIRE = [Color.hex("#fff8d0"), Color.hex("#ffc840"), Color.hex("#f06820"), Color.hex("#902030")] as const;
+const SMOKE_RGB = Color.hex("#401828");
+const DIM_SHARD_RGB = Color.hex("#a8a8a8");
 
 function easedOut(cycle: number): number {
     return 1 - (1 - cycle) ** 2.6;
@@ -45,7 +47,7 @@ function shockwave(name: string, radiusUnits: number): FlatArt {
     };
 }
 
-function shrinkingDisc(name: string, sizeUnits: number, frames: number, coreRgb: number, edgeRgb: number): FlatArt {
+function shrinkingDisc(name: string, sizeUnits: number, frames: number, coreRgb: Color, edgeRgb: Color): FlatArt {
     return {
         name, widthUnits: sizeUnits, heightUnits: sizeUnits, headings: 1, frames,
         colorAt: cycle => {
@@ -55,7 +57,7 @@ function shrinkingDisc(name: string, sizeUnits: number, frames: number, coreRgb:
     };
 }
 
-function expandingRing(name: string, sizeUnits: number, frames: number, brightRgb: number, darkRgb: number, segments: number): FlatArt {
+function expandingRing(name: string, sizeUnits: number, frames: number, brightRgb: Color, darkRgb: Color, segments: number): FlatArt {
     return {
         name, widthUnits: sizeUnits, heightUnits: sizeUnits, headings: 1, frames,
         colorAt: cycle => {
@@ -73,18 +75,18 @@ const SHARD: FlatArt = {
     name: "shard", widthUnits: 2, heightUnits: 2, headings: 1, frames: 4,
     colorAt: cycle => {
         const cos = Math.cos(cycle * QUARTER_TURN * 2), sin = Math.sin(cycle * QUARTER_TURN * 2), length = cycle < 0.5 ? 0.9 : 0.6;
-        return (x, y) => Math.abs(x * cos + y * sin) < length && Math.abs(y * cos - x * sin) < 0.4 ? cycle < 0.5 ? 0xffffff : 0xa8a8a8 : undefined;
+        return (x, y) => Math.abs(x * cos + y * sin) < length && Math.abs(y * cos - x * sin) < 0.4 ? cycle < 0.5 ? Color.WHITE : DIM_SHARD_RGB : undefined;
     },
 };
 
 export const EFFECTS: readonly FlatArt[] = [
     burst("explosion", 9, 8, 3),
     burst("bigExplosion", 16, 8, 11),
-    shrinkingDisc("thrust", 3, 6, 0xffffff, 0x8890a0),
-    shrinkingDisc("muzzle", 3.5, 3, 0xffffff, 0xffb030),
-    expandingRing("shipHit", 13, 6, 0xffa0a0, 0xe03848, 6),
-    expandingRing("augmentPicked", 15, 7, 0xe8c8ff, 0x9858e8, 5),
-    expandingRing("magazineFull", 9, 5, 0xc8ffe8, 0x30c890, 4),
+    shrinkingDisc("thrust", 3, 6, Color.WHITE, Color.hex("#8890a0")),
+    shrinkingDisc("muzzle", 3.5, 3, Color.WHITE, Color.hex("#ffb030")),
+    expandingRing("shipHit", 13, 6, Color.hex("#ffa0a0"), Color.hex("#e03848"), 6),
+    expandingRing("augmentPicked", 15, 7, Color.hex("#e8c8ff"), Color.hex("#9858e8"), 5),
+    expandingRing("magazineFull", 9, 5, Color.hex("#c8ffe8"), Color.hex("#30c890"), 4),
     SHARD,
 ];
 

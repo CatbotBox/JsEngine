@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 
 export const SRGB_ENCODED_LINEAR_LIMIT = 0.04045;
@@ -18,7 +19,7 @@ export function linearToDisplay(linear: number): number {
     return SRGB_SCALE * Math.pow(linear, 1 / SRGB_GAMMA) - SRGB_OFFSET;
 }
 
-export function linearClearColorOf(rgb: number): GPUColor {
+export function linearClearColorOf(rgb: Color): GPUColor {
     return {
         r: displayToLinear(((rgb >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX),
         g: displayToLinear(((rgb >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX),

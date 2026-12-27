@@ -401,7 +401,14 @@
       "promptLines": "textLines",
       "layout": "PanelLayout",
       "rowCardColumns": "integer",
+      "narrowRow": "NarrowAugmentRow",
       "stackCardColumns": "integer"
+    },
+    "NarrowAugmentRow": {
+      "columns": "integer",
+      "rows": "integer",
+      "cardColumns": "integer",
+      "minScreenWidthPx": "integer"
     },
     "GameOverLayout": {
       "gapRows": "number",
@@ -2186,6 +2193,12 @@
           "stackRows": 28
         },
         "rowCardColumns": 36,
+        "narrowRow": {
+          "columns": 72,
+          "rows": 26,
+          "cardColumns": 22,
+          "minScreenWidthPx": 480
+        },
         "stackCardColumns": 66
       },
       "gameOver": {

@@ -5,6 +5,7 @@ import {LoopMode} from "../animation/loopMode";
 import {SpriteAnimation, SpriteAnimationClip} from "../animation/spriteAnimation";
 import {MAT4_FLOATS} from "../math/mat4Layout";
 import {Vec} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
 import type {CrowdPainter} from "../rendering/2d/spriteCrowd";
 import {SpriteImage} from "../rendering/2d/spriteImage";
@@ -27,7 +28,7 @@ import {emitFrom, PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
 import {turnedPicture} from "./turnedPicture";
 
 const FRAME_MS = 100;
-const PICTURE = SpriteImage.solid(2, 2, 0xFFFFFF);
+const PICTURE = SpriteImage.solid(2, 2, Color.hex("#ffffff"));
 const HALF_PICTURE = 1;
 const RIGHT = Vec.alloc3(1);
 const UP = Vec.alloc3(0, 1);
@@ -269,21 +270,21 @@ describe("particles", () => {
 
     test("a layer with a mesh is placed among the meshes, turned, sized and colored, and not among the pictures", () => {
         const world = newWorld(), mesh = new Mesh(new MeshBuilder()), turn = Object.assign(new ParticleTurn(), {angleRad: new ParticleRange(QUARTER_TURN_RAD)});
-        particlesOf(world).burst(effectOf({mesh, turn, scale: new ParticleRange(2), colors: [0x00FF00]}), 5, 3, 1);
+        particlesOf(world).burst(effectOf({mesh, turn, scale: new ParticleRange(2), colors: [Color.hex("#00ff00")]}), 5, 3, 1);
         world.step(FRAME_MS);
         const placed: unknown[] = [];
         world.resources.get(MeshCrowd).visit(new LocalToWorld().matrix, (shown, color, matrices, row) => {
             placed.push([shown === mesh, color, Array.from(matrices.subarray(row * MAT4_FLOATS, (row + 1) * MAT4_FLOATS), rounded)]);
         });
         const columns = [[0, 0, -2, 0], [0, 2, 0, 0], [2, 0, 0, 0], [5, 3, 1, 1]];
-        expect(placed).toEqual([[true, 0x00FF00, columns.flat()]]);
+        expect(placed).toEqual([[true, Color.hex("#00ff00"), columns.flat()]]);
         expect(drawnIn(world)).toEqual([]);
         world.stop();
         expect(world.resources.tryGet(MeshCrowd)).toBeUndefined();
     });
 
     test("each particle plays one clip of an animation over its life, turned the way it flies", () => {
-        const world = newWorld(), pictures = [[1, 2], [3, 4]].map(widths => widths.map(width => SpriteImage.solid(width, 1, 0xFFFFFF)));
+        const world = newWorld(), pictures = [[1, 2], [3, 4]].map(widths => widths.map(width => SpriteImage.solid(width, 1, Color.hex("#ffffff"))));
         const frames = new SpriteAnimation(pictures.map((shown, clip) => new SpriteAnimationClip(`${clip}`, shown, [FRAME_MS, FRAME_MS], LoopMode.Once))), turn = Object.assign(new ParticleTurn(), {alongFlight: true});
         particlesOf(world).burst(effectOf({...flyingRight(10), frames, turn, burst: 40, lifetimeMs: new ParticleRange(2 * FRAME_MS)}), 0, 0, 0, {direction: UP});
         for (const frame of [0, 1]) {
@@ -295,13 +296,13 @@ describe("particles", () => {
     });
 
     test("a color given with the burst fills only the layers that name none", () => {
-        const world = newWorld(), tints: number[] = [];
+        const world = newWorld(), tints: Color[] = [];
         const effect = effectOf({});
-        effect.layers.push(Object.assign(new ParticleLayer(), {image: PICTURE, colors: [0x0000FF]}));
-        particlesOf(world).burst(effect, 0, 0, 0, {color: 0xFF0000, direction: RIGHT});
+        effect.layers.push(Object.assign(new ParticleLayer(), {image: PICTURE, colors: [Color.hex("#0000ff")]}));
+        particlesOf(world).burst(effect, 0, 0, 0, {color: Color.hex("#ff0000"), direction: RIGHT});
         world.step(FRAME_MS);
         paintIn(world, ({tint}) => tints.push(tint));
-        expect(tints).toEqual([0xFF0000, 0x0000FF]);
+        expect(tints).toEqual([Color.hex("#ff0000"), Color.hex("#0000ff")]);
     });
 
     test("another scene, a stopped world and a world that shows none leave nothing behind", () => {

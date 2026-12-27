@@ -1,4 +1,5 @@
 import {Random} from "@jsengine/engine/math";
+import type {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {LookConfig} from "../../generated/config";
 import {NO_BLOCK} from "../arenaBlocks";
@@ -51,20 +52,20 @@ function faceShade(y: number, height: number, look: LookConfig): number {
     return WHOLE + look.wallFaceShadeFraction * (WHOLE - HALVES * y / (height - LAST_PIXEL_OFFSET));
 }
 
-function bevelledRgb(x: number, y: number, width: number, height: number, rgb: number, look: LookConfig): number {
+function bevelledRgb(x: number, y: number, width: number, height: number, rgb: Color, look: LookConfig): Color {
     if (x === FIRST_PIXEL && y === FIRST_PIXEL) return scaledRgb(rgb, look.wallHighlightFactor);
     if (x === FIRST_PIXEL || y === FIRST_PIXEL) return scaledRgb(rgb, look.wallLightFactor);
     if (x === width - LAST_PIXEL_OFFSET || y === height - LAST_PIXEL_OFFSET) return scaledRgb(rgb, look.wallDarkFactor);
     return scaledRgb(rgb, faceShade(y, height, look));
 }
 
-function seamedRgb(along: number, rgb: number, look: LookConfig): number {
+function seamedRgb(along: number, rgb: Color, look: LookConfig): Color {
     const inBrick = wrapped(along, look.wallBrickUnits);
     if (inBrick === look.wallBrickUnits - LAST_PIXEL_OFFSET) return scaledRgb(rgb, look.wallSeamFactor);
     return inBrick === FIRST_PIXEL ? scaledRgb(rgb, look.wallBrickLightFactor) : rgb;
 }
 
-export function wallImage(width: number, height: number, rgb: number, look: LookConfig): SpriteImage {
+export function wallImage(width: number, height: number, rgb: Color, look: LookConfig): SpriteImage {
     const canvas = new PixelCanvas(width, height), bevelled = Math.min(width, height) >= BEVEL_MIN_PIXELS;
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -79,7 +80,7 @@ function isGridLine(worldPixel: number, tileUnits: number): boolean {
     return wrapped(worldPixel + tileUnits / HALVES, tileUnits) === ON_LINE;
 }
 
-function tileRgb(worldX: number, worldY: number, seed: number, look: LookConfig): number {
+function tileRgb(worldX: number, worldY: number, seed: number, look: LookConfig): Color {
     const tile = look.floorTileUnits, tileX = Math.floor((worldX + tile / HALVES) / tile), tileY = Math.floor((worldY + tile / HALVES) / tile);
     return scaledRgb(look.floorRgb, WHOLE + (unitHash(tileX, tileY, seed) * HALVES - WHOLE) * look.floorTileVariation);
 }

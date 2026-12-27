@@ -5,6 +5,7 @@ import {HostedProjects} from "../../../src/engine/hostedWorlds";
 import type {HostedProjectTable} from "../../../src/engine/hostedWorlds";
 import {startGame} from "../../../src/engine/project";
 import type {StartProject} from "../../../src/engine/project";
+import {Color} from "../../../src/engine/rendering";
 import type {RenderPassCtor} from "../../../src/engine/rendering";
 import {ENGINE_SCHEMAS} from "../../../src/engine/scene";
 import {DocsPage} from "../../../docs/generated/config";
@@ -17,8 +18,8 @@ import {WorldRun} from "./worldRun";
 
 export const SHAPES = "examples/shapes";
 export const SHAPES_WORLD = `<!-- example: ${SHAPES} -->\n![Shapes](shapes.png)`;
-export const START_TINT = 0xff8800;
-export const OWN_TINT = 0x0000ff;
+export const START_TINT = Color.hex("#ff8800");
+export const OWN_TINT = Color.hex("#0000ff");
 export const START_OPACITY = 0.75;
 export const OWN_OPACITY = 0.5;
 export const FRAME_MS = 100;

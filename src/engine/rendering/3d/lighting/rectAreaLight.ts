@@ -1,3 +1,4 @@
+import type {Color} from "../../color";
 import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_RECT_WIDTH = 2;
@@ -7,7 +8,7 @@ export class RectAreaLight extends RangedLightComponent {
     private _width = DEFAULT_RECT_WIDTH;
     private _height = DEFAULT_RECT_HEIGHT;
 
-    public constructor(range: number = DEFAULT_LIGHT_RANGE, width: number = DEFAULT_RECT_WIDTH, height: number = DEFAULT_RECT_HEIGHT, color?: number, intensity?: number) {
+    public constructor(range: number = DEFAULT_LIGHT_RANGE, width: number = DEFAULT_RECT_WIDTH, height: number = DEFAULT_RECT_HEIGHT, color?: Color, intensity?: number) {
         super(range, color, intensity);
         this.width = width;
         this.height = height;

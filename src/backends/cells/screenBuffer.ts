@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {TRANSPARENT_GLYPH} from "../../engine/rendering/textCellRow";
 import type {BlittableText} from "../../engine/rendering/textCellRow";
@@ -142,7 +143,7 @@ export class ScreenBuffer {
         this.background[idx] = background;
     }
 
-    public setRgb(x: number, y: number, depth: number, rgb: number): void {
+    public setRgb(x: number, y: number, depth: number, rgb: Color): void {
         if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
         const idx = y * this.width + x;
         if (this.depth[idx] < depth) return;
@@ -151,7 +152,7 @@ export class ScreenBuffer {
         this.rgb[idx] = rgb;
     }
 
-    public setRgbSplit(x: number, y: number, depth: number, topRgb: number, bottomRgb: number): void {
+    public setRgbSplit(x: number, y: number, depth: number, topRgb: Color, bottomRgb: Color): void {
         if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
         const idx = y * this.width + x;
         if (this.depth[idx] < depth) return;
@@ -180,9 +181,9 @@ export class ScreenBuffer {
             case CellKind.Text:
                 return this.background[idx] as TextColor;
             case CellKind.Rgb:
-                return TextColor.packedRgb(this.rgb[idx]);
+                return TextColor.packedRgb(this.rgb[idx] as Color);
             case CellKind.RgbSplit:
-                return this.isSolidSplit(idx) ? TextColor.packedRgb(this.rgb[idx]) : this.backgroundBackground;
+                return this.isSolidSplit(idx) ? TextColor.packedRgb(this.rgb[idx] as Color) : this.backgroundBackground;
             default:
                 return this.backgroundBackground;
         }

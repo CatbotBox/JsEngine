@@ -24,13 +24,13 @@ function farHandFree(pose: Pose): boolean {
     return pose.holding === Holding.Nothing && pose.farArm === ArmPlace.BehindBody;
 }
 
-const CHARCOAL_COAT = shaded(0x72707e, 0x4a4856, 0x2e2c3a);
-const CHARCOAL_TROUSERS = shaded(0x5c5a66, 0x403e4a, 0x2a2832);
-const BOWLER = shaded(0x64606e, 0x3a3844, 0x24222c);
-const TICK = flat(0x4e9a48);
-const CROSS = flat(0xc83c38);
-const WRITING = flat(0x8c8078);
-const MONOCLE_RIM = flat(0xb8803c);
+const CHARCOAL_COAT = shaded("#72707e", "#4a4856", "#2e2c3a");
+const CHARCOAL_TROUSERS = shaded("#5c5a66", "#403e4a", "#2a2832");
+const BOWLER = shaded("#64606e", "#3a3844", "#24222c");
+const TICK = flat("#4e9a48");
+const CROSS = flat("#c83c38");
+const WRITING = flat("#8c8078");
+const MONOCLE_RIM = flat("#b8803c");
 const CLIPBOARD_ROWS = [
     "bbbggbbb",
     "bppppppb",
@@ -59,7 +59,7 @@ const INSPECTOR: PersonArt = {
         canvas.detail(layer => layer.stamp(["rr", "rr", " r", " r"], lean + 2, 17 + bob, {r: CRIMSON}).stamp(["g", " ", " ", "g", " ", " ", "g"], lean + 3, 25 + bob, {g: GOLD}));
         drawArms(canvas, pose, ArmPlace.BeforeBody, INSPECTOR_ARMS);
         drawFacing(canvas, pose, () => {
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat(0x4c4854), cheek: FAIR});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat("#4c4854"), cheek: FAIR});
             canvas.layer(layer => layer.stamp(["hhh", "hhh", "hh ", "hhh", " hh"], left, top + 3, {h: GREY_HAIR}));
             canvas.detail(layer => layer.stamp([" mmm ", "ml  m", "ml  m", "ml  m", " mmm ", "m    ", "m    "], left + 8, top + 3, {m: MONOCLE_RIM, l: LENS}).stamp([" hhhh", "h    h"], left + 5, top + 8, {h: GREY_HAIR}));
             canvas.layer(layer => layer.stamp(["ss", "sss"], left + 12, top + 7, {s: FAIR}));
@@ -80,13 +80,13 @@ const INSPECTOR: PersonArt = {
     },
 };
 
-const CANARY_WAISTCOAT = shaded(0xffe870, 0xf0c030, 0xb07c24);
-const LILAC_SHIRT = shaded(0xf0e6fa, 0xccbce4, 0x8c7cac);
-const RAVEN_HAIR = shaded(0x7a6a94, 0x3a2c48, 0x221a2c);
-const APRON_WHITE = shaded(0xffffff, 0xf0ecec, 0xb8b4c0);
-const APRON_STRIPE = flat(0x3c5cb0);
-const RIVAL_TROUSERS = shaded(0x7c5078, 0x5a3858, 0x3c243c);
-const HOT_PINK = shaded(0xf870a8, 0xd84080, 0x942858);
+const CANARY_WAISTCOAT = shaded("#ffe870", "#f0c030", "#b07c24");
+const LILAC_SHIRT = shaded("#f0e6fa", "#ccbce4", "#8c7cac");
+const RAVEN_HAIR = shaded("#7a6a94", "#3a2c48", "#221a2c");
+const APRON_WHITE = shaded("#ffffff", "#f0ecec", "#b8b4c0");
+const APRON_STRIPE = flat("#3c5cb0");
+const RIVAL_TROUSERS = shaded("#7c5078", "#5a3858", "#3c243c");
+const HOT_PINK = shaded("#f870a8", "#d84080", "#942858");
 const SIGN_ROWS = [
     "wwwwwwwwww",
     "wwrrwwwrww",
@@ -148,11 +148,11 @@ const RIVAL: PersonArt = {
     },
 };
 
-const PETROL_COAT = shaded(0x4c88a0, 0x2c5c78, 0x1c3a52);
-const MAYOR_HAT = shaded(0x4c88a0, 0x26506a, 0x182f44);
-const CLARET_WAISTCOAT = shaded(0xd85858, 0xac343e, 0x70202e);
-const TANGERINE_PLUME = shaded(0xffd078, 0xf49038, 0xb45424);
-const RED_NOSE = shaded(0xf8a088, 0xe07860, 0xb05044);
+const PETROL_COAT = shaded("#4c88a0", "#2c5c78", "#1c3a52");
+const MAYOR_HAT = shaded("#4c88a0", "#26506a", "#182f44");
+const CLARET_WAISTCOAT = shaded("#d85858", "#ac343e", "#70202e");
+const TANGERINE_PLUME = shaded("#ffd078", "#f49038", "#b45424");
+const RED_NOSE = shaded("#f8a088", "#e07860", "#b05044");
 const SCROLL_SHEET: readonly Point[] = [[-4, 4], [1, 6], [6, -7], [1, -9]];
 const SCROLL_RIBBON: readonly Point[] = [[-2.5, -1], [3, 1.5], [3.5, 0], [-1.8, -2.8]];
 const SCROLL_CARRIED: Carrying = {handAt: [14, 5], raisedOutPx: 5};
@@ -174,10 +174,10 @@ const MAYOR: PersonArt = {
         drawTorso(canvas, pose, [[-7, 20], [7, 20], [12, 25], [14, 31], [12, 38], [-12, 39], [-14, 31], [-11, 25]], PETROL_COAT);
         drawTorso(canvas, pose, [[-3, 20], [6, 20], [11, 26], [12, 31], [10, 37], [-3, 37], [-5, 30]], CLARET_WAISTCOAT);
         canvas.layer(layer => layer.limb([[lean - 5, 21 + bob], [lean - 3, 26 + bob], [lean + 3, 29 + bob], [lean + 8, 26 + bob], [lean + 8, 22 + bob]], 2, GOLD));
-        canvas.layer(layer => layer.stamp([" ggg ", "ggrgg", "grrrg", "ggrgg", " ggg "], lean + 1, 28 + bob, {g: GOLD, r: flat(0x3c80c0)}));
+        canvas.layer(layer => layer.stamp([" ggg ", "ggrgg", "grrrg", "ggrgg", " ggg "], lean + 1, 28 + bob, {g: GOLD, r: flat("#3c80c0")}));
         drawArms(canvas, pose, ArmPlace.BeforeBody, MAYOR_ARMS);
         drawFacing(canvas, pose, () => {
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: SNOW_BEARD, cheek: flat(0xe87c6c)});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: SNOW_BEARD, cheek: flat("#e87c6c")});
             canvas.layer(layer => layer.stamp(["hhhh  ", "hhhh  ", "hhhh  ", "hhhh  ", "hhhhh ", " hhhhhh", " hhhhhhh", "  hhhhh"], left - 1, top + 3, {h: SNOW_BEARD}));
             canvas.layer(layer => layer.stamp(["  h", " hh", "hhh"], left + 11, top + 7, {h: SNOW_BEARD}));
             canvas.layer(layer => layer.stamp(["nn", "nn"], left + 8, top + 6, {n: RED_NOSE}));
@@ -201,14 +201,14 @@ const MAYOR: PersonArt = {
     },
 };
 
-const DUSTY_CLOAK = shaded(0xb0907c, 0x8a6a5c, 0x5c443e);
-const SAND_MANTLE = shaded(0xecd09c, 0xcca870, 0x947448);
-const TURQUOISE = shaded(0x78dcd0, 0x3cacac, 0x246c78);
-const TRAVEL_HAT = shaded(0xa88c5c, 0x7c623e, 0x523e2a);
-const INDIGO_PACK = shaded(0x7c7cc0, 0x545498, 0x363666);
-const PATCH = flat(0xe0b048);
-const CARPET = shaded(0xe06850, 0xb84038, 0x7c2830);
-const BLACK_BEARD = shaded(0x5c4844, 0x3a2c2c, 0x241c1e);
+const DUSTY_CLOAK = shaded("#b0907c", "#8a6a5c", "#5c443e");
+const SAND_MANTLE = shaded("#ecd09c", "#cca870", "#947448");
+const TURQUOISE = shaded("#78dcd0", "#3cacac", "#246c78");
+const TRAVEL_HAT = shaded("#a88c5c", "#7c623e", "#523e2a");
+const INDIGO_PACK = shaded("#7c7cc0", "#545498", "#363666");
+const PATCH = flat("#e0b048");
+const CARPET = shaded("#e06850", "#b84038", "#7c2830");
+const BLACK_BEARD = shaded("#5c4844", "#3a2c2c", "#241c1e");
 const MERCHANT_ARMS: ArmLook = {sleeve: SAND_MANTLE, hand: TANNED};
 
 const MERCHANT: PersonArt = {
@@ -280,11 +280,11 @@ const MERCHANT: PersonArt = {
     },
 };
 
-const TEMPLE_ROBE = shaded(0xfffaf0, 0xf0e6d4, 0xbcac9c);
-const DOVE_VEIL = shaded(0xc0d8f0, 0x90b0d4, 0x6080a8);
-const WHITE_BAND = shaded(0xffffff, 0xf6f4f4, 0xc4c4d0);
-const ROPE = flat(0xb08850);
-const WEAVE = flat(0x7a5028);
+const TEMPLE_ROBE = shaded("#fffaf0", "#f0e6d4", "#bcac9c");
+const DOVE_VEIL = shaded("#c0d8f0", "#90b0d4", "#6080a8");
+const WHITE_BAND = shaded("#ffffff", "#f6f4f4", "#c4c4d0");
+const ROPE = flat("#b08850");
+const WEAVE = flat("#7a5028");
 const ALMS_ROWS = [
     "  wwwwww  ",
     " w      w ",
@@ -296,7 +296,7 @@ const ALMS_ROWS = [
     " wvwvwvww ",
     " wwwwwwww ",
 ];
-const ALMS_INKS = {w: WICKER, v: WEAVE, b: flat(0xe0a058), g: GOLD};
+const ALMS_INKS = {w: WICKER, v: WEAVE, b: flat("#e0a058"), g: GOLD};
 const ALMS_REACH: Point = [-4, 0];
 const ALMS_ON_FLOOR: Point = [1, 34];
 const ALMS_CARRIED: Carrying = {handAt: [11, 5], raisedOutPx: 5};
@@ -313,7 +313,7 @@ const SISTER: PersonArt = {
         drawTorso(canvas, pose, [[-8, 17], [0, 18], [-3, 25], [-4, 33], [-11 - swish, 34], [-10, 25]], DOVE_VEIL);
         drawArms(canvas, pose, ArmPlace.BeforeBody, SISTER_ARMS);
         drawFacing(canvas, pose, () => {
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: GREY_HAIR, cheek: flat(0xec8c80)});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: GREY_HAIR, cheek: flat("#ec8c80")});
             canvas.layer(layer => layer.stamp([
                 "wwwwwwwwwwww",
                 "www       ww",
