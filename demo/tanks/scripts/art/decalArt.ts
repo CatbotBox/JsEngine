@@ -1,4 +1,5 @@
 import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {DIRECTIONS} from "../directions";
 import {ArtCanvas} from "./artCanvas";
@@ -8,11 +9,11 @@ import type {ArtPart} from "./artParts";
 
 export const DECAL_VARIANTS = 3;
 
-const WHITE = 0xffffff;
-const SOOT_RGB = 0x0b0a09;
-const CHIPPED_RGB = 0xc9c2b6;
-const HOLE_RGB = 0x1b1816;
-const WOOD_RGB = 0xb0804c;
+const WHITE = Color.hex("#ffffff");
+const SOOT_RGB = Color.hex("#0b0a09");
+const CHIPPED_RGB = Color.hex("#c9c2b6");
+const HOLE_RGB = Color.hex("#1b1816");
+const WOOD_RGB = Color.hex("#b0804c");
 const SEED = 53;
 
 function drawn(sizeUnits: number, parts: readonly ArtPart[], direction: number, pixelsPerUnit: number): SpriteImage {

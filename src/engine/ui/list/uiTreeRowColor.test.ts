@@ -19,9 +19,9 @@ const SCREEN_HEIGHT = 12;
 const VIEW_WIDTH = 30;
 const VIEW_ROWS = 6;
 const SETTLE_STEPS = 5;
-const ROW_TEXT = TextColor.packedRgb(0xc0c0c0);
-const SELECTED_TEXT = TextColor.packedRgb(0xffffff);
-const COMET_TEXT = TextColor.packedRgb(0x6cb6ff);
+const ROW_TEXT = TextColor.hex("#c0c0c0");
+const SELECTED_TEXT = TextColor.hex("#ffffff");
+const COMET_TEXT = TextColor.hex("#6cb6ff");
 
 class ColoredTreeSource extends MapTreeSource {
     public colors = new Map<UiTreeKey, TextColor>([["comet", COMET_TEXT]]);

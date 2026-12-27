@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/e
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {resolveTextColorRgb, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState, MarbleUiStyle} from "../generated/config";
@@ -189,7 +189,7 @@ export class MarbleResultsSystem extends System {
     }
 
     private fillEmblem(state: MarbleState, config: MarbleConfig): void {
-        const image = config.medalEmblems[state.medal], tint = resolveTextColorRgb(config.medalColors[state.medal], WHITE_RGB);
+        const image = config.medalEmblems[state.medal], tint = resolveTextColorRgb(config.medalColors[state.medal], Color.WHITE);
         this._emblems.stream(EMBLEM_ROWS, WITH_DISABLED).consume(row => {
             row.emblem.image = image;
             row.emblem.tint = tint;

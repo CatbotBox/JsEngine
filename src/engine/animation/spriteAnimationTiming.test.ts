@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {LoopMode} from "./loopMode";
 import {SpriteAnimationClip} from "./spriteAnimation";
@@ -9,7 +10,7 @@ const BACKWARD = -1;
 const HELD = 0;
 
 function clipOf(loop: LoopMode, frameDurationsMs: readonly number[]): SpriteAnimationClip {
-    return new SpriteAnimationClip("clip", frameDurationsMs.map((_, index) => SpriteImage.solid(1, 1, index)), frameDurationsMs, loop);
+    return new SpriteAnimationClip("clip", frameDurationsMs.map((_, index) => SpriteImage.solid(1, 1, Color.rgb(0, 0, index))), frameDurationsMs, loop);
 }
 
 const CYCLES: readonly (readonly [string, LoopMode, readonly number[], number, readonly (readonly [timeMs: number, wrappedMs: number, frame: number])[]])[] = [
@@ -41,7 +42,7 @@ describe("sprite animation timing", () => {
     });
 
     test("a clip needs frames, one duration per frame, and finite positive durations", () => {
-        const frame = SpriteImage.solid(1, 1, 0);
+        const frame = SpriteImage.solid(1, 1, Color.BLACK);
         expect(() => new SpriteAnimationClip("empty", [], [], LoopMode.Loop)).toThrow(`SpriteAnimationClip "empty": needs at least one frame`);
         expect(() => new SpriteAnimationClip("short", [frame, frame], [100], LoopMode.Loop)).toThrow(`SpriteAnimationClip "short": has 2 frames but 1 frame durations`);
         expect(() => new SpriteAnimationClip("zero", [frame], [0], LoopMode.Loop)).toThrow(`SpriteAnimationClip "zero": frame duration 0 must be a finite number of ms > 0, got 0`);

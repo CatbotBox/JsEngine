@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
-import {CHANNEL_MAX, WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {boxPaintOf} from "../../../engine/ui/boxPaint/uiBoxPaint";
@@ -26,11 +27,11 @@ import {
 import type {UiGpuPainterEncoder, UiGpuViewSink} from "./uiGpuPainterEncoders";
 import type {UiGpuPainterTexture} from "./uiGpuPainterTextures";
 
-const RED = 0xff0000, PURE_BLUE = 0x0000ff;
-const IMAGE_RGB = 0x336699;
+const RED = Color.hex("#ff0000"), PURE_BLUE = Color.hex("#0000ff");
+const IMAGE_RGB = Color.hex("#336699");
 const HALF_OPACITY = 0.5, HALF_ALPHA = 128;
 const TOO_FAINT = 0.001;
-const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, 0);
+const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, Color.BLACK);
 const IMAGE = SpriteImage.solid(4, 2, IMAGE_RGB);
 
 class Blot implements UiDrawPainter<UiPixelPaintTarget> {
@@ -82,12 +83,12 @@ describe("UiGpuInstanceBuilder", () => {
         expect(builtInstances(drawListOf(list => {
             list.border(0, 0, 4, 2, "none", TextColor.RED);
             list.border(0, 0, 0, 2, "single", TextColor.RED);
-            list.image(0, 0, IMAGE, WHITE_RGB, 0);
-            list.image(0, 0, IMAGE, WHITE_RGB, TOO_FAINT);
-            list.image(0, 0, SpriteImage.solid(UI_GPU_TEXTURE_MAX_SIDE_PX + 1, 1, IMAGE_RGB), WHITE_RGB, 1, 1, 1);
+            list.image(0, 0, IMAGE, Color.WHITE, 0);
+            list.image(0, 0, IMAGE, Color.WHITE, TOO_FAINT);
+            list.image(0, 0, SpriteImage.solid(UI_GPU_TEXTURE_MAX_SIDE_PX + 1, 1, IMAGE_RGB), Color.WHITE, 1, 1, 1);
             list.clipTo(0, 0, 2, 1);
             list.fillRect(3, 0, 1, 1, TextColor.BLUE);
-            list.image(3, 0, IMAGE, WHITE_RGB, 1);
+            list.image(3, 0, IMAGE, Color.WHITE, 1);
             list.paint(3, 0, 2, 1, blot);
             list.clipTo(50, 0, 60, 1);
             list.fillRect(50, 0, 1, 1, TextColor.BLUE);
@@ -125,9 +126,9 @@ describe("UiGpuInstanceBuilder", () => {
     });
 
     test("an image is one textured instance on its snapped rect, carrying its tint, its opacity as alpha and its texture's size", () => {
-        const [instance] = builtInstances(drawListOf(list => list.image(1, 1, IMAGE, 0xe0a84a, HALF_OPACITY, 2, 1)));
+        const [instance] = builtInstances(drawListOf(list => list.image(1, 1, IMAGE, Color.hex("#e0a84a"), HALF_OPACITY, 2, 1)));
         expect([instance.kind, instance.rect, instance.textureSize]).toEqual([UI_GPU_IMAGE, edges(8, 16, 24, 32), {x: 4, y: 2}]);
-        expect([decodedRgbOf(instance.color), Math.round(instance.color.a * CHANNEL_MAX)]).toEqual([0xe0a84a, HALF_ALPHA]);
+        expect([decodedRgbOf(instance.color), Math.round(instance.color.a * CHANNEL_MAX)]).toEqual([Color.hex("#e0a84a"), HALF_ALPHA]);
     });
 
     test("a box paint is a fill with its opacity as alpha and an outline of its hairline on the edges it has, square on a single edge, and nothing when it draws nothing", () => {
@@ -149,14 +150,14 @@ describe("UiGpuInstanceBuilder", () => {
         const batchesOf = () => Array.from({length: builder.batches.count}, (_, batch) => [builder.batches.firstInstanceOf(batch), builder.batches.endOf(batch, builder.instances.count), builder.batches.textureOf(batch)]);
         const kinds = builtInstances(drawListOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
-            list.image(0, 0, IMAGE, WHITE_RGB, 1);
+            list.image(0, 0, IMAGE, Color.WHITE, 1);
             list.fillRect(0, 0, 4, 1, TextColor.BLUE, 1);
-            list.image(1, 0, IMAGE, WHITE_RGB, 1);
-            list.image(0, 0, other, WHITE_RGB, 1);
+            list.image(1, 0, IMAGE, Color.WHITE, 1);
+            list.image(0, 0, other, Color.WHITE, 1);
             drawText(list, "a", 0, 0, TextColor.RED);
             list.paint(0, 0, 2, 2, blot);
             list.border(0, 0, 4, 2, "single", TextColor.RED);
-            list.image(0, 0, IMAGE, WHITE_RGB, 1);
+            list.image(0, 0, IMAGE, Color.WHITE, 1);
         }), builder).map(({kind}) => kind);
         expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_IMAGE, UI_GPU_ROUNDED_FILL, UI_GPU_IMAGE, UI_GPU_IMAGE, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_OUTLINE, UI_GPU_IMAGE]);
         expect(batchesOf()).toEqual([[0, 4, IMAGE], [4, 6, other], [6, 8, paintedTexture(builder, 2)], [8, 9, IMAGE]]);
@@ -203,7 +204,7 @@ describe("UiGpuInstanceBuilder painters", () => {
 
     test("a painter is painted into a texture the size of its area, transparent where it paints nothing, and drawn untinted and opaque on the area", () => {
         const builder = new UiGpuInstanceBuilder(), [instance] = builtInstances(drawListOf(list => list.paint(1, 1, 2, 1, new Blot())), builder), texture = paintedTexture(builder);
-        expect([instance.kind, instance.rect, instance.textureSize, decodedRgbOf(instance.color), instance.color.a]).toEqual([UI_GPU_IMAGE, edges(8, 16, 24, 32), {x: 16, y: 16}, WHITE_RGB, 1]);
+        expect([instance.kind, instance.rect, instance.textureSize, decodedRgbOf(instance.color), instance.color.a]).toEqual([UI_GPU_IMAGE, edges(8, 16, 24, 32), {x: 16, y: 16}, Color.WHITE, 1]);
         expect([texture.sizeX, texture.sizeY, texelAt(texture, 1, 2), texelAt(texture, 0, 0)[3]]).toEqual([16, 16, [0, 0, CHANNEL_MAX, CHANNEL_MAX], 0]);
     });
 

@@ -2,6 +2,7 @@ import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadAxis, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import type {Color} from "../../../src/engine/rendering";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import {LocalPosition} from "../../../src/engine/translation";
@@ -38,7 +39,7 @@ interface ShownMarker {
     readonly x: number;
     readonly y: number;
     readonly opacity: number;
-    readonly tint: number;
+    readonly tint: Color;
 }
 
 function markersIn(world: DebugWorld): ShownMarker[] {

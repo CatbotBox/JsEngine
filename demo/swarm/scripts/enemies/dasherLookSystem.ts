@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import type {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import type {Rgb} from "@jsengine/engine/scene";
 import {Enemy} from "./enemyComponents";
 import {Dasher, DasherPhase} from "./enemyKindComponents";
 import {SwarmConfig} from "../../generated/config";
@@ -52,7 +52,7 @@ export class DasherLookSystem extends System {
         });
     }
 
-    private restTintOf(dasher: Dasher, sprite: Sprite, woundedTint: Rgb): Rgb {
+    private restTintOf(dasher: Dasher, sprite: Sprite, woundedTint: Color): Color {
         if (this._flashes?.isFlashImage(sprite.image) === true) return woundedTint;
         const blinking = dasher.shownPhase === DasherPhase.WindingUp && sprite.tint === dasher.windUpTint;
         return blinking ? dasher.restTint : sprite.tint;

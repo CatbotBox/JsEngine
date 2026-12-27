@@ -1,4 +1,4 @@
-export type EngineMarkRgb = readonly [number, number, number];
+import {Color} from "../rendering/color";
 
 export const ENGINE_MARK_ROWS: readonly string[] = [
     "................",
@@ -19,13 +19,13 @@ export const ENGINE_MARK_ROWS: readonly string[] = [
     "................",
 ];
 
-export const ENGINE_MARK_COLORS: Readonly<Record<string, EngineMarkRgb>> = {
-    c: [57, 198, 255],
-    w: [230, 249, 255],
-    y: [255, 224, 102],
-    o: [255, 140, 50],
-    f: [176, 70, 30],
-    r: [255, 77, 106],
-    m: [196, 92, 255],
-    d: [138, 53, 80],
+export const ENGINE_MARK_COLORS: Readonly<Record<string, Color>> = {
+    c: Color.hex("#39c6ff"),
+    w: Color.hex("#e6f9ff"),
+    y: Color.hex("#ffe066"),
+    o: Color.hex("#ff8c32"),
+    f: Color.hex("#b0461e"),
+    r: Color.hex("#ff4d6a"),
+    m: Color.hex("#c45cff"),
+    d: Color.hex("#8a3550"),
 };

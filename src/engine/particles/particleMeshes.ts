@@ -2,6 +2,7 @@ import type {World} from "../core/world";
 import {MAT4_ELEMENT, MAT4_FLOATS} from "../math/mat4Layout";
 import {asFloat32Array} from "../math/types/vec";
 import type {ReadonlyVec16} from "../math/types/vec";
+import type {Color} from "../rendering/color";
 import type {Mesh} from "../rendering/3d/mesh";
 import type {CrowdMeshVisitor} from "../rendering/3d/meshCrowd";
 import {facingPicture} from "./facingPicture";
@@ -21,7 +22,7 @@ const AXES = [0, 1, 2];
 export class ParticleMeshes {
     private readonly _drawn = new DrawnParticle();
     private readonly _meshes: Mesh[] = [];
-    private readonly _colors: number[] = [];
+    private readonly _colors: Color[] = [];
     private _matrices = new Float32Array(INITIAL_ROWS * MAT4_FLOATS);
     private _placedFrame = NO_FRAME;
     private _placedFor: ReadonlyVec16 | undefined;

@@ -1,6 +1,6 @@
+import type {Color} from "../../rendering/color";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../rendering/packedRgb";
-import type {Rgb} from "../../scene/fieldTypeAliases";
 import {sampleAtFraction, sampleFraction} from "./uiColorPickerAxis";
 import {colorLuma, HIGHEST_FRACTION, rgbOfHsv} from "./uiColorValue";
 import {HALF} from "../../math/units";
@@ -29,8 +29,8 @@ export interface UiColorPickerLayout {
 }
 
 export interface UiColorMarkerColors {
-    readonly markerDark: Rgb;
-    readonly markerLight: Rgb;
+    readonly markerDark: Color;
+    readonly markerLight: Color;
 }
 
 export function colorPickerSamples(units: number, samplesPerUnit: number): number {
@@ -38,11 +38,11 @@ export function colorPickerSamples(units: number, samplesPerUnit: number): numbe
     return Number.isFinite(samples) ? Math.max(MIN_SAMPLES, samples) : MIN_SAMPLES;
 }
 
-export function colorMarkerRgb(under: Rgb, colors: UiColorMarkerColors): Rgb {
+export function colorMarkerRgb(under: Color, colors: UiColorMarkerColors): Color {
     return colorLuma(under) > LIGHT_LUMA ? colors.markerDark : colors.markerLight;
 }
 
-function writeRgb(rgba: Uint8Array, pixel: number, rgb: Rgb): void {
+function writeRgb(rgba: Uint8Array, pixel: number, rgb: Color): void {
     const byte = pixel * RGBA_BYTES;
     rgba[byte] = (rgb >> RED_SHIFT) & CHANNEL_MASK;
     rgba[byte + GREEN_BYTE] = (rgb >> GREEN_SHIFT) & CHANNEL_MASK;
@@ -72,7 +72,7 @@ export function fillHueStrip(rgba: Uint8Array, layout: UiColorPickerLayout): voi
     }
 }
 
-export function markSaturationBrightness(rgba: Uint8Array, layout: UiColorPickerLayout, saturation: number, brightness: number, marker: Rgb): void {
+export function markSaturationBrightness(rgba: Uint8Array, layout: UiColorPickerLayout, saturation: number, brightness: number, marker: Color): void {
     const widthPx = colorPickerSamples(layout.widthUnits, layout.samplesPerUnitX), heightPx = colorPickerSamples(layout.heightUnits, layout.samplesPerUnitY);
     const centreX = sampleAtFraction(saturation, layout.samplesPerUnitX, layout.widthUnits, widthPx);
     const centreY = sampleAtFraction(HIGHEST_FRACTION - brightness, layout.samplesPerUnitY, layout.heightUnits, heightPx);
@@ -85,7 +85,7 @@ export function markSaturationBrightness(rgba: Uint8Array, layout: UiColorPicker
     }
 }
 
-export function markHue(rgba: Uint8Array, layout: UiColorPickerLayout, hue: number, marker: Rgb): void {
+export function markHue(rgba: Uint8Array, layout: UiColorPickerLayout, hue: number, marker: Color): void {
     const widthPx = colorPickerSamples(layout.widthUnits, layout.samplesPerUnitX), heightPx = colorPickerSamples(layout.heightUnits, layout.samplesPerUnitY);
     const row = sampleAtFraction(hue, layout.samplesPerUnitY, layout.heightUnits, heightPx);
     const thickness = Math.min(heightPx, markerThicknessPx(HUE_MARKER_THICKNESS_UNITS, layout.samplesPerUnitY));
@@ -141,7 +141,7 @@ export class UiSaturationBrightnessImage {
     private _hue = Number.NaN;
     private _saturation = Number.NaN;
     private _brightness = Number.NaN;
-    private _marker: Rgb = Number.NaN;
+    private _marker: Color | undefined;
 
     public imageFor(layout: UiColorPickerLayout, hue: number, saturation: number, brightness: number, colors: UiColorMarkerColors): SpriteImage {
         const buffers = this._buffers;
@@ -166,7 +166,7 @@ export class UiHueStripImage {
     private readonly _buffers = new PickerImageBuffers();
     private _image: SpriteImage | undefined;
     private _hue = Number.NaN;
-    private _marker: Rgb = Number.NaN;
+    private _marker: Color | undefined;
 
     public imageFor(layout: UiColorPickerLayout, hue: number, colors: UiColorMarkerColors): SpriteImage {
         const buffers = this._buffers;

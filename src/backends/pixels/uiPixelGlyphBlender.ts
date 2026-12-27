@@ -1,10 +1,11 @@
+import {Color} from "../../engine/rendering/color";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {UiGlyphSink} from "../../engine/ui/text/textPainter";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 
 const NO_COVERAGE = 0;
-const NO_RGB = 0;
+const NO_RGB = Color.BLACK;
 
 export class UiPixelGlyphBlender implements UiGlyphSink {
     private readonly _area = new SnappedUiRect();
@@ -18,7 +19,7 @@ export class UiPixelGlyphBlender implements UiGlyphSink {
         this._framebuffer = framebuffer;
     }
 
-    public beginGlyphRun(_glyphSet: object, _sizeKey: number, rgb: number): void {
+    public beginGlyphRun(_glyphSet: object, _sizeKey: number, rgb: Color): void {
         this._rgb = rgb;
     }
 

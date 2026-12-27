@@ -1,6 +1,6 @@
 import type {DecodedImage} from "@jsengine/engine/assets";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
+import {CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT, TextColor} from "@jsengine/engine/rendering";
 import {imageHeightUnits, imageWidthUnits, parsedHexColor} from "@jsengine/engine/ui";
 import type {UiImage, UiSize, UiTreeRowBadge} from "@jsengine/engine/ui";
 import type {FileTypeIcon} from "../../model/fileTypeIcons";
@@ -25,7 +25,7 @@ export interface PictureBox {
 
 export interface ShownPicture {
     readonly image: SpriteImage;
-    readonly tint: number;
+    readonly tint: Color;
     readonly width: number;
     readonly height: number;
 }
@@ -33,13 +33,13 @@ export interface ShownPicture {
 export type ProjectImageOf = (path: string) => DecodedImage | undefined;
 
 const THUMBNAIL_BOX: ThumbnailBox = {width: 10, height: 3};
-export const BADGE_FOREGROUND = TextColor.packedRgb(0xe8edf5);
-export const DARK_BADGE_FOREGROUND = TextColor.packedRgb(0x15181d);
+export const BADGE_FOREGROUND = TextColor.hex("#e8edf5");
+export const DARK_BADGE_FOREGROUND = TextColor.hex("#15181d");
 export const NO_PROJECT_IMAGES: ProjectImageOf = () => undefined;
 
 const SMALLEST_UNITS = 1;
 const NO_BADGE_TEXT = "";
-const FALLBACK_ICON_RGB = 0xa3adbb;
+const FALLBACK_ICON_RGB = Color.hex("#a3adbb");
 const RED_WEIGHT = 0.299;
 const GREEN_WEIGHT = 0.587;
 const BLUE_WEIGHT = 0.114;
@@ -52,11 +52,11 @@ export function pictureBoxOf(size: FileIconPictureSize): PictureBox {
     return {size, width: pxAcross(px), height: pxDown(px)};
 }
 
-export function iconRgbOf(icon: FileTypeIcon): number {
+export function iconRgbOf(icon: FileTypeIcon): Color {
     return parsedHexColor(icon.color) ?? FALLBACK_ICON_RGB;
 }
 
-function brightnessOf(rgb: number): number {
+function brightnessOf(rgb: Color): number {
     const red = (rgb >> RED_SHIFT) & CHANNEL_MASK, green = (rgb >> GREEN_SHIFT) & CHANNEL_MASK, blue = rgb & CHANNEL_MASK;
     return (RED_WEIGHT * red + GREEN_WEIGHT * green + BLUE_WEIGHT * blue) / CHANNEL_MAX;
 }
@@ -80,13 +80,13 @@ export function projectImagesOf(panelOrNone: ProjectPanel | undefined, arrived: 
     };
 }
 
-function fittedPicture(image: SpriteImage, tint: number, box: PictureBox): ShownPicture {
+function fittedPicture(image: SpriteImage, tint: Color, box: PictureBox): ShownPicture {
     const naturalWidth = Math.max(Number.MIN_VALUE, imageWidthUnits(image.sizeX)), naturalHeight = Math.max(Number.MIN_VALUE, imageHeightUnits(image.sizeY));
     const scale = Math.min(box.width / naturalWidth, box.height / naturalHeight);
     return {image, tint, width: naturalWidth * scale, height: naturalHeight * scale};
 }
 
-function builtInPictureOf(picture: BuiltInPicture, tint: number, box: PictureBox): ShownPicture | undefined {
+function builtInPictureOf(picture: BuiltInPicture, tint: Color, box: PictureBox): ShownPicture | undefined {
     const image = builtInPictureSprite(picture, box.size) ?? builtInPictureSprite(MISSING_BUILT_IN_PICTURE, box.size);
     return image === undefined ? undefined : fittedPicture(image, tint, box);
 }
@@ -95,7 +95,7 @@ export function filePictureOf(icon: FileTypeIcon, box: PictureBox, projectImageO
     const tint = iconRgbOf(icon);
     if (isBuiltInPicture(icon.picture)) return builtInPictureOf(icon.picture, tint, box);
     const image = projectImageOf(icon.picture);
-    return image === undefined ? builtInPictureOf(MISSING_PROJECT_PICTURE, tint, box) : fittedPicture(thumbnailSpriteOf(image), WHITE_RGB, box);
+    return image === undefined ? builtInPictureOf(MISSING_PROJECT_PICTURE, tint, box) : fittedPicture(thumbnailSpriteOf(image), Color.WHITE, box);
 }
 
 export function showPictureIn(image: UiImage | undefined, size: UiSize | undefined, picture: ShownPicture | undefined): void {

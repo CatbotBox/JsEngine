@@ -3,7 +3,7 @@ import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
 import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTabsState, UiText, UiToggle, UiTooltip, UiTreeIndex} from "@jsengine/engine/ui";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
@@ -271,8 +271,8 @@ describe("the blueprint graph view", () => {
         await app.settled();
     }
 
-    function shownTexts(): readonly {readonly entityName: string | undefined; readonly text: string; readonly color: number}[] {
-        const texts: {entityName: string | undefined; text: string; color: number}[] = [];
+    function shownTexts(): readonly {readonly entityName: string | undefined; readonly text: string; readonly color: TextColor}[] {
+        const texts: {entityName: string | undefined; text: string; color: TextColor}[] = [];
         new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}, {includeEntity: true}).forEach(({entity, text}) => texts.push({
             entityName: app.world.entityManager.nameOf(entity), text: text.text, color: text.foreground,
         }));
@@ -291,16 +291,16 @@ describe("the blueprint graph view", () => {
         return app.worldSession!.requests.filter((request): request is SetBlueprintDebugRequest => request.op === "setBlueprintDebug");
     }
 
-    function overlayColorsNear(nodeId: string, margin: number): readonly number[] {
-        const box = app.nodeBoxes().get(nodeId)!, overlay = app.component(app.entity("blueprintOverlay"), UiLines), colors: number[] = [];
+    function overlayColorsNear(nodeId: string, margin: number): readonly TextColor[] {
+        const box = app.nodeBoxes().get(nodeId)!, overlay = app.component(app.entity("blueprintOverlay"), UiLines), colors: TextColor[] = [];
         for (let index = 0; index < overlay.count; index++) {
             const x = overlay.points[index * UI_LINE_FLOATS + UI_LINE_X0], y = overlay.points[index * UI_LINE_FLOATS + UI_LINE_Y0];
-            if (x >= box.left - margin && x <= box.left + box.width + margin && y >= box.top - margin && y <= box.top + box.height + margin) colors.push(overlay.colors[index]);
+            if (x >= box.left - margin && x <= box.left + box.width + margin && y >= box.top - margin && y <= box.top + box.height + margin) colors.push(overlay.colors[index] as TextColor);
         }
         return colors;
     }
 
-    function marked(nodeId: string, color: number): boolean {
+    function marked(nodeId: string, color: TextColor): boolean {
         const outlines = editorAppLookOf(app.world).blueprint.outlinesOrNone;
         if (outlines === undefined) return app.component(childrenOf(app.entityNamed(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background === color;
         return overlayColorsNear(nodeId, outlines.gap + outlines.thickness).includes(color);

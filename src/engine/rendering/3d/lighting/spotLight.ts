@@ -1,3 +1,4 @@
+import type {Color} from "../../color";
 import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_INNER_CONE_ANGLE = 0.4;
@@ -12,7 +13,7 @@ export class SpotLight extends RangedLightComponent {
     private _innerConeAngle = DEFAULT_INNER_CONE_ANGLE;
     private _outerConeAngle = DEFAULT_OUTER_CONE_ANGLE;
 
-    public constructor(range: number = DEFAULT_LIGHT_RANGE, innerConeAngle: number = DEFAULT_INNER_CONE_ANGLE, outerConeAngle: number = DEFAULT_OUTER_CONE_ANGLE, color?: number, intensity?: number) {
+    public constructor(range: number = DEFAULT_LIGHT_RANGE, innerConeAngle: number = DEFAULT_INNER_CONE_ANGLE, outerConeAngle: number = DEFAULT_OUTER_CONE_ANGLE, color?: Color, intensity?: number) {
         super(range, color, intensity);
         this.innerConeAngle = innerConeAngle;
         this.outerConeAngle = outerConeAngle;

@@ -16,7 +16,7 @@ import {pixelFrameShowsText, pixelRgbAt} from "../support/pixelFrameText";
 import {expect, finishTest, log, skipFile} from "../support/integrationReport";
 import {sleep, waitUntil as waitUntilWithin} from "../support/waiting";
 import {nodePlatform} from "../../src/hosts/terminal";
-import {BLACK_RGB} from "../../src/engine/rendering";
+import {Color} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
 import {projectAssetManifestPath} from "../../src/hosts/web/projectAssetManifest";
 import type {AssetManifestFile, ProjectAssetManifest} from "../../src/hosts/web/projectAssetManifest";
@@ -253,7 +253,7 @@ class PixelFrameDisplay extends RecordingDisplay implements PixelWorldDisplay {
         const top = Math.floor(frame.heightPx * SCENE_REGION_MARGIN_FRACTION), bottom = frame.heightPx - top;
         let painted = 0;
         for (let y = top; y < bottom; y++) {
-            for (let x = left; x < right; x++) if (pixelRgbAt(frame, x, y) !== BLACK_RGB) painted++;
+            for (let x = left; x < right; x++) if (pixelRgbAt(frame, x, y) !== Color.BLACK) painted++;
         }
         return painted > (right - left) * (bottom - top) / MIN_SCENE_CELL_DIVISOR;
     }

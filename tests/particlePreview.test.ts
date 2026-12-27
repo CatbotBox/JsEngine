@@ -5,6 +5,7 @@ import {World} from "../src/engine/core";
 import {HostedProject} from "../src/engine/hostedWorlds";
 import {Vec} from "../src/engine/math";
 import {PARTICLE_EFFECT_TYPE_NAME, ParticleEffect, ParticleLayer, ParticleRange} from "../src/engine/particles";
+import {Color} from "../src/engine/rendering";
 import {SpriteImage} from "../src/engine/rendering/2d";
 import {createUnitCubeMesh} from "../src/engine/rendering/3d/meshAssetType";
 import type {FieldType, SchemaEntry} from "../src/engine/scene";
@@ -27,7 +28,7 @@ const PROJECT_PATH = "previews/particles";
 const TICK_MS = 1000 / 60;
 const TICKS = 4;
 const LIFETIME_MS = 10_000;
-const RED = 0xFC0000, GREEN = 0x00FC00, BLUE = 0x0000FC;
+const RED = Color.hex("#fc0000"), GREEN = Color.hex("#00fc00"), BLUE = Color.hex("#0000fc");
 const NEAR = -3, LEVEL = 0, FAR = 3.5;
 const COLUMNS = 80, ROWS = 20;
 const SIZE_PX = {widthPx: 640, heightPx: 320};
@@ -102,7 +103,7 @@ async function colorsOf(layers: readonly ParticleLayer[], drawnWith: (world: Wor
 describe("the project that previews particle effects", () => {
     for (const [backend, drawnWith] of [["pixels", drawnWithPixels], ["cells", drawnWithCells]] as const) {
         test(`draws the pictures of an effect at any depth on ${backend}`, async () => {
-            const square = (color: number, x: number, z: number): ParticleLayer => layerOf({image: SpriteImage.solid(2, 2, color), offsetUnits: Vec.alloc3(x, 0, z)});
+            const square = (color: Color, x: number, z: number): ParticleLayer => layerOf({image: SpriteImage.solid(2, 2, color), offsetUnits: Vec.alloc3(x, 0, z)});
             const colors = await colorsOf([square(RED, -4, NEAR), square(GREEN, 0, LEVEL), square(BLUE, 4, FAR)], drawnWith);
             expect([RED, GREEN, BLUE].filter(color => !colors.has(color))).toEqual([]);
         });

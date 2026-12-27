@@ -1,3 +1,4 @@
+import type {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {TankModel} from "../../generated/config";
 import {DIRECTIONS} from "../directions";
@@ -19,14 +20,14 @@ export class TankImageSet {
     private _body: ArtCanvas | undefined;
     private _bodyIndex = NO_BODY;
 
-    public constructor(public readonly model: TankModel, public readonly tint: number, public readonly rim: TankRim, private readonly _pixelsPerUnit: number) {
+    public constructor(public readonly model: TankModel, public readonly tint: Color, public readonly rim: TankRim, private readonly _pixelsPerUnit: number) {
     }
 
     public get isWarm(): boolean {
         return this._warmed === REST_IMAGES;
     }
 
-    public matches(model: TankModel, tint: number, rim: TankRim): boolean {
+    public matches(model: TankModel, tint: Color, rim: TankRim): boolean {
         return model === this.model && tint === this.tint && rim.rgb === this.rim.rgb && rim.glows === this.rim.glows && rim.bubble === this.rim.bubble;
     }
 

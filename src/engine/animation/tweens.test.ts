@@ -12,6 +12,7 @@ import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {Quaternions} from "../math/quaternions";
 import {Vec, Vec2, Vec3} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {Sprite} from "../rendering/2d/sprite";
@@ -60,7 +61,7 @@ const Z_AXIS = Vec3.alloc(0, 0, 1);
 const QUARTER_TURN = Quaternions.qFromAxisAngle(Z_AXIS, Math.PI / 2);
 const EIGHTH_TURN = Quaternions.qFromAxisAngle(Z_AXIS, Math.PI / 4);
 const HOP_CURVE = new EaseCurve([{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 0.5, value: 1, inTangent: 0, outTangent: 0}, {time: 1, value: 0, inTangent: -2, outTangent: 0}]);
-const BLACK = 0x000000, WHITE = 0xffffff, MID_GREY = 0x808080, MAGENTA = 0xff00ff, GAME_TINT = 0x123456;
+const BLACK = Color.hex("#000000"), WHITE = Color.hex("#ffffff"), MID_GREY = Color.hex("#808080"), MAGENTA = Color.hex("#ff00ff"), GAME_TINT = Color.hex("#123456");
 
 interface TweenCase {
     readonly tween: ComponentCtor<TweenComponent>;
@@ -308,8 +309,8 @@ describe("tween values", () => {
     });
 
     test("lerpPackedRgb rounds each channel, and carries overshoot past the ends clamped per channel", () => {
-        expect([0, 0.25, 0.5, 1].map(t => lerpPackedRgb(0xfe01a7, 0x7f8081, t))).toEqual([0xfe01a7, 0xde219e, 0xbf4194, 0x7f8081]);
-        expect([lerpPackedRgb(MID_GREY, MAGENTA, 1.5), lerpPackedRgb(MID_GREY, MAGENTA, -0.5)]).toEqual([MAGENTA, 0x41c041]);
+        expect([0, 0.25, 0.5, 1].map(t => lerpPackedRgb(Color.hex("#fe01a7"), Color.hex("#7f8081"), t))).toEqual([Color.hex("#fe01a7"), Color.hex("#de219e"), Color.hex("#bf4194"), Color.hex("#7f8081")]);
+        expect([lerpPackedRgb(MID_GREY, MAGENTA, 1.5), lerpPackedRgb(MID_GREY, MAGENTA, -0.5)]).toEqual([MAGENTA, Color.hex("#41c041")]);
     });
 
     test("lerpOpacity clamps to 0-1", () => {
@@ -360,7 +361,7 @@ describe("tweens among other systems", () => {
             const command = kinds.indexOf(UI_DRAW_IMAGE), base = command * UI_DRAW_FLOATS;
             return [geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], tints[command], opacities[command]];
         };
-        expect(drawnAfter(HALF_MS)).toEqual([12, 5, 0x800080, 0.5]);
+        expect(drawnAfter(HALF_MS)).toEqual([12, 5, Color.hex("#800080"), 0.5]);
         expect(drawnAfter(HALF_MS)).toEqual([20, 8, BLACK, 0]);
     });
 });

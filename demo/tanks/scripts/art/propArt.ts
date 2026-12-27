@@ -1,4 +1,5 @@
 import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {DIRECTIONS} from "../directions";
 import {ArtCanvas} from "./artCanvas";
@@ -9,13 +10,13 @@ import type {ArtPart} from "./artParts";
 export const CRATE_VARIANTS = 4;
 export const PICKUP_FRAMES = 8;
 
-const OUTLINE_RGB = 0x14100c;
+const OUTLINE_RGB = Color.hex("#14100c");
 const SHADOW_OPACITY = 0.42;
 const SHADOW_COLUMNS = 2;
 const SHADOW_ROWS = 3;
-const WHITE = 0xffffff;
-const HOLE_RGB = 0x1c130b;
-const BROKEN_WOOD_RGB = 0xefcf98;
+const WHITE = Color.hex("#ffffff");
+const HOLE_RGB = Color.hex("#1c130b");
+const BROKEN_WOOD_RGB = Color.hex("#efcf98");
 const CRATE_SEED = 31;
 const CRATE_CANVAS_UNITS = 6.4;
 const CRATE_HALF_PIXELS = 9;
@@ -23,16 +24,16 @@ const PLANKS = 4;
 const RELIEF = 0.22;
 
 interface CrateWood {
-    readonly plankRgb: number;
-    readonly frameRgb: number;
-    readonly metalRgb: number;
+    readonly plankRgb: Color;
+    readonly frameRgb: Color;
+    readonly metalRgb: Color;
 }
 
 const CRATE_WOODS: readonly CrateWood[] = [
-    {plankRgb: 0xa06a38, frameRgb: 0xd0964f, metalRgb: 0x8b949c},
-    {plankRgb: 0x8c5c34, frameRgb: 0xb98148, metalRgb: 0xb08a48},
-    {plankRgb: 0x6c7548, frameRgb: 0x929c62, metalRgb: 0x666c72},
-    {plankRgb: 0xb08250, frameRgb: 0x8a5832, metalRgb: 0x8b949c},
+    {plankRgb: Color.hex("#a06a38"), frameRgb: Color.hex("#d0964f"), metalRgb: Color.hex("#8b949c")},
+    {plankRgb: Color.hex("#8c5c34"), frameRgb: Color.hex("#b98148"), metalRgb: Color.hex("#b08a48")},
+    {plankRgb: Color.hex("#6c7548"), frameRgb: Color.hex("#929c62"), metalRgb: Color.hex("#666c72")},
+    {plankRgb: Color.hex("#b08250"), frameRgb: Color.hex("#8a5832"), metalRgb: Color.hex("#8b949c")},
 ];
 const MARKING = ["wwwwwwww", "wwwrrwww", "wwrrrrww", "wrrwwrrw", "wrrrrrrw", "wwwwwwww"];
 
@@ -57,7 +58,7 @@ function crateFace(variant: number): readonly ArtPart[] {
 }
 
 function crateMarking(variant: number): readonly ArtPart[] {
-    return variant === 2 ? pixelRows(MARKING, {w: {rgb: 0xdcd8bc}, r: {rgb: 0x9a3a28}}) : [];
+    return variant === 2 ? pixelRows(MARKING, {w: {rgb: Color.hex("#dcd8bc")}, r: {rgb: Color.hex("#9a3a28")}}) : [];
 }
 
 function crateDamage(damage: number, random: Random): readonly ArtPart[] {
@@ -78,7 +79,7 @@ export function drawnCrate(variant: number, damage: number, shiftUnits: number, 
     return canvas.toTrimmedImage();
 }
 
-export function drawnShell(direction: number, radiusUnits: number, coreRgb: number, glowRgb: number, pixelsPerUnit: number): SpriteImage {
+export function drawnShell(direction: number, radiusUnits: number, coreRgb: Color, glowRgb: Color, pixelsPerUnit: number): SpriteImage {
     const canvas = new ArtCanvas(radiusUnits * 6, radiusUnits * 6, pixelsPerUnit), r = radiusUnits, turnRad = direction * FULL_TURN_RAD / DIRECTIONS;
     paintParts(canvas, [disc(0, 0, r * 0.95, {rgb: glowRgb, soft: r * 0.6, opacity: 0.45})], SMOOTH_FRAME);
     paintParts(canvas, [
@@ -98,12 +99,12 @@ const PICKUP_ICONS: readonly (readonly string[])[] = [
     ["....##....", "....##....", "##..##..##", "##..##..##", ".#..##..#.", ".+..++..+.", "..+.++.+..", "..+.++.+..", "...++++...", "....++...."],
 ];
 
-export function drawnPickup(kind: number, tint: number, frame: number, pixelsPerUnit: number): SpriteImage {
+export function drawnPickup(kind: number, tint: Color, frame: number, pixelsPerUnit: number): SpriteImage {
     const canvas = new ArtCanvas(7.4, 7.4, pixelsPerUnit), pulse = (1 - Math.cos(frame / PICKUP_FRAMES * FULL_TURN_RAD)) / 2, tinted = {...PLAIN_FRAME, tint};
     paintParts(canvas, [disc(0, 0, 1.9 + pulse * 0.25, {soft: 1, opacity: 0.3 + pulse * 0.2})], {...SMOOTH_FRAME, tint});
     paintParts(canvas, [
         ring(0, 0, 11 + pulse * 2, 0.5, {opacity: 0.85 - pulse * 0.45}),
-        disc(1, 2, 9, {rgb: 0, opacity: SHADOW_OPACITY}),
+        disc(1, 2, 9, {rgb: Color.BLACK, opacity: SHADOW_OPACITY}),
         disc(0, 0, 9, {rgb: OUTLINE_RGB}),
         disc(0, 0, 8, {tone: 0.95, relief: 0.3}),
         disc(0, 0, 6.6, {tone: 0.24}),

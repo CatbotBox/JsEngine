@@ -1,6 +1,7 @@
+import {Color} from "../../../src/engine/rendering";
 import {Canvas} from "./canvas";
 import type {Layer, Picture} from "./canvas";
-import {flat, mixedRgb} from "./ink";
+import {flatRgb, mixedRgb} from "./ink";
 import type {StillArt} from "./still";
 
 const ROOM_WIDTH_PX = 480;
@@ -18,26 +19,24 @@ const TILE_WIDTH_PX = 30;
 const FIRST_PLANK_LENGTH_PX = 74;
 const PLANK_SHIFT_PX = 47;
 const WALL_SHADE_PX = 5;
-const BLACK = 0x000000;
-const WHITE = 0xffffff;
 
 interface WallColors {
-    readonly paperRgb: number;
-    readonly stripeRgb: number;
-    readonly railRgb: number;
-    readonly panelRgb: number;
-    readonly beamRgb: number;
+    readonly paperRgb: Color;
+    readonly stripeRgb: Color;
+    readonly railRgb: Color;
+    readonly panelRgb: Color;
+    readonly beamRgb: Color;
 }
 
 function wallPicture({paperRgb, stripeRgb, railRgb, panelRgb, beamRgb}: WallColors): Picture {
-    const canvas = new Canvas(ROOM_WIDTH_PX, WALL_HEIGHT_PX), lighter = (rgb: number, share: number) => flat(mixedRgb(rgb, WHITE, share)), darker = (rgb: number, share: number) => flat(mixedRgb(rgb, BLACK, share));
-    const row = (layer: Layer, top: number, height: number, ink = flat(paperRgb)): Layer => layer.rect(0, top, ROOM_WIDTH_PX, height, ink);
+    const canvas = new Canvas(ROOM_WIDTH_PX, WALL_HEIGHT_PX), lighter = (rgb: Color, share: number) => flatRgb(mixedRgb(rgb, Color.WHITE, share)), darker = (rgb: Color, share: number) => flatRgb(mixedRgb(rgb, Color.BLACK, share));
+    const row = (layer: Layer, top: number, height: number, ink = flatRgb(paperRgb)): Layer => layer.rect(0, top, ROOM_WIDTH_PX, height, ink);
     canvas.detail(layer => row(layer, 0, WALL_HEIGHT_PX));
     canvas.detail(layer => {
-        for (let x = 0; x < ROOM_WIDTH_PX; x += STRIPE_PX) layer.rect(x, BEAM_HEIGHT_PX, STRIPE_PX / 2, RAIL_TOP_PX - BEAM_HEIGHT_PX, flat(stripeRgb));
+        for (let x = 0; x < ROOM_WIDTH_PX; x += STRIPE_PX) layer.rect(x, BEAM_HEIGHT_PX, STRIPE_PX / 2, RAIL_TOP_PX - BEAM_HEIGHT_PX, flatRgb(stripeRgb));
     });
     canvas.detail(layer => {
-        row(layer, 0, BEAM_HEIGHT_PX, flat(beamRgb));
+        row(layer, 0, BEAM_HEIGHT_PX, flatRgb(beamRgb));
         row(layer, BEAM_HEIGHT_PX - 2, 1, lighter(beamRgb, 0.12));
         row(layer, BEAM_HEIGHT_PX - 1, 1, darker(beamRgb, 0.45));
         row(layer, BEAM_HEIGHT_PX, BEAM_SHADOW_PX, darker(paperRgb, 0.22));
@@ -45,9 +44,9 @@ function wallPicture({paperRgb, stripeRgb, railRgb, panelRgb, beamRgb}: WallColo
     canvas.detail(layer => {
         row(layer, RAIL_TOP_PX - 1, 1, darker(paperRgb, 0.3));
         row(layer, RAIL_TOP_PX, 1, lighter(railRgb, 0.22));
-        row(layer, RAIL_TOP_PX + 1, RAIL_HEIGHT_PX - 2, flat(railRgb));
+        row(layer, RAIL_TOP_PX + 1, RAIL_HEIGHT_PX - 2, flatRgb(railRgb));
         row(layer, RAIL_TOP_PX + RAIL_HEIGHT_PX - 1, 1, darker(railRgb, 0.4));
-        row(layer, RAIL_TOP_PX + RAIL_HEIGHT_PX, WALL_HEIGHT_PX, flat(panelRgb));
+        row(layer, RAIL_TOP_PX + RAIL_HEIGHT_PX, WALL_HEIGHT_PX, flatRgb(panelRgb));
     });
     canvas.detail(layer => {
         const top = RAIL_TOP_PX + RAIL_HEIGHT_PX + 2, height = WALL_HEIGHT_PX - SKIRTING_PX - top - 1;
@@ -60,8 +59,8 @@ function wallPicture({paperRgb, stripeRgb, railRgb, panelRgb, beamRgb}: WallColo
 }
 
 interface FloorColors {
-    readonly boardRgbs: readonly number[];
-    readonly seamRgb: number;
+    readonly boardRgbs: readonly Color[];
+    readonly seamRgb: Color;
     readonly tiled: boolean;
 }
 
@@ -73,14 +72,14 @@ function floorPicture({boardRgbs, seamRgb, tiled}: FloorColors): Picture {
         canvas.detail(layer => {
             for (let x = Math.round(start) - length, piece = 0; x < ROOM_WIDTH_PX; x += length, piece++) {
                 const rgb = boardRgbs[(piece * 2 + board * 3 + (piece * board) % 3) % boardRgbs.length];
-                layer.rect(x, top, length, height, flat(rgb)).rect(x, top, length, 1, flat(mixedRgb(rgb, WHITE, 0.07))).rect(x + length - 1, top, 1, height, flat(seamRgb));
-                if (!tiled) layer.rect(x + 12, top + 3, 16, 1, flat(mixedRgb(rgb, BLACK, 0.07))).rect(x + 36, top + height - 3, 22, 1, flat(mixedRgb(rgb, BLACK, 0.06)));
+                layer.rect(x, top, length, height, flatRgb(rgb)).rect(x, top, length, 1, flatRgb(mixedRgb(rgb, Color.WHITE, 0.07))).rect(x + length - 1, top, 1, height, flatRgb(seamRgb));
+                if (!tiled) layer.rect(x + 12, top + 3, 16, 1, flatRgb(mixedRgb(rgb, Color.BLACK, 0.07))).rect(x + 36, top + height - 3, 22, 1, flatRgb(mixedRgb(rgb, Color.BLACK, 0.06)));
             }
-            layer.rect(0, top + height - 1, ROOM_WIDTH_PX, 1, flat(seamRgb));
+            layer.rect(0, top + height - 1, ROOM_WIDTH_PX, 1, flatRgb(seamRgb));
         });
         top += height;
     });
-    for (let y = 0; y < WALL_SHADE_PX; y++) canvas.detail(layer => layer.rect(0, y, ROOM_WIDTH_PX, 1, flat(BLACK, 90 - y * 16)));
+    for (let y = 0; y < WALL_SHADE_PX; y++) canvas.detail(layer => layer.rect(0, y, ROOM_WIDTH_PX, 1, flatRgb(Color.BLACK, 90 - y * 16)));
     return canvas;
 }
 
@@ -94,14 +93,14 @@ function floor(name: string, colors: FloorColors): StillArt {
 
 const TILED = true;
 const PLANKED = false;
-const WOODWORK = {railRgb: 0x7a5236, panelRgb: 0x553c2a, beamRgb: 0x3a261d};
+const WOODWORK = {railRgb: Color.hex("#7a5236"), panelRgb: Color.hex("#553c2a"), beamRgb: Color.hex("#3a261d")};
 
 export const ROOM: readonly StillArt[] = [
-    wall("wallBrown", {paperRgb: 0x5c4434, stripeRgb: 0x604838, ...WOODWORK}),
-    wall("wallGreen", {paperRgb: 0x3e5a46, stripeRgb: 0x425f4a, ...WOODWORK}),
-    wall("wallBlue", {paperRgb: 0x384c70, stripeRgb: 0x3c5176, ...WOODWORK}),
-    wall("wallRed", {paperRgb: 0x6c3036, stripeRgb: 0x72343a, railRgb: 0xb8863c, panelRgb: 0x553c2a, beamRgb: 0x3a261d}),
-    floor("floorOak", {boardRgbs: [0x6f4c33, 0x6b4931, 0x724f35, 0x6e4b32], seamRgb: 0x573b2a, tiled: PLANKED}),
-    floor("floorSlate", {boardRgbs: [0x565e6a, 0x535b67, 0x59616d], seamRgb: 0x464d58, tiled: TILED}),
-    floor("floorMarble", {boardRgbs: [0x968d80, 0x908779, 0x999083], seamRgb: 0x7a7268, tiled: TILED}),
+    wall("wallBrown", {paperRgb: Color.hex("#5c4434"), stripeRgb: Color.hex("#604838"), ...WOODWORK}),
+    wall("wallGreen", {paperRgb: Color.hex("#3e5a46"), stripeRgb: Color.hex("#425f4a"), ...WOODWORK}),
+    wall("wallBlue", {paperRgb: Color.hex("#384c70"), stripeRgb: Color.hex("#3c5176"), ...WOODWORK}),
+    wall("wallRed", {paperRgb: Color.hex("#6c3036"), stripeRgb: Color.hex("#72343a"), railRgb: Color.hex("#b8863c"), panelRgb: Color.hex("#553c2a"), beamRgb: Color.hex("#3a261d")}),
+    floor("floorOak", {boardRgbs: [Color.hex("#6f4c33"), Color.hex("#6b4931"), Color.hex("#724f35"), Color.hex("#6e4b32")], seamRgb: Color.hex("#573b2a"), tiled: PLANKED}),
+    floor("floorSlate", {boardRgbs: [Color.hex("#565e6a"), Color.hex("#535b67"), Color.hex("#59616d")], seamRgb: Color.hex("#464d58"), tiled: TILED}),
+    floor("floorMarble", {boardRgbs: [Color.hex("#968d80"), Color.hex("#908779"), Color.hex("#999083")], seamRgb: Color.hex("#7a7268"), tiled: TILED}),
 ];

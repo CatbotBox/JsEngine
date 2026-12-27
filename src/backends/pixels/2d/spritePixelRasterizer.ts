@@ -1,4 +1,4 @@
-import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {Color} from "../../../engine/rendering/color";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
 import {RUN_END, RUN_FIELDS, RUN_KIND, RUN_START, SOLID} from "./readyPicture";
 import type {ReadyPicture, SpritePixelSource} from "./readyPicture";
@@ -42,7 +42,7 @@ export class SpritePixelRasterizer {
 
     public blitSprite(
         image: SpritePixelSource, xPx: number, yPx: number, destinationWidthPx: number, destinationHeightPx: number,
-        depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpritePixelClip = UNCLIPPED,
+        depth: number, tint: Color = Color.WHITE, opacity: number = 1, clip: SpritePixelClip = UNCLIPPED,
     ): void {
         if (opacity <= 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -96,7 +96,7 @@ export class SpritePixelRasterizer {
                 if (alpha <= 0) continue;
                 const index = rowStart + i;
                 if (alpha < 1) {
-                    framebuffer.blendRgb(index, depth, rowRgb[column], alpha);
+                    framebuffer.blendRgb(index, depth, rowRgb[column] as Color, alpha);
                     continue;
                 }
                 if (depths[index] < depth) continue;

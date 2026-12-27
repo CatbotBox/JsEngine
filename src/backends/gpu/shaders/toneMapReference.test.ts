@@ -16,6 +16,7 @@ import {
     AGX_SMALLEST_INPUT,
     POST_PROCESS_WGSL,
 } from "./postProcessShader";
+import {Color} from "../../../engine/rendering/color";
 import {HALF} from "../../../engine/math/units";
 
 type Rgb = [number, number, number];
@@ -32,8 +33,8 @@ const SRGB_HALF_IN_LINEAR = 0.21404;
 const MID_GREY_IN_SRGB = 0.46136;
 const AGX_MID_GREY_DISPLAY = 0.5;
 const VERY_BRIGHT = 1e4;
-const BLACK = 0x000000;
-const BACKGROUND = 0x336699;
+const BLACK = Color.hex("#000000");
+const BACKGROUND = Color.hex("#336699");
 const CHANNEL_MAX = 255;
 
 function saturate(value: number): number {

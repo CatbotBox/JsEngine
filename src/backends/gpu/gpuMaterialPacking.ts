@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import type {Material} from "../../engine/rendering/3d/material";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {
@@ -16,7 +17,7 @@ const NO_SPECULAR_COLOR = 0;
 const NEGLIGIBLE_SPECULAR = 0.005;
 const NO_SPECULAR_CUTOFF = 2;
 
-function writeRgb(out: Float32Array, offset: number, rgb: number): void {
+function writeRgb(out: Float32Array, offset: number, rgb: Color): void {
     out[offset] = ((rgb >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
     out[offset + 1] = ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
     out[offset + 2] = (rgb & CHANNEL_MASK) / CHANNEL_MAX;

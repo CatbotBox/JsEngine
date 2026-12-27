@@ -1,5 +1,6 @@
 import {Resource} from "../../engine/core";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import type {Color} from "../../engine/rendering/color";
 import {CHANNEL_MASK, CHANNEL_MAX} from "../../engine/rendering/packedRgb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
@@ -16,7 +17,7 @@ const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Ar
 
 export const FRONTMOST_DEPTH = Number.NEGATIVE_INFINITY;
 
-function backgroundPixelOf(backgroundRgb: number, backgroundAlpha: number): number {
+function backgroundPixelOf(backgroundRgb: Color, backgroundAlpha: number): number {
     return (pixelOfRgb(backgroundRgb) & PIXEL_RGB_BITS) | ((backgroundAlpha & CHANNEL_MASK) << PIXEL_ALPHA_SHIFT);
 }
 
@@ -95,7 +96,7 @@ export class PixelFramebuffer extends Resource {
         return this._redrawArea;
     }
 
-    public beginFrame(size: PixelPresenterSize, backgroundRgb: number, pixelsPerScreenUnitX: number, backgroundAlpha: number = OPAQUE_ALPHA): void {
+    public beginFrame(size: PixelPresenterSize, backgroundRgb: Color, pixelsPerScreenUnitX: number, backgroundAlpha: number = OPAQUE_ALPHA): void {
         this.resize(Math.max(0, size.widthPx | 0), Math.max(0, size.heightPx | 0));
         this._pixelsPerScreenUnitX = pixelsPerScreenUnitX;
         this._pixelsPerScreenUnitY = pixelsPerScreenUnitX * SCREEN_UNIT_HEIGHT_PER_WIDTH;
@@ -108,7 +109,7 @@ export class PixelFramebuffer extends Resource {
         this._redrawsWholeFrame = true;
     }
 
-    public beginRedraw(area: SnappedUiRect, backgroundRgb: number, backgroundAlpha: number = OPAQUE_ALPHA): void {
+    public beginRedraw(area: SnappedUiRect, backgroundRgb: Color, backgroundAlpha: number = OPAQUE_ALPHA): void {
         const redraw = this._redrawArea.set(area.left, area.top, area.right, area.bottom).clampTo(this._widthPx, this._heightPx);
         this._redrawsWholeFrame = false;
         if (redraw.isEmpty) return;
@@ -144,13 +145,13 @@ export class PixelFramebuffer extends Resource {
         return this._depth[y * this._widthPx + x];
     }
 
-    public writeRgb(index: number, depth: number, rgb: number): void {
+    public writeRgb(index: number, depth: number, rgb: Color): void {
         if (this._depth[index] < depth) return;
         this._depth[index] = depth;
         this._pixels[index] = pixelOfRgb(rgb);
     }
 
-    public fillFrontmostRgb(leftPx: number, topPx: number, rightPx: number, bottomPx: number, rgb: number): void {
+    public fillFrontmostRgb(leftPx: number, topPx: number, rightPx: number, bottomPx: number, rgb: Color): void {
         const pixel = pixelOfRgb(rgb), widthPx = this._widthPx, pixels = this._pixels, depth = this._depth;
         for (let y = topPx; y < bottomPx; y++) {
             const rowStart = y * widthPx;
@@ -159,7 +160,7 @@ export class PixelFramebuffer extends Resource {
         }
     }
 
-    public blendRgb(index: number, depth: number, rgb: number, alpha: number): void {
+    public blendRgb(index: number, depth: number, rgb: Color, alpha: number): void {
         if (alpha <= 0 || this._depth[index] < depth) return;
         this._depth[index] = depth;
         this._signedPixels[index] = blendedPixel(this._signedPixels[index], pixelOfRgb(rgb), alpha);

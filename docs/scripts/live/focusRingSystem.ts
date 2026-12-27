@@ -11,6 +11,7 @@ import {uiNodesOf} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import {readerOf} from "../shell/reader";
 import {ReaderSystem} from "../shell/readerSystem";
+import type {TextColor} from "@jsengine/engine/rendering";
 import {setShown} from "../shell/shellSize";
 import {WorldSurface} from "./components";
 import {liveWorldsOf} from "./liveWorlds";
@@ -30,7 +31,7 @@ interface RingPlace {
     readonly width: number;
     readonly height: number;
     readonly thickness: number;
-    readonly colour: number;
+    readonly colour: TextColor;
 }
 
 export class ReaderFocusRingSystem extends ReaderSystem {
@@ -73,7 +74,7 @@ export class ReaderFocusRingSystem extends ReaderSystem {
 
     private place(ring: Entity, origin: Entity, focused: Entity, edgeRows: number, thickness: number): void {
         const {world} = this, rect = screenRectOf(world, focused), from = screenRectOf(world, origin), isDrawn = drawsShapes(world);
-        const aroundX = isDrawn ? AROUND_PX / COLUMN_PX : 0, aroundY = isDrawn ? AROUND_PX / ROW_PX : 0, colour = paletteOf(world).link as number;
+        const aroundX = isDrawn ? AROUND_PX / COLUMN_PX : 0, aroundY = isDrawn ? AROUND_PX / ROW_PX : 0, colour = paletteOf(world).link;
         const {paddingLeft, paddingTop} = this.entityManager.getComponent<UiLayout>(origin, UiLayout)!;
         const x = rect.x - from.x - paddingLeft - aroundX, y = rect.y - from.y - paddingTop - aroundY, width = rect.width + SIDES * aroundX, height = rect.height + edgeRows + SIDES * aroundY;
         const drawn = this._drawn;

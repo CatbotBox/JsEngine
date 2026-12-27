@@ -14,6 +14,7 @@ import {CollabRoom} from "../../project/collabRoom";
 import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {CollabSession} from "../../model/collabSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {Color} from "../../../engine/rendering/color";
 import {MOST_PREVIEWED_PER_LAYER} from "../../model/previewLimits";
 import {ask, byName, disposeEditorWorlds, editorWorld, framesPass, LEVEL_PATH, waitUntil, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -58,7 +59,7 @@ function emitterScene(lifetimeMs = LONG_LIFE_MS): EmitterScene {
 }
 
 function xsOf(particles: Particles): number[] {
-    const xs: number[] = [], drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: 0, opacity: 0, clip: 0};
+    const xs: number[] = [], drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: Color.BLACK, opacity: 0, clip: 0};
     particles.visitCrowds((crowd, layer) => {
         for (let index = 0; index < crowd.count; index++) if (crowd.drawnInto(drawn, layer, index, 0, 1)) xs.push(Math.round(drawn.x));
     });
@@ -66,7 +67,7 @@ function xsOf(particles: Particles): number[] {
 }
 
 function agesOf(particles: Particles): number[] {
-    const ages: number[] = [], drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: 0, opacity: 0, clip: 0};
+    const ages: number[] = [], drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: Color.BLACK, opacity: 0, clip: 0};
     particles.visitCrowds((crowd, layer) => {
         if (crowd.count > 0 && crowd.drawnInto(drawn, layer, 0, 0, 1)) ages.push(drawn.life * LONG_LIFE_MS);
     });

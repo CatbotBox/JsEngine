@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
+import {Color} from "../../engine/rendering/color";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {FRAME_FINISHED, FRAME_REPEATED, GpuFrame} from "./gpuFrame";
 import type {GpuFrameFinish} from "./gpuFrame";
@@ -18,7 +19,7 @@ import {nextTask} from "./testing/gpuTestWorld";
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const WIDTH = 32, HEIGHT = 16;
 const RESIZED_WIDTH = 48;
-const BACKGROUND = 0x102030;
+const BACKGROUND = Color.hex("#102030");
 const UNIT_PX = 8;
 const OTHER_UNIT_PX = 4;
 const UNSCALED = MIN_RENDER_SCALE;

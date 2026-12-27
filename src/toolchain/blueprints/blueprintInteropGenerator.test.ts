@@ -60,6 +60,15 @@ const COACH_SOURCE = [
     "}",
     "",
 ].join("\n");
+const PAINT_SCRIPT = "scripts/paint.ts";
+const PAINT_SOURCE = [
+    'import {Color} from "@jsengine/engine/rendering";',
+    "",
+    "export function darkened(color: Color, share?: number): Color {",
+    "    return Color.packedRgb(color * (share ?? 1));",
+    "}",
+    "",
+].join("\n");
 const SCORER_BLUEPRINT = "blueprints/scorer.blueprint.json";
 const REFEREE_BLUEPRINT = "blueprints/referee.blueprint.json";
 const SCORER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/scorer.ts`;
@@ -112,6 +121,21 @@ describe("blueprint interop with project code", () => {
         expect(referee.includes("import {Scorer} from \"./scorer\";")).toBe(true);
         expect(referee.includes("import {coach} from \"../../scripts/coach\";")).toBe(true);
         expect(referee.includes("CallQueue")).toBe(false);
+    });
+
+    test("a project function's Color parameters and results are number pins, and the generated call passes a Color", () => {
+        const graph: Graph = {
+            name: "Scorer",
+            nodes: [["tick", "event.tick"], ["paint", "script.call", {function: "scripts/paint#darkened", color: 255}], ["again", "script.call", {function: "scripts/paint#darkened"}]],
+            links: [["tick.then", "paint.in"], ["paint.then", "again.in"], ["paint.result", "again.color"]],
+        };
+        const generated = withProject({[PAINT_SCRIPT]: PAINT_SOURCE, [SCORER_BLUEPRINT]: graphText(graph)}, project => ({
+            functions: [...projectBlueprintCatalog(project.sources(), readBlueprintGraph(project.folder, SCORER_BLUEPRINT, [])).functions.values()],
+            files: writeGeneratedFiles(project.folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics),
+        }));
+        expect(generated.functions.map(signatureOf)).toEqual(["scripts/paint#darkened(color: number, share?: number): number from ../../scripts/paint"]);
+        expect(generated.files.typeDiagnostics).toEqual([]);
+        expect(generated.files.files.find(file => file.path.endsWith(SCORER_MODULE))!.source.includes("darkened(Color.packedRgb(255))")).toBe(true);
     });
 
     test("a graph naming a project function that no longer maps to pins fails generation naming the node and a close match", () => {

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import type {Color} from "../../engine/rendering/color";
 import {glyphSizeKey} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {TextColor} from "../../engine/rendering/textColor";
@@ -28,14 +29,14 @@ interface Placed {
 interface Run {
     readonly glyphSet: object;
     readonly sizeKey: number;
-    readonly rgb: number;
+    readonly rgb: Color;
 }
 
 class RecordingGlyphSink implements UiGlyphSink {
     public readonly runs: Run[] = [];
     public readonly placed: Placed[] = [];
 
-    public beginGlyphRun(glyphSet: object, sizeKey: number, rgb: number): void {
+    public beginGlyphRun(glyphSet: object, sizeKey: number, rgb: Color): void {
         this.runs.push({glyphSet, sizeKey, rgb});
     }
 

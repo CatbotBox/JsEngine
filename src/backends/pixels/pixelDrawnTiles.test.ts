@@ -1,3 +1,4 @@
+import {Color} from "../../engine/rendering/color";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DRAWN_TILE_SIZE_PX, PixelDrawnTiles} from "./pixelDrawnTiles";
 import {PixelFramebuffer} from "./pixelFramebuffer";
@@ -8,7 +9,7 @@ const HEIGHT_PX = 2 * DRAWN_TILE_SIZE_PX;
 const COLUMNS = 4, ROWS = 2;
 const BACKGROUND_PIXEL = 0x11223344;
 const OTHER_BACKGROUND_PIXEL = 0x55667788;
-const BACKGROUND_RGB = 0x102030;
+const BACKGROUND_RGB = Color.hex("#102030");
 const PIXELS_PER_UNIT = 8;
 
 function drawnTileList(tiles: PixelDrawnTiles): number[] {

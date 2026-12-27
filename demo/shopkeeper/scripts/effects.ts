@@ -2,6 +2,7 @@ import {Ease, SpriteAnimator, TweenEnd, TweenPosition} from "@jsengine/engine/an
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Vec3} from "@jsengine/engine/math";
+import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
@@ -12,7 +13,7 @@ import type {UnitsOffset} from "../generated/config";
 
 const PUFF_PREFAB_FIELD = "ShopConfig.effects.puffs.prefab";
 const EFFECT_PREFAB_FIELD = "ShopConfig.effects.prefab";
-const WHITE_RGB = 0xFFFFFF;
+const WHITE_RGB = Color.hex("#ffffff");
 const NO_DELAY_MS = 0;
 
 export const Puff = {
@@ -29,7 +30,7 @@ export interface FlyingSprite {
     readonly flyMs: number;
     readonly ease: Ease;
     readonly delayMs?: number;
-    readonly tint?: number;
+    readonly tint?: Color;
 }
 
 export function flySprite(world: World, {image, from, to, flyMs, ease, delayMs = NO_DELAY_MS, tint = WHITE_RGB}: FlyingSprite): void {

@@ -3,6 +3,7 @@ import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Dice} from "../testing/dice";
 import {describe, expect, test} from "../testing/harness";
@@ -142,7 +143,7 @@ describe("paths over tiles", () => {
     });
 
     test("a grid follows its map when only the size of the tiles changes", () => {
-        const {world, map, grid} = levelOf(["....", ".#..", "...."]), image = SpriteImage.solid(1, 1, 0);
+        const {world, map, grid} = levelOf(["....", ".#..", "...."]), image = SpriteImage.solid(1, 1, Color.BLACK);
         expect(walked(grid, 0.5, 0.5, 7.5, 0.5)).toBeUndefined();
         Object.assign(map.tileSet!, {image, tileWidthPx: 2, tileHeightPx: 2});
         runTicks(world, 1);

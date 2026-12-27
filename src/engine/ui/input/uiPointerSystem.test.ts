@@ -13,6 +13,7 @@ import {UiPointerDowns} from "./uiPointerDowns";
 import {InputSystem} from "../../input/inputSystem";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
+import {Color} from "../../rendering/color";
 import {TextColor} from "../../rendering/textColor";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {UiBox} from "../node/uiBox";
@@ -133,7 +134,7 @@ describe("UiPointerSystem", () => {
     });
 
     test("an image and an empty text with a background are drawn, so each is the origin of a click on it, and a UiImage without an image is not", () => {
-        const icon = named("icon", [Object.assign(new UiImage(), {image: SpriteImage.solid(4, 2, 0xFFFFFF)}), ...placed([0, 0, 4, 1])]);
+        const icon = named("icon", [Object.assign(new UiImage(), {image: SpriteImage.solid(4, 2, Color.hex("#ffffff"))}), ...placed([0, 0, 4, 1])]);
         const blank = named("blank", [new UiImage(), ...placed([5, 0, 3, 1])]);
         const swatch = named("swatch", [Object.assign(new UiText(), {background: TextColor.BLUE}), ...placed([0, 1, 3, 1])]);
         const target = named("target", [...placed([0, 0, 10, 3]), interactable({click: true})]);

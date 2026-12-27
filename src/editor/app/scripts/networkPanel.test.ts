@@ -1,4 +1,4 @@
-import {TextColor} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {UiTextField} from "@jsengine/engine/ui";
 import type {NetworkRoomChatMessage} from "@jsengine/engine/network/room";
@@ -13,8 +13,8 @@ import {NO_MULTIPLAYER_TEXT, networkSessionLine} from "../../model/networkSessio
 import {NetworkTestWorld} from "./networkTestHarness";
 
 const SELF_ID = 1;
-const ANA_COLOR = 0x0090FF;
-const BEN_COLOR = 0xF76B15;
+const ANA_COLOR = Color.hex("#0090ff");
+const BEN_COLOR = Color.hex("#f76b15");
 const CHAT_TIME_MS = Date.UTC(2026, 11, 4, 9, 5);
 
 class FakeChat {

@@ -1,3 +1,4 @@
+import type {Color} from "../../rendering/color";
 import type {SnappedUiRect} from "../node/uiSnapping";
 import {clampedCornerPx, unitWidthPxOf} from "./roundedRows";
 import type {UiBoxPaintPainter} from "./uiBoxPaintPainter";
@@ -11,9 +12,9 @@ export const UI_BOX_PAINT_ALL_EDGES = UI_BOX_PAINT_TOP_EDGE | UI_BOX_PAINT_BOTTO
 export const UI_BOX_PAINT_NO_FILL = 0;
 
 export interface UiBoxPaintSink {
-    fillBox(area: SnappedUiRect, radiusPx: number, rgb: number, opacity: number): void;
-    outlineBox(area: SnappedUiRect, linePx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void;
-    edgeLines(area: SnappedUiRect, edges: number, linePx: number, rgb: number): void;
+    fillBox(area: SnappedUiRect, radiusPx: number, rgb: Color, opacity: number): void;
+    outlineBox(area: SnappedUiRect, linePx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void;
+    edgeLines(area: SnappedUiRect, edges: number, linePx: number, rgb: Color): void;
 }
 
 function innerRadiusPxOf(area: SnappedUiRect, radiusPx: number, linePx: number): number {

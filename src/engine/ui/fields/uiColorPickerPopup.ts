@@ -1,8 +1,8 @@
 import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
-import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
+import {Color} from "../../rendering/color";
+import {hexColorText} from "../../rendering/hexColor";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
-import type {Rgb} from "../../scene/fieldTypeAliases";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {borderInsetOf} from "../layout/flexStyle";
@@ -16,7 +16,7 @@ import {colorFieldThemeOf} from "./uiColorFieldTheme";
 import {UiColorPicker} from "./uiColorPicker";
 import {UI_COLOR_PICKER_PART_ROLES, UiColorPickerPart} from "./uiColorPickerPart";
 import type {UiColorPickerPartRole} from "./uiColorPickerPart";
-import {hexColorText, hsvOfRgbInto, LOWEST_FRACTION, UiHsvColor} from "./uiColorValue";
+import {hsvOfRgbInto, LOWEST_FRACTION, UiHsvColor} from "./uiColorValue";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {returnUiFocus} from "../popup/uiHierarchyClose";
@@ -92,7 +92,7 @@ function gradientPartComponents(picker: Entity, role: UiColorPickerPartRole, col
     return [pickerPart(picker, role), box, size, interactable, new UiFocusable(), new Parent(row)];
 }
 
-function hexPartComponents(picker: Entity, rgb: Rgb, theme: Readonly<UiColorFieldTheme>): Component[] {
+function hexPartComponents(picker: Entity, rgb: Color, theme: Readonly<UiColorFieldTheme>): Component[] {
     const textField = new UiTextField();
     textField.text = hexColorText(rgb);
     textField.maxLength = HEX_COLOR_COLUMNS;
@@ -111,7 +111,7 @@ function rowComponents(theme: Readonly<UiColorFieldTheme>, picker: Entity, parts
     return [layout, new Parent(picker), new Children(parts.square, parts.strip)];
 }
 
-function rootComponents(field: Entity, rgb: Rgb, mixed: boolean, theme: Readonly<UiColorFieldTheme>, parts: PickerParts): Component[] {
+function rootComponents(field: Entity, rgb: Color, mixed: boolean, theme: Readonly<UiColorFieldTheme>, parts: PickerParts): Component[] {
     const popup = new UiPopup();
     popup.anchor = field;
     popup.dismissOnEscape = false;
@@ -142,7 +142,7 @@ export function openColorPicker(world: World, field: Entity): void {
     const state = entityManager.getComponent<UiColorFieldState>(field, UiColorFieldState);
     if (colorField === undefined || state === undefined || state.popup !== NULL_ENTITY) return;
     const theme = colorFieldThemeOf(world);
-    const rgb = colorField.value & PACKED_RGB_MASK;
+    const rgb = Color.packedRgb(colorField.value);
     const name = entityManager.nameOf(field) ?? UNNAMED_FIELD;
     const buffer = commandBufferOf(world);
     const root = buffer.createEntity(name + PICKER_NAME_SUFFIX);

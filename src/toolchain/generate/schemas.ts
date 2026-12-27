@@ -134,11 +134,10 @@ const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = 
 
 const ENGINE_NAMED_TYPES: ReadonlyMap<string, GeneratedType> = new Map<string, GeneratedType>([
     ["Int", {kind: "integer"}],
-    ["Rgb", {kind: "rgb"}],
+    ["Color", {kind: "rgb"}],
     ["TextLines", {kind: "textLines"}],
     ["Quat", {kind: "rotation"}],
     ["TextColor", {kind: "textColor"}],
-    ["TextColorBrand", {kind: "textColor"}],
     ["Vec2", {kind: "vec2"}],
     ["Vec3", {kind: "vec3"}],
     ["Vec4", {kind: "rotation"}],

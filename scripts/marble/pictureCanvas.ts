@@ -1,5 +1,7 @@
 import {writeFileSync} from "fs";
 import {encodePng} from "../../src/engine/assets/image/png";
+import {Color} from "../../src/engine/rendering";
+import type {HexColorText} from "../../src/engine/rendering";
 import {nodeDeflate} from "../../src/hosts/terminal";
 
 const RGBA_CHANNELS = 4;
@@ -19,7 +21,8 @@ export type Point = readonly [number, number];
 export type DistanceField = (x: number, y: number) => number;
 export type Shade = (x: number, y: number) => Rgb;
 
-export function rgb(hex: number): Rgb {
+export function rgb(text: HexColorText): Rgb {
+    const hex = Color.hex(text);
     return [(hex >> RED_SHIFT) & CHANNEL_MAX, (hex >> GREEN_SHIFT) & CHANNEL_MAX, hex & CHANNEL_MAX];
 }
 

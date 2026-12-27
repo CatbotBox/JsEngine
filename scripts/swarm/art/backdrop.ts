@@ -1,3 +1,5 @@
+import {Color} from "../../../src/engine/rendering";
+import type {HexColorText} from "../../../src/engine/rendering";
 import {cloudNoise} from "./noise";
 import {PIXELS_PER_UNIT} from "./painter";
 import type {FlatArt} from "./shots";
@@ -10,16 +12,21 @@ const CLOUD_ROWS = NEBULA_HEIGHT_UNITS / CLOUD_UNITS;
 const NO_WRAP = 4096;
 const CHECKERED_SHARE = 0.2;
 const RIM_UNITS = 0.4;
+const ASTEROID_LIT_RGB = Color.hex("#465070");
+const ASTEROID_RGB = Color.hex("#2a334c");
+const ASTEROID_SHADED_RGB = Color.hex("#171c2e");
+const STAR_GLINT_RGB = Color.hex("#707880");
 
-type Tones = readonly number[];
+type Tones = readonly Color[];
 
-function banded(tones: Tones, level: number, x: number, y: number): number {
+function banded(tones: Tones, level: number, x: number, y: number): Color {
     const at = Math.min(1, Math.max(0, level)) * tones.length, band = Math.min(tones.length - 1, Math.floor(at));
     const checkered = (Math.floor(x * PIXELS_PER_UNIT) + Math.floor(y * PIXELS_PER_UNIT)) % 2 === 0;
     return tones[at - band > 1 - CHECKERED_SHARE && checkered ? Math.min(tones.length - 1, band + 1) : band];
 }
 
-function nebula(name: string, seed: number, tones: Tones): FlatArt {
+function nebula(name: string, seed: number, toneTexts: readonly HexColorText[]): FlatArt {
+    const tones = toneTexts.map(Color.hex);
     return {
         name, widthUnits: NEBULA_WIDTH_UNITS, heightUnits: NEBULA_HEIGHT_UNITS, headings: 1, frames: 1,
         colorAt: () => (x, y) => {
@@ -32,8 +39,8 @@ function nebula(name: string, seed: number, tones: Tones): FlatArt {
     };
 }
 
-function planet(name: string, radiusUnits: number, seed: number, stretch: number, tones: Tones, ringed: boolean): FlatArt {
-    const sizeUnits = Math.ceil(radiusUnits * (ringed ? 3.8 : 2.1));
+function planet(name: string, radiusUnits: number, seed: number, stretch: number, toneTexts: readonly HexColorText[], ringed: boolean): FlatArt {
+    const tones = toneTexts.map(Color.hex), sizeUnits = Math.ceil(radiusUnits * (ringed ? 3.8 : 2.1));
     return {
         name, widthUnits: sizeUnits, heightUnits: Math.ceil(radiusUnits * 2.1), headings: 1, frames: 1,
         colorAt: () => (x, y) => {
@@ -57,25 +64,25 @@ function asteroid(name: string, sizeUnits: number, seed: number): FlatArt {
             const bump = cloudNoise(x / radius * 1.6 + 32, y / radius * 1.6 + 32, NO_WRAP, NO_WRAP, 2, seed), distance = Math.hypot(x, y * 1.2) / radius + (bump - 0.5) * 0.9;
             if (distance > 1) return undefined;
             const lit = -(x + y) / radius + (bump - 0.5) * 1.4;
-            return lit > 0.55 ? 0x465070 : lit > -0.35 ? 0x2a334c : 0x171c2e;
+            return lit > 0.55 ? ASTEROID_LIT_RGB : lit > -0.35 ? ASTEROID_RGB : ASTEROID_SHADED_RGB;
         },
     };
 }
 
-const STAR_SMALL: FlatArt = {name: "starSmall", widthUnits: 0.5, heightUnits: 0.5, headings: 1, frames: 1, colorAt: () => () => 0xffffff};
+const STAR_SMALL: FlatArt = {name: "starSmall", widthUnits: 0.5, heightUnits: 0.5, headings: 1, frames: 1, colorAt: () => () => Color.WHITE};
 const STAR_LARGE: FlatArt = {
     name: "starLarge", widthUnits: 1.5, heightUnits: 1.5, headings: 1, frames: 1,
-    colorAt: () => (x, y) => Math.max(Math.abs(x), Math.abs(y)) < 0.25 ? 0xffffff : Math.min(Math.abs(x), Math.abs(y)) < 0.25 ? 0x707880 : undefined,
+    colorAt: () => (x, y) => Math.max(Math.abs(x), Math.abs(y)) < 0.25 ? Color.WHITE : Math.min(Math.abs(x), Math.abs(y)) < 0.25 ? STAR_GLINT_RGB : undefined,
 };
 
 export const BACKDROPS: readonly FlatArt[] = [
-    nebula("nebulaViolet", 5, [0x070916, 0x0b0e20, 0x10112a, 0x171434, 0x1f183c]),
-    nebula("nebulaTeal", 71, [0x050a12, 0x07111a, 0x091922, 0x0b222a, 0x0e2b31]),
-    nebula("nebulaEmber", 137, [0x09070d, 0x100a12, 0x190d17, 0x22111a, 0x2c161c]),
+    nebula("nebulaViolet", 5, ["#070916", "#0b0e20", "#10112a", "#171434", "#1f183c"]),
+    nebula("nebulaTeal", 71, ["#050a12", "#07111a", "#091922", "#0b222a", "#0e2b31"]),
+    nebula("nebulaEmber", 137, ["#09070d", "#100a12", "#190d17", "#22111a", "#2c161c"]),
 ];
 export const SKY_OBJECTS: readonly FlatArt[] = [
-    planet("planetViolet", 13, 3, 1, [0x15172f, 0x1f224a, 0x30356a, 0x4a508c], false),
-    planet("planetTeal", 10, 9, 4.5, [0x0a1c24, 0x12323a, 0x1f4c50, 0x38706c], true),
-    planet("planetEmber", 16, 27, 1.4, [0x1c0f14, 0x2e151a, 0x482420, 0x68402f], false),
+    planet("planetViolet", 13, 3, 1, ["#15172f", "#1f224a", "#30356a", "#4a508c"], false),
+    planet("planetTeal", 10, 9, 4.5, ["#0a1c24", "#12323a", "#1f4c50", "#38706c"], true),
+    planet("planetEmber", 16, 27, 1.4, ["#1c0f14", "#2e151a", "#482420", "#68402f"], false),
     asteroid("asteroidLarge", 9, 5), asteroid("asteroidSmall", 5, 17), STAR_SMALL, STAR_LARGE,
 ];

@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../../engine/testing/harness";
 import {LOWER_LEFT_RGB, showFacingPicture, UPPER_LEFT_RGB, UPPER_RIGHT_RGB} from "../../../engine/testing/facingPictureScene";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {PARTICLE_MESH_SYSTEMS, PARTICLE_SYSTEMS} from "../../../engine/particles";
+import {Color} from "../../../engine/rendering/color";
 import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
 import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {MeshRenderSettings} from "../../../engine/rendering/3d/meshRenderSettings";
@@ -16,7 +17,7 @@ import {MeshPixelPassSettings} from "./meshPixelPassSettings";
 import {MeshPixelPassSystem, PIXELS_MESH_PASSES} from "./meshPixelPassSystem";
 
 const SIZE = {widthPx: 64, heightPx: 48};
-const CUBE_RGB = 0x996633;
+const CUBE_RGB = Color.hex("#996633");
 const CUBE_TRIANGLES = 12;
 const CORNER_PX = 5;
 const INSIDE_THE_CUBE = 0, AHEAD_OF_THE_CAMERA = 4;
@@ -38,8 +39,8 @@ describe("MeshPixelPassSettings", () => {
             const config = settings.toRasterizerConfig(new MemoryPlatform({hardwareConcurrency: 4}), meshes);
             return [config.halfBlock, config.colorQuantMask, config.supersampleX, config.supersampleY, config.workerCount, config.textures];
         };
-        expect(settingsAfter({}, true)).toEqual([false, 0xFFFFFF, 2, 2, 3, true]);
-        expect(settingsAfter({supersampleY: 4}, false)).toEqual([false, 0xFFFFFF, 2, 4, 3, false]);
+        expect(settingsAfter({}, true)).toEqual([false, Color.hex("#ffffff"), 2, 2, 3, true]);
+        expect(settingsAfter({supersampleY: 4}, false)).toEqual([false, Color.hex("#ffffff"), 2, 4, 3, false]);
     });
 });
 
@@ -50,7 +51,7 @@ function cubeScene(cubeZ: number): PixelScene {
     return scene;
 }
 
-function centreRgb(scene: PixelScene): number {
+function centreRgb(scene: PixelScene): Color {
     return rgbAt(scene.settle(), SIZE.widthPx / 2, SIZE.heightPx / 2);
 }
 

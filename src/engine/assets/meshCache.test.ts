@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {Color} from "../rendering/color";
 import {Mesh} from "../rendering/3d/mesh";
 import {MESH_CACHE_FOLDER, meshCachePathFor, readMeshCache} from "./meshCache";
 import {packRgb} from "../rendering/3d/material";
@@ -88,7 +89,7 @@ describe("mesh cache", () => {
         expect(fromCache.vertCount).toBe(9);
         expect(fromCache.triangleCount).toBe(3);
         expect(fromCache.materials[2].name).toBe("unlisted");
-        expect(fromCache.materials[2].diffuseColor).toBe(0xFFFFFF);
+        expect(fromCache.materials[2].diffuseColor).toBe(Color.hex("#ffffff"));
     }));
 
     test("readMeshCache rejects stale, truncated and corrupt files", () => withFreshModel(model => {

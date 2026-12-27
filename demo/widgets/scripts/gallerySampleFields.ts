@@ -1,4 +1,4 @@
-import type {Entity, EntityManager} from "@jsengine/engine/core";
+import type {Component, ComponentCtor, Entity, EntityManager} from "@jsengine/engine/core";
 import {isVectorAxisMixed, steppedNumber, UiColorField, UiDropdown, UiNumberField, UiToggle, UiVectorField} from "@jsengine/engine/ui";
 import type {UiStepEvent} from "@jsengine/engine/ui";
 import type {GallerySample} from "./galleryFieldsComponents";
@@ -36,14 +36,14 @@ function toggleBinding(key: "enabled" | "visible"): SampleFieldBinding {
     };
 }
 
-function valueBinding(ctor: typeof UiNumberField | typeof UiColorField, key: "speed" | "tint"): SampleFieldBinding {
+function valueBinding<Key extends "speed" | "tint">(ctor: ComponentCtor<Component & MixedValueWidget<GallerySample[Key]>>, key: Key): SampleFieldBinding {
     return {
         push: (entityManager, field, samples) => {
-            const widget = entityManager.getComponent<UiNumberField | UiColorField>(field, ctor);
+            const widget = entityManager.getComponent<Component & MixedValueWidget<GallerySample[Key]>>(field, ctor);
             if (widget !== undefined) show(widget, samples[0][key], samplesDiffer(samples, key));
         },
         pull: (entityManager, field, _shown, sample) => {
-            const widget = entityManager.getComponent<UiNumberField | UiColorField>(field, ctor);
+            const widget = entityManager.getComponent<Component & MixedValueWidget<GallerySample[Key]>>(field, ctor);
             if (widget !== undefined) sample[key] = widget.value;
         },
     };

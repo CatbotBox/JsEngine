@@ -34,7 +34,7 @@ describe("site style", () => {
     test("text has a contrast of at least 4.5 to 1 on its background, light and dark", () => {
         const colours = siteColours();
         const tooFaint = TEXT_ON_BACKGROUND.flatMap(([text, background]) => THEMES.flatMap(theme => {
-            const found = contrast(colours.get(text)![theme].slice(1), colours.get(background)![theme].slice(1));
+            const found = contrast(colours.get(text)![theme], colours.get(background)![theme]);
             return found < LEAST_CONTRAST ? [`${theme} ${text} on ${background}: ${found.toFixed(2)}`] : [];
         }));
         expect(tooFaint).toEqual([]);

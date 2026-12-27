@@ -27,13 +27,13 @@ const UNLIT = 0;
 const HIGHLIGHT = 0.5;
 const SHADE = 0.42;
 const SWIRL_TWIST = 2.6;
-const FACE_TOP = rgb(0xffeeb8);
-const FACE_MIDDLE = rgb(0xffcf6b);
-const FACE_BOTTOM = rgb(0xd98a2b);
-const LIGHT = rgb(0xffffff);
-const DARK = rgb(0x6b3510);
-const OUTLINE_COLOR = rgb(0x0b1128);
-const SWIRL: readonly Rgb[] = [rgb(0xf7f4ee), rgb(0x3f8fd8), rgb(0xf7f4ee), rgb(0xff8a3c)];
+const FACE_TOP = rgb("#ffeeb8");
+const FACE_MIDDLE = rgb("#ffcf6b");
+const FACE_BOTTOM = rgb("#d98a2b");
+const LIGHT = rgb("#ffffff");
+const DARK = rgb("#6b3510");
+const OUTLINE_COLOR = rgb("#0b1128");
+const SWIRL: readonly Rgb[] = [rgb("#f7f4ee"), rgb("#3f8fd8"), rgb("#f7f4ee"), rgb("#ff8a3c")];
 
 interface Letter {
     readonly width: number;

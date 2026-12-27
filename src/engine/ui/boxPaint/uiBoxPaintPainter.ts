@@ -1,3 +1,4 @@
+import type {Color} from "../../rendering/color";
 import {TextColor} from "../../rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../rendering/textColorPalette";
 import type {UiBox} from "../node/uiBox";
@@ -46,7 +47,7 @@ export class UiBoxPaintPainter implements UiDrawPainter<UiPixelPaintTarget> {
         return this._fillOpacity > UI_BOX_PAINT_NO_FILL || this._edges !== UI_BOX_PAINT_NO_EDGES;
     }
 
-    public get fillRgb(): number {
+    public get fillRgb(): Color {
         return this._fillRgb;
     }
 
@@ -54,7 +55,7 @@ export class UiBoxPaintPainter implements UiDrawPainter<UiPixelPaintTarget> {
         return this._fillOpacity;
     }
 
-    public get lineRgb(): number {
+    public get lineRgb(): Color {
         return this._lineRgb;
     }
 

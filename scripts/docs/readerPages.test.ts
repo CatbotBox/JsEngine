@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../src/engine/testing/harness";
+import {Color} from "../../src/engine/rendering";
 import {WorldAction} from "../../docs/scripts/live/components";
 import {stopExampleWorlds} from "./exampleRun";
 import {runReader} from "./testing/readerRun";
@@ -9,8 +10,8 @@ afterEach(stopExampleWorlds);
 const RUN_TIMEOUT_MS = 90_000;
 const SCREEN = {columns: 110, rows: 45};
 const TICKS_TO_ANSWER = 10;
-const TEAL = 0x35d0a5;
-const PINK = 0xff6fa8;
+const TEAL = Color.hex("#35d0a5");
+const PINK = Color.hex("#ff6fa8");
 const TALLER = 1.5;
 const HOUSES = 5;
 const STREET = 0;

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "./cellFrame";
@@ -7,11 +8,11 @@ import {fittedCellFrame} from "./fittedCellFrame";
 import {cellAt, screenRows} from "./testing/cellScene";
 
 const DEPTH = 0;
-const WHITE = 0xFFFFFF;
-const GREY = 0x808080;
-const RED = 0xFF0000;
+const WHITE = Color.hex("#ffffff");
+const GREY = Color.hex("#808080");
+const RED = Color.hex("#ff0000");
 const DEFAULT_BACKDROP: CellBackgroundStyle = {glyph: 0x20, foreground: TextColor.DEFAULT, background: TextColor.DEFAULT};
-const BLACK_BACKDROP: CellBackgroundStyle = {...DEFAULT_BACKDROP, background: TextColor.packedRgb(0)};
+const BLACK_BACKDROP: CellBackgroundStyle = {...DEFAULT_BACKDROP, background: TextColor.packedRgb(Color.BLACK)};
 
 function drawn(columns: number, rows: number, backdrop: CellBackgroundStyle, draw: (screen: ScreenBuffer) => void): CellFrame {
     const screen = new ScreenBuffer();
@@ -39,7 +40,7 @@ describe("a cell frame fitted to a view", () => {
             screen.setRgbSplit(1, 0, DEPTH, RED, WHITE);
         });
         const fitted = fittedCellFrame(frame, frame), cell = {kind: CellKind.Text, glyph: "▀", foreground: TextColor.packedRgb(RED)};
-        expect([cellAt(fitted, 0, 0), cellAt(fitted, 1, 0)]).toEqual([{...cell, background: TextColor.packedRgb(0)}, {...cell, background: TextColor.packedRgb(WHITE)}]);
+        expect([cellAt(fitted, 0, 0), cellAt(fitted, 1, 0)]).toEqual([{...cell, background: TextColor.packedRgb(Color.BLACK)}, {...cell, background: TextColor.packedRgb(WHITE)}]);
     });
 
     test("mixes the colours of the cells it puts together, those of the background too when it has a colour", () => {

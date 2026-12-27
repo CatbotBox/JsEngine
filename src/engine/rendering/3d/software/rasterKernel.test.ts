@@ -1,3 +1,4 @@
+import {Color} from "../../color";
 import {describe, expect, test} from "../../../testing/harness";
 import {rasterizeTriangleBand, sumSamples, TRI_STRIDE} from "./rasterKernel";
 import {BLUE_SUM_MASK, GREEN_SUM_MASK, GREEN_SUM_SHIFT, RED_SUM_SHIFT, UNCOVERED_COUNT_SHIFT} from "./rasterTarget";
@@ -13,12 +14,12 @@ const SINGLE_TEXEL_LEVEL = [0, 1, 1];
 const COVERING_TRIANGLE: [number, number][] = [[0, 0], [0, 4], [4, 0]];
 
 interface TriangleOptions {
-    readonly color?: number;
+    readonly color?: Color;
     readonly specular?: number;
     readonly textureId?: number;
 }
 
-function packTriangle(points: [number, number][], {color = 0xFFFFFF, specular = NO_SPECULAR, textureId = NO_TEXTURE}: TriangleOptions = {}): { floats: Float32Array, ints: Int32Array } {
+function packTriangle(points: [number, number][], {color = Color.hex("#ffffff"), specular = NO_SPECULAR, textureId = NO_TEXTURE}: TriangleOptions = {}): { floats: Float32Array, ints: Int32Array } {
     const floats = new Float32Array(TRI_STRIDE);
     const ints = new Int32Array(floats.buffer);
     for (let i = 0; i < 3; i++) {
@@ -78,13 +79,13 @@ describe("rasterizeTriangleBand sampling", () => {
     });
 
     test("of two triangles at the same depth the later one shows", () => {
-        const first = packTriangle(COVERING_TRIANGLE, {color: 0xFF0000}), second = packTriangle(COVERING_TRIANGLE, {color: 0x00FF00});
+        const first = packTriangle(COVERING_TRIANGLE, {color: Color.hex("#ff0000")}), second = packTriangle(COVERING_TRIANGLE, {color: Color.hex("#00ff00")});
         const floats = new Float32Array([...first.floats, ...second.floats]), depth = new Float32Array(WIDTH * HEIGHT).fill(Number.POSITIVE_INFINITY), color = new Int32Array(WIDTH * HEIGHT);
         const ints = new Int32Array(floats.buffer);
         ints.set(first.ints, 0);
         ints.set(second.ints, TRI_STRIDE);
         rasterizeTriangleBand(floats, ints, 2, null, 0, 0, depth, color, new Int32Array(0), new Int32Array(0), WIDTH, 0, HEIGHT, FAR_DEPTH_FADE, FULL_QUANT_MASK);
-        expect(color[0]).toBe(0x00FF00);
+        expect(color[0]).toBe(Color.hex("#00ff00"));
     });
 
     test("only one winding is visible", () => {
@@ -98,7 +99,7 @@ describe("rasterizeTriangleBand sampling", () => {
 describe("rasterizeTriangleBand specular", () => {
     test("specular is added after the texel, so a black texel still shows the highlight", () => {
         const {texels, table} = singleTexelTexture(OPAQUE_BLACK_TEXEL);
-        const highlight = 0x406080;
+        const highlight = Color.hex("#406080");
         const lit = rasterize(COVERING_TRIANGLE, {specular: highlight, textureId: 0}, texels, table);
         const unlit = rasterize(COVERING_TRIANGLE, {textureId: 0}, texels, table);
         expect(lit.color[0]).toBe(highlight);
@@ -107,12 +108,12 @@ describe("rasterizeTriangleBand specular", () => {
 
     test("specular is not tinted by the texel and saturates per channel", () => {
         const {texels, table} = singleTexelTexture(0xFFFF0000 | 0);
-        const {color} = rasterize(COVERING_TRIANGLE, {specular: 0x202020, textureId: 0}, texels, table);
-        expect(color[0]).toBe(0xFF2020);
+        const {color} = rasterize(COVERING_TRIANGLE, {specular: Color.hex("#202020"), textureId: 0}, texels, table);
+        expect(color[0]).toBe(Color.hex("#ff2020"));
     });
 
     test("untextured specular matches the summed and clamped vertex color", () => {
-        for (const [diffuse, specular, summed] of [[0x102030, 0x010203, 0x112233], [0xF0F0F0, 0x404040, 0xFFFFFF], [0x80FF00, 0x80FF10, 0xFFFF10]]) {
+        for (const [diffuse, specular, summed] of [[Color.hex("#102030"), Color.hex("#010203"), Color.hex("#112233")], [Color.hex("#f0f0f0"), Color.hex("#404040"), Color.hex("#ffffff")], [Color.hex("#80ff00"), Color.hex("#80ff10"), Color.hex("#ffff10")]]) {
             const split = rasterize(COVERING_TRIANGLE, {color: diffuse, specular});
             const combined = rasterize(COVERING_TRIANGLE, {color: summed});
             expect(Array.from(split.color)).toEqual(Array.from(combined.color));
@@ -123,7 +124,7 @@ describe("rasterizeTriangleBand specular", () => {
 describe("sumSamples", () => {
     const INF = Number.POSITIVE_INFINITY;
 
-    function sumsOf(depths: number[], colors: number[], width: number, samplesX: number, samplesY: number, firstRow: number = 0) {
+    function sumsOf(depths: number[], colors: Color[], width: number, samplesX: number, samplesY: number, firstRow: number = 0) {
         const rows = depths.length / (width * samplesX), sums = depths.length / (samplesX * samplesY);
         const nearest = new Float32Array(sums), redAndBlue = new Int32Array(sums), greenAndUncovered = new Int32Array(sums);
         sumSamples(new Float32Array(depths), new Int32Array(colors), nearest, redAndBlue, greenAndUncovered, width, samplesX, samplesY, firstRow, rows);
@@ -134,7 +135,7 @@ describe("sumSamples", () => {
     }
 
     test("each pixel gets its nearest depth, the sum of its covered samples per channel and the number of uncovered ones", () => {
-        const depths = [3, 2, INF, 5, 4, INF, INF, INF], colors = [0x010203, 0x102030, 0xFFFFFF, 0x0A0B0C, 0x100000, 0, 0, 0];
+        const depths = [3, 2, INF, 5, 4, INF, INF, INF], colors = [Color.hex("#010203"), Color.hex("#102030"), Color.hex("#ffffff"), Color.hex("#0a0b0c"), Color.hex("#100000"), Color.BLACK, Color.BLACK, Color.BLACK];
         expect(sumsOf(depths, colors, 2, 2, 2)).toEqual([
             {depth: 2, uncovered: 1, rgb: [0x21, 0x22, 0x33]},
             {depth: 5, uncovered: 3, rgb: [0x0A, 0x0B, 0x0C]},
@@ -144,7 +145,7 @@ describe("sumSamples", () => {
 
     test("sixteen white or sixteen uncovered samples do not spill into another channel", () => {
         const samples = 16, full = samples * 255;
-        expect(sumsOf(new Array(samples).fill(1), new Array(samples).fill(0xFFFFFF), 1, 4, 4)).toEqual([{depth: 1, uncovered: 0, rgb: [full, full, full]}]);
-        expect(sumsOf(new Array(samples).fill(INF), new Array(samples).fill(0xFFFFFF), 1, 4, 4)).toEqual([{depth: INF, uncovered: samples, rgb: [0, 0, 0]}]);
+        expect(sumsOf(new Array(samples).fill(1), new Array(samples).fill(Color.hex("#ffffff")), 1, 4, 4)).toEqual([{depth: 1, uncovered: 0, rgb: [full, full, full]}]);
+        expect(sumsOf(new Array(samples).fill(INF), new Array(samples).fill(Color.hex("#ffffff")), 1, 4, 4)).toEqual([{depth: INF, uncovered: samples, rgb: [0, 0, 0]}]);
     });
 });

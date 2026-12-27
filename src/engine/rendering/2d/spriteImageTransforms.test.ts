@@ -1,3 +1,4 @@
+import {Color} from "../color";
 import {describe, expect, test} from "../../testing/harness";
 import {SpriteImage} from "./spriteImage";
 import {mirroredSpriteImageX, spriteImageRegion} from "./spriteImageTransforms";
@@ -39,7 +40,7 @@ describe("spriteImageRegion", () => {
     });
 
     test("a region of a pattern image has no pattern", () => {
-        const image = SpriteImage.fromPatternSource({rows: ["##"], palette: [{char: "#", rgb: 0xFF0000}]}, "sprites/pair.pattern.json");
+        const image = SpriteImage.fromPatternSource({rows: ["##"], palette: [{char: "#", rgb: Color.hex("#ff0000")}]}, "sprites/pair.pattern.json");
         const region = spriteImageRegion(image, 1, 0, 1, 1);
         expect(region.pattern).toBeUndefined();
         expect(region.sourcePath).toBeUndefined();

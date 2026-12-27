@@ -4,7 +4,7 @@ import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {asFloat32Array, MAT4_ELEMENT, MAT4_FLOATS_SHIFT, Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, PhysicsCasts, SphereCollider, TranslationAfterPhysicsSystem, Trigger} from "@jsengine/engine/physics";
-import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
+import {activeRenderBackend, Color} from "@jsengine/engine/rendering";
 import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
@@ -89,10 +89,10 @@ export class MarbleShadowSystem extends System {
     private readonly surfaceTilt = Vec.alloc4();
     private readonly groundPoint = Vec.alloc3();
     private readonly shadowUnits = Vec.alloc3();
-    private shadowColor = BLACK_RGB;
+    private shadowColor = Color.BLACK;
     private shadowRadiusUnits = GROUNDED_UNITS;
     private dropOffsetUnits = GROUNDED_UNITS;
-    private surfaceColor = BLACK_RGB;
+    private surfaceColor = Color.BLACK;
     private marble: Entity = NULL_ENTITY;
     private marbleRadiusUnits = GROUNDED_UNITS;
     private shadow: Entity = NULL_ENTITY;
@@ -176,7 +176,7 @@ export class MarbleShadowSystem extends System {
         if (highness >= FULL_SHADE) return false;
         const surfaceColor = this.surfaceColorAt(hit.point, this.groundColorOf(hit.entity, config));
         const shade = config.contactShade + (FULL_SHADE - config.contactShade) * highness;
-        this.shadowColor = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
+        this.shadowColor = lerpPackedRgb(Color.BLACK, surfaceColor, shade);
         this.shadowRadiusUnits = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
         this.findSunDirection();
         this.tiltOnto(hit.normal);
@@ -198,12 +198,12 @@ export class MarbleShadowSystem extends System {
         mesh.color = this.shadowColor;
     };
 
-    private groundColorOf(ground: Entity, config: BlobShadow): number {
+    private groundColorOf(ground: Entity, config: BlobShadow): Color {
         const entities = this.world.entityManager, color = entities.getComponent<RenderMesh>(ground, RenderMesh)?.color ?? config.surfaceColor;
-        return entities.hasComponent(ground, PlainFloor) && boardMeshesShown(activeRenderBackend(this.world)) ? lerpPackedRgb(BLACK_RGB, color, TEXTURED_FLOOR_SHADE) : color;
+        return entities.hasComponent(ground, PlainFloor) && boardMeshesShown(activeRenderBackend(this.world)) ? lerpPackedRgb(Color.BLACK, color, TEXTURED_FLOOR_SHADE) : color;
     }
 
-    private surfaceColorAt(point: ReadonlyVec<3>, groundColor: number): number {
+    private surfaceColorAt(point: ReadonlyVec<3>, groundColor: Color): Color {
         Vec.copy(this.groundPoint, point);
         this.surfaceColor = groundColor;
         this.checkpointMarkers.stream(OVERLAY_ROWS).consumeSpans(this.takeOverlayColor);

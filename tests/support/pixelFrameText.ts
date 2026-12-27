@@ -1,4 +1,4 @@
-import {BLACK_RGB, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
+import {Color, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
 import {FULL_COVERAGE} from "../../src/engine/rendering/text/glyphSource";
 import {PixelFontGlyphSource} from "../../src/engine/rendering/text/pixelFontGlyphSource";
 import {RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
@@ -14,7 +14,7 @@ export function pixelRgbAt(frame: PixelFrame, x: number, y: number): number {
     return (rgba[index] << RED_SHIFT) | (rgba[index + GREEN_OFFSET] << GREEN_SHIFT) | rgba[index + BLUE_OFFSET];
 }
 
-export function pixelsDifferingFrom(frame: PixelFrame, backgroundRgb: number = BLACK_RGB): number {
+export function pixelsDifferingFrom(frame: PixelFrame, backgroundRgb: Color = Color.BLACK): number {
     let count = 0;
     for (let y = 0; y < frame.heightPx; y++) {
         for (let x = 0; x < frame.widthPx; x++) if (pixelRgbAt(frame, x, y) !== backgroundRgb) count++;

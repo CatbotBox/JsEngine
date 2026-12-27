@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import type {TextColor} from "../../engine/rendering/textColor";
 import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
@@ -16,10 +17,10 @@ function copyCell(screen: ScreenBuffer, frame: CellFrame, index: number, x: numb
             screen.setText(x, y, UI_DEPTH, frame.glyph[index], frame.foreground[index] as TextColor, frame.background[index] as TextColor);
             break;
         case CellKind.Rgb:
-            screen.setRgb(x, y, UI_DEPTH, frame.rgb[index]);
+            screen.setRgb(x, y, UI_DEPTH, frame.rgb[index] as Color);
             break;
         case CellKind.RgbSplit:
-            screen.setRgbSplit(x, y, UI_DEPTH, frame.rgbTop[index], frame.rgb[index]);
+            screen.setRgbSplit(x, y, UI_DEPTH, frame.rgbTop[index] as Color, frame.rgb[index] as Color);
             break;
         default: {
             const style = frame.backgroundStyle;

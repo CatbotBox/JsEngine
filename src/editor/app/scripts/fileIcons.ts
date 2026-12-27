@@ -1,9 +1,10 @@
 import {commandBufferOf} from "@jsengine/engine/core";
-import {hexColorText, KEYBOARD_FOCUS, UiBox, UiColorField, UiFocus, UiImage, UiPicker, UiSize, UiText, UiTextField} from "@jsengine/engine/ui";
+import {KEYBOARD_FOCUS, UiBox, UiColorField, UiFocus, UiImage, UiPicker, UiSize, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
 import {filesWithSuffixes} from "../../model/assetChoices";
 import type {FileTypeIcons} from "../../model/fileTypeIcons";
 import {pictureLabel} from "../../model/fileTypeIconTexts";
+import {hexColorText} from "@jsengine/engine/rendering";
 import {IMAGE_EXTENSIONS} from "../../model/projectFiles";
 import {NO_TEXT, showDisabled, showEnabled, showText} from "./dialogTree";
 import {EditorAppDialogSystem} from "./dialogSystem";

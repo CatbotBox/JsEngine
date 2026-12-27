@@ -1,3 +1,4 @@
+import type {Color} from "../../../engine/rendering/color";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
 
@@ -17,7 +18,7 @@ export const BACKGROUND_SGR: SgrColorCodes = {standard: 40, bright: 100, extende
 const EXTENDED_PALETTE_MODE = 5;
 const EXTENDED_RGB_MODE = 2;
 
-export function rgbChannels(rgb: number): string {
+export function rgbChannels(rgb: Color): string {
     return `${(rgb >> RED_SHIFT) & CHANNEL_MASK};${(rgb >> GREEN_SHIFT) & CHANNEL_MASK};${rgb & CHANNEL_MASK}`;
 }
 

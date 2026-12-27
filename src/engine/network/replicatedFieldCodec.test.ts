@@ -3,6 +3,7 @@ import {malformedMessageOf} from "../testing/malformedMessages";
 import {Component} from "../core";
 import {ComponentType} from "../core/componentType";
 import {asFloat32Array, Vec2, Vec3, Vec4} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {TextColor} from "../rendering/textColor";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
@@ -36,7 +37,7 @@ const HALF_SQRT2 = Math.SQRT1_2;
 const SIN_EIGHTH_TURN_HALF = Math.sin(Math.PI / 8);
 const COS_EIGHTH_TURN_HALF = Math.cos(Math.PI / 8);
 const PALETTE_INDEX = 200;
-const RGB = 0x123456;
+const RGB = Color.hex("#123456");
 const FLAG_BYTE = 7;
 const MOOD_BYTE = 8;
 const POSITION_SLOTS = 3;
@@ -50,7 +51,7 @@ class Everything extends Component {
     public readonly offset = Vec2.alloc();
     public readonly position = Vec3.alloc();
     public readonly rotation = Vec4.alloc(0, 0, 0, 1);
-    public tint = 0;
+    public tint = Color.BLACK;
     public ink: TextColor = TextColor.DEFAULT;
 }
 
@@ -200,7 +201,7 @@ describe("replicated field codec", () => {
         second.mood = Mood.Calm;
         asFloat32Array(second.offset).set([2.5, 2]);
         asFloat32Array(second.position).set([5.25, 1.5, -1]);
-        second.tint = 0;
+        second.tint = Color.BLACK;
         readReplicatedComponentSlots(layout, first, older, 0);
         readReplicatedComponentSlots(layout, second, newer, SLOT_OFFSET);
         const target = new Everything();
@@ -245,7 +246,7 @@ describe("replicated field codec", () => {
         asFloat32Array(changed.offset).set([0.5, 1]);
         asFloat32Array(changed.position).set([1.25, 0, 3]);
         asFloat32Array(changed.rotation).set([0, 0, 0, 1]);
-        changed.tint = 0;
+        changed.tint = Color.BLACK;
         changed.ink = TextColor.rgb(1, 2, 3);
         readReplicatedComponentWire(layout, changed, current);
         expect(replicatedComponentDiffers(layout, current, baseline)).toBe(true);

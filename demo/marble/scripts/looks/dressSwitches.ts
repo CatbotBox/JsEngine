@@ -1,4 +1,4 @@
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {switchChannelOf} from "../gates";
 import {FloorSwitch, LATCHING_SWITCH_MS, SwitchGate} from "../pieceComponents";
@@ -36,7 +36,7 @@ export function dressGate(piece: Piece): void {
 }
 
 export function dressSwitchHousing(piece: Piece): void {
-    piece.mesh.color = WHITE_RGB;
+    piece.mesh.color = Color.WHITE;
     wearSized(piece, "switchHousing", assembler => assembler.add(piece.meshes.switchHousing, {at: [0, -HOUSING_LIFT_UNITS, 0]}));
 }
 

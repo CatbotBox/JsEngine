@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EntityManager} from "../../engine/core";
 import {HALF} from "../../engine/math/units";
+import {Color} from "../../engine/rendering/color";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {quantisedAdvanceUnits} from "../../engine/rendering/text/canvasFontFace";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
@@ -16,8 +17,8 @@ import {boundsOf, rgbAt, tileMarksOf} from "./testing/pixelFrames";
 import {PixelScene} from "./testing/pixelScene";
 
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
-const YELLOW = resolveTextColorRgb(TextColor.YELLOW, 0);
-const LOOK_DEFAULT = 0xd8dee9;
+const YELLOW = resolveTextColorRgb(TextColor.YELLOW, Color.BLACK);
+const LOOK_DEFAULT = Color.hex("#d8dee9");
 const TEXT = "aaaaaa";
 const CLIPPED = true;
 const SIZE_ROWS = 0.75;
@@ -47,7 +48,7 @@ describe("font text on the pixels backend", () => {
         const scene = render(em => em.createEntity("label", [colouredText(TEXT, TextColor.YELLOW)]));
         expect(PENS_PX).not.toEqual(Array.from(TEXT, (_, glyph) => glyph * Math.round(ADVANCE_PX)));
         expect(inkColumns(scene.frame())).toEqual(INK_COLUMNS);
-        const {top, bottom} = boundsOf(scene.frame(), YELLOW), {drawnTiles, unmarkedDrawnPixels} = tileMarksOf(scene.framebuffer, 0);
+        const {top, bottom} = boundsOf(scene.frame(), YELLOW), {drawnTiles, unmarkedDrawnPixels} = tileMarksOf(scene.framebuffer, Color.BLACK);
         expect([top, bottom, drawnTiles > 1, unmarkedDrawnPixels]).toEqual([BASELINE_PX - Math.round(ASCENT_PX), BASELINE_PX, true, 0]);
     });
 

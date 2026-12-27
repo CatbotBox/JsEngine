@@ -1,11 +1,12 @@
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import {Component, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {FallsAgain} from "./fallsAgain";
 
-const FREE_COLOR = 0x8f7fd6;
-const PRESSED_COLOR = 0x35d0a5;
+const FREE_COLOR = Color.hex("#8f7fd6");
+const PRESSED_COLOR = Color.hex("#35d0a5");
 
 export class Plate extends Component {
     public bodiesOnIt = 0;

@@ -1,6 +1,7 @@
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import type {Color} from "@jsengine/engine/rendering";
 import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, TextColor} from "@jsengine/engine/rendering";
 import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {FULL_TURN_RAD, HALF} from "@jsengine/engine/math";
@@ -20,7 +21,7 @@ const NO_SHADES = 0;
 const FRAME_ROW = {frame: SwarmArenaFrame};
 
 interface BorderPulse {
-    readonly rgb: number;
+    readonly rgb: Color;
     readonly intensity: number;
 }
 

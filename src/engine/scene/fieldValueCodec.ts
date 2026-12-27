@@ -2,6 +2,7 @@ import type {Entity} from "../core";
 import {NULL_ENTITY} from "../core/entity";
 import {shortestFloat32} from "../math/shortestFloat32";
 import {Vec2, Vec3, Vec4} from "../math/types/vec";
+import type {Color} from "../rendering/color";
 import {TextColor} from "../rendering/textColor";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
@@ -12,7 +13,7 @@ import {fieldValueError} from "./fieldValueError";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {describeJson, FIRST_SCENE_ENTITY_ID, isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
-import {HEX_COLOR_EXPECTATION, HEX_COLOR_PREFIX, hexColorOf, rgbOfHexColorText} from "./hexColor";
+import {HEX_COLOR_EXPECTATION, HEX_COLOR_PREFIX, hexColorText, rgbOfHexColorText} from "../rendering/hexColor";
 
 const NOT_A_NUMBER_TEXT = "NaN";
 const POSITIVE_INFINITY_TEXT = "Infinity";
@@ -47,11 +48,11 @@ export interface FieldDecodeContext {
     readonly fieldTypes?: FieldTypeResolver;
 }
 
-function isPackedRgb(value: unknown): value is number {
+function isPackedRgb(value: unknown): value is Color {
     return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= PACKED_RGB_MASK;
 }
 
-function rgbOfHexColor(json: SceneJsonValue, path: string): number {
+function rgbOfHexColor(json: SceneJsonValue, path: string): Color {
     const rgb = rgbOfHexColorText(json);
     if (rgb === undefined) throw fieldValueError(path, HEX_COLOR_EXPECTATION, json);
     return rgb;
@@ -112,7 +113,7 @@ function encodeTextColor(value: unknown, path: string): SceneJsonValue {
     if (!TextColor.isTextColor(value)) throw fieldValueError(path, "a TextColor", value);
     if (TextColor.isDefault(value)) return DEFAULT_TEXT_COLOR_TEXT;
     if (TextColor.isPalette(value)) return {palette: TextColor.paletteIndexOf(value)};
-    return hexColorOf(TextColor.rgbOf(value));
+    return hexColorText(TextColor.rgbOf(value));
 }
 
 function decodeTextColor(json: SceneJsonValue, path: string): TextColor {
@@ -285,8 +286,8 @@ export function encodeFieldValue(field: FieldType, value: unknown, context: Fiel
         case "rotation":
             return encodeVector(value, QUATERNION_LENGTH, path);
         case "rgb":
-            if (!isPackedRgb(value)) throw fieldValueError(path, "a packed 0xRRGGBB colour", value);
-            return hexColorOf(value);
+            if (!isPackedRgb(value)) throw fieldValueError(path, "a Color", value);
+            return hexColorText(value);
         case "textColor":
             return encodeTextColor(value, path);
         case "enum": {

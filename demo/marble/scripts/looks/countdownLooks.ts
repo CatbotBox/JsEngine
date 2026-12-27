@@ -1,5 +1,5 @@
 import {lerpPackedRgb} from "@jsengine/engine/animation";
-import {BLACK_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {switchChannelOf} from "../gates";
 import {FloorSwitch} from "../pieceComponents";
@@ -42,8 +42,8 @@ export class CountdownLookSystem extends PieceLookSystem {
     private readonly count = ({part, mesh}: {part: Readonly<Pick<CountdownPart, "owner">>; mesh: RenderMesh}): void => {
         const floorSwitch = this.world.entityManager.getComponent<FloorSwitch>(part.owner, FloorSwitch), config = this.world.resources.get(MarbleConfig);
         if (floorSwitch === undefined) return;
-        const pips = litPipsOf(floorSwitch), color = switchChannelOf(config, floorSwitch.channel)?.color ?? BLACK_RGB;
+        const pips = litPipsOf(floorSwitch), color = switchChannelOf(config, floorSwitch.channel)?.color ?? Color.BLACK;
         mesh.mesh = pips === 0 ? undefined : this.rings.of(`pips${pips}`, UNIT, () => new PartAssembler().add(this.looks.meshes.countdownPip, ...pipPlacements(pips)));
-        mesh.color = floorSwitch.pressed ? switchLitColor(config, floorSwitch) : lerpPackedRgb(BLACK_RGB, color, this.looks.idleCountdownShade);
+        mesh.color = floorSwitch.pressed ? switchLitColor(config, floorSwitch) : lerpPackedRgb(Color.BLACK, color, this.looks.idleCountdownShade);
     };
 }

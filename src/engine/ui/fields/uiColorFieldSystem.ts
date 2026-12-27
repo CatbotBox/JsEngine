@@ -2,7 +2,7 @@ import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {PointerButton} from "../../input/pointerButton";
-import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
+import {Color} from "../../rendering/color";
 import {UiColorField} from "./uiColorField";
 import {UiColorFieldDrawer} from "./uiColorFieldDrawer";
 import {UiColorFieldState} from "./uiColorFieldState";
@@ -173,7 +173,7 @@ export class UiColorFieldSystem extends UiControlSystem {
 
     private followFieldValue(field: Entity): void {
         const picker = colorPickerOf(this.world, field);
-        const value = this.entityManager.getComponent<UiColorField>(field, UiColorField)!.value & PACKED_RGB_MASK;
+        const value = Color.packedRgb(this.entityManager.getComponent<UiColorField>(field, UiColorField)!.value);
         if (picker !== undefined && picker.shown !== value) followPickerRgb(this.world, picker, value);
     }
 

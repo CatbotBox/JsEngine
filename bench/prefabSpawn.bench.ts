@@ -4,7 +4,7 @@ import type {Entity, EntityCommandBuffer} from "../src/engine/core";
 import {Mulberry32Random} from "../src/engine/math/randomSource";
 import type {RandomSource} from "../src/engine/math/randomSource";
 import {Lifetime, Velocity} from "../src/engine/motion";
-import {RenderBounds} from "../src/engine/rendering";
+import {Color, RenderBounds} from "../src/engine/rendering";
 import {Sprite, SpritePatternColor, spritePatternImage} from "../src/engine/rendering/2d";
 import {ComponentSchemaRegistry, parseSceneDocument, platformSceneAssetLoader, PrefabAsset, prefabSpawnerOf, registerEngineComponentSchemas} from "../src/engine/scene";
 import type {PrefabSpawner} from "../src/engine/scene";
@@ -21,8 +21,8 @@ const SPARK_NAME = "spark";
 const SPARK_DEPTH = 2;
 const SPARK_ROW = "#";
 const SPARK_CHAR = "#";
-const SPARK_PATTERN_RGB = 0xFFFFFF;
-const SPARK_TINTS = [0xFFD040, 0xFF8020, 0xFFFFFF];
+const SPARK_PATTERN_RGB = Color.hex("#ffffff");
+const SPARK_TINTS = [Color.hex("#ffd040"), Color.hex("#ff8020"), Color.hex("#ffffff")];
 const SPARKS_PER_BOMB = 240;
 const BOMBS_PER_SAMPLE = 250;
 const US_PER_MS = 1000;
@@ -59,7 +59,7 @@ function between(fixture: Fixture, min: number, max: number): number {
     return min + fixture.random.next() * (max - min);
 }
 
-function tintOf(fixture: Fixture): number {
+function tintOf(fixture: Fixture): Color {
     return SPARK_TINTS[Math.floor(fixture.random.next() * SPARK_TINTS.length)];
 }
 

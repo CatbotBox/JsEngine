@@ -13,6 +13,7 @@ import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
 import {UiScaleSnapping} from "../node/uiScaleSnapping";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
+import {Color} from "../../rendering/color";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
 
 const INCLUDE_DISABLED = true;
@@ -20,7 +21,7 @@ const NO_PART = 0;
 const SQUARE_PART = 1;
 const STRIP_PART = 2;
 const NO_SNAPPING_VERSION = -1;
-const UNTINTED = 0xFFFFFF;
+const UNTINTED = Color.hex("#ffffff");
 const OPAQUE = 1;
 const PICKER_COMPONENTS = {picker: UiColorPicker};
 

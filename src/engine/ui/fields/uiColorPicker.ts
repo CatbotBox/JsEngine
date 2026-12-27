@@ -1,6 +1,6 @@
 import {Component, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
-import type {Rgb} from "../../scene/fieldTypeAliases";
+import {Color} from "../../rendering/color";
 
 export class UiColorPicker extends Component {
     public field: Entity = NULL_ENTITY;
@@ -10,7 +10,7 @@ export class UiColorPicker extends Component {
     public hue = 0;
     public saturation = 0;
     public brightness = 0;
-    public openedWith: Rgb = 0;
+    public openedWith: Color = Color.BLACK;
     public openedMixed = false;
-    public shown: Rgb = 0;
+    public shown: Color = Color.BLACK;
 }

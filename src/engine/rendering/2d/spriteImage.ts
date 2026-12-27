@@ -1,5 +1,6 @@
 import {decodeImageFile} from "../../assets/image/decodedImage";
 import type {AssetLoadOptions, FileSource} from "../../platform";
+import type {Color} from "../color";
 import {RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../packedRgb";
 import {DEFAULT_PIXELS_PER_UNIT, isPixelsPerUnit, PIXELS_PER_UNIT_EXPECTATION, pixelsPerUnitMember} from "./pixelsPerUnit";
 import {pixelsPerUnitOfImageFile} from "./spriteImageSidecar";
@@ -16,13 +17,13 @@ interface PatternPixels {
     readonly rgba: Uint8Array;
 }
 
-function colorsByChar(palette: readonly Readonly<SpritePatternColor>[]): Record<string, number> {
-    const colors: Record<string, number> = Object.create(null) as Record<string, number>;
+function colorsByChar(palette: readonly Readonly<SpritePatternColor>[]): Record<string, Color> {
+    const colors: Record<string, Color> = Object.create(null) as Record<string, Color>;
     for (const color of palette) if (colors[color.char] === undefined) colors[color.char] = color.rgb;
     return colors;
 }
 
-function patternPixels(rows: readonly string[], colors: Readonly<Record<string, number>>): PatternPixels {
+function patternPixels(rows: readonly string[], colors: Readonly<Record<string, Color>>): PatternPixels {
     let width = 0;
     for (const row of rows) if (row.length > width) width = row.length;
     const height = rows.length;
@@ -102,7 +103,7 @@ export class SpriteImage {
         return image;
     }
 
-    public static solid(width: number, height: number, color: number): SpriteImage {
+    public static solid(width: number, height: number, color: Color): SpriteImage {
         const rgba = new Uint8Array(width * height * RGBA_BYTES);
         const r = (color >> RED_SHIFT) & CHANNEL_MASK, g = (color >> GREEN_SHIFT) & CHANNEL_MASK, b = color & CHANNEL_MASK;
         for (let i = 0; i < rgba.length; i += RGBA_BYTES) {
@@ -114,7 +115,7 @@ export class SpriteImage {
         return new SpriteImage(width, height, rgba, NO_SOURCE_FILE, NO_PATTERN);
     }
 
-    public static fromPattern(rows: readonly string[], palette: Readonly<Record<string, number>>): SpriteImage {
+    public static fromPattern(rows: readonly string[], palette: Readonly<Record<string, Color>>): SpriteImage {
         const pixels = patternPixels(rows, palette);
         return new SpriteImage(pixels.width, pixels.height, pixels.rgba, NO_SOURCE_FILE, NO_PATTERN);
     }

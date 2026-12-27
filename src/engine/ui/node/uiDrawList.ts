@@ -1,5 +1,6 @@
 import {Resource} from "../../core";
 import {grownFloat64, grownInt32, grownUint8} from "../../datatypes/grownArrays";
+import type {Color} from "../../rendering/color";
 import type {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
@@ -204,7 +205,7 @@ export class UiDrawList extends Resource {
         this.append(UI_DRAW_CARET, x, y, CARET_WIDTH_UNITS, TEXT_HEIGHT_UNITS, color);
     }
 
-    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number, widthUnits: number = imageWidthUnits(image.widthUnits), heightUnits: number = imageHeightUnits(image.heightUnits)): void {
+    public image(x: number, y: number, image: SpriteImage, tint: Color, opacity: number, widthUnits: number = imageWidthUnits(image.widthUnits), heightUnits: number = imageHeightUnits(image.heightUnits)): void {
         const command = this.append(UI_DRAW_IMAGE, x, y, widthUnits, heightUnits, TextColor.DEFAULT);
         this._images[command] = image;
         this._tints[command] = tint;

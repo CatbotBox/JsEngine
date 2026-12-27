@@ -1,9 +1,10 @@
 import {Resource} from "../../../engine/core";
+import {Color} from "../../../engine/rendering/color";
 import type {MeshRasterizerConfig} from "../../../engine/rendering/3d/software";
 import type {MeshRenderSettings} from "../../../engine/rendering/3d/meshRenderSettings";
 import {resolveRasterWorkerCount} from "../../../engine/rendering/3d/software/rasterWorkerCount";
 import type {RasterWorkerCount, RasterWorkerHost} from "../../../engine/rendering/3d/software/rasterWorkerCount";
-import {BLACK_RGB, SIX_BITS_PER_CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
+import {SIX_BITS_PER_CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
 
 export type {RasterWorkerHost} from "../../../engine/rendering/3d/software/rasterWorkerCount";
 
@@ -18,7 +19,7 @@ export class MeshCellPassSettings extends Resource {
     public colorQuantMask: number = SIX_BITS_PER_CHANNEL_MASK;
     public supersampleX: number = DEFAULT_SUPERSAMPLE_X;
     public supersampleY: number = DEFAULT_SUPERSAMPLE_Y;
-    public backgroundColor: number = BLACK_RGB;
+    public backgroundColor: Color = Color.BLACK;
     public workerCount: RasterWorkerCount = "auto";
     public threadTriangleThreshold: number = DEFAULT_THREAD_TRIANGLE_THRESHOLD;
     public threadAreaThreshold: number = DEFAULT_THREAD_AREA_THRESHOLD_CELLS;

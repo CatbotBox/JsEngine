@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {
     DEFAULT_MESH_VIEW,
@@ -31,7 +32,7 @@ function entry(path: string, mtimeMs: number, size = 10): ProjectEntry {
     return {path, kind: "file", size, mtimeMs};
 }
 
-function ppm(width: number, height: number, rgb: readonly number[]): Uint8Array {
+function ppm(width: number, height: number, rgb: readonly Color[]): Uint8Array {
     const header = new TextEncoder().encode(`P6\n${width} ${height}\n255\n`);
     const bytes = new Uint8Array(header.length + rgb.length);
     bytes.set(header);
@@ -139,7 +140,7 @@ describe("thumbnail images", () => {
     });
 
     test("images decode with the engine decoders and meshes parse as OBJ", async () => {
-        const files = new Map<string, Uint8Array>([["red.ppm", ppm(2, 1, [255, 0, 0, 255, 0, 0])], ["cube.obj", new TextEncoder().encode(CUBE_OBJ)]]);
+        const files = new Map<string, Uint8Array>([["red.ppm", ppm(2, 1, [Color.hex("#0000ff"), Color.BLACK, Color.BLACK, Color.hex("#0000ff"), Color.BLACK, Color.BLACK])], ["cube.obj", new TextEncoder().encode(CUBE_OBJ)]]);
         const read = async (path: string): Promise<Uint8Array> => files.get(path)!;
         const image = await makeThumbnail(entry("red.ppm", 1, files.get("red.ppm")!.length), read);
         expect(image.kind === "image" ? [...image.image.rgba] : []).toEqual([255, 0, 0, 255, 255, 0, 0, 255]);

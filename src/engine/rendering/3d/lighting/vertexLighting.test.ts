@@ -8,7 +8,7 @@ import {Texture} from "../texture";
 import {ViewSpaceMesh} from "../viewSpaceMesh";
 import {SceneLights} from "./sceneLights";
 import {VertexLighting, VertexShading} from "./vertexLighting";
-import {BLACK_RGB, WHITE_RGB} from "../../packedRgb";
+import {Color} from "../../color";
 
 function triangleFacingPlusZ(): Mesh {
     const builder = new MeshBuilder();
@@ -31,7 +31,7 @@ function firstVertexTotal(shading: VertexShading): number[] {
     return roundedFirstVertex(shading.diffuseRgb.map((diffuse, i) => diffuse + shading.specularRgb[i]));
 }
 
-function shadeTriangle(setup: (lights: SceneLights) => void, albedo = 0xFFFFFF): number[] {
+function shadeTriangle(setup: (lights: SceneLights) => void, albedo = Color.hex("#ffffff")): number[] {
     const lights = new SceneLights();
     lights.beginGather();
     setup(lights);
@@ -62,18 +62,18 @@ describe("VertexLighting", () => {
         expect(lighting.lit).toBe(false);
     });
 
-    const shades: readonly (readonly [string, (lights: SceneLights) => void, number, readonly number[]])[] = [
-        ["ambient alone multiplies the albedo", l => l.addAmbient(0.2, 0.4, 0.6), 0x80FF00, [0.1, 0.4, 0]],
+    const shades: readonly (readonly [string, (lights: SceneLights) => void, Color, readonly number[]])[] = [
+        ["ambient alone multiplies the albedo", l => l.addAmbient(0.2, 0.4, 0.6), Color.hex("#80ff00"), [0.1, 0.4, 0]],
         ["a directional light onto the surface adds its full colour", l => {
             l.addAmbient(0.1, 0.1, 0.1);
             l.addDirectional(0, 0, -1, 0.5, 0.5, 0.5);
-        }, WHITE_RGB, [0.6, 0.6, 0.6]],
-        ["a directional light from behind adds nothing", l => l.addDirectional(0, 0, 1, 1, 1, 1), WHITE_RGB, [0, 0, 0]],
-        ["a grazing directional light scales by the cosine", l => l.addDirectional(Math.SQRT1_2, 0, -Math.SQRT1_2, 1, 1, 1), WHITE_RGB, [0.707, 0.707, 0.707]],
-        ["intensity is not clamped here, so the rasterizer decides saturation", l => l.addDirectional(0, 0, -1, 3, 3, 3), WHITE_RGB, [3, 3, 3]],
-        ["a point light falls off with distance", l => l.addPoint(0, 0, 1, 1, 1, 1, 2), WHITE_RGB, [0.563, 0.563, 0.563]],
-        ["a point light reaches zero at its range", l => l.addPoint(0, 0, 2, 1, 1, 1, 2), WHITE_RGB, [0, 0, 0]],
-        ["a point light behind the surface adds nothing", l => l.addPoint(0, 0, -1, 1, 1, 1, 5), WHITE_RGB, [0, 0, 0]],
+        }, Color.WHITE, [0.6, 0.6, 0.6]],
+        ["a directional light from behind adds nothing", l => l.addDirectional(0, 0, 1, 1, 1, 1), Color.WHITE, [0, 0, 0]],
+        ["a grazing directional light scales by the cosine", l => l.addDirectional(Math.SQRT1_2, 0, -Math.SQRT1_2, 1, 1, 1), Color.WHITE, [0.707, 0.707, 0.707]],
+        ["intensity is not clamped here, so the rasterizer decides saturation", l => l.addDirectional(0, 0, -1, 3, 3, 3), Color.WHITE, [3, 3, 3]],
+        ["a point light falls off with distance", l => l.addPoint(0, 0, 1, 1, 1, 1, 2), Color.WHITE, [0.563, 0.563, 0.563]],
+        ["a point light reaches zero at its range", l => l.addPoint(0, 0, 2, 1, 1, 1, 2), Color.WHITE, [0, 0, 0]],
+        ["a point light behind the surface adds nothing", l => l.addPoint(0, 0, -1, 1, 1, 1, 5), Color.WHITE, [0, 0, 0]],
     ];
     for (const [name, setup, albedo, rgb] of shades) test(name, () => expect(shadeTriangle(setup, albedo)).toEqual([...rgb]));
 
@@ -85,7 +85,7 @@ describe("VertexLighting", () => {
         const lighting = new VertexLighting();
         lighting.beginFrame(lights, viewMatrix);
         const viewMesh = new ViewSpaceMesh().transformFrom(triangleFacingPlusZ(), new Float32Array(identityMatrix), identityNormalMatrix);
-        const rgb = lighting.shade(viewMesh, 0xFFFFFF).diffuseRgb;
+        const rgb = lighting.shade(viewMesh, Color.hex("#ffffff")).diffuseRgb;
         expect(Math.round(rgb[0] * 1000) / 1000).toBe(0.563);
     });
 });
@@ -101,7 +101,7 @@ function triangleFacingCamera(material: Material, firstVertexUv: [number, number
     return new Mesh(builder);
 }
 
-function glossyMaterial(diffuse: number, specular: number, shininess: number, emissive = 0): Material {
+function glossyMaterial(diffuse: Color, specular: Color, shininess: number, emissive: Color = Color.BLACK): Material {
     const material = new Material("glossy", diffuse);
     material.specularColor = specular;
     material.shininess = shininess;
@@ -109,7 +109,7 @@ function glossyMaterial(diffuse: number, specular: number, shininess: number, em
     return material;
 }
 
-function shadeFacingCamera(setup: (lights: SceneLights) => void, material: Material, tint = 0xFFFFFF, firstVertexUv?: [number, number]): VertexShading {
+function shadeFacingCamera(setup: (lights: SceneLights) => void, material: Material, tint = Color.hex("#ffffff"), firstVertexUv?: [number, number]): VertexShading {
     const lights = new SceneLights();
     lights.beginGather();
     setup(lights);
@@ -119,11 +119,11 @@ function shadeFacingCamera(setup: (lights: SceneLights) => void, material: Mater
     return lighting.shade(viewMesh, tint);
 }
 
-function shadeVertexFacingCamera(setup: (lights: SceneLights) => void, material: Material, tint = 0xFFFFFF, firstVertexUv?: [number, number]): number[] {
+function shadeVertexFacingCamera(setup: (lights: SceneLights) => void, material: Material, tint = Color.hex("#ffffff"), firstVertexUv?: [number, number]): number[] {
     return firstVertexTotal(shadeFacingCamera(setup, material, tint, firstVertexUv));
 }
 
-const HALF_GREY_RGB = 0x808080;
+const HALF_GREY_RGB = Color.hex("#808080");
 const halfSpecular = 128 / 255;
 const towardsFace = (lights: SceneLights) => lights.addDirectional(0, 0, 1, 1, 1, 1);
 const fortyFiveDegreesOntoFace = (lights: SceneLights) => lights.addDirectional(-1, 0, 1, 1, 1, 1);
@@ -131,7 +131,7 @@ const fortyFiveDegreesOntoFace = (lights: SceneLights) => lights.addDirectional(
 describe("VertexLighting specular and emissive", () => {
     test("the mirror direction gives the full specular color at any shininess", () => {
         for (const shininess of [1, 8, 96, 1000]) {
-            const rgb = shadeVertexFacingCamera(towardsFace, glossyMaterial(BLACK_RGB, HALF_GREY_RGB, shininess));
+            const rgb = shadeVertexFacingCamera(towardsFace, glossyMaterial(Color.BLACK, HALF_GREY_RGB, shininess));
             expect(rgb).toEqual([0.502, 0.502, 0.502]);
         }
     });
@@ -140,7 +140,7 @@ describe("VertexLighting specular and emissive", () => {
         const normalDotHalf = Math.cos(Math.PI / 8);
         for (const shininess of [2, 8]) {
             const expected = Math.round(halfSpecular * Math.pow(normalDotHalf, shininess) * 1000) / 1000;
-            const rgb = shadeVertexFacingCamera(fortyFiveDegreesOntoFace, glossyMaterial(BLACK_RGB, HALF_GREY_RGB, shininess));
+            const rgb = shadeVertexFacingCamera(fortyFiveDegreesOntoFace, glossyMaterial(Color.BLACK, HALF_GREY_RGB, shininess));
             expect(rgb[0]).toBeCloseTo(expected, 3);
             expect(rgb[1]).toBe(rgb[0]);
             expect(rgb[2]).toBe(rgb[0]);
@@ -148,30 +148,30 @@ describe("VertexLighting specular and emissive", () => {
     });
 
     test("a negligible highlight, or light from behind the face, gives nothing", () => {
-        expect(shadeVertexFacingCamera(fortyFiveDegreesOntoFace, glossyMaterial(BLACK_RGB, HALF_GREY_RGB, 1000))).toEqual([0, 0, 0]);
-        expect(shadeVertexFacingCamera(l => l.addDirectional(0, 0, -1, 1, 1, 1), glossyMaterial(BLACK_RGB, HALF_GREY_RGB, 8))).toEqual([0, 0, 0]);
+        expect(shadeVertexFacingCamera(fortyFiveDegreesOntoFace, glossyMaterial(Color.BLACK, HALF_GREY_RGB, 1000))).toEqual([0, 0, 0]);
+        expect(shadeVertexFacingCamera(l => l.addDirectional(0, 0, -1, 1, 1, 1), glossyMaterial(Color.BLACK, HALF_GREY_RGB, 8))).toEqual([0, 0, 0]);
     });
 
     test("point light highlights attenuate with the same falloff as their diffuse term", () => {
         const pointLight = (l: SceneLights) => l.addPoint(0, 0, 4, 1, 1, 1, 2);
-        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(WHITE_RGB, 0, 8))).toEqual([0.563, 0.563, 0.563]);
-        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(BLACK_RGB, WHITE_RGB, 8))).toEqual([0.563, 0.563, 0.563]);
-        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(WHITE_RGB, WHITE_RGB, 8))).toEqual([1.125, 1.125, 1.125]);
+        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(Color.WHITE, Color.BLACK, 8))).toEqual([0.563, 0.563, 0.563]);
+        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(Color.BLACK, Color.WHITE, 8))).toEqual([0.563, 0.563, 0.563]);
+        expect(shadeVertexFacingCamera(pointLight, glossyMaterial(Color.WHITE, Color.WHITE, 8))).toEqual([1.125, 1.125, 1.125]);
     });
 
     test("the highlight is kept apart from the diffuse and emissive light, and shading reports whether any material can make one", () => {
-        const shading = shadeFacingCamera(towardsFace, glossyMaterial(HALF_GREY_RGB, WHITE_RGB, 8, 0x404040));
+        const shading = shadeFacingCamera(towardsFace, glossyMaterial(HALF_GREY_RGB, Color.WHITE, 8, Color.hex("#404040")));
         expect(roundedFirstVertex(shading.diffuseRgb)).toEqual([0.753, 0.753, 0.753]);
         expect(roundedFirstVertex(shading.specularRgb)).toEqual([1, 1, 1]);
-        expect([shading.hasSpecular, shadeFacingCamera(towardsFace, glossyMaterial(HALF_GREY_RGB, 0, 8)).hasSpecular]).toEqual([true, false]);
+        expect([shading.hasSpecular, shadeFacingCamera(towardsFace, glossyMaterial(HALF_GREY_RGB, Color.BLACK, 8)).hasSpecular]).toEqual([true, false]);
     });
 
     test("specular color is tinted like the albedo", () => {
-        expect(shadeVertexFacingCamera(towardsFace, glossyMaterial(BLACK_RGB, WHITE_RGB, 8), 0x0080FF)).toEqual([0, 0.502, 1]);
+        expect(shadeVertexFacingCamera(towardsFace, glossyMaterial(Color.BLACK, Color.WHITE, 8), Color.hex("#0080ff"))).toEqual([0, 0.502, 1]);
     });
 
     test("emissive adds the material color even with no lights and is tinted", () => {
-        const emissive = glossyMaterial(WHITE_RGB, 0, 0, 0x404040);
+        const emissive = glossyMaterial(Color.WHITE, Color.BLACK, 0, Color.hex("#404040"));
         expect(shadeVertexFacingCamera(() => {}, emissive)).toEqual([0.251, 0.251, 0.251]);
         expect(shadeVertexFacingCamera(() => {}, emissive, HALF_GREY_RGB)).toEqual([0.126, 0.126, 0.126]);
         expect(shadeVertexFacingCamera(l => l.addAmbient(0.5, 0.5, 0.5), emissive)).toEqual([0.751, 0.751, 0.751]);
@@ -179,11 +179,11 @@ describe("VertexLighting specular and emissive", () => {
 
     test("a specular texture scales the highlight by the texel at the vertex uv", () => {
         const glossMap = Texture.fromRgba(2, 1, new Uint8Array([0, 0, 0, 255, 255, 128, 0, 255]));
-        const material = glossyMaterial(BLACK_RGB, WHITE_RGB, 8);
+        const material = glossyMaterial(Color.BLACK, Color.WHITE, 8);
         material.specularTexture = glossMap;
-        expect(shadeVertexFacingCamera(towardsFace, material, WHITE_RGB, [0.25, 0.5])).toEqual([0, 0, 0]);
-        expect(shadeVertexFacingCamera(towardsFace, material, WHITE_RGB, [0.75, 0.5])).toEqual([1, 0.502, 0]);
-        expect(shadeVertexFacingCamera(towardsFace, material, WHITE_RGB, [1.75, -0.5])).toEqual([1, 0.502, 0]);
+        expect(shadeVertexFacingCamera(towardsFace, material, Color.WHITE, [0.25, 0.5])).toEqual([0, 0, 0]);
+        expect(shadeVertexFacingCamera(towardsFace, material, Color.WHITE, [0.75, 0.5])).toEqual([1, 0.502, 0]);
+        expect(shadeVertexFacingCamera(towardsFace, material, Color.WHITE, [1.75, -0.5])).toEqual([1, 0.502, 0]);
     });
 });
 
@@ -238,7 +238,7 @@ describe("VertexLighting spot lights", () => {
 describe("VertexLighting sphere and tube lights", () => {
     test("shrunk to nothing, a sphere or tube light shades like a point light, highlight included", () => {
         const point = (l: SceneLights) => l.addPoint(0.3, 0.2, 1, 1, 0.9, 0.8, RANGE);
-        const glossy = glossyMaterial(HALF_GREY_RGB, WHITE_RGB, GLOSSY_SHININESS);
+        const glossy = glossyMaterial(HALF_GREY_RGB, Color.WHITE, GLOSSY_SHININESS);
         for (const size of [0, TINY_SIZE]) {
             const sphere = (l: SceneLights) => l.addSphere(0.3, 0.2, 1, 1, 0.9, 0.8, RANGE, size);
             const tube = (l: SceneLights) => l.addTube(0.3, 0.2, 1, 1, 0, 0, 1, 0.9, 0.8, RANGE, size, size);
@@ -260,7 +260,7 @@ describe("VertexLighting sphere and tube lights", () => {
     test("seen in a mirror direction, a sphere light's peak is scaled by Karis's energy normalisation (alpha / alpha')^2", () => {
         const radius = SPHERE_RADIUS;
         const centreDistance = 4;
-        const shading = shadeFacingCamera(l => l.addSphere(0, 0, 1, 1, 1, 1, 10, radius), glossyMaterial(BLACK_RGB, WHITE_RGB, GLOSSY_SHININESS));
+        const shading = shadeFacingCamera(l => l.addSphere(0, 0, 1, 1, 1, 1, 10, radius), glossyMaterial(Color.BLACK, Color.WHITE, GLOSSY_SHININESS));
         const alpha = alphaOf(GLOSSY_SHININESS);
         const widened = alpha + radius / (3 * centreDistance);
         const surfaceDistance = centreDistance - radius;
@@ -269,7 +269,7 @@ describe("VertexLighting sphere and tube lights", () => {
     });
 
     test("the highlight of a sphere, or of a tube along its length, reaches angles where a point light's is negligible", () => {
-        const sharp = glossyMaterial(BLACK_RGB, WHITE_RGB, SHARP_SHININESS);
+        const sharp = glossyMaterial(Color.BLACK, Color.WHITE, SHARP_SHININESS);
         const highlight = (setup: (lights: SceneLights) => void) => shadeVertexFacingCamera(setup, sharp)[0];
         expect(highlight(l => l.addPoint(1.2, 0, 1, 1, 1, 1, 10))).toBe(0);
         expect(highlight(l => l.addSphere(1.2, 0, 1, 1, 1, 1, 10, 1))).toBeGreaterThan(0.1);
@@ -291,7 +291,7 @@ describe("VertexLighting rect lights", () => {
     test("shrunk to nothing and seen straight on, a rect light shades like a point light, highlight included", () => {
         expect(shadeTriangle(l => facingDown(l, 0, 0))).toEqual([POINT_ABOVE, POINT_ABOVE, POINT_ABOVE]);
         expect(shadeTriangle(l => facingDown(l, TINY_SIZE, TINY_SIZE))).toEqual([POINT_ABOVE, POINT_ABOVE, POINT_ABOVE]);
-        const glossy = glossyMaterial(HALF_GREY_RGB, WHITE_RGB, GLOSSY_SHININESS);
+        const glossy = glossyMaterial(HALF_GREY_RGB, Color.WHITE, GLOSSY_SHININESS);
         expect(shadeVertexFacingCamera(l => l.addRect(0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 10, 0, 0), glossy))
             .toEqual(shadeVertexFacingCamera(l => l.addPoint(0, 0, 1, 1, 1, 1, 10), glossy));
     });
@@ -316,7 +316,7 @@ describe("VertexLighting rect lights", () => {
     });
 
     test("a panel's highlight is widened and normalised in both of its directions", () => {
-        const sharp = glossyMaterial(BLACK_RGB, WHITE_RGB, SHARP_SHININESS);
+        const sharp = glossyMaterial(Color.BLACK, Color.WHITE, SHARP_SHININESS);
         expect(shadeVertexFacingCamera(l => l.addRect(1.2, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 10, 0, 0), sharp)).toEqual([0, 0, 0]);
         expect(shadeVertexFacingCamera(l => l.addRect(1.2, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 10, 1.5, 0.5), sharp)[0]).toBeGreaterThan(0);
     });
@@ -348,7 +348,7 @@ describe("VertexLighting hemisphere light", () => {
     });
 
     test("it makes no highlight", () => {
-        const shading = shadeFacingCamera(hemisphereWithUp(0, 0, -1), glossyMaterial(BLACK_RGB, WHITE_RGB, GLOSSY_SHININESS));
+        const shading = shadeFacingCamera(hemisphereWithUp(0, 0, -1), glossyMaterial(Color.BLACK, Color.WHITE, GLOSSY_SHININESS));
         expect(roundedFirstVertex(shading.specularRgb)).toEqual([0, 0, 0]);
     });
 
@@ -360,6 +360,6 @@ describe("VertexLighting hemisphere light", () => {
         const lighting = new VertexLighting();
         lighting.beginFrame(lights, viewMatrix);
         const viewMesh = new ViewSpaceMesh().transformFrom(triangleFacingPlusZ(), new Float32Array(identityMatrix), identityNormalMatrix);
-        expect(roundedFirstVertex(lighting.shade(viewMesh, WHITE_RGB).diffuseRgb)).toEqual(sky);
+        expect(roundedFirstVertex(lighting.shade(viewMesh, Color.WHITE).diffuseRgb)).toEqual(sky);
     });
 });

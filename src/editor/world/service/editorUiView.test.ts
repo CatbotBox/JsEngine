@@ -3,6 +3,7 @@ import type {Entity, World} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
 import {Parent} from "../../../engine/translation/parent";
+import {Color} from "../../../engine/rendering/color";
 import {Camera} from "../../../engine/rendering/camera";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {TextColor} from "../../../engine/rendering/textColor";
@@ -36,7 +37,7 @@ const RED_BYTE = 0;
 const GREEN_BYTE = 1;
 const BLUE_BYTE = 2;
 const SPRITE_SIDE_PX = 400;
-const SPRITE_RGB = 0x20c040;
+const SPRITE_RGB = Color.hex("#20c040");
 const PANEL_COLOR = TextColor.RED;
 const PANEL_X = 2;
 const PANEL_Y = 1;
@@ -92,7 +93,7 @@ function rgbAt(frame: PixelFrame, unitX: number, unitY: number): number {
     return (rgba[base + RED_BYTE] << RED_SHIFT_BITS) | (rgba[base + GREEN_BYTE] << GREEN_SHIFT_BITS) | rgba[base + BLUE_BYTE];
 }
 
-function containsRgb(frame: PixelFrame, rgb: number): boolean {
+function containsRgb(frame: PixelFrame, rgb: Color): boolean {
     for (let unitY = 0; unitY < frame.heightPx / PIXELS_PER_UNIT_Y; unitY++) {
         for (let unitX = 0; unitX < frame.widthPx / PIXELS_PER_UNIT_X; unitX++) if (rgbAt(frame, unitX, unitY) === rgb) return true;
     }

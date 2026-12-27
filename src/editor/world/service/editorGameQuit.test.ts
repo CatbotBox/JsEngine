@@ -3,6 +3,7 @@ import {NULL_ENTITY, QuitSystemGroup, System} from "../../../engine/core";
 import type {Entity, SystemCtor} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
+import {Color} from "../../../engine/rendering/color";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import type {EditorMode, EditorServiceState} from "../../editorProtocol";
@@ -12,7 +13,7 @@ import type {Harnessed} from "./editorServiceTestHarness";
 const EDIT_X = 1;
 const PLAY_X = 9;
 const QUIT_FAILURE = "failed right after requesting the quit";
-const SOLID_GREEN_RGB = 0x00ff00;
+const SOLID_GREEN_RGB = Color.hex("#00ff00");
 const STEPS_PAST_THE_QUIT = 5;
 
 class QuitRequestingSystem extends System {

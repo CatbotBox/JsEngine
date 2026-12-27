@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Component} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiBox, UiOffset, UiText} from "../../engine/ui";
 import {boxPaintOf, installUiBoxPaint} from "../../engine/ui/boxPaint";
@@ -13,7 +14,7 @@ import {PixelScene} from "./testing/pixelScene";
 
 const LEFT = 16, TOP = 16, RIGHT = 96, BOTTOM = 64;
 const MIDDLE_X = 56, MIDDLE_Y = 40;
-const FILL = 0x203040, LINE = 0x4fa3f7, FOCUS = 0xff8000, HOVER = 0x00ff00;
+const FILL = Color.hex("#203040"), LINE = Color.hex("#4fa3f7"), FOCUS = Color.hex("#ff8000"), HOVER = Color.hex("#00ff00");
 const LINE_COLOR = TextColor.packedRgb(LINE);
 
 function render(box: Partial<UiBox>, components: readonly Component[], rules: readonly UiBoxPaintRule[] = []): PixelFrame {
@@ -53,11 +54,11 @@ describe("box paint on the pixels backend", () => {
     });
 
     test("a translucent fill blends over what is already drawn", () => {
-        expect(rgbAt(render({}, [boxPaintOf({fillColor: TextColor.packedRgb(0x000000), fillOpacity: 0.5})]), MIDDLE_X, MIDDLE_Y)).toBe(0x101820);
+        expect(rgbAt(render({}, [boxPaintOf({fillColor: TextColor.hex("#000000"), fillOpacity: 0.5})]), MIDDLE_X, MIDDLE_Y)).toBe(Color.hex("#101820"));
     });
 
     test("rules paint every node with a component type, the first matching rule wins and a node's own paint beats them", () => {
-        const paintedWith = (rgb: number) => boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(rgb)});
+        const paintedWith = (rgb: Color) => boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(rgb)});
         const rules = [{type: UiText, paint: paintedWith(LINE)}, {type: UiOffset, paint: paintedWith(HOVER)}];
         expect(edgesOf(render({}, [new UiText()], rules))).toEqual([LINE, LINE, LINE, LINE]);
         expect(edgesOf(render({}, [new UiText(), boxPaintOf({hairlineEdges: "top", hairlineColor: TextColor.packedRgb(FOCUS)})], rules))).toEqual([FILL, FOCUS, FILL, FILL]);

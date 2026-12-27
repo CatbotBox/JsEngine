@@ -21,6 +21,7 @@ import {raceGhostOf} from "../../support/marble/effects";
 import {FIRST_ROLL_ROUTE} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
+import {Color, resolveTextColorRgb} from "../../../src/engine/rendering";
 import type {MarbleSession} from "../../support/marble/session";
 
 const WITH_GEMS_VERSION = 3;
@@ -107,10 +108,10 @@ function positionAt(run: readonly TimedPosition[], ms: number): TimedPosition | 
     return undefined;
 }
 
-function bannerColor(world: DebugWorld): number {
-    let color = Number.NaN;
+function bannerColor(world: DebugWorld): Color {
+    let color = Number.NaN as Color;
     new EntityQuery(world, [BannerText, UiText]).stream({read: {label: UiText}}).consume(row => {
-        color = row.label.foreground as number;
+        color = resolveTextColorRgb(row.label.foreground, Color.BLACK);
     });
     return color;
 }
@@ -218,7 +219,7 @@ async function checkRaces(): Promise<void> {
     expect(checks >= GHOST_CHECKS && savedMatches === checks, `the ghost sits on the saved samples at every check (${savedMatches}/${checks})`);
     expect(firstRunMatches === checks, `the ghost follows the first run's path (${firstRunMatches}/${checks})`);
     expect(closest < MARBLE_OVERLAP_UNITS, `the marble rolls through the ghost (closest ${closest.toFixed(3)} units)`);
-    expect(driver.bannerShown() === splitOf(driver, slowMs - firstMs) && bannerColor(world) === (race.behindColor as number), `the finish banner shows a red plus split ("${driver.bannerShown()}")`);
+    expect(driver.bannerShown() === splitOf(driver, slowMs - firstMs) && bannerColor(world) === resolveTextColorRgb(race.behindColor, Color.BLACK), `the finish banner shows a red plus split ("${driver.bannerShown()}")`);
     driver.awaitResults();
     expect(session.screen().includes(formatHudText(driver.config.results.bestDeltaText, {delta: formatHudText(race.behindText, {time: secondsText(slowMs - firstMs)})})), "the results say how far the run was behind the best");
     expect((await savedTrack(session, store))?.durationMs === firstMs, "the slower run keeps the first ghost");
@@ -227,7 +228,7 @@ async function checkRaces(): Promise<void> {
     expect(await retry(driver), "R retries again");
     expect(playFirstRollStalling(driver, NO_STALL_MS, () => undefined), "the bot clears the level without stalling");
     const fastMs = driver.state.elapsedMs;
-    expect(fastMs < firstMs && driver.bannerShown() === splitOf(driver, fastMs - firstMs) && bannerColor(world) === (race.aheadColor as number), `the finish banner shows a green minus split ("${driver.bannerShown()}")`);
+    expect(fastMs < firstMs && driver.bannerShown() === splitOf(driver, fastMs - firstMs) && bannerColor(world) === resolveTextColorRgb(race.aheadColor, Color.BLACK), `the finish banner shows a green minus split ("${driver.bannerShown()}")`);
     driver.awaitResults();
     expect(session.screen().includes(formatHudText(driver.config.results.bestDeltaText, {delta: formatHudText(race.aheadText, {time: secondsText(firstMs - fastMs)})})), "the results say by how much the run beat the best");
     expect((await savedTrack(session, store))?.durationMs === fastMs, "the faster run replaces the ghost");

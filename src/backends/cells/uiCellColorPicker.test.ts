@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {SIX_BITS_PER_CHANNEL_MASK} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_COLOR_MARKER_LIGHT, rgbOfHsv, UiOffset} from "../../engine/ui";
@@ -7,12 +8,12 @@ import {OPEN_COLOR_PICKER_SYSTEMS, openPickerAt} from "../../engine/testing/uiCo
 import {CellKind, NO_COLOR} from "./cellFrame";
 import {CellScene, screenRows} from "./testing/cellScene";
 
-const RED = 0xFF0000;
-const BLACK = 0x000000;
+const RED = Color.hex("#ff0000");
+const BLACK = Color.hex("#000000");
 const FIELD = Object.assign(new UiOffset(), {x: 1, y: 1});
 const HALF_ROWS_PER_CELL = 2;
 
-function quantised(rgb: number): number {
+function quantised(rgb: Color): number {
     return rgb & SIX_BITS_PER_CHANNEL_MASK;
 }
 
@@ -39,7 +40,7 @@ describe("UiCellPassSystem colour field and picker", () => {
         const {square: {left, top, width, height}, halvesAt} = renderOpenPicker();
         const right = left + width - 1, bottom = top + height - 1, ring = quantised(DEFAULT_COLOR_MARKER_LIGHT);
         const sampleAt = (halfRow: number) => quantised(rgbOfHsv(0, sampleFraction(1, 1, width), 1 - sampleFraction(halfRow, HALF_ROWS_PER_CELL, height)));
-        expect([halvesAt(left, top)[0], halvesAt(left, bottom)[1], halvesAt(right, bottom)[1]]).toEqual([quantised(0xFFFFFF), BLACK, BLACK]);
+        expect([halvesAt(left, top)[0], halvesAt(left, bottom)[1], halvesAt(right, bottom)[1]]).toEqual([quantised(Color.hex("#ffffff")), BLACK, BLACK]);
         expect(halvesAt(left + 1, top + 2)).toEqual([sampleAt(4), sampleAt(5)]);
         expect([halvesAt(right, top), halvesAt(right - 1, top)]).toEqual([[quantised(RED), ring], [ring, ring]]);
     });
