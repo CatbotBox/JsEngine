@@ -15,7 +15,7 @@ import {attachEditorWorldService} from "../../src/editor/world/editorWorldServic
 import type {EditorWorldService} from "../../src/editor/world/editorWorldService";
 import type {DemoProject} from "./demoProjects";
 import {demoFrameHashFiles} from "./demoFrameHashLaunch";
-import type {HashedDemo} from "./demoFrameHashLaunch";
+import type {OpenedDemo} from "./demoFrameHashLaunch";
 import {sleep} from "./waiting";
 
 export type DemoBackend = "pixels" | "cells";
@@ -101,7 +101,7 @@ export class RecordingPixelPresenter extends MemoryPixelPresenter implements Rec
     }
 }
 
-export async function openEditorDemoWorld(demo: HashedDemo, project: DemoProject, backend: DemoBackend, startGame: (world: DebugWorld) => Promise<StartedGame>): Promise<EditorDemoWorld> {
+export async function openEditorDemoWorld(demo: OpenedDemo, project: DemoProject, backend: DemoBackend, startGame: (world: DebugWorld) => Promise<StartedGame>): Promise<EditorDemoWorld> {
     const scheduler = new ManualFrameScheduler();
     const host = nodePlatform();
     const platform = new MemoryPlatform({fileSource: demoFrameHashFiles(demo, host.files), inflate: host.inflate, frameScheduler: scheduler});
@@ -117,7 +117,7 @@ export async function openEditorDemoWorld(demo: HashedDemo, project: DemoProject
     const service = attachEditorWorldService({
         postMessage: message => toPage.deliver(message),
         addEventListener: (_type, listener) => toWorld.listen(listener),
-    }, world, game.registry, {gameplaySystems: [...project[backend].systems, ...project.sharedSystems]});
+    }, world, game.registry, {scenes: game.scenes, gameplaySystems: [...project[backend].systems, ...project.sharedSystems]});
     const client = new EditorClient({
         postMessage: message => toWorld.deliver(message),
         addEventListener: (_type, listener) => toPage.listen(listener),
