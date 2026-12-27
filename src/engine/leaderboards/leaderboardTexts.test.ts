@@ -1,0 +1,53 @@
+import {describe, expect, test} from "../testing/harness";
+import {ordinalText, scoreLineText} from "./leaderboardTexts";
+import {connectedRig, COURSE_ONE, GEMS, heldReply, json, leaderboardRig, pageOf, row, ScriptedSite, unreachable} from "./leaderboardTestRig";
+import type {Reply} from "./leaderboardTestRig";
+
+const MIA = "Mia";
+const BAD_REQUEST = 400;
+
+async function lineAfter(post: Reply): Promise<string> {
+    const site = new ScriptedSite(), {world, leaderboards} = await connectedRig(site, MIA);
+    site.post = post;
+    leaderboards.submit(COURSE_ONE, 5000, GEMS);
+    await leaderboards.settled();
+    return scoreLineText(world, COURSE_ONE);
+}
+
+describe("leaderboard texts", () => {
+    test("ordinals", () => {
+        expect([1, 2, 3, 4, 10, 11, 12, 13, 20, 21, 22, 101, 111, 113, 123].map(ordinalText))
+            .toEqual(["1st", "2nd", "3rd", "4th", "10th", "11th", "12th", "13th", "20th", "21st", "22nd", "101st", "111th", "113th", "123rd"]);
+    });
+
+    test("the line of a sent score tells its place, the better own one, or that it is outside the list", async () => {
+        expect(await lineAfter(json(pageOf(40, [], row(12, MIA, 5000))))).toBe("Online: 12th of 40");
+        expect(await lineAfter(json(pageOf(40, [], row(3, MIA, 4000))))).toBe("Online: your best is 3rd of 40");
+        expect(await lineAfter(json(pageOf(100, [])))).toBe("Online: outside the best 100");
+    });
+
+    test("the line of an unsent score says why, and a refused one has none", async () => {
+        expect(await lineAfter(unreachable)).toBe("Online scores can't be reached right now. Not sent yet");
+        expect(await lineAfter(json({error: "No"}, BAD_REQUEST))).toBe("");
+    });
+
+    test("the line asks for a name, then waits for the answer", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await leaderboardRig(site), held = heldReply();
+        leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        expect(scoreLineText(world, COURSE_ONE)).toBe("");
+        await leaderboards.settled();
+        expect(scoreLineText(world, COURSE_ONE)).toBe("Enter a name to share this score");
+        site.post = held.reply;
+        leaderboards.rename(MIA);
+        expect(scoreLineText(world, COURSE_ONE)).toBe("Loading...");
+        held.release(json(pageOf(1, [], row(1, MIA, 5000))));
+        await leaderboards.settled();
+        expect(scoreLineText(world, COURSE_ONE)).toBe("Online: 1st of 1");
+    });
+
+    test("there is no line without a submitted score or without a site", async () => {
+        const offered = await connectedRig(new ScriptedSite(), MIA), alone = await leaderboardRig(undefined);
+        alone.leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        expect([offered, alone].map(({world}) => scoreLineText(world, COURSE_ONE))).toEqual(["", ""]);
+    });
+});

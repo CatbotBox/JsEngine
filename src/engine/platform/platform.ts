@@ -2,6 +2,11 @@ export type QuitRequestAnswer = "asking" | "quitting" | "declined";
 
 export type LeaveConfirmation = "confirm" | "allow";
 
+export interface PlatformSite {
+    readonly folderUrl: string;
+    readonly request: (url: string, init?: RequestInit) => Promise<Response>;
+}
+
 export interface Platform {
     readonly files: FileSource;
     readonly inflate: Inflate;
@@ -17,6 +22,7 @@ export interface Platform {
     readonly holdQuitUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly holdReloadUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
+    readonly site?: PlatformSite;
 }
 
 export type FramePacing =
