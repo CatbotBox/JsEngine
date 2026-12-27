@@ -2,7 +2,7 @@ import {Key} from "../../../src/engine/input";
 import {UiScreenFit} from "../../../src/engine/ui";
 import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {overflowText, panelShown, partsOutside} from "../../support/marble/panels";
+import {overflowText, panelShown, partsOutside} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, record, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

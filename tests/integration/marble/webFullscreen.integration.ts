@@ -1,7 +1,7 @@
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

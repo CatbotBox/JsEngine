@@ -1,8 +1,8 @@
-import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {leaderboardsOf} from "../../../src/engine/leaderboards";
-import type {ScoreDetails, ScoreSubmission} from "../../../src/engine/leaderboards";
-import {json, pageOf, row, ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
-import {NOT_IN_TREE, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import type {DebugWorld, Entity} from "../../src/engine/core";
+import {leaderboardsOf} from "../../src/engine/leaderboards";
+import type {ScoreSubmission} from "../../src/engine/leaderboards";
+import {json, pageOf, row, ScriptedSite} from "../../src/engine/leaderboards/leaderboardTestRig";
+import {NOT_IN_TREE, UiText, UiTreeIndex} from "../../src/engine/ui";
 
 const FIRST_PLACE = 1;
 const LAST = -1;
@@ -10,7 +10,6 @@ const ONE_PLAYER = 1;
 const NO_TEXT = "";
 
 export const PLAYER_NAME = "Mia";
-export const RUN_DETAILS: ScoreDetails = {falls: 3, gems: 2};
 
 export function siteThatKeepsScores(): ScriptedSite {
     const site = new ScriptedSite();
