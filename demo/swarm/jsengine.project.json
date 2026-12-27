@@ -75,6 +75,7 @@
       "HitFlashes",
       "SwarmRunRequests",
       "SwarmProgress",
+      "SwarmTipDisplay",
       "SwarmTitleMenu",
       "CuesPlayedThisTick",
       "SwarmQuitConfirm",

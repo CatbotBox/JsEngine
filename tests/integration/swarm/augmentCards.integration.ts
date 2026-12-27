@@ -1,29 +1,20 @@
-import {App} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {GamepadButton, Key} from "../../../src/engine/input";
-import {UiRect, UiText} from "../../../src/engine/ui";
-import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {MemoryPixelPresenter} from "../../../src/backends/pixels";
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
-import {AnsiCellPresenter} from "../../../src/hosts/terminal";
+import {GamepadButton} from "../../../src/engine/input";
+import type {UiRect} from "../../../src/engine/ui";
+import {UiText} from "../../../src/engine/ui";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import type {AugmentConfig} from "../../../demo/swarm/generated/config";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "../../../demo/swarm/scripts/ui/hud/hudPanelComponents";
 import {pixelsPerColumnIn, screenSpaceOf} from "../../../demo/swarm/scripts/ui/look/uiSpace";
-import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
-import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {hudOf, nodeColumns, nodeText} from "../../support/swarm/hudNodes";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
-import {CHOICE_KEYS, FIRST_CHOICE_NUMBER, KEEP_LAST_FRAME, NO_KEYS, ONE_PICK, SAFE_LIVES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
+import {
+    DESKTOP, EDITOR_PANEL, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInTerminal, runInWindow, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE,
+} from "../../support/swarm/sizedRuns";
+import type {SwarmRun} from "../../support/swarm/sizedRuns";
+import {CHOICE_KEYS, FIRST_CHOICE_NUMBER, ONE_PICK, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 
-const EDITOR_PANEL: PixelPresenterSize = {widthPx: 494, heightPx: 550};
-const SMALL_WINDOW: PixelPresenterSize = {widthPx: 620, heightPx: 560};
-const DESKTOP: PixelPresenterSize = {widthPx: 1280, heightPx: 720};
-const UPRIGHT_PHONE: PixelPresenterSize = {widthPx: 390, heightPx: 844};
-const SHORT_PHONE_ABOVE_TOUCH_CONTROLS: PixelPresenterSize = {widthPx: 360, heightPx: 402};
-const PHONE_BETWEEN_TOUCH_CONTROLS: PixelPresenterSize = {widthPx: 570, heightPx: 390};
 const STANDARD_TERMINAL = {columns: 80, rows: 24};
 const WIDE_TERMINAL = {columns: 120, rows: 40};
 const NARROW_TERMINAL = {columns: 70, rows: 30};
@@ -38,38 +29,9 @@ enum CardPlacement {
     List = "in a list",
 }
 
-interface SwarmRun {
-    readonly label: string;
-    readonly world: DebugWorld;
-    readonly driver: SwarmDriver;
-}
-
 interface ExpectedCards {
     readonly placement: CardPlacement;
     readonly cardColumns: number;
-}
-
-async function playingRun(label: string, world: DebugWorld, afterStep: () => void): Promise<SwarmRun> {
-    const driver = new SwarmDriver(world, afterStep), state = driver.state;
-    driver.step(SETTLE_FRAMES);
-    driver.tap(Key.Enter);
-    driver.step();
-    await pendingWorkSettled();
-    driver.runUntil(() => state.phase === SwarmPhase.Playing, () => driver.hold(NO_KEYS));
-    state.lives = SAFE_LIVES;
-    return {label, world, driver};
-}
-
-async function runInWindow(size: PixelPresenterSize): Promise<SwarmRun> {
-    const presenter = new MemoryPixelPresenter(size), world = new App({platform: projectPlatform()}).createDebugWorld();
-    await startPixelsDemo(world, presenter, SWARM_PROJECT);
-    return playingRun(`${size.widthPx}x${size.heightPx} px`, world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
-}
-
-async function runInTerminal(size: {columns: number, rows: number}): Promise<SwarmRun> {
-    const terminal = new MemoryTerminal(size), world = new App({platform: projectPlatform()}).createDebugWorld();
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
-    return playingRun(`${size.columns}x${size.rows} cells`, world, () => terminal.clear());
 }
 
 function augmentsOf(world: DebugWorld): readonly AugmentConfig[] {
@@ -95,10 +57,6 @@ function choiceNodes(world: DebugWorld): SwarmAugmentChoice {
 function cardsOf(world: DebugWorld): readonly Entity[] {
     const {first, second, third} = choiceNodes(world);
     return [first, second, third];
-}
-
-function rectOf(world: DebugWorld, node: Entity): UiRect {
-    return world.entityManager.getComponent<UiRect>(node, UiRect)!;
 }
 
 function holds(outer: UiRect, inner: UiRect): boolean {
