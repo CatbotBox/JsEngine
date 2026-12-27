@@ -11,7 +11,7 @@ import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
 
 const ROOT = resolve(__dirname, "..", "..");
-const SERVER_SCRIPT = join(ROOT, "tests", "support", "hostedTanksServer.ts");
+const SERVER_SCRIPT = join(ROOT, "demo", "tanks", "generated", "main.hosted-server.ts");
 const TANKS_FOLDER = join(ROOT, "demo", "tanks");
 const BUNDLE_FOLDER_PREFIX = "jsengine-window-game-server-";
 const ANY_FREE_PORT = 0;

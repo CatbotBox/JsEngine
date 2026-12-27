@@ -1,9 +1,17 @@
 import {isGameServerAddress, isHostedPort} from "../../engine/network/gameServerRoutes";
 import type {GameServerAddress, GameServerStartRequest} from "../../engine/network/gameServerRoutes";
 
+export const HostedServerReach = {
+    LocalNetwork: "localNetwork",
+    ThisComputer: "thisComputer",
+} as const;
+
+export type HostedServerReach = typeof HostedServerReach[keyof typeof HostedServerReach];
+
 export interface HostedGameServerStartRequest extends GameServerStartRequest {
     readonly kind: "start";
     readonly directory: string;
+    readonly reach: HostedServerReach;
 }
 
 export interface HostedGameServerStopRequest {
@@ -29,9 +37,13 @@ function isObject(value: unknown): value is Fields {
     return typeof value === "object" && value !== null;
 }
 
+function isHostedServerReach(value: unknown): value is HostedServerReach {
+    return value === HostedServerReach.LocalNetwork || value === HostedServerReach.ThisComputer;
+}
+
 export function isHostedGameServerRequest(value: unknown): value is HostedGameServerRequest {
     if (!isObject(value)) return false;
-    return value.kind === "stop" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string");
+    return value.kind === "stop" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach));
 }
 
 export function isHostedGameServerReport(value: unknown): value is HostedGameServerReport {

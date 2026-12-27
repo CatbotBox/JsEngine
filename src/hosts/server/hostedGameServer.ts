@@ -4,8 +4,11 @@ import {errorText} from "../../engine/debugging/errorText";
 import type {RunningLocalGameServer} from "../../engine/network";
 import type {Platform} from "../../engine/platform";
 import {startGameServer} from "./gameServer";
-import {isHostedGameServerRequest} from "./hostedGameServerMessages";
-import type {HostedGameServerReport, HostedGameServerRequest} from "./hostedGameServerMessages";
+import {GzipPartFiles} from "./gzipPartFiles";
+import {HostedServerReach, isHostedGameServerRequest} from "./hostedGameServerMessages";
+import type {HostedGameServerRequest, HostedGameServerStartRequest} from "./hostedGameServerMessages";
+import {hostedGameServerParentOf} from "./hostedGameServerParent";
+import type {HostedGameServerParent, StartedProcess} from "./hostedGameServerParent";
 
 export interface HostedGameServerOptions {
     readonly lanAddresses: () => readonly string[];
@@ -13,45 +16,37 @@ export interface HostedGameServerOptions {
 
 export type HostedGameServerStart = (world: World, directory: string) => Promise<unknown>;
 
-interface ParentPort {
-    postMessage(message: HostedGameServerReport): void;
-    on(event: "message", listener: (event: {readonly data: unknown}) => void): void;
-}
-
 const STOPPED_EXIT_CODE = 0;
 const CRASHED_EXIT_CODE = 1;
 const CLOSE_FRAMES_SENT_MS = 100;
-
-function parentPort(): ParentPort {
-    const {parentPort: port} = process as unknown as {readonly parentPort?: ParentPort};
-    if (port === undefined) throw new Error("a hosted game server is started by the window of its game");
-    return port;
-}
+const LOOPBACK_HOSTNAME = "127.0.0.1";
+const NO_ADDRESSES: readonly string[] = [];
 
 class HostedGameServer {
     private running: RunningLocalGameServer | undefined;
     private stopping = false;
 
-    public constructor(private readonly parent: ParentPort, private readonly platform: Platform, private readonly options: HostedGameServerOptions, private readonly start: HostedGameServerStart) {
+    public constructor(private readonly parent: HostedGameServerParent, private readonly platform: Platform, private readonly options: HostedGameServerOptions, private readonly start: HostedGameServerStart) {
     }
 
     public receive(request: HostedGameServerRequest): void {
         if (request.kind === "stop") this.stop();
-        else void this.listen(request.port, request.directory);
+        else void this.listen(request);
     }
 
-    private async listen(port: number, directory: string): Promise<void> {
+    private async listen({port, directory, reach}: HostedGameServerStartRequest): Promise<void> {
+        const isLoopbackOnly = reach === HostedServerReach.ThisComputer;
         const world = new App({platform: this.platform}).createWorld();
         try {
-            this.running = await startGameServer(world, port, started => this.start(started, directory));
+            this.running = await startGameServer(world, port, started => this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined);
         } catch (error) {
-            this.parent.postMessage({kind: "failed", reason: errorText(error)});
+            this.parent.report({kind: "failed", reason: errorText(error)});
             return;
         }
         world.onStopped.add(() => {
             if (!this.stopping) process.exit(CRASHED_EXIT_CODE);
         });
-        this.parent.postMessage({kind: "listening", port: this.running.port, lanAddresses: this.options.lanAddresses()});
+        this.parent.report({kind: "listening", port: this.running.port, lanAddresses: isLoopbackOnly ? NO_ADDRESSES : this.options.lanAddresses()});
     }
 
     private stop(): void {
@@ -62,9 +57,9 @@ class HostedGameServer {
 }
 
 export function runHostedGameServer(platform: Platform, options: HostedGameServerOptions, start: HostedGameServerStart): void {
-    const parent = parentPort();
-    const server = new HostedGameServer(parent, platform, options, start);
-    parent.on("message", ({data}) => {
-        if (isHostedGameServerRequest(data)) server.receive(data);
+    const parent = hostedGameServerParentOf(process as unknown as StartedProcess);
+    const server = new HostedGameServer(parent, {...platform, files: new GzipPartFiles(platform.files)}, options, start);
+    parent.onRequest(request => {
+        if (isHostedGameServerRequest(request)) server.receive(request);
     });
 }

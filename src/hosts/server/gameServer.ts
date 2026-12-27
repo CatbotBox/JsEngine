@@ -12,6 +12,10 @@ export interface GameServerOptions {
     readonly defaultPort: number;
 }
 
+export interface WebSocketListenOptions extends WebSocketServerLimits {
+    readonly hostname?: string;
+}
+
 const PORT_FLAG = "--port";
 const PORT_ASSIGNMENT_PREFIX = "--port=";
 const MAX_PORT = 65535;
@@ -40,12 +44,12 @@ export function portFromArguments(args: readonly string[], defaultPort: number):
     return port;
 }
 
-export async function webSocketServerTransport(port: number, limits: WebSocketServerLimits): Promise<NetworkServerTransport> {
-    return hasFeature("bun") ? new BunWebSocketServerTransport(limits) : await NodeWebSocketServerTransport.bind(port, limits);
+export async function webSocketServerTransport(port: number, options: WebSocketListenOptions): Promise<NetworkServerTransport> {
+    return hasFeature("bun") ? new BunWebSocketServerTransport(options) : await NodeWebSocketServerTransport.bind(port, options);
 }
 
-export function startGameServer(world: World, port: number, start: ServedWorldStart): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes}));
+export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {
