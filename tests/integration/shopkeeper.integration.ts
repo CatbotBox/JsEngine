@@ -1,3 +1,4 @@
+import {CellCameraSizingSystem} from "../../src/backends/cells";
 import {App, EntityQuery, INCLUDING_DISABLED, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readdirSync, readFileSync} from "fs";
@@ -12,6 +13,8 @@ import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/
 import {GamepadButton, Input, InputDevice, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
+import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, ScreenSafeArea} from "../../src/engine/rendering";
+import type {CoveredScreenEdges} from "../../src/engine/rendering";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData, saveDocumentText, savedEnvelopeOf} from "../../src/engine/saveData";
 import {SceneLoader} from "../../src/engine/scene";
@@ -61,6 +64,11 @@ const FIRST_ARGUMENT = 2;
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
 const SIZE = {columns: 80, rows: 24};
+const SCREEN_ROWS = CellCameraSizingSystem.frameSizeFor(new AnsiCellPresenter(new MemoryTerminal(SIZE)).size()).y;
+const WHOLE_SCREEN = 1;
+const ROUNDING_ROWS = 1e-6;
+const PHONE_COVERED_EDGES: CoveredScreenEdges = {...NO_COVERED_SCREEN_EDGES, bottom: 1 / SCREEN_ROWS};
+const SHORT_SCREEN_COVERED_EDGES: CoveredScreenEdges = {...NO_COVERED_SCREEN_EDGES, bottom: 6 / SCREEN_ROWS};
 const MAX_WAIT_FRAMES = 1200;
 const MAX_SCENE_FRAMES = 60;
 const NEXT_TASK_DELAY_MS = 0;
@@ -238,6 +246,7 @@ interface Shop {
     click(button: Entity): void;
     clickAt(x: number, y: number): void;
     touchAt(x: number, y: number): void;
+    coverEdges(edges: CoveredScreenEdges): void;
     touch(button: Entity): void;
     waitFor(phase: ShopPhase): boolean;
     enterScene(path: string): Promise<boolean>;
@@ -265,7 +274,8 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
     const world = new App({platform}).createDebugWorld();
     world.resources.insert(await SaveData.open(store));
     world.resources.insert(new Random(SEED));
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), SHOPKEEPER_PROJECT);
+    let covered = NO_COVERED_SCREEN_EDGES;
+    await startCellsDemo(world, Object.assign(new AnsiCellPresenter(terminal), {safeArea: () => covered}), SHOPKEEPER_PROJECT);
     if (audio !== undefined) world.resources.getOrCreate(HostCommands).player = audio;
     const input = world.resources.getOrCreate(Input);
     input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
@@ -301,6 +311,11 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
     };
     return {
         world, platform, screen, step, state, clickAt, touchAt,
+        coverEdges: edges => {
+            covered = edges;
+            world.resources.getOrCreate(ScreenSafeArea).cover(edges);
+            step(SETTLE_FRAMES);
+        },
         shopUi: () => shopUis.getSingleton({shopUi: ShopUi}).shopUi,
         tap: key => {
             pressKey(world, key);
@@ -2309,18 +2324,34 @@ function touchTargets(shop: Shop): TouchTarget[] {
     return targets;
 }
 
+function overCoveredEdges(shop: Shop, {x, y, width, height}: UiRect): boolean {
+    const {left, top, right, bottom} = coveredScreenEdgesOf(shop.world);
+    return x < SIZE.columns * left - ROUNDING_ROWS || y < SCREEN_ROWS * top - ROUNDING_ROWS
+        || x + width > SIZE.columns * (WHOLE_SCREEN - right) + ROUNDING_ROWS || y + height > SCREEN_ROWS * (WHOLE_SCREEN - bottom) + ROUNDING_ROWS;
+}
+
+function panelsOverCoveredEdges(shop: Shop): string[] {
+    const tree = shop.world.resources.get(UiTreeIndex), panels = tree.roots.map(root => tree.entities[root]);
+    return panels.filter(panel => shop.world.entityManager.isEnabled(panel) && overCoveredEdges(shop, component(shop, panel, UiRect))).map(panel => String(shop.world.entityManager.nameOf(panel)));
+}
+
 function expectTouchable(shop: Shop, place: string): void {
-    const targets = touchTargets(shop);
+    const targets = touchTargets(shop), overEdges = panelsOverCoveredEdges(shop);
     const small = targets.filter(({rect}) => rect.height < SMALLEST_TOUCH_ROWS);
-    const outside = targets.filter(({rect}) => rect.x < 0 || rect.y < 0 || rect.x + rect.width > SIZE.columns || rect.y + rect.height > SIZE.rows);
+    const outside = targets.filter(({rect}) => overCoveredEdges(shop, rect));
     const covered = targets.filter((target, index) => targets.some((other, otherIndex) => index !== otherIndex && overlaps(target.rect, other.rect)));
     const wrong = [...new Set([...small, ...outside, ...covered])].map(({label}) => label);
     expect(targets.length > 0 && wrong.length === 0, `by touch every button of ${place} is at least ${SMALLEST_TOUCH_ROWS} rows high, on the 80x24 screen and clear of the others (${wrong.join(", ")})`);
+    expect(overEdges.length === 0, `by touch every panel of ${place} is inside the part of the screen that nothing covers (${overEdges.join(", ")})`);
 }
 
 async function checkTouchLayout(): Promise<void> {
+    for (const covered of [NO_COVERED_SCREEN_EDGES, PHONE_COVERED_EDGES]) await checkTouchLayoutBeside(covered);
+}
+
+async function checkTouchLayoutBeside(covered: CoveredScreenEdges): Promise<void> {
     const shop = await openGame(veteranStore());
-    shop.step(SETTLE_FRAMES);
+    shop.coverEdges(covered);
     const quit = shop.menuButton(ShopMenuAction.Quit), restingRows = component(shop, quit, UiRect).height;
     shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
     shop.step(SETTLE_FRAMES);
@@ -2354,6 +2385,26 @@ async function checkTouchLayout(): Promise<void> {
     expect(availableUpgradesOf(config, shop.state()).length === MOST_UPGRADES_OFFERED, `the Shop sign brings the evening to ${MOST_UPGRADES_OFFERED} upgrades`);
     expectTouchable(shop, "the fullest evening");
     expect(shop.screen.text().includes(config.hints.upgrades.touch) && !shop.world.entityManager.isEnabled(ui.statusBar), "by touch the evening says to tap an upgrade and covers the HUD");
+    shop.world.stop();
+}
+
+async function checkStockPanelBesideCoveredEdges(): Promise<void> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), panel = shop.world.entityManager.getComponent<Parent>(shop.shopUi().inventory, Parent)?.entity ?? NULL_ENTITY;
+    shop.waitFor(ShopPhase.Haggling);
+    const panelRows = () => component(shop, panel, UiRect).height, keysRows = panelRows();
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    shop.step(SETTLE_FRAMES);
+    const touchRows = panelRows(), rowHeight = stockRows(shop).rowHeight;
+    shop.coverEdges(PHONE_COVERED_EDGES);
+    expect(touchRows > keysRows && Math.abs(touchRows - 1 - panelRows()) < ROUNDING_ROWS && stockRows(shop).rowHeight <= rowHeight, "a covered bottom row makes the tall Stock panel one row shorter");
+    shop.coverEdges(SHORT_SCREEN_COVERED_EDGES);
+    expect(panelRows() < keysRows && panelsOverCoveredEdges(shop).length === 0 && !touchTargets(shop).some(({rect}) => overCoveredEdges(shop, rect)), "on a much shorter screen it still ends above the covered rows, with its Buy button");
+    shop.tap(Key.Down);
+    shop.step(SETTLE_FRAMES);
+    expect(panelRows() === keysRows, "a key press gives it its usual height back");
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    shop.coverEdges(NO_COVERED_SCREEN_EDGES);
+    expect(panelRows() === touchRows && stockRows(shop).rowHeight === rowHeight, "nothing covered gives the touch layout its whole height back");
     shop.world.stop();
 }
 
@@ -3697,7 +3748,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkUnreadableSaves, checkUpgradesAndEvents, checkCoaching, checkCoachNotePlace, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkMarket, checkDeliveries, checkRumours, checkGossip,
-    checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
+    checkLateRent, checkTouchLayout, checkStockPanelBesideCoveredEdges, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkMorningComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
     checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkFairLetter, checkFairLot, checkLotPage, checkAuction, checkFairFits, checkFairMoney, checkFairComesBack, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
 ];
