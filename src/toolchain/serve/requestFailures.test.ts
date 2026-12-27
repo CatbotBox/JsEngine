@@ -3,7 +3,7 @@ import {connect} from "net";
 import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import {errorText} from "../../engine/debugging/errorText";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {hasFeature} from "../../engine/platform";
 import {builtSiteResponder} from "./builtSiteResponder";
 import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
@@ -27,8 +27,6 @@ const NO_SOCKETS = {message: (): void => {}};
 
 let folder: string;
 let served: Bun.Server;
-let logged: unknown[][];
-let printError: typeof console.error;
 
 function thrownForTheTest(): never {
     throw new Error(SOURCE_WORD);
@@ -55,9 +53,6 @@ if (hasFeature("bun")) describe("requests the site server cannot answer", () => 
         mkdirSync(join(folder, "game"));
         writeFileSync(join(folder, "game", "index.html"), PAGE_TEXT);
         const respond = builtSiteResponder(folder, {});
-        logged = [];
-        printError = console.error;
-        console.error = (...values) => void logged.push(values);
         served = Bun.serve({
             ...PLAIN_FAILURE_ANSWERS,
             port: ANY_FREE_PORT,
@@ -68,35 +63,40 @@ if (hasFeature("bun")) describe("requests the site server cannot answer", () => 
     });
 
     afterEach(() => {
-        console.error = printError;
         void served.stop(CLOSE_CONNECTIONS);
         rmSync(folder, {recursive: true, force: true});
     });
 
     test("an address that does not decode, or names no file, is not found", async () => {
-        for (const path of [...UNREADABLE_PATHS, ...ODD_PATHS]) expect((await answerTo(path)).status).toBe(HTTP_NOT_FOUND);
-        expect(await answerTo("/game/")).toEqual({status: HTTP_OK, text: PAGE_TEXT});
-        expect(logged).toEqual([]);
+        const {errors} = await capturedConsole(async () => {
+            for (const path of [...UNREADABLE_PATHS, ...ODD_PATHS]) expect((await answerTo(path)).status).toBe(HTTP_NOT_FOUND);
+            expect(await answerTo("/game/")).toEqual({status: HTTP_OK, text: PAGE_TEXT});
+        });
+        expect(errors).toEqual([]);
     });
 
     test("a request whose host cannot be read is refused", async () => {
-        for (const host of UNREADABLE_HOSTS) expect((await rawAnswerToHost(host)).includes(` ${HTTP_BAD_REQUEST} `)).toBe(true);
-        expect(logged).toEqual([]);
+        const {errors} = await capturedConsole(async () => {
+            for (const host of UNREADABLE_HOSTS) expect((await rawAnswerToHost(host)).includes(` ${HTTP_BAD_REQUEST} `)).toBe(true);
+        });
+        expect(errors).toEqual([]);
     });
 
     test("a failure answers one sentence without source or error text, and the server's own log has the error", async () => {
-        const {status, text} = await answerTo(FAILING_PATH);
-        expect(status).toBe(HTTP_INTERNAL_ERROR);
-        expect(text).toBe("The server could not answer this request");
-        expect(logged.length).toBe(1);
-        expect(errorText(logged[0][1])).toBe(SOURCE_WORD);
+        const {errors} = await capturedConsole(async () => {
+            expect(await answerTo(FAILING_PATH)).toEqual({status: HTTP_INTERNAL_ERROR, text: "The server could not answer this request"});
+        });
+        expect(errors).toEqual([`a request failed: Error: ${SOURCE_WORD}`]);
     });
 
     test("a file that disappears while it is asked for answers the same sentence", async () => {
         const missing = Bun.serve({...PLAIN_FAILURE_ANSWERS, port: ANY_FREE_PORT, hostname: LOOPBACK, fetch: () => new Response(Bun.file(join(folder, "gone.js")))});
-        const response = await fetch(`http://${LOOPBACK}:${missing.port}/`);
-        expect(response.status).toBe(HTTP_INTERNAL_ERROR);
-        expect(await response.text()).toBe("The server could not answer this request");
+        const {errors} = await capturedConsole(async () => {
+            const response = await fetch(`http://${LOOPBACK}:${missing.port}/`);
+            expect(response.status).toBe(HTTP_INTERNAL_ERROR);
+            expect(await response.text()).toBe("The server could not answer this request");
+        });
+        expect(errors.length).toBe(1);
         void missing.stop(CLOSE_CONNECTIONS);
     });
 });
