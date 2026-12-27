@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {Random} from "../../../engine/math";
+import {Color} from "../../../engine/rendering/color";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import type {ReadyPicture, SpritePixelSource} from "./readyPicture";
 import {ReadyPictures} from "./readyPictures";
@@ -13,7 +14,7 @@ const FRAMES = 6;
 const DRAWS = 25;
 const CHANNEL_VALUES = 256;
 const RGB_VALUES = 0x1000000;
-const WHITE = 0xffffff;
+const WHITE = Color.hex("#ffffff");
 const WIDE = 100;
 const MEGABYTE = 1024 * 1024;
 
@@ -24,7 +25,7 @@ interface Draw {
     readonly width: number;
     readonly height: number;
     readonly depth: number;
-    readonly tint: number;
+    readonly tint: Color;
     readonly opacity: number;
     readonly clip: SpritePixelClip | undefined;
 }
@@ -43,14 +44,14 @@ function randomDraw(random: Random, images: readonly SpritePixelSource[]): Draw 
     const x = whole(random, -30, SIZE.widthPx), y = whole(random, -30, SIZE.heightPx), clips = random.next() < 0.3;
     return {
         image: images[whole(random, 0, images.length)], x, y, width: whole(random, 1, 90), height: whole(random, 1, 60), depth: whole(random, -3, 4),
-        tint: random.next() < 0.5 ? WHITE : whole(random, 0, RGB_VALUES), opacity: random.next() < 0.6 ? 1 : random.between(0, 1.2),
+        tint: random.next() < 0.5 ? WHITE : Color.packedRgb(whole(random, 0, RGB_VALUES)), opacity: random.next() < 0.6 ? 1 : random.between(0, 1.2),
         clip: clips ? {left: x + 2, top: y + 1, right: x + 20, bottom: y + 15} : undefined,
     };
 }
 
 function drawAll(framebuffer: PixelFramebuffer, draws: readonly Draw[], pictures: ReadyPictures | undefined, backgroundAlpha: number): void {
     const rasterizer = new SpritePixelRasterizer();
-    framebuffer.beginFrame(SIZE, 0x204060, 1, backgroundAlpha);
+    framebuffer.beginFrame(SIZE, Color.hex("#204060"), 1, backgroundAlpha);
     rasterizer.beginFrame(framebuffer, NO_FADE, pictures);
     for (const {image, x, y, width, height, depth, tint, opacity, clip} of draws) rasterizer.blitSprite(image, x, y, width, height, depth, tint, opacity, clip);
 }
@@ -59,7 +60,7 @@ function solidImage(sizeX: number, sizeY: number): SpritePixelSource {
     return {sizeX, sizeY, rgba: new Uint8Array(sizeX * sizeY * 4).fill(255)};
 }
 
-function drawFrame(pictures: ReadyPictures, frame: number, image: SpritePixelSource, widthPx: number, tint: number = WHITE): void {
+function drawFrame(pictures: ReadyPictures, frame: number, image: SpritePixelSource, widthPx: number, tint: Color = WHITE): void {
     pictures.beginFrame(frame);
     pictures.pictureOrUndefined(image, widthPx, tint);
 }

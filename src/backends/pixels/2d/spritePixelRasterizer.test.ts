@@ -1,12 +1,13 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 import type {SpritePixelRasterizerConfig} from "./spritePixelRasterizer";
 import {HALF} from "../../../engine/math/units";
 
-const BACKGROUND_RGB = 0x000000;
-const RED_RGB = 0xFF0000, GREEN_RGB = 0x00FF00, BLUE_RGB = 0x0000FF, WHITE = 0xFFFFFF;
+const BACKGROUND_RGB = Color.hex("#000000");
+const RED_RGB = Color.hex("#ff0000"), GREEN_RGB = Color.hex("#00ff00"), BLUE_RGB = Color.hex("#0000ff"), WHITE = Color.hex("#ffffff");
 const NEAR = 1, FAR = 5;
 const NO_FADE: SpritePixelRasterizerConfig = {maxDepthFade: Number.POSITIVE_INFINITY};
 
@@ -52,19 +53,19 @@ describe("SpritePixelRasterizer", () => {
         const {framebuffer, rasterizer} = setup(2, 1);
         const white = SpriteImage.solid(1, 1, WHITE);
         framebuffer.writeRgb(1, FAR, BLUE_RGB);
-        rasterizer.blitSprite(white, 0, 0, 1, 1, NEAR, 0x804020);
+        rasterizer.blitSprite(white, 0, 0, 1, 1, NEAR, Color.hex("#804020"));
         rasterizer.blitSprite(white, 1, 0, 1, 1, NEAR, RED_RGB, HALF);
-        expect([framebuffer.rgbAt(0, 0), framebuffer.rgbAt(1, 0)]).toEqual([0x804020, 0x800080]);
+        expect([framebuffer.rgbAt(0, 0), framebuffer.rgbAt(1, 0)]).toEqual([Color.hex("#804020"), Color.hex("#800080")]);
         rasterizer.blitSprite(white, 0, 0, 1, 1, FAR, GREEN_RGB);
-        expect(framebuffer.rgbAt(0, 0)).toBe(0x804020);
+        expect(framebuffer.rgbAt(0, 0)).toBe(Color.hex("#804020"));
         rasterizer.blitSprite(white, 0, 0, 1, 1, NEAR, GREEN_RGB, 0);
-        expect(framebuffer.rgbAt(0, 0)).toBe(0x804020);
+        expect(framebuffer.rgbAt(0, 0)).toBe(Color.hex("#804020"));
     });
 
     test("fades toward black with depth when a fade distance is set", () => {
         const {framebuffer, rasterizer} = setup(1, 1, {maxDepthFade: 10});
         rasterizer.blitSprite(SpriteImage.solid(1, 1, WHITE), 0, 0, 1, 1, FAR);
-        expect(framebuffer.rgbAt(0, 0)).toBe(0x808080);
+        expect(framebuffer.rgbAt(0, 0)).toBe(Color.hex("#808080"));
     });
 
     test("a sprite pixel is the same number of px on both axes, rounded", () => {

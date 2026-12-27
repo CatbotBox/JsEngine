@@ -3,6 +3,7 @@ import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {createSystems, DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
+import {Color} from "../../../engine/rendering/color";
 import {Camera} from "../../../engine/rendering/camera";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
@@ -58,13 +59,13 @@ import type {GpuTestWorld} from "../testing/gpuTestWorld";
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const OTHER_FORMAT: GPUTextureFormat = "rgba8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
-const BACKGROUND = 0x102030;
+const BACKGROUND = Color.hex("#102030");
 const SETTLE_STEPS = 2;
-const WHITE = 0xFFFFFF;
-const RED = 0xFF0000;
-const GREEN = 0x00FF00;
-const BLUE = 0x0000FF;
-const PURPLE = 0x8040C0;
+const WHITE = Color.hex("#ffffff");
+const RED = Color.hex("#ff0000");
+const GREEN = Color.hex("#00ff00");
+const BLUE = Color.hex("#0000ff");
+const PURPLE = Color.hex("#8040c0");
 const UNIT_PX = 8;
 const COLOR_TOLERANCE = 2;
 const MAX_DEPTH_FADE = 20;
@@ -117,7 +118,7 @@ function cpuFrame(entities: readonly Component[][], arrange: (world: World) => v
     return presenter.lastFrame!;
 }
 
-function sprite(image: SpriteImage, x: number, y: number, z: number, tint: number = WHITE, opacity: number = OPAQUE): Component[] {
+function sprite(image: SpriteImage, x: number, y: number, z: number, tint: Color = WHITE, opacity: number = OPAQUE): Component[] {
     const component = new Sprite(image, tint);
     component.opacity = opacity;
     return [component, new LocalToWorld(), new LocalPosition(x, y, z)];
@@ -194,7 +195,7 @@ function pageTexels(device: FakeGpuDevice): Map<FakeGpuTexture, Uint8Array> {
     return pages;
 }
 
-function channelsOf(rgb: number): number[] {
+function channelsOf(rgb: Color): number[] {
     return [(rgb >> RED_SHIFT) & CHANNEL_MASK, (rgb >> GREEN_SHIFT) & CHANNEL_MASK, rgb & CHANNEL_MASK].map(channel => channel / CHANNEL_MAX);
 }
 

@@ -12,6 +12,7 @@ import {Component, World} from "../core";
 import type {Entity} from "../core";
 import {Quaternions} from "../math/quaternions";
 import {Vec, Vec3} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {RenderBounds} from "../rendering/renderBounds";
 import {TextSprite} from "../rendering/textSprite";
 import {Sprite} from "../rendering/2d/sprite";
@@ -152,8 +153,8 @@ function buildLamps(world: World): Lamps {
         new LocalPosition(10, -2, 3), rotation, new LocalScale(2, 3, 4), new LocalToWorld(),
         new TweenPositionCurve(new EaseCurve(FILE_CURVE_KEYS, FILE_PATHS.easeCurve)), new TweenScaleCurve(new EaseCurve(INLINE_CURVE_KEYS)),
     ]);
-    const child = em.createEntity("child", [new LocalPosition(1, 2, 3), new LocalToWorld(), new Parent(root), new Sprite(SpriteImage.fromPixels(2, 2, INLINE_RGBA), 0x123456), new RenderBounds()]);
-    const renderMesh = Object.assign(new RenderMesh(Mesh.fromFile(FILE_PATHS.mesh, world.platform), 0x00FF7F), {faceCulling: FaceCulling.None, castsShadows: false});
+    const child = em.createEntity("child", [new LocalPosition(1, 2, 3), new LocalToWorld(), new Parent(root), new Sprite(SpriteImage.fromPixels(2, 2, INLINE_RGBA), Color.hex("#123456")), new RenderBounds()]);
+    const renderMesh = Object.assign(new RenderMesh(Mesh.fromFile(FILE_PATHS.mesh, world.platform), Color.hex("#00ff7f")), {faceCulling: FaceCulling.None, castsShadows: false});
     const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld()]);
     const moon = em.createEntity("moon", [new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(FILE_PATHS.spriteImage, world.platform))]);
     const label = em.createEntity("label", [Object.assign(new TextSprite(), {image: ["hi", "there"]})]);

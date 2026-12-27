@@ -1,5 +1,6 @@
 import type {UiDrawList} from "../../engine/ui/node/uiDrawList";
 import {UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y} from "../../engine/ui/node/uiDrawList";
+import type {Color} from "../../engine/rendering/color";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import type {ScreenBuffer} from "./screenBuffer";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
@@ -49,7 +50,7 @@ export class UiCellImages {
         }
         const x = snappedUiEdge(geometry[base + UI_DRAW_X], unit);
         const halfRowY = snappedUiEdge(geometry[base + UI_DRAW_Y], halfRowUnit);
-        this._rasterizer.blitSprite(image, x, halfRowY, UI_DEPTH, list.tints[command], list.opacities[command], clip);
+        this._rasterizer.blitSprite(image, x, halfRowY, UI_DEPTH, list.tints[command] as Color, list.opacities[command], clip);
         const topHalfRow = Math.max(halfRowY, clip.topHalfRow), bottomHalfRow = Math.min(halfRowY + image.sizeY, clip.bottomHalfRow);
         const area = this._area.set(
             Math.max(x, clip.left), Math.floor(topHalfRow / HALF_ROWS_PER_CELL),

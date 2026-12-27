@@ -1,5 +1,6 @@
 import {CellKind, NO_COLOR} from "../../../backends/cells/cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "../../../backends/cells/cellFrame";
+import type {Color} from "../../../engine/rendering/color";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {Ansi} from "./ansiEncoding";
 import {BACKGROUND_SGR, backgroundStyleEscape, EscapeCache, FOREGROUND_SGR, rgbChannels, textColorEscape} from "./sgrColorEscapes";
@@ -16,8 +17,8 @@ const COLOR_CONSOLE_BACKGROUND = -2;
 const STYLE_NOT_ENCODED = -1;
 
 export class AnsiCellEncoder {
-    private static readonly rgbBackgroundEscapes = new EscapeCache(color => `\x1b[48;2;${rgbChannels(color)}m`);
-    private static readonly rgbForegroundEscapes = new EscapeCache(color => `\x1b[38;2;${rgbChannels(color)}m`);
+    private static readonly rgbBackgroundEscapes = new EscapeCache(color => `\x1b[48;2;${rgbChannels(color as Color)}m`);
+    private static readonly rgbForegroundEscapes = new EscapeCache(color => `\x1b[38;2;${rgbChannels(color as Color)}m`);
     private static readonly textForegroundEscapes = new EscapeCache(color => textColorEscape(color as TextColor, FOREGROUND_SGR));
     private static readonly textBackgroundEscapes = new EscapeCache(color => textColorEscape(color as TextColor, BACKGROUND_SGR));
 

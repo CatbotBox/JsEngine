@@ -1,6 +1,7 @@
 import type {Component, ComponentCtor, Entity, Resource} from "../core";
 import type {ResourceCtor} from "../core/resource";
 import type {Vec2, Vec3, Vec4} from "../math/types/vec";
+import type {Color} from "../rendering/color";
 import type {TextColor} from "../rendering/textColor";
 import type {Mesh} from "../rendering/3d/mesh";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
@@ -176,7 +177,7 @@ export abstract class FieldListBuilder<T extends object> {
         return this.plain(key, "rotation");
     }
 
-    public rgb(key: FieldKey<T, number>): this {
+    public rgb(key: FieldKey<T, Color>): this {
         return this.plain(key, "rgb");
     }
 

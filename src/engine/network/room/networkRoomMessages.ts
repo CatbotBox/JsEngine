@@ -1,5 +1,7 @@
+import type {Color} from "../../rendering/color";
+
 export type NetworkRoomMemberId = number;
-export type NetworkRoomColor = number;
+export type NetworkRoomColor = Color;
 
 export interface NetworkRoomMember<Presence, Role extends string> {
     readonly id: NetworkRoomMemberId;

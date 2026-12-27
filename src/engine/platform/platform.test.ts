@@ -4,6 +4,7 @@ import {dirname, isAbsolutePath, joinPath, normalizePath} from "./paths";
 import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
 import {deflateStored} from "../testing/storedDeflate";
 import type {FileSource} from "./platform";
+import {Color} from "../rendering/color";
 import {Mesh} from "../rendering/3d/mesh";
 import {inflate} from "../assets/image/inflate";
 import {encodePng} from "../assets/image/png";
@@ -79,7 +80,7 @@ describe("loaders on a memory file source", () => {
         const files = new MemoryFileSource(triangleFiles("ppm"));
         const mesh = Mesh.fromFile("./models/tri.obj", {files, inflate});
         expect(mesh.triangleCount).toBe(1);
-        expect(mesh.materials[0].diffuseColor).toBe(0xFF0000);
+        expect(mesh.materials[0].diffuseColor).toBe(Color.hex("#ff0000"));
         expect(mesh.materials[0].diffuseTexture!.width).toBe(2);
         expect(files.exists(meshCachePathFor("models/tri.obj"))).toBe(true);
 

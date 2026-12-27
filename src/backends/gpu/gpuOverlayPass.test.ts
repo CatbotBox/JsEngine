@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {Component, Entity} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {TextSprite} from "../../engine/rendering/textSprite";
@@ -34,8 +35,8 @@ const SIZE = {widthPx: 320, heightPx: 192};
 const RESIZED = {widthPx: 256, heightPx: 160};
 const WHOLE_FRAME_BYTES = SIZE.widthPx * SIZE.heightPx * RGBA_BYTES_PER_PIXEL;
 const FRAMES_PER_STEP = 2;
-const WHITE_RGB = 0xFFFFFF, RED_RGB = 0xFF0000;
-const OTHER_BACKGROUND_RGB = 0x102030;
+const WHITE_RGB = Color.hex("#ffffff"), RED_RGB = Color.hex("#ff0000");
+const OTHER_BACKGROUND_RGB = Color.hex("#102030");
 const OVERLAY_LABEL = "overlay";
 const START = 0;
 const END = 1;
@@ -118,7 +119,7 @@ function worldText(line: string, x: number, y: number): Component[] {
     return [text(line), new LocalToWorld(), new LocalPosition(x, y, 0)];
 }
 
-function sprite(rgb: number, x: number, y: number): Component[] {
+function sprite(rgb: Color, x: number, y: number): Component[] {
     return [new Sprite(SpriteImage.solid(2, 2, rgb)), new LocalToWorld(), new LocalPosition(x, y, 0)];
 }
 
@@ -161,7 +162,7 @@ class OverlayRig {
         installUiFontText(this.world, {family: FONT_FAMILY, sizeRows: FONT_SIZE_ROWS});
     }
 
-    public setBackground(rgb: number): void {
+    public setBackground(rgb: Color): void {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = rgb;
         this.world.resources.insert(settings);

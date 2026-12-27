@@ -1,11 +1,12 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {TextSprite} from "../../engine/rendering/textSprite";
 import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
 
-const BACKGROUND_RGB = 0x000000;
+const BACKGROUND_RGB = Color.hex("#000000");
 const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, BACKGROUND_RGB);
 const LIT = "#", UNLIT = ".", OTHER = "?";
@@ -28,7 +29,7 @@ function framebuffer(widthPx: number, heightPx: number, pixelsPerScreenUnitX: nu
     return buffer;
 }
 
-function picture(buffer: PixelFramebuffer, left: number, top: number, width: number, height: number, litRgb: number, unlitRgb: number = BACKGROUND_RGB): string[] {
+function picture(buffer: PixelFramebuffer, left: number, top: number, width: number, height: number, litRgb: Color, unlitRgb: Color = BACKGROUND_RGB): string[] {
     return Array.from({length: height}, (_, row) => {
         let line = "";
         for (let column = 0; column < width; column++) {

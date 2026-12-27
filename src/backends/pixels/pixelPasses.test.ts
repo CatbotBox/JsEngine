@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import type {Component} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
@@ -20,8 +21,8 @@ import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {PIXELS_SPRITE_PASSES} from "./2d/spritePixelPassSystem";
 
 const SIZE = {widthPx: 64, heightPx: 48};
-const GREEN = resolveTextColorRgb(TextColor.GREEN, 0);
-const WHITE = 0xFFFFFF;
+const GREEN = resolveTextColorRgb(TextColor.GREEN, Color.BLACK);
+const WHITE = Color.hex("#ffffff");
 
 function render(entities: readonly Component[][], content: RenderTargetContent = {}): PixelFrame {
     const scene = new PixelScene({size: SIZE, passes: [...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_SPRITE_PASSES, ...PIXELS_UI_PASSES]}), {resources} = scene.world;
@@ -42,7 +43,7 @@ function greenText(text: string): TextSprite {
 describe("the pixels world passes", () => {
     test("a world text sprite is centred on its position, one glyph per 8x16 screen unit", () => {
         const frame = render([placed(greenText("AB"))]);
-        expect([showsFontGlyph(frame, "A", 3, 1, GREEN, 0), showsFontGlyph(frame, "B", 4, 1, GREEN, 0)]).toEqual([true, true]);
+        expect([showsFontGlyph(frame, "A", 3, 1, GREEN, Color.BLACK), showsFontGlyph(frame, "B", 4, 1, GREEN, Color.BLACK)]).toEqual([true, true]);
     });
 
     test("a world sprite pixel is a square block half a screen unit tall, centred on its position", () => {
@@ -68,7 +69,7 @@ describe("the pixels world passes", () => {
         const entities = () => [placed(new Sprite(SpriteImage.solid(1, 1, WHITE))), placed(greenText("A"), 3), [Object.assign(labelled("u"), {foreground: TextColor.BLUE})]];
         const drawnIn = (content: RenderTargetContent) => {
             const frame = render(entities(), content);
-            return [WHITE, GREEN, resolveTextColorRgb(TextColor.BLUE, 0)].map(rgb => boundsOf(frame, rgb).pixels > 0);
+            return [WHITE, GREEN, resolveTextColorRgb(TextColor.BLUE, Color.BLACK)].map(rgb => boundsOf(frame, rgb).pixels > 0);
         };
         expect([drawnIn({}), drawnIn({worldEnabled: false}), drawnIn({uiEnabled: false})]).toEqual([[true, true, true], [false, false, true], [true, true, false]]);
     });

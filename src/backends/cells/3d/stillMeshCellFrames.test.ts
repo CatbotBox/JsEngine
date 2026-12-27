@@ -1,3 +1,4 @@
+import {Color} from "../../../engine/rendering/color";
 import {describeStillMeshScenes} from "../../../engine/rendering/3d/testing/stillMeshScenes";
 import {CellAspectRatio} from "../cellAspectRatio";
 import {CellKind} from "../cellFrame";
@@ -19,6 +20,6 @@ describeStillMeshScenes("a still 3D world on cells", () => {
     return {world, camera, passSettings: world.resources.insert(new MeshCellPassSettings()), walks: world.tryGetSystem(CellRenderSystemGroup)!, picture: () => visibleCells(scene.frame())};
 }, [
     {name: "the cells get another shape", apply: ({world, camera}) => world.entityManager.addComponent(camera, Object.assign(new CellAspectRatio(), {value: 1}))},
-    {name: "the backdrop of half covered cells changes", apply: ({passSettings}) => Object.assign(passSettings, {backgroundColor: 0x204080})},
+    {name: "the backdrop of half covered cells changes", apply: ({passSettings}) => Object.assign(passSettings, {backgroundColor: Color.hex("#204080")})},
     {name: "the pass settings are replaced", apply: ({world}) => world.resources.insert(Object.assign(new MeshCellPassSettings(), {halfBlockCells: false}))},
 ]);

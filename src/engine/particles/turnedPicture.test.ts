@@ -1,9 +1,10 @@
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {describe, expect, test} from "../testing/harness";
 import {drawTurnsOf, turnedPicture} from "./turnedPicture";
 
 const QUARTER_TURN_RAD = Math.PI / 2;
-const LINE = SpriteImage.fromPattern(["ab"], {a: 0x110000, b: 0x000022});
+const LINE = SpriteImage.fromPattern(["ab"], {a: Color.hex("#110000"), b: Color.hex("#000022")});
 const RGBA_BYTES = 4;
 
 function redAndBlueOf({rgba}: SpriteImage): number[][] {
@@ -19,7 +20,7 @@ describe("turnedPicture", () => {
     });
 
     test("a picture whose turns are drawn shows the drawings instead of copies, each drawn once", () => {
-        const plain = SpriteImage.solid(1, 1, 0xFFFFFF), drawnRad: number[] = [];
+        const plain = SpriteImage.solid(1, 1, Color.hex("#ffffff")), drawnRad: number[] = [];
         drawTurnsOf(plain, angleRad => {
             drawnRad.push(angleRad);
             return LINE;

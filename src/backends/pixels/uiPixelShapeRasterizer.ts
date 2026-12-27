@@ -1,4 +1,5 @@
 import {roundedRowInsetPx} from "../../engine/ui/boxPaint/roundedRows";
+import type {Color} from "../../engine/rendering/color";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 import {SQUARE_CORNER_RADIUS_PX} from "./uiShapePlacement";
@@ -17,7 +18,7 @@ export class UiPixelShapeRasterizer implements UiShapeSink {
         this._framebuffer = framebuffer;
     }
 
-    public fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: number): void {
+    public fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: Color): void {
         if (cornerRadiusPx <= SQUARE_CORNER_RADIUS_PX) {
             this.fill(left, top, right, bottom, rgb);
             return;
@@ -28,7 +29,7 @@ export class UiPixelShapeRasterizer implements UiShapeSink {
         }
     }
 
-    public outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void {
+    public outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void {
         if (outerRadiusPx > SQUARE_CORNER_RADIUS_PX) {
             this.roundedOutline(left, top, right, bottom, thicknessPx, outerRadiusPx, innerRadiusPx, rgb);
             return;
@@ -39,7 +40,7 @@ export class UiPixelShapeRasterizer implements UiShapeSink {
         this.fill(Math.max(left, right - thicknessPx), top, right, bottom, rgb);
     }
 
-    private roundedOutline(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void {
+    private roundedOutline(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void {
         const innerLeft = left + thicknessPx, innerTop = top + thicknessPx, innerRight = right - thicknessPx, innerBottom = bottom - thicknessPx;
         for (let y = top; y < bottom; y++) {
             const outerInset = roundedRowInsetPx(y, top, bottom, outerRadiusPx);
@@ -53,7 +54,7 @@ export class UiPixelShapeRasterizer implements UiShapeSink {
         }
     }
 
-    private fill(left: number, top: number, right: number, bottom: number, rgb: number): void {
+    private fill(left: number, top: number, right: number, bottom: number, rgb: Color): void {
         const framebuffer = this._framebuffer;
         const area = this._area.set(left, top, right, bottom).intersect(this._clip);
         if (framebuffer === undefined || area.isEmpty) return;

@@ -1,3 +1,4 @@
+import {Color} from "../../../engine/rendering/color";
 import {measuredFontBox} from "../../../engine/rendering/text/measuredFontBox";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {CellKind, NO_COLOR} from "../cellFrame";
@@ -237,7 +238,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         if (this.stored !== undefined) this.present(this.stored, "full");
     }
 
-    private setFill(rgb: number): void {
+    private setFill(rgb: Color): void {
         if (rgb === this.fillStyleRgb) return;
         this.fillStyleRgb = rgb;
         this.context.fillStyle = this.colors.get(rgb);
@@ -248,7 +249,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    private describeText(codePoint: number, foregroundRgb: number, backgroundRgb: number): void {
+    private describeText(codePoint: number, foregroundRgb: Color, backgroundRgb: Color): void {
         this.cellGlyph = NO_GLYPH;
         this.cellGlyphRgb = foregroundRgb;
         switch (codePoint) {
@@ -289,13 +290,13 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
                 this.cellGlyphRgb = this.styleGlyphRgb;
                 return;
             case CellKind.Rgb: {
-                const rgb = frame.rgb[index];
+                const rgb = frame.rgb[index] as Color;
                 this.cellTop = this.cellBottom = rgb === NO_COLOR ? this.styleBackgroundRgb : rgb;
                 this.cellGlyph = NO_GLYPH;
                 return;
             }
             case CellKind.RgbSplit: {
-                const top = frame.rgbTop[index], bottom = frame.rgb[index];
+                const top = frame.rgbTop[index] as Color, bottom = frame.rgb[index] as Color;
                 this.cellTop = top === NO_COLOR ? this.styleBackgroundRgb : top;
                 this.cellBottom = bottom === NO_COLOR ? this.styleBackgroundRgb : bottom;
                 this.cellGlyph = NO_GLYPH;
@@ -304,8 +305,8 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
             default:
                 this.describeText(
                     frame.glyph[index],
-                    textColorRgb(frame.foreground[index], THEME_FOREGROUND_RGB),
-                    textColorRgb(frame.background[index], THEME_BACKGROUND_RGB),
+                    textColorRgb(frame.foreground[index] as TextColor, THEME_FOREGROUND_RGB),
+                    textColorRgb(frame.background[index] as TextColor, THEME_BACKGROUND_RGB),
                 );
         }
     }
@@ -325,7 +326,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         for (let row = 0; row < height; row++) {
             const rowStart = row * width;
             let runStart = NO_RUN;
-            let runTop = 0, runBottom = 0;
+            let runTop = Color.BLACK, runBottom = Color.BLACK;
             for (let column = 0; column < width; column++) {
                 const index = rowStart + column;
                 if (previous !== undefined && !cellChanged(frame, previous, index)) {
@@ -354,7 +355,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         return glyphCount;
     }
 
-    private fillRun(fromColumn: number, toColumn: number, row: number, topRgb: number, bottomRgb: number): void {
+    private fillRun(fromColumn: number, toColumn: number, row: number, topRgb: Color, bottomRgb: Color): void {
         const {cellWidthDevicePx, cellHeightDevicePx, topHalfHeightDevicePx} = this.geometry;
         const x = fromColumn * cellWidthDevicePx;
         const y = row * cellHeightDevicePx;
@@ -373,7 +374,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
     private cacheGlyphs(glyphCount: number): boolean {
         const atlas = this.atlas, glyphCodePoints = this.glyphCodePoints, glyphColors = this.glyphColors;
         for (let i = 0; i < glyphCount; i++) {
-            if (!atlas.tryCache(glyphCodePoints[i], glyphColors[i])) return false;
+            if (!atlas.tryCache(glyphCodePoints[i], glyphColors[i] as Color)) return false;
         }
         return true;
     }
@@ -383,7 +384,7 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         const {cellWidthDevicePx: cellWidth, cellHeightDevicePx: cellHeight} = this.geometry;
         const glyphCells = this.glyphCells, glyphCodePoints = this.glyphCodePoints, glyphColors = this.glyphColors;
         for (let i = 0; i < glyphCount; i++) {
-            const slot = atlas.slotFor(glyphCodePoints[i], glyphColors[i]);
+            const slot = atlas.slotFor(glyphCodePoints[i], glyphColors[i] as Color);
             const cell = glyphCells[i];
             const column = cell % frameWidth;
             const row = (cell - column) / frameWidth;

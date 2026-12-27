@@ -14,6 +14,7 @@ import {selectLodLevel} from "../meshLodSelection";
 import {ScreenProjectedBounds} from "../screenProjectedBounds";
 import {TRACKED_LOD_LEVELS} from "../meshRenderStats";
 import {MAT4_FLOATS} from "../../../math/mat4Layout";
+import type {Color} from "../../color";
 import type {WorkerFactory} from "../../../platform";
 import {MeshRasterizer} from "./meshRasterizer";
 import type {MeshRasterizerConfig} from "./meshRasterizer";
@@ -135,7 +136,7 @@ export class MeshSceneDrawer {
     }
 
     private drawMesh(
-        mesh: DeepReadonly<Mesh>, color: number, faceCulling: FaceCulling, matrices: Float32Array, row: number, invertedCameraMatrix: Vec16,
+        mesh: DeepReadonly<Mesh>, color: Color, faceCulling: FaceCulling, matrices: Float32Array, row: number, invertedCameraMatrix: Vec16,
         focalLength: number | undefined, cellRatio: number, lit: boolean,
     ): void {
         const modelView = fromFloat32Array<16>(this._modelViewScratch);

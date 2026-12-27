@@ -1,10 +1,11 @@
 import type {World} from "../../core";
+import type {Color} from "../../rendering/color";
 import {activeRenderBackend} from "../../rendering/renderBackend";
 import type {RenderBackendKind} from "../../rendering/renderBackend";
 
 export interface UiPixelPaintTarget {
     readonly widthPx: number;
-    blendRgb(index: number, depth: number, rgb: number, alpha: number): void;
+    blendRgb(index: number, depth: number, rgb: Color, alpha: number): void;
     markDrawn(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void;
 }
 

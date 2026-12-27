@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DebugWorld, World} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import {LocalPosition, LocalToWorld} from "../../engine/translation";
@@ -55,7 +56,7 @@ const QUAD_DISTANCE = 4;
 const QUADS = 2;
 const SETTLE_STEPS = 3;
 const MORE_STEPS = 4;
-const BACKGROUND = 0x203040;
+const BACKGROUND = Color.hex("#203040");
 const EVICT_AFTER_FRAMES = 3;
 const FRAME = 1;
 const OVERRIDE_DISABLED = 0;

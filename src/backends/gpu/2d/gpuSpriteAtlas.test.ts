@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {FakeGpuDevice} from "../testing/fakeGpuDevice";
@@ -7,7 +8,7 @@ import {GpuSpriteAtlas, OWN_PAGE_LABEL, SHARED_PAGE_LABEL, SPRITE_ATLAS_FORMAT, 
 import type {GpuSpriteAtlasEntry} from "./gpuSpriteAtlas";
 
 const PAGE_PX = 16;
-const COLOR = 0x336699;
+const COLOR = Color.hex("#336699");
 const FIRST_FRAME = 1;
 const KEEP_FRAMES = 2;
 const LATER_FRAME = FIRST_FRAME + KEEP_FRAMES;

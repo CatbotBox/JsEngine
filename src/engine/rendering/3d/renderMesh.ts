@@ -2,7 +2,7 @@ import {Component} from "../../core";
 import {Mesh} from "./mesh";
 import {RenderBounds} from "../renderBounds";
 import {FaceCulling} from "./faceCulling";
-import {WHITE_RGB, PACKED_RGB_MASK} from "../packedRgb";
+import {Color} from "../color";
 
 
 export class RenderMesh extends Component {
@@ -11,7 +11,7 @@ export class RenderMesh extends Component {
     public faceCulling: FaceCulling = FaceCulling.BackFaces;
     public castsShadows = true;
 
-    public constructor(private _mesh?: Mesh, private _color: number = WHITE_RGB) {
+    public constructor(private _mesh?: Mesh, private _color: Color = Color.WHITE) {
         super();
     }
 
@@ -23,11 +23,11 @@ export class RenderMesh extends Component {
         this._mesh = value;
     }
 
-    get color(): number {
+    get color(): Color {
         return this._color;
     }
 
-    set color(value: number) {
-        this._color = value & PACKED_RGB_MASK;
+    set color(value: Color) {
+        this._color = Color.packedRgb(value);
     }
 }

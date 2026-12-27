@@ -77,7 +77,7 @@ describe("UiCurveGraph", () => {
 
     function linesOfColor(color: TextColor): number {
         const lines = componentOf(entityManager, graph, UiLines);
-        return [...lines.colors.subarray(0, lines.count)].filter(drawn => drawn === (color as number)).length;
+        return [...lines.colors.subarray(0, lines.count)].filter(drawn => drawn === color).length;
     }
 
     test("draws the curve and its keys inside its box, and redraws only when something changed", () => {

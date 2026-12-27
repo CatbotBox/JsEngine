@@ -1,15 +1,16 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {sumSamples} from "../../../engine/rendering/3d/software";
 import type {SubsampleLayers} from "../../../engine/rendering/3d/software";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelResolveTarget} from "./pixelResolveTarget";
 
-const BACKGROUND_RGB = 0x000000;
+const BACKGROUND_RGB = Color.hex("#000000");
 const INF = Number.POSITIVE_INFINITY;
-const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF, WHITE_RGB = 0xFFFFFF;
+const RED_RGB = Color.hex("#ff0000"), BLUE_RGB = Color.hex("#0000ff"), WHITE_RGB = Color.hex("#ffffff");
 const NEAR = 1, MIDDLE = 2, FAR = 5;
 
-function layers(width: number, height: number, supersampleX: number, supersampleY: number, depths: number[], colors: number[]): SubsampleLayers {
+function layers(width: number, height: number, supersampleX: number, supersampleY: number, depths: number[], colors: Color[]): SubsampleLayers {
     const depth = new Float32Array(depths), color = new Int32Array(colors), pixels = width * height;
     const sums = {nearestDepth: new Float32Array(pixels), redAndBlue: new Int32Array(pixels), greenAndUncovered: new Int32Array(pixels)};
     sumSamples(depth, color, sums.nearestDepth, sums.redAndBlue, sums.greenAndUncovered, width, supersampleX, supersampleY, 0, height * supersampleY);
@@ -40,7 +41,7 @@ describe("PixelResolveTarget", () => {
         const target = new PixelResolveTarget();
         target.begin(buffer, 1);
         target.composite(layers(1, 1, 2, 1, [MIDDLE, NEAR], [RED_RGB, BLUE_RGB]));
-        expect(buffer.rgbAt(0, 0)).toBe(0x800080);
+        expect(buffer.rgbAt(0, 0)).toBe(Color.hex("#800080"));
         expect(buffer.depthAt(0, 0)).toBe(NEAR);
     });
 
@@ -49,15 +50,15 @@ describe("PixelResolveTarget", () => {
         buffer.writeRgb(0, FAR, BLUE_RGB);
         const target = new PixelResolveTarget();
         target.begin(buffer, 1);
-        target.composite(layers(1, 1, 2, 2, [NEAR, INF, INF, INF], [WHITE_RGB, 0, 0, 0]));
-        expect(buffer.rgbAt(0, 0)).toBe(0x4040FF);
+        target.composite(layers(1, 1, 2, 2, [NEAR, INF, INF, INF], [WHITE_RGB, Color.BLACK, Color.BLACK, Color.BLACK]));
+        expect(buffer.rgbAt(0, 0)).toBe(Color.hex("#4040ff"));
     });
 
     test("upscales each raster pixel to a block, clipped at the framebuffer edge", () => {
         const buffer = framebuffer(3, 3);
         const target = new PixelResolveTarget();
         target.begin(buffer, 2);
-        target.composite(layers(2, 2, 1, 1, [NEAR, NEAR, NEAR, INF], [RED_RGB, BLUE_RGB, WHITE_RGB, 0]));
+        target.composite(layers(2, 2, 1, 1, [NEAR, NEAR, NEAR, INF], [RED_RGB, BLUE_RGB, WHITE_RGB, Color.BLACK]));
         const rows = Array.from({length: 3}, (_, y) => Array.from({length: 3}, (_, x) => buffer.rgbAt(x, y)));
         expect(rows).toEqual([
             [RED_RGB, RED_RGB, BLUE_RGB],
@@ -67,18 +68,18 @@ describe("PixelResolveTarget", () => {
 
         const narrow = framebuffer(3, 2);
         target.begin(narrow, 2);
-        target.composite(layers(2, 1, 1, 1, [INF, NEAR], [0, RED_RGB]));
+        target.composite(layers(2, 1, 1, 1, [INF, NEAR], [Color.BLACK, RED_RGB]));
         expect(Array.from(narrow.depth)).toEqual([INF, INF, NEAR, INF, INF, NEAR]);
     });
 
     test("a block lets what stands in front of it through, pixel by pixel, and mixes its open samples with what is behind each pixel", () => {
         const buffer = framebuffer(2, 2), target = new PixelResolveTarget();
         buffer.markDrawn(0, 0, 2, 2);
-        buffer.writeRgb(1, FAR, 0x204060);
+        buffer.writeRgb(1, FAR, Color.hex("#204060"));
         buffer.writeRgb(2, NEAR, RED_RGB);
         target.begin(buffer, 2);
-        target.composite(layers(1, 1, 2, 2, [MIDDLE, INF, INF, INF], [WHITE_RGB, 0, 0, 0]));
-        expect([0, 1].map(y => [0, 1].map(x => buffer.rgbAt(x, y)))).toEqual([[0x404040, 0x587088], [RED_RGB, 0x404040]]);
+        target.composite(layers(1, 1, 2, 2, [MIDDLE, INF, INF, INF], [WHITE_RGB, Color.BLACK, Color.BLACK, Color.BLACK]));
+        expect([0, 1].map(y => [0, 1].map(x => buffer.rgbAt(x, y)))).toEqual([[Color.hex("#404040"), Color.hex("#587088")], [RED_RGB, Color.hex("#404040")]]);
         expect([0, 1].map(y => [0, 1].map(x => buffer.depthAt(x, y)))).toEqual([[MIDDLE, MIDDLE], [NEAR, MIDDLE]]);
     });
 
@@ -102,7 +103,7 @@ describe("PixelResolveTarget", () => {
         target.composite(layers(2, 1, 1, 1, [NEAR, FAR], [RED_RGB, RED_RGB]));
         target.composite(layers(2, 1, 1, 1, [MIDDLE, MIDDLE], [BLUE_RGB, BLUE_RGB]));
         expect([buffer.rgbAt(0, 0), buffer.rgbAt(1, 0)]).toEqual([RED_RGB, BLUE_RGB]);
-        target.composite(layers(2, 1, 1, 1, [NEAR, INF], [WHITE_RGB, 0]));
+        target.composite(layers(2, 1, 1, 1, [NEAR, INF], [WHITE_RGB, Color.BLACK]));
         expect([buffer.rgbAt(0, 0), buffer.rgbAt(1, 0)]).toEqual([WHITE_RGB, BLUE_RGB]);
     });
 });

@@ -8,6 +8,7 @@ import {asFloat32Array, Vec3} from "../math/types/vec";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {Int} from "../scene/fieldTypeAliases";
 import {LocalPosition} from "../translation/localPosition";
+import {Color} from "../rendering/color";
 import {LocalRotation} from "../translation/localRotation";
 import {MalformedNetworkMessageError} from "./networkMessages";
 import {readReplicatedComponentWire, wireToReplicatedSlots} from "./replicatedFieldCodec";
@@ -33,8 +34,8 @@ const ONE_DELTA = 1;
 const FIRST_GHOST_GAP = 1;
 const CARRIED = 1;
 const NOT_CARRIED = 0;
-const RGB = 0x123456;
-const OTHER_RGB = 0x654321;
+const RGB = Color.hex("#123456");
+const OTHER_RGB = Color.hex("#654321");
 const F32_ONE_AND_A_HALF = [0, 0, 0xc0, 0x3f];
 const STRAY_SLOT_BIT = 3;
 const STRAY_COMPONENT_BIT = 2;
@@ -57,7 +58,7 @@ class Probe extends Component {
     public stepped = 0;
     public count: Int = 0;
     public flag = false;
-    public tint = 0;
+    public tint = Color.BLACK;
     public readonly offset = Vec3.alloc();
 }
 
@@ -143,7 +144,7 @@ function readAll(body: Uint8Array, layout: ReplicationLayout): ReadSnapshot {
     return {tick, prefabs, despawned, spawned, states};
 }
 
-function probeWith(amount: number, stepped: number, count: number, flag: boolean, tint: number, offset: readonly number[]): Probe {
+function probeWith(amount: number, stepped: number, count: number, flag: boolean, tint: Color, offset: readonly number[]): Probe {
     const probe = new Probe();
     probe.amount = amount;
     probe.stepped = stepped;

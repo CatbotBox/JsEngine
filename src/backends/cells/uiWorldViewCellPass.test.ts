@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "../../engine/testing/worldViewScene";
 import type {ShownSize} from "../../engine/testing/worldViewScene";
@@ -10,7 +11,7 @@ import {CELLS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewCellPassSystem";
 
 const VIEW_UNITS: ShownSize = {width: 8, height: 4};
 const WIDE_PANEL_UNITS: ShownSize = {width: 20, height: 6};
-const RGB = 0x336699, TOP_RGB = 0x112233;
+const RGB = Color.hex("#336699"), TOP_RGB = Color.hex("#112233");
 const LETTERS = "ABCDEFGH";
 
 function viewFrame(width: number): CellFrame {

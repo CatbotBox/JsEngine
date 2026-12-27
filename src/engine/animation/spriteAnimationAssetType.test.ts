@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core";
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {SPRITE_IMAGE_ASSET_TYPE} from "../rendering/2d/spriteImageAssetType";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../rendering/2d/spritePatternFile";
@@ -27,7 +28,7 @@ const EMPTY_SHEET_PATH = "sprites/tiny.spriteanim.json";
 const OPEN_PATH = "sprites/open.pattern.json";
 const SHUT_PATH = "sprites/shut.pattern.json";
 const SHEET_ROWS = [".......", ".ab.cd.", ".......", ".ef.gh.", "......."];
-const PALETTE: Readonly<Record<string, number>> = {a: 0x100000, b: 0x200000, c: 0x300000, d: 0x400000, e: 0x500000, f: 0x600000, g: 0x700000, h: 0x800000};
+const PALETTE: Readonly<Record<string, Color>> = {a: Color.hex("#100000"), b: Color.hex("#200000"), c: Color.hex("#300000"), d: Color.hex("#400000"), e: Color.hex("#500000"), f: Color.hex("#600000"), g: Color.hex("#700000"), h: Color.hex("#800000")};
 const HALF_SPEED_BACKWARD = -0.5;
 const SAVED_TIME_MS = 30;
 

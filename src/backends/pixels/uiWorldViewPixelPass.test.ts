@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {UNSCALED_WORLD_VIEW, UNZOOMED_WORLD_VIEW, UiWorldView} from "../../engine/ui";
@@ -16,14 +16,14 @@ import {PIXELS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewPixelPassSystem";
 const VIEW_UNITS: ShownSize = {width: 10, height: 4};
 const VIEW_PX: ShownSize = {width: 80, height: 64};
 const WIDE_PANEL_UNITS: ShownSize = {width: 20, height: 6};
-const BLACK = 0x000000;
+const BLACK = Color.hex("#000000");
 const OPAQUE = 0xFF;
 const FRAME_BLUE = 0x7F;
 const ENABLED = true;
 const DISABLED = false;
 
-function positionRgb(x: number, y: number): number {
-    return x << RED_SHIFT | y << GREEN_SHIFT | FRAME_BLUE;
+function positionRgb(x: number, y: number): Color {
+    return Color.rgb(x, y, FRAME_BLUE);
 }
 
 function positionFrame({width, height}: ShownSize): PixelFrame {

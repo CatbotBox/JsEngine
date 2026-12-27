@@ -5,6 +5,7 @@ import type {Entity} from "../core";
 import {createSystems} from "../core/createSystems";
 import {EntityQuery} from "../core/entityQuery";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
+import {Color} from "../rendering/color";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {Sprite} from "../rendering/2d/sprite";
 import {SpriteImage} from "../rendering/2d/spriteImage";
@@ -14,9 +15,9 @@ import type {SpriteAnimationClipSource, SpriteSheetRegion} from "./spriteAnimati
 import {SPRITE_ANIMATION_SYSTEMS} from "./spriteAnimationSystem";
 import {SpriteAnimator} from "./spriteAnimator";
 
-const FIRST = SpriteImage.solid(1, 1, 0xFF0000);
-const SECOND = SpriteImage.solid(1, 1, 0x00FF00);
-const THIRD = SpriteImage.solid(1, 1, 0x0000FF);
+const FIRST = SpriteImage.solid(1, 1, Color.hex("#ff0000"));
+const SECOND = SpriteImage.solid(1, 1, Color.hex("#00ff00"));
+const THIRD = SpriteImage.solid(1, 1, Color.hex("#0000ff"));
 const WALK = "walk";
 const BURST = "burst";
 const ANIMATION_PATH = "sprites/coin.spriteanim.json";
@@ -26,7 +27,7 @@ const BACKWARD = -1;
 const REGION_FRAME_MS = 100;
 const REGIONS_SHEET_PATH = "sprites/packed.pattern.json";
 const REGIONS_SHEET_ROWS = ["abc.d", "efg.h", "....i"];
-const REGIONS_PALETTE: Readonly<Record<string, number>> = {a: 0x100000, b: 0x200000, c: 0x300000, d: 0x400000, e: 0x500000, f: 0x600000, g: 0x700000, h: 0x800000, i: 0x900000};
+const REGIONS_PALETTE: Readonly<Record<string, Color>> = {a: Color.hex("#100000"), b: Color.hex("#200000"), c: Color.hex("#300000"), d: Color.hex("#400000"), e: Color.hex("#500000"), f: Color.hex("#600000"), g: Color.hex("#700000"), h: Color.hex("#800000"), i: Color.hex("#900000")};
 const PACKED_REGIONS: readonly SpriteSheetRegion[] = [{x: 0, y: 0, width: 3, height: 2}, {x: 4, y: 0, width: 1, height: 3}, {x: 1, y: 1, width: 2, height: 1}];
 
 function clips(): SpriteAnimationClip[] {

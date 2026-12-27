@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {BarGlyphCanvas} from "../../../engine/testing/barGlyphCanvas";
+import {Color} from "../../../engine/rendering/color";
 import {CanvasFontFace} from "../../../engine/rendering/text/canvasFontFace";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
@@ -17,7 +18,7 @@ import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 import {UI_GPU_GLYPH} from "./uiGpuInstances";
 
 const CODE_A = "a".codePointAt(0)!;
-const LOOK_DEFAULT_RGB = 0xd8dee9;
+const LOOK_DEFAULT_RGB = Color.hex("#d8dee9");
 const SIZE_ROWS = 0.75;
 const HEADING_SIZE_ROWS = 0.5;
 const PIXEL_FONT = new PixelFontGlyphSource();
@@ -35,7 +36,7 @@ describe("UiGpuInstanceBuilder text", () => {
             drawText(list, "a b", 2, 1, TextColor.RED);
             list.useScale(1.5);
             drawText(list, "a", 1, 1, TextColor.RED);
-        }), builder), mirror = new UiGpuAtlasMirror().mirror(builder.atlas), red = resolveTextColorRgb(TextColor.RED, 0);
+        }), builder), mirror = new UiGpuAtlasMirror().mirror(builder.atlas), red = resolveTextColorRgb(TextColor.RED, Color.BLACK);
         expect(instances.map(({kind, rect, clip, color}) => [kind, rect, clip, decodedRgbOf(color), color.a])).toEqual([
             [UI_GPU_GLYPH, edges(16, 16, 24, 32), WHOLE_BUILT_FRAME, red, 1],
             [UI_GPU_GLYPH, edges(32, 16, 40, 32), WHOLE_BUILT_FRAME, red, 1],
