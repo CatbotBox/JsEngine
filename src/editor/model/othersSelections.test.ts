@@ -84,26 +84,34 @@ describe("what the others in the session have selected", () => {
 });
 
 describe("the world's list of the others' selections", () => {
-    test("is sent only when the entities change, and again to a new world", async () => {
+    test("is sent only when the entities change", async () => {
         const workspace = new FakeWorkspace(member(BEN_ID, "Ben", [DOOR_REF]));
         const {selections, sent} = selectionsIn(workspace);
-        selections.worldReplaced();
         selections.refresh();
         await sending();
         selections.refresh();
         await sending();
         expect([sent, selections.entities]).toEqual([[[DOOR]], [DOOR]]);
-        selections.worldReplaced();
-        await sending();
-        expect(sent).toEqual([[DOOR], [DOOR]]);
-        workspace.entities = [summary(DOOR_IN_NEW_WORLD, DOOR_RECORD, LEVEL_SCENE_ID)];
-        selections.refresh();
-        await sending();
-        expect(sent.at(-1)).toEqual([DOOR_IN_NEW_WORLD]);
         workspace.collaboration = undefined;
         selections.refresh();
         await sending();
         expect([sent.at(-1), selections.all]).toEqual([[], []]);
+    });
+
+    test("never reaches a new world with entities of the old one, only once the new one listed its own", async () => {
+        const workspace = new FakeWorkspace(member(BEN_ID, "Ben", [DOOR_REF]));
+        const {selections, sent} = selectionsIn(workspace);
+        selections.refresh();
+        await sending();
+        selections.worldReplaced();
+        workspace.collaboration!.members = [member(BEN_ID, "Ben", [DOOR_REF, LAMP_REF])];
+        selections.refresh();
+        await sending();
+        expect([sent, selections.all]).toEqual([[[DOOR]], []]);
+        workspace.entities = [summary(DOOR_IN_NEW_WORLD, DOOR_RECORD, LEVEL_SCENE_ID)];
+        selections.entitiesListed();
+        await sending();
+        expect(sent).toEqual([[DOOR], [DOOR_IN_NEW_WORLD]]);
     });
 
     test("a rename of somebody shows at once although the entities stay the same", () => {
