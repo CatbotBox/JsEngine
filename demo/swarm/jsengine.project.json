@@ -63,6 +63,10 @@
       "path": "assets/coop.asset.json"
     },
     {
+      "type": "LeaderboardSettings",
+      "path": "assets/leaderboards.asset.json"
+    },
+    {
       "type": "UiDisplaySettings",
       "path": "assets/uiDisplay.asset.json"
     }
