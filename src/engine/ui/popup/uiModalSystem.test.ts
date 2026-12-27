@@ -6,6 +6,7 @@ import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
+import {coverScreenEdges} from "../../rendering/screenSafeArea";
 import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
@@ -150,6 +151,18 @@ describe("UiModalSystem", () => {
         expect([dialog.x, dialog.y]).toEqual([(SCREEN_WIDTH - DIALOG_WIDTH) / 2, (SCREEN_HEIGHT - DIALOG_HEIGHT) / 2]);
         const tree = world.resources.get(UiTreeIndex);
         expect([componentOf(entityManager, opened.modal, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, opened.modal]);
+    });
+
+    test("a modal centres its dialog in the safe part of the screen, and a press on a covered edge is a backdrop press, drawn or not", () => {
+        const coveredColumns = 8;
+        coverScreenEdges(world, {left: coveredColumns / SCREEN_WIDTH, top: 0, right: 0, bottom: 0});
+        for (const backdrop of [TextColor.DEFAULT, TextColor.BLUE]) {
+            const opened = openModal({dismissOnBackdropPress: true, backdropFromTheme: false, backdrop});
+            const dialog = componentOf(entityManager, opened.dialog, UiRect);
+            expect([dialog.x, dialog.y]).toEqual([coveredColumns + (SCREEN_WIDTH - coveredColumns - DIALOG_WIDTH) / 2, (SCREEN_HEIGHT - DIALOG_HEIGHT) / 2]);
+            const events = pressAndRelease(BACKDROP_X, BACKDROP_Y);
+            expect([events.filter(event => event.startsWith("cancel")), entityManager.exists(opened.modal)]).toEqual([["cancel modal"], false]);
+        }
     });
 
     test("the theme styles the backdrop and dialog, and a modal's own fields beat the theme", () => {

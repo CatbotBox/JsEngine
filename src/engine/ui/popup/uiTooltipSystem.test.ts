@@ -4,6 +4,7 @@ import {EntityQuery} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
+import {coverScreenEdges} from "../../rendering/screenSafeArea";
 import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
@@ -99,6 +100,16 @@ describe("UiTooltipSystem", () => {
         const page = entityManager.createEntity("page", [Object.assign(new UiLayout(), {align: "start"})]);
         attachChildren(entityManager, page, [help, other, row]);
         world.step();
+    });
+
+    test("a tooltip whose place below its node is under the covered bottom of the screen shows above it, inside the covered sides", () => {
+        const coveredColumns = 4, coveredRows = 2, anchorRow = SCREEN_HEIGHT - coveredRows - 1;
+        const corner = button("corner", HELP_TEXT, Object.assign(new UiOffset(), {anchorX: 1, anchorY: 1}));
+        coverScreenEdges(world, {left: coveredColumns / SCREEN_WIDTH, top: 0, right: coveredColumns / SCREEN_WIDTH, bottom: coveredRows / SCREEN_HEIGHT});
+        world.step();
+        hover(corner);
+        waitOut(builtInUiTooltipTheme().delaySeconds * MS_PER_SECOND);
+        expect(shown().map(({x, y, width, height}) => [x + width, y + height])).toEqual([[SCREEN_WIDTH - coveredColumns, anchorRow]]);
     });
 
     test("hovering a node for the theme's delay shows its text below it, and leaving hides it, or before the delay shows nothing", () => {

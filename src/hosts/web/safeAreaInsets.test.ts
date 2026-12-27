@@ -1,5 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {coveredContainerEdges, mountSafeAreaProbe, NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
+import {coveredContainerEdges, coveredContainerFractions, mountSafeAreaProbe, NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
+import {NO_COVERED_SCREEN_EDGES} from "../../engine/rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {SafeAreaInsets, SafeAreaProbeElement} from "./safeAreaInsets";
 import type {TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
 
@@ -56,5 +58,19 @@ describe("coveredContainerEdges", () => {
     ];
     for (const [proves, container, insets, covered] of CASES) {
         test(proves, () => expect(coveredContainerEdges(container, VIEWPORT, insets)).toEqual(covered));
+    }
+});
+
+describe("coveredContainerFractions", () => {
+    const CASES: [proves: string, container: TouchOverlayRect, insets: SafeAreaInsets, covered: CoveredScreenEdges][] = [
+        ["a container that fills the page is covered by the insets as shares of its size", FULL_PAGE, INSETS,
+            {left: 59 / VIEWPORT.widthPx, top: 10 / VIEWPORT.heightPx, right: 47 / VIEWPORT.widthPx, bottom: 21 / VIEWPORT.heightPx}],
+        ["margins around the container count towards the insets", {left: 20, top: 0, width: 800, height: 300}, INSETS, {left: 39 / 800, top: 10 / 300, right: 23 / 800, bottom: 0}],
+        ["no insets cover nothing", FULL_PAGE, NO_SAFE_AREA_INSETS, NO_COVERED_SCREEN_EDGES],
+        ["an axis that would have no uncovered part counts as uncovered", {left: 0, top: 0, width: 40, height: 390}, INSETS, {left: 0, top: 10 / 390, right: 0, bottom: 21 / 390}],
+        ["a container without a size is not covered", {left: 0, top: 0, width: 0, height: 0}, INSETS, NO_COVERED_SCREEN_EDGES],
+    ];
+    for (const [proves, container, insets, covered] of CASES) {
+        test(proves, () => expect(coveredContainerFractions(container, VIEWPORT, insets)).toEqual(covered));
     }
 });

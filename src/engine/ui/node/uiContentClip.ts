@@ -1,6 +1,7 @@
 import type {UiContentBox} from "./uiContentBox";
 import type {UiDrawList} from "./uiDrawList";
 import type {UiRect} from "./uiRect";
+import {fillsAcrossX, fillsAcrossY} from "./uiScreenEdges";
 
 export class UiNodeArea {
     public x = 0;
@@ -22,6 +23,17 @@ export class UiNodeArea {
         this.clipRight = rect.clipRight;
         this.clipBottom = rect.clipBottom;
         return this;
+    }
+
+    public fillAcross(filledEdges: number): void {
+        if (fillsAcrossX(filledEdges)) {
+            this.x = this.clipLeft;
+            this.width = this.clipRight - this.clipLeft;
+        }
+        if (fillsAcrossY(filledEdges)) {
+            this.y = this.clipTop;
+            this.height = this.clipBottom - this.clipTop;
+        }
     }
 }
 

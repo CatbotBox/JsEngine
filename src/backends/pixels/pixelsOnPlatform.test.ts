@@ -6,6 +6,9 @@ import {Camera} from "../../engine/rendering/camera";
 import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
+import {NO_COVERED_SCREEN_EDGES} from "../../engine/rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
+import {coveredScreenEdgesOf, ScreenSafeArea} from "../../engine/rendering/screenSafeArea";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {DEFAULT_TEXT_FOREGROUND_RGB} from "../../engine/rendering/textColorPalette";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
@@ -19,6 +22,8 @@ import {boundsOf, rgbsIn} from "./testing/pixelFrames";
 
 const DISABLED = false;
 const UNIT_HEIGHT_PX = 16;
+const NOTCH_LEFT: CoveredScreenEdges = {left: 0.07, top: 0, right: 0.055, bottom: 0.05};
+const NOTCH_RIGHT: CoveredScreenEdges = {...NOTCH_LEFT, left: NOTCH_LEFT.right, right: NOTCH_LEFT.left};
 
 class PresentationReportingPresenter extends MemoryPixelPresenter {
     public readonly presentedListeners = new Set<() => void>();
@@ -28,6 +33,20 @@ class PresentationReportingPresenter extends MemoryPixelPresenter {
         return () => {
             this.presentedListeners.delete(listener);
         };
+    }
+}
+
+class PhonePresenter extends MemoryPixelPresenter {
+    public covered: CoveredScreenEdges | undefined = NOTCH_LEFT;
+
+    public safeArea(): CoveredScreenEdges | undefined {
+        return this.covered;
+    }
+
+    public cover(covered: CoveredScreenEdges | undefined): void {
+        this.covered = covered;
+        const {widthPx, heightPx} = this.size();
+        this.resize(widthPx, heightPx);
     }
 }
 
@@ -219,6 +238,54 @@ describe("PixelRenderSystemGroup frames", () => {
         em.destroyEntity(camera);
         update();
         expect([presenter.frames.length, walks.length, showsOnlyACameraError(presenter)]).toEqual([1, 0, true]);
+    });
+});
+
+describe("the covered edges of the screen", () => {
+    test("follow the host presenter, are drawn anew when only they change, and are gone once it names none", () => {
+        const presenter = new PhonePresenter({widthPx: 640, heightPx: 384}), {world, camera, update, screenSizeOf} = rendering(presenter), gameCamera = camera();
+        const shown = () => {
+            update();
+            const {left, top, right, bottom} = world.resources.get(ScreenSafeArea);
+            return [{left, top, right, bottom}, screenSizeOf(gameCamera), presenter.frames.length];
+        };
+        expect(shown()).toEqual([NOTCH_LEFT, [80, 24], 1]);
+        presenter.cover(NOTCH_RIGHT);
+        expect(shown()).toEqual([NOTCH_RIGHT, [80, 24], 2]);
+        presenter.cover(undefined);
+        expect(shown()).toEqual([NO_COVERED_SCREEN_EDGES, [80, 24], 3]);
+    });
+
+    test("are written only when they change", () => {
+        const presenter = new PhonePresenter({widthPx: 640, heightPx: 384}), {world, camera, update} = rendering(presenter);
+        camera();
+        update();
+        const written = coveredScreenEdgesOf(world);
+        presenter.cover({...NOTCH_LEFT});
+        update();
+        presenter.resize(320, 384);
+        update();
+        expect(coveredScreenEdgesOf(world) === written).toBe(true);
+    });
+
+    test("stay none for a presenter that knows of none", () => {
+        const {world, camera, update} = rendering(presenterOf(640, 384));
+        camera();
+        update();
+        expect([world.resources.tryGet(ScreenSafeArea), coveredScreenEdgesOf(world)]).toEqual([undefined, NO_COVERED_SCREEN_EDGES]);
+    });
+
+    test("are none while the world draws into render targets, and come back with the host's screen", () => {
+        const presenter = new PhonePresenter({widthPx: 640, heightPx: 384}), {world, camera, update, resources} = rendering(presenter);
+        camera();
+        update();
+        resources.insert(new PixelRenderTargets([{camera: undefined, presenter}]));
+        update();
+        expect(coveredScreenEdgesOf(world)).toEqual(NO_COVERED_SCREEN_EDGES);
+        resources.remove(PixelRenderTargets);
+        update();
+        update();
+        expect(coveredScreenEdgesOf(world)).toEqual(NOTCH_LEFT);
     });
 });
 

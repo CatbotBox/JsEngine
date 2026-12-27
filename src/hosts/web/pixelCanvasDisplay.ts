@@ -17,11 +17,7 @@ export class PixelCanvasDisplay extends FramebufferCanvasDisplay<PixelFrame> imp
 
     public override surfaceSize(): PixelSurfaceSize {
         const {widthPx, heightPx} = this.presenter.size();
-        return {kind: "pixels", widthPx, heightPx};
-    }
-
-    public override onResize(listener: () => void): () => void {
-        return this.presenter.onResize(listener);
+        return this.shell.withSafeArea({kind: "pixels", widthPx, heightPx});
     }
 
     public presentPixels(frame: PixelFrame, onPresented: () => void): void {
@@ -38,8 +34,10 @@ export class PixelCanvasDisplay extends FramebufferCanvasDisplay<PixelFrame> imp
     }
 
     protected override applyFit({widthPx, heightPx, cssWidthPx, cssHeightPx}: FramebufferFit): void {
+        const shown = this.presenter.size();
         this.presenter.resize(widthPx, heightPx);
         this.setCssSize(cssWidthPx, cssHeightPx);
+        this.shell.surfaceFitted(widthPx !== shown.widthPx || heightPx !== shown.heightPx);
     }
 }
 

@@ -1,13 +1,15 @@
 import {ComponentType, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {Camera} from "../../rendering/camera";
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import {coveredScreenEdgesOf} from "../../rendering/screenSafeArea";
 import {ScreenSize} from "../../rendering/screenSize";
 import {untrackedComponentOf} from "../../scene/sceneHierarchy";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
-import {boxPopupAnchor, isClippedAway, movePopupTo, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, boxSafeArea, isClippedAway, movePopupTo, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
@@ -20,9 +22,11 @@ export class UiPopupPlacementSystem extends System {
     private readonly _popups = this.createEntityQuery([UiPopup, UiRect, UiOffset, UiSize, UiSortOrder]);
     private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
     private readonly _anchor = new UiPopupAnchorBox();
+    private readonly _safeArea = new UiPopupAnchorBox();
     private readonly _position = new UiPopupPosition();
     private _layout!: UiLayoutSystem;
     private _tree!: UiTreeIndex;
+    private _covered = NO_COVERED_SCREEN_EDGES;
     private _screenWidth = 0;
     private _screenHeight = 0;
 
@@ -48,6 +52,7 @@ export class UiPopupPlacementSystem extends System {
         const tree = this.world.resources.tryGet(UiTreeIndex);
         if (camera === undefined || tree === undefined) return;
         this._tree = tree;
+        this._covered = coveredScreenEdgesOf(this.world);
         this._screenWidth = camera.screenSize.x;
         this._screenHeight = camera.screenSize.y;
         let placed = false;
@@ -83,7 +88,8 @@ export class UiPopupPlacementSystem extends System {
             changed = true;
         }
         const width = popup.matchAnchorWidth ? Math.max(rect.width, anchorWidth) : rect.width;
-        const position = placePopup(popup.placement, anchor, width, rect.height, this._screenWidth / popupScale, this._screenHeight / popupScale, this._position);
+        const safeArea = boxSafeArea(this._safeArea, this._covered, this._screenWidth / popupScale, this._screenHeight / popupScale);
+        const position = placePopup(popup.placement, anchor, width, rect.height, safeArea, this._position);
         return movePopupTo(offset, position) || changed;
     }
 }

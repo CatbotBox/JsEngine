@@ -8,9 +8,10 @@ import type {UiNodeArea} from "../node/uiContentClip";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
 import {UiRect} from "../node/uiRect";
+import {filledScreenEdges} from "../node/uiScreenEdges";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
-import {UiBoxPaint, UiBoxPaintRules} from "./uiBoxPaint";
+import {UI_HAIRLINE_EDGES, UiBoxPaint, UiBoxPaintRules} from "./uiBoxPaint";
 import type {UiBoxPaintRule} from "./uiBoxPaint";
 import {UiBoxPaintPainter} from "./uiBoxPaintPainter";
 
@@ -46,9 +47,9 @@ export class UiBoxPaintDrawer implements UiContentDrawer {
         this._paints.fill(undefined);
         this._boxes.length = count;
         this._boxes.fill(undefined);
-        this._painted.stream(PAINTED_COMPONENTS, SHOWN_NODES).consume(({entity, rect, paint, box}) => this.place(index.indexOf(entity), rect, paint, box));
+        this._painted.stream(PAINTED_COMPONENTS, SHOWN_NODES).consume(({entity, rect, paint, box}) => this.place(index, index.indexOf(entity), rect, paint, box));
         for (const rule of this._rules) {
-            this.ruledQuery(rule.type).stream(RULED_COMPONENTS, SHOWN_NODES).consume(({entity, rect, box}) => this.place(index.indexOf(entity), rect, rule.paint, box));
+            this.ruledQuery(rule.type).stream(RULED_COMPONENTS, SHOWN_NODES).consume(({entity, rect, box}) => this.place(index, index.indexOf(entity), rect, rule.paint, box));
         }
     }
 
@@ -65,11 +66,12 @@ export class UiBoxPaintDrawer implements UiContentDrawer {
         clipToContent(list, area, content);
     }
 
-    private place(node: number, rect: Readonly<UiRect>, paint: Readonly<UiBoxPaint>, box: Readonly<UiBox> | undefined): void {
+    private place(index: UiTreeIndex, node: number, rect: Readonly<UiRect>, paint: Readonly<UiBoxPaint>, box: Readonly<UiBox> | undefined): void {
         if (node === NOT_IN_TREE || this._paints[node] !== undefined) return;
         this._paints[node] = paint;
         this._boxes[node] = box;
-        nodeAreaAt(this._areas, node).copyFrom(rect);
+        const area = nodeAreaAt(this._areas, node).copyFrom(rect);
+        if (paint.hairlineEdges === UI_HAIRLINE_EDGES.none) area.fillAcross(filledScreenEdges(index.reachedScreenEdges[node], box));
     }
 
     private painterAt(node: number): UiBoxPaintPainter {

@@ -1,6 +1,9 @@
+import {NO_COVERED_SCREEN_EDGES} from "../../engine/rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
 
 const NOTHING_PX = 0;
+const WHOLE_LENGTH = 1;
 const PROBE_ELEMENT = "div";
 const PROBE_STYLE = [
     "position: fixed",
@@ -81,5 +84,20 @@ export function coveredContainerEdges(container: TouchOverlayRect, viewport: Tou
         topPx: coveredEdgePx(insets.topPx, container.top, container.height),
         rightPx: coveredEdgePx(insets.rightPx, viewport.widthPx - container.left - container.width, container.width),
         bottomPx: coveredEdgePx(insets.bottomPx, viewport.heightPx - container.top - container.height, container.height),
+    };
+}
+
+function leavesUncoveredPart(startFraction: number, endFraction: number): boolean {
+    return startFraction + endFraction < WHOLE_LENGTH;
+}
+
+export function coveredContainerFractions(container: TouchOverlayRect, viewport: TouchOverlaySize, insets: SafeAreaInsets): CoveredScreenEdges {
+    const covered = coveredContainerEdges(container, viewport, insets);
+    const left = covered.leftPx / container.width, right = covered.rightPx / container.width;
+    const top = covered.topPx / container.height, bottom = covered.bottomPx / container.height;
+    return {
+        ...NO_COVERED_SCREEN_EDGES,
+        ...(leavesUncoveredPart(left, right) ? {left, right} : {}),
+        ...(leavesUncoveredPart(top, bottom) ? {top, bottom} : {}),
     };
 }

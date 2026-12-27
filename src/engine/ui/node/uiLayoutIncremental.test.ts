@@ -6,6 +6,8 @@ import {componentOf, createUiTestWorld} from "../../testing/uiTestRig";
 import type {UiTestWorld} from "../../testing/uiTestRig";
 import type {Component, ComponentCtor, Entity, EntityManager} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
+import {coverScreenEdges} from "../../rendering/screenSafeArea";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_TEXT_WRAPS} from "../layout/flexStyle";
@@ -24,8 +26,11 @@ import {UiScrollLayoutSystem} from "./uiScrollLayoutSystem";
 import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
+import {UiWholeScreen} from "./uiWholeScreen";
 
 const SEEDS = [13, 16, 58, 75, 85, 99, 138, 158, 168, 218, 221, 228, 249, 268];
+const COVERED_EDGES_SEEDS = [4, 13, 75, 138, 221];
+const COVERED_EDGE_SHARES = [0, 0, 0.0625, 0.13, 0.3];
 const STEPS = 60;
 const DEPTH = 3;
 const SHALLOWER_DEPTH = 2;
@@ -152,6 +157,15 @@ class GeneratedScene {
         ])();
     }
 
+    public changeCoveredEdges(dice: Dice): void {
+        const share = (): number => dice.pick(COVERED_EDGE_SHARES);
+        coverScreenEdges(this._ui.world, dice.chance(SOMETIMES) ? NO_COVERED_SCREEN_EDGES : {left: share(), top: share(), right: share(), bottom: share()});
+    }
+
+    public toggleWholeScreen(dice: Dice): void {
+        if (this._nodes.size > 0) this.toggle(dice.pick([...this._nodes]), {ctor: UiWholeScreen, likelihood: SOMETIMES, fields: () => ({})});
+    }
+
     private grow(depth: number): Entity {
         const dice = this._dice;
         const parts = PARTS.filter(({ctor, likelihood}) => ctor === UiBox || dice.chance(likelihood * this._crowding)).map(({ctor, fields}) => Object.assign(new ctor(), fields(dice)));
@@ -244,6 +258,18 @@ describe("incremental UI layout of generated scenes", () => {
         test(`after each change to a generated scene (seed ${seed}) every node lays out as a full layout of the same tree does`, () => {
             const dice = new Dice(seed), scene = new GeneratedScene(dice);
             for (let step = 0; step <= STEPS; step++) {
+                expect({step, mismatches: scene.mismatchesAfterStep()}).toEqual({step, mismatches: []});
+                for (let i = dice.upTo(CHANGES_PER_STEP_MAX); i > 0; i--) scene.change();
+            }
+        });
+    }
+
+    for (const seed of COVERED_EDGES_SEEDS) {
+        test(`with screen edges that get covered and uncovered (seed ${seed}) every node lays out as a full layout of the same tree does`, () => {
+            const dice = new Dice(seed), coverDice = new Dice(seed), scene = new GeneratedScene(dice);
+            for (let step = 0; step <= STEPS; step++) {
+                if (coverDice.chance(OFTEN)) scene.changeCoveredEdges(coverDice);
+                if (coverDice.chance(SOMETIMES)) scene.toggleWholeScreen(coverDice);
                 expect({step, mismatches: scene.mismatchesAfterStep()}).toEqual({step, mismatches: []});
                 for (let i = dice.upTo(CHANGES_PER_STEP_MAX); i > 0; i--) scene.change();
             }

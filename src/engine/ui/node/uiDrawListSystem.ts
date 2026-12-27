@@ -12,6 +12,7 @@ import {UiLayout} from "./uiLayout";
 import {uiTextMetricsOf} from "./uiLayoutHooks";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y, UiRect} from "./uiRect";
+import {filledScreenEdges, fillsAcrossX, fillsAcrossY} from "./uiScreenEdges";
 import {UiScroll} from "./uiScroll";
 import {emitScrollbars} from "./uiScrollbarDraw";
 import {NO_UI_STATE, UiState} from "./uiState";
@@ -143,19 +144,19 @@ export class UiDrawListSystem extends System {
     private build(index: UiTreeIndex, list: UiDrawList): void {
         list.clear();
         list.textMetrics = uiTextMetricsOf(this.world);
-        const roots = index.roots, rootScales = index.rootScales, scales = index.scales, subtreeEnd = index.subtreeEnd;
+        const roots = index.roots, rootScales = index.rootScales, scales = index.scales, subtreeEnd = index.subtreeEnd, reachedEdges = index.reachedScreenEdges;
         for (let i = 0; i < roots.length; i++) {
             list.beginRoot(rootScales[i]);
             const root = roots[i];
             for (let node = root; node < subtreeEnd[root]; node++) {
                 list.useScale(scales[node]);
-                this.emitNode(list, node);
+                this.emitNode(list, node, reachedEdges[node]);
             }
         }
         list.finish();
     }
 
-    private emitNode(list: UiDrawList, node: number): void {
+    private emitNode(list: UiDrawList, node: number, reachedEdges: number): void {
         const rects = this._rects, base = node * UI_RECT_FLOATS;
         const x = rects[base + UI_RECT_X], y = rects[base + UI_RECT_Y];
         const width = rects[base + UI_RECT_WIDTH], height = rects[base + UI_RECT_HEIGHT];
@@ -165,7 +166,10 @@ export class UiDrawListSystem extends System {
         const box = this._boxes[node], stateBits = this._stateBits[node];
         if (box !== undefined) {
             const background = uiBoxBackground(box, stateBits);
-            if (!TextColor.isDefault(background)) list.fillRect(x, y, width, height, background, box.cornerRadius);
+            if (!TextColor.isDefault(background)) {
+                const filledEdges = filledScreenEdges(reachedEdges, box), acrossX = fillsAcrossX(filledEdges), acrossY = fillsAcrossY(filledEdges);
+                list.fillRect(acrossX ? clipLeft : x, acrossY ? clipTop : y, acrossX ? clipRight - clipLeft : width, acrossY ? clipBottom - clipTop : height, background, box.cornerRadius);
+            }
             if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits), box.cornerRadius);
         }
         const scroll = this._scrolls[node];

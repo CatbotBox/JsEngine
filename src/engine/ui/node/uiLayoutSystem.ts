@@ -1,7 +1,10 @@
 import {System, Unchanged} from "../../core";
 import type {EntityQueryStream} from "../../core/entityQueryStream";
 import {Camera} from "../../rendering/camera";
+import {NO_COVERED_SCREEN_EDGES, sameCoveredEdges} from "../../rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../rendering/coveredScreenEdges";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import {coveredScreenEdgesOf} from "../../rendering/screenSafeArea";
 import {ScreenSize} from "../../rendering/screenSize";
 import {HierarchySyncSystem} from "../../translation/hierarchySyncSystem";
 import {FLEX_MEASURE_CHANGE, FLEX_NO_CHANGE, FlexLayout} from "../layout/flexLayout";
@@ -25,6 +28,7 @@ import {
     UiRect,
 } from "./uiRect";
 import {UiRootSettingsWatch} from "./uiRootSettingsWatch";
+import {rootScreenInsets, safeHeightOf, safeWidthOf} from "./uiSafeArea";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiSceneRootOrderWatch} from "./uiSceneRootOrderWatch";
 import {UiScroll} from "./uiScroll";
@@ -83,6 +87,7 @@ export class UiLayoutSystem extends System {
     private _laidOutDisplayScale = DEFAULT_UI_SCALE;
     private _laidOutScreenWidth = NEVER_LAID_OUT;
     private _laidOutScreenHeight = NEVER_LAID_OUT;
+    private _laidOutCovered = NO_COVERED_SCREEN_EDGES;
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -102,16 +107,17 @@ export class UiLayoutSystem extends System {
         if (camera === undefined) return;
         const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
         const hooks = this.world.resources.tryGet(UiLayoutHooks);
-        const displayScale = this.displayScale(hooks?.displayScale, screenWidth, screenHeight);
+        const covered = coveredScreenEdgesOf(this.world);
+        const displayScale = this.displayScale(hooks?.displayScale, safeWidthOf(covered, screenWidth), safeHeightOf(covered, screenHeight));
         const scrollHook = hooks?.scroll;
         if (scrollHook !== this._scrollHook) this.installScrollHook(scrollHook);
         if (this._flexLayout.installTextMetrics(hooks?.text ?? COLUMN_METRICS)) this._laidOutNodeCount = NEVER_LAID_OUT;
         const changed = this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, {filterLastUpdated: this._laidOutStamp, includeDisabled: INCLUDE_DISABLED, includeEntity: INCLUDE_ENTITY});
-        if (!this.layoutInputsChanged(changed, snapping, displayScale, screenWidth, screenHeight)) return;
+        if (sameCoveredEdges(covered, this._laidOutCovered) && !this.layoutInputsChanged(changed, snapping, displayScale, screenWidth, screenHeight)) return;
         const index = this.world.resources.getOrCreate(UiTreeIndex);
         if (this.needsRebuild(changed, index, snapping, displayScale)) this.rebuild(index, snapping, displayScale);
         else this.restyleChangedRows(index);
-        this.layoutRoots(index, screenWidth, screenHeight);
+        this.layoutRoots(index, covered, screenWidth, screenHeight);
         this.writeRects(index);
         this.writeScrolls(index);
         this._laidOutNodeCount = this._nodes.entityCountIncludingDisabled();
@@ -119,6 +125,7 @@ export class UiLayoutSystem extends System {
         this._laidOutDisplayScale = displayScale;
         this._laidOutScreenWidth = screenWidth;
         this._laidOutScreenHeight = screenHeight;
+        this._laidOutCovered = covered;
         this._rootSettings.record();
         this._sceneRootOrder.record(this.world);
         this._laidOutStamp = this.world.changeStamps.advance();
@@ -130,9 +137,9 @@ export class UiLayoutSystem extends System {
         this._laidOutNodeCount = NEVER_LAID_OUT;
     }
 
-    private displayScale(hookOrNone: UiDisplayScaleHook | undefined, screenWidth: number, screenHeight: number): number {
+    private displayScale(hookOrNone: UiDisplayScaleHook | undefined, safeWidth: number, safeHeight: number): number {
         const requested = this.world.resources.tryGet(UiDisplaySettings)?.scale ?? DEFAULT_UI_SCALE;
-        return hookOrNone === undefined ? requested : hookOrNone.displayScaleFor(requested, screenWidth, screenHeight);
+        return hookOrNone === undefined ? requested : hookOrNone.displayScaleFor(requested, safeWidth, safeHeight);
     }
 
     private layoutInputsChanged(changed: ChangedNodes, snapping: UiScaleSnapping, displayScale: number, screenWidth: number, screenHeight: number): boolean {
@@ -208,12 +215,13 @@ export class UiLayoutSystem extends System {
         index.advanceVersion();
     }
 
-    private layoutRoots(index: UiTreeIndex, screenWidth: number, screenHeight: number): void {
+    private layoutRoots(index: UiTreeIndex, covered: CoveredScreenEdges, screenWidth: number, screenHeight: number): void {
         const tree = this._tree.flexTreeOf(index);
         const roots = index.roots, scales = index.rootScales;
         for (let i = 0; i < roots.length; i++) {
             const scale = scales[i];
-            this._flexLayout.relayout(tree, roots[i], screenWidth / scale, screenHeight / scale);
+            const insets = rootScreenInsets(index, i, covered, screenWidth, screenHeight);
+            index.reachScreenEdges(roots[i], this._flexLayout.relayout(tree, roots[i], screenWidth / scale, screenHeight / scale, insets));
         }
     }
 

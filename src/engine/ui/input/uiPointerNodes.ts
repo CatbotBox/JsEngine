@@ -7,6 +7,7 @@ import type {UiImage} from "../node/uiImage";
 import type {UiInteractable} from "./uiInteractable";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y} from "../node/uiRect";
 import type {UiRect} from "../node/uiRect";
+import {fillsAcrossX, fillsAcrossY} from "../node/uiScreenEdges";
 import {showsScrollbar, UiPointerScrollbars} from "./uiPointerScrollbars";
 import type {UiScaleSnapping} from "../node/uiScaleSnapping";
 import type {UiScroll} from "../node/uiScroll";
@@ -104,12 +105,13 @@ export class UiPointerNodes {
         this._flags.fill(NO_POINTER_FLAGS, 0, count);
     }
 
-    public setNode(node: number, rect: Readonly<UiRect>, flags: number, scroll: Readonly<UiScroll> | undefined): void {
+    public setNode(node: number, rect: Readonly<UiRect>, filledEdges: number, flags: number, scroll: Readonly<UiScroll> | undefined): void {
         const rects = this._rects, base = node * UI_RECT_FLOATS;
-        rects[base + UI_RECT_X] = rect.x;
-        rects[base + UI_RECT_Y] = rect.y;
-        rects[base + UI_RECT_WIDTH] = rect.width;
-        rects[base + UI_RECT_HEIGHT] = rect.height;
+        const acrossX = fillsAcrossX(filledEdges), acrossY = fillsAcrossY(filledEdges);
+        rects[base + UI_RECT_X] = acrossX ? rect.clipLeft : rect.x;
+        rects[base + UI_RECT_Y] = acrossY ? rect.clipTop : rect.y;
+        rects[base + UI_RECT_WIDTH] = acrossX ? rect.clipRight - rect.clipLeft : rect.width;
+        rects[base + UI_RECT_HEIGHT] = acrossY ? rect.clipBottom - rect.clipTop : rect.height;
         rects[base + UI_RECT_CLIP_LEFT] = rect.clipLeft;
         rects[base + UI_RECT_CLIP_TOP] = rect.clipTop;
         rects[base + UI_RECT_CLIP_RIGHT] = rect.clipRight;
