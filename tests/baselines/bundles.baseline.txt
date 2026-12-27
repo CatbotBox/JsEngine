@@ -1,76 +1,76 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 467 modules, 494752 bytes minified
+demo/2d terminal cells main: 468 modules, 494793 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
-demo/2d web cells page: 49 modules, 47541 bytes minified
-demo/2d web cells worker: 464 modules, 499899 bytes minified
-demo/2d web pixels page: 49 modules, 41601 bytes minified
-demo/2d web pixels worker: 486 modules, 521919 bytes minified
-demo/2d web gpu page: 50 modules, 42087 bytes minified
-demo/2d web gpu worker: 543 modules, 615325 bytes minified
-demo/3d terminal cells main: 454 modules, 529688 bytes minified
+demo/2d web cells page: 49 modules, 48245 bytes minified
+demo/2d web cells worker: 466 modules, 500201 bytes minified
+demo/2d web pixels page: 49 modules, 42305 bytes minified
+demo/2d web pixels worker: 488 modules, 522211 bytes minified
+demo/2d web gpu page: 50 modules, 42791 bytes minified
+demo/2d web gpu worker: 545 modules, 615627 bytes minified
+demo/3d terminal cells main: 455 modules, 529731 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
-demo/3d web cells page: 39 modules, 39941 bytes minified
-demo/3d web cells worker: 450 modules, 534539 bytes minified
-demo/3d web pixels page: 39 modules, 34006 bytes minified
-demo/3d web pixels worker: 469 modules, 554628 bytes minified
-demo/3d web gpu page: 40 modules, 34494 bytes minified
-demo/3d web gpu worker: 529 modules, 652145 bytes minified
-demo/swarm terminal cells main: 873 modules, 974184 bytes minified
+demo/3d web cells page: 39 modules, 40645 bytes minified
+demo/3d web cells worker: 452 modules, 534829 bytes minified
+demo/3d web pixels page: 39 modules, 34710 bytes minified
+demo/3d web pixels worker: 471 modules, 554930 bytes minified
+demo/3d web gpu page: 40 modules, 35198 bytes minified
+demo/3d web gpu worker: 531 modules, 652445 bytes minified
+demo/swarm terminal cells main: 898 modules, 1007318 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
-demo/swarm web cells page: 78 modules, 85875 bytes minified
-demo/swarm web cells worker: 864 modules, 970057 bytes minified
-demo/swarm web pixels page: 78 modules, 79915 bytes minified
-demo/swarm web pixels worker: 898 modules, 1000708 bytes minified
-demo/swarm web gpu page: 79 modules, 80407 bytes minified
-demo/swarm web gpu worker: 950 modules, 1090656 bytes minified
-demo/widgets terminal cells main: 651 modules, 686612 bytes minified
+demo/swarm web cells page: 78 modules, 86577 bytes minified
+demo/swarm web cells worker: 890 modules, 1003408 bytes minified
+demo/swarm web pixels page: 78 modules, 80619 bytes minified
+demo/swarm web pixels worker: 924 modules, 1034062 bytes minified
+demo/swarm web gpu page: 79 modules, 81111 bytes minified
+demo/swarm web gpu worker: 976 modules, 1124028 bytes minified
+demo/widgets terminal cells main: 651 modules, 687919 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
-demo/widgets web cells page: 50 modules, 52935 bytes minified
-demo/widgets web cells worker: 648 modules, 691705 bytes minified
-demo/widgets web pixels page: 50 modules, 46994 bytes minified
-demo/widgets web pixels worker: 679 modules, 718757 bytes minified
-demo/widgets web gpu page: 51 modules, 47488 bytes minified
-demo/widgets web gpu worker: 726 modules, 798789 bytes minified
-demo/audio terminal cells main: 313 modules, 340603 bytes minified
+demo/widgets web cells page: 50 modules, 53639 bytes minified
+demo/widgets web cells worker: 649 modules, 693271 bytes minified
+demo/widgets web pixels page: 50 modules, 47698 bytes minified
+demo/widgets web pixels worker: 680 modules, 720319 bytes minified
+demo/widgets web gpu page: 51 modules, 48192 bytes minified
+demo/widgets web gpu worker: 727 modules, 800347 bytes minified
+demo/audio terminal cells main: 314 modules, 340638 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
-demo/audio web cells page: 50 modules, 52931 bytes minified
-demo/audio web cells worker: 310 modules, 346165 bytes minified
-demo/audio web pixels page: 50 modules, 46990 bytes minified
-demo/audio web pixels worker: 333 modules, 368389 bytes minified
-demo/audio web gpu page: 51 modules, 47482 bytes minified
-demo/audio web gpu worker: 391 modules, 461344 bytes minified
-demo/marble terminal cells main: 771 modules, 905439 bytes minified
+demo/audio web cells page: 50 modules, 53635 bytes minified
+demo/audio web cells worker: 312 modules, 346455 bytes minified
+demo/audio web pixels page: 50 modules, 47694 bytes minified
+demo/audio web pixels worker: 335 modules, 368679 bytes minified
+demo/audio web gpu page: 51 modules, 48186 bytes minified
+demo/audio web gpu worker: 393 modules, 461634 bytes minified
+demo/marble terminal cells main: 795 modules, 938291 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
-demo/marble web cells page: 78 modules, 85882 bytes minified
-demo/marble web cells worker: 770 modules, 912448 bytes minified
-demo/marble web pixels page: 78 modules, 79922 bytes minified
-demo/marble web pixels worker: 797 modules, 939626 bytes minified
-demo/marble web gpu page: 79 modules, 80415 bytes minified
-demo/marble web gpu worker: 851 modules, 1034360 bytes minified
-demo/shopkeeper terminal cells main: 645 modules, 735196 bytes minified
+demo/marble web cells page: 78 modules, 86584 bytes minified
+demo/marble web cells worker: 795 modules, 945521 bytes minified
+demo/marble web pixels page: 78 modules, 80626 bytes minified
+demo/marble web pixels worker: 822 modules, 972688 bytes minified
+demo/marble web gpu page: 79 modules, 81119 bytes minified
+demo/marble web gpu worker: 876 modules, 1067344 bytes minified
+demo/shopkeeper terminal cells main: 645 modules, 736541 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
-demo/shopkeeper web cells page: 78 modules, 85885 bytes minified
-demo/shopkeeper web cells worker: 644 modules, 742347 bytes minified
-demo/shopkeeper web pixels page: 78 modules, 79925 bytes minified
-demo/shopkeeper web pixels worker: 667 modules, 764836 bytes minified
-demo/shopkeeper web gpu page: 79 modules, 80422 bytes minified
-demo/shopkeeper web gpu worker: 720 modules, 855306 bytes minified
-demo/tanks terminal cells main: 862 modules, 1032217 bytes minified
+demo/shopkeeper web cells page: 78 modules, 86587 bytes minified
+demo/shopkeeper web cells worker: 645 modules, 743953 bytes minified
+demo/shopkeeper web pixels page: 78 modules, 80629 bytes minified
+demo/shopkeeper web pixels worker: 668 modules, 766442 bytes minified
+demo/shopkeeper web gpu page: 79 modules, 81126 bytes minified
+demo/shopkeeper web gpu worker: 721 modules, 856912 bytes minified
+demo/tanks terminal cells main: 888 modules, 1064824 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
-demo/tanks web cells page: 78 modules, 85875 bytes minified
-demo/tanks web cells worker: 853 modules, 1028111 bytes minified
-demo/tanks web pixels page: 78 modules, 79915 bytes minified
-demo/tanks web pixels worker: 889 modules, 1058067 bytes minified
-demo/tanks web gpu page: 79 modules, 80407 bytes minified
-demo/tanks web gpu worker: 946 modules, 1151996 bytes minified
-src/editor/app terminal cells main: 1759 modules, 2079996 bytes minified
+demo/tanks web cells page: 78 modules, 86577 bytes minified
+demo/tanks web cells worker: 880 modules, 1060968 bytes minified
+demo/tanks web pixels page: 78 modules, 80619 bytes minified
+demo/tanks web pixels worker: 916 modules, 1090770 bytes minified
+demo/tanks web gpu page: 79 modules, 81111 bytes minified
+demo/tanks web gpu worker: 973 modules, 1184861 bytes minified
+src/editor/app terminal cells main: 1761 modules, 2081376 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
-src/editor/app web cells page: 63 modules, 61796 bytes minified
-src/editor/app web cells worker: 1759 modules, 2077323 bytes minified
-src/editor/app web pixels page: 65 modules, 56219 bytes minified
-src/editor/app web pixels worker: 1776 modules, 2096107 bytes minified
-src/editor/app web gpu page: 67 modules, 56869 bytes minified
-src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
+src/editor/app web cells page: 63 modules, 62500 bytes minified
+src/editor/app web cells worker: 1762 modules, 2078961 bytes minified
+src/editor/app web pixels page: 65 modules, 56923 bytes minified
+src/editor/app web pixels worker: 1779 modules, 2097743 bytes minified
+src/editor/app web gpu page: 67 modules, 57573 bytes minified
+src/editor/app web gpu worker: 1878 modules, 2236865 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -265,6 +265,10 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/marble/scripts/menuSelection.ts: 41,44,46,48
   demo/marble/scripts/menuSounds.ts: 41,44,46,48
   demo/marble/scripts/music.ts: 41,44,46,48
+  demo/marble/scripts/offeredLayout.ts: 41,44,46,48
+  demo/marble/scripts/onlineRecords.ts: 41,44,46,48
+  demo/marble/scripts/onlineRecordsView.ts: 41,44,46,48
+  demo/marble/scripts/onlineResult.ts: 41,44,46,48
   demo/marble/scripts/pauseMenu.ts: 41,44,46,48
   demo/marble/scripts/pieceComponents.ts: 41,44,46,48
   demo/marble/scripts/platform.ts: 41,44,46,48
@@ -273,6 +277,7 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/marble/scripts/raceGhost.ts: 41,44,46,48
   demo/marble/scripts/rankedRuns.ts: 41,44,46,48
   demo/marble/scripts/recordsPanel.ts: 41,44,46,48
+  demo/marble/scripts/recordsTabs.ts: 41,44,46,48
   demo/marble/scripts/resultJingles.ts: 41,44,46,48
   demo/marble/scripts/resultsPanel.ts: 41,44,46,48
   demo/marble/scripts/rumble.ts: 41,44,46,48
@@ -527,6 +532,7 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/swarm/scripts/progress/highScoreText.ts: 17,20,22,24
   demo/swarm/scripts/progress/highScores.ts: 17,20,22,24
   demo/swarm/scripts/progress/lifetimeStats.ts: 17,20,22,24
+  demo/swarm/scripts/progress/onlineScores.ts: 17,20,22,24
   demo/swarm/scripts/progress/progress.ts: 17,20,22,24
   demo/swarm/scripts/progress/progressLoading.ts: 17,20,22,24
   demo/swarm/scripts/progress/progressSystem.ts: 17,20,22,24
@@ -537,6 +543,11 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/swarm/scripts/session.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverMenu.ts: 17,20,22,24
+  demo/swarm/scripts/ui/highScores/highScoresComponents.ts: 17,20,22,24
+  demo/swarm/scripts/ui/highScores/highScoresMenu.ts: 17,20,22,24
+  demo/swarm/scripts/ui/highScores/highScoresState.ts: 17,20,22,24
+  demo/swarm/scripts/ui/highScores/highScoresView.ts: 17,20,22,24
+  demo/swarm/scripts/ui/highScores/onlineScoreRows.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/augmentCardsLayout.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/augmentChoiceView.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/changeWatch.ts: 17,20,22,24
@@ -720,6 +731,7 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/tanks/scripts/progress/highScores.ts: 57,60,62,64
   demo/tanks/scripts/progress/lifetimeStats.ts: 57,60,62,64
   demo/tanks/scripts/progress/lifetimeStatsSystem.ts: 57,60,62,64
+  demo/tanks/scripts/progress/onlineScores.ts: 57,60,62,64
   demo/tanks/scripts/progress/progress.ts: 57,60,62,64
   demo/tanks/scripts/progress/progressLoading.ts: 57,60,62,64
   demo/tanks/scripts/progress/progressSystem.ts: 57,60,62,64
@@ -745,11 +757,17 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   demo/tanks/scripts/ui/menu/menuComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/menu/menuPage.ts: 57,60,62,64
   demo/tanks/scripts/ui/menu/menuSounds.ts: 57,60,62,64
+  demo/tanks/scripts/ui/menu/nameMenu.ts: 57,60,62,64
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts: 57,60,62,64
+  demo/tanks/scripts/ui/records/offeredLayout.ts: 57,60,62,64
+  demo/tanks/scripts/ui/records/onlineRecordRows.ts: 57,60,62,64
+  demo/tanks/scripts/ui/records/onlineRecords.ts: 57,60,62,64
+  demo/tanks/scripts/ui/records/onlineRecordsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/records/recordsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/records/recordsMenuSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/records/recordsText.ts: 57,60,62,64
   demo/tanks/scripts/ui/records/resetConfirm.ts: 57,60,62,64
+  demo/tanks/scripts/ui/results/onlineResult.ts: 57,60,62,64
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenu.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts: 57,60,62,64
@@ -2039,6 +2057,25 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   src/engine/input/touchControlsPlacement.ts: 17,19-24,41,43-49,51-57,59-65,68,70,72
   src/engine/input/touchControlsSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/touchControlsVisibility.ts: 17,19-24,41,43-49,51-57,59-65,68,70,72
+  src/engine/leaderboards/leaderboardConnectSystem.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/leaderboardSettings.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/leaderboardSystems.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/leaderboardTexts.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/leaderboards.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/menu/nameFieldEdit.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/menu/nameLetterGrid.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/menu/nameMenuComponents.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
+  src/engine/leaderboards/menu/nameMenuSchemas.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
+  src/engine/leaderboards/menu/nameMenuState.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/menu/nameMenuSystem.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/menu/nameMenuWatch.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/onlineProtocol.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/onlineSite.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/playerName.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/restedRefresh.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/schemas.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/shownLeaderboard.ts: 17,20,22,24,41,44,46,48,57,60,62,64
+  src/engine/leaderboards/unsentScores.ts: 17,20,22,24,41,44,46,48,57,60,62,64
   src/engine/math/index.ts: 65,68,70,72
   src/engine/math/mat4Layout.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/math/quaternions.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2709,7 +2746,7 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   src/engine/ui/input/uiKeyHandlers.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiKeyboardSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiPointerDowns.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/input/uiPointerNodes.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/ui/input/uiPointerNodes.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiPointerScrollbars.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiPointerShape.ts: 3,5,7,11,13,15,17,19-25,27-32,35,37,39,41,43-49,51-57,59-65,67-72
   src/engine/ui/input/uiPointerSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -3020,6 +3057,7 @@ src/editor/app web gpu worker: 1875 modules, 2235225 bytes minified
   src/hosts/web/pageLocalGameServer.ts: 20,22,24,60,62,64
   src/hosts/web/pageNetworkClient.ts: 20,22,24,60,62,64
   src/hosts/web/pageQueryParameters.ts: 2-3,5,7,10-11,13,15,18-19,21,23,26-27,29,31,34-35,37,39,42-43,45,47,50-51,53,55,58-59,61,63,66-67,69,71
+  src/hosts/web/pageSite.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/pixelCanvasDisplay.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
   src/hosts/web/pixelFrameBufferPool.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/playerInputWatch.ts: 19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71

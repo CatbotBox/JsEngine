@@ -61,6 +61,12 @@
           "gap": 0.6,
           "paddingX": 3,
           "paddingY": 0.75
+        },
+        "OfferedLayout": {
+          "scale": 1.125,
+          "height": -1,
+          "gap": 0.3,
+          "paddingY": 0.5
         }
       }
     },
@@ -554,6 +560,29 @@
       }
     },
     {
+      "id": 34,
+      "name": "resultOnline",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 33
+        },
+        "ResultText": {
+          "line": "Online"
+        }
+      }
+    },
+    {
       "id": 13,
       "name": "resultButtons",
       "enabled": true,
@@ -652,6 +681,27 @@
         },
         "MarbleMenuButton": {
           "action": "LevelSelect",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "resultEnterName",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "EnterName",
           "levelIndex": 0
         }
       }

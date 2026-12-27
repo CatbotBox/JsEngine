@@ -4,6 +4,7 @@ import {SWARM_CATEGORY} from "../../componentConventions";
 export const SwarmGameOverAction = {
     Retry: "retry",
     Title: "title",
+    EnterName: "enterName",
 } as const;
 
 export type SwarmGameOverAction = typeof SwarmGameOverAction[keyof typeof SwarmGameOverAction];

@@ -8,6 +8,7 @@ export const WEB_PROD_DIST = join(REPO_ROOT, "dist", "web-prod");
 export const WINDOW_DIST = join(REPO_ROOT, "dist", "desktop");
 export const EDITOR_PROJECTS_DIST = join(REPO_ROOT, "dist", "editor-projects");
 export const RELEASE_DIRECTORY = join(REPO_ROOT, "release");
+export const ONLINE_DATA_FOLDER = join(REPO_ROOT, ".jsengine", "online");
 
 const BACKSLASHES = /\\/g;
 

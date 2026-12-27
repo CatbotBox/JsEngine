@@ -6,7 +6,7 @@ import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {EVERY_SET, marathonFirstLevel, marathonMedalTimes, marathonName} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {fitsScreen, panelArea, panelShown} from "../../support/marble/panels";
+import {fitsScreen, panelArea, panelShown} from "../../support/uiPanels";
 import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";

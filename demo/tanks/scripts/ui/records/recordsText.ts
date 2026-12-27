@@ -1,6 +1,7 @@
 import {formatHudText} from "@jsengine/engine/ui";
 import type {RecordColumns, RecordsConfig} from "../../../generated/config";
 import type {HighScoreEntry} from "../../progress/highScores";
+import type {SoloRecordTable} from "../../progress/onlineScores";
 import {isSurvivalTable, RecordTable} from "../../progress/progress";
 import {TanksRecordsField} from "./recordsComponents";
 
@@ -34,7 +35,11 @@ export function tableButtonOf(records: RecordsConfig, table: RecordTable): strin
     }
 }
 
-function labelOf(columns: RecordColumns, field: TanksRecordsField, table: RecordTable): string {
+export function onlineTableButtonOf(records: RecordsConfig, table: SoloRecordTable): string {
+    return table === RecordTable.Solo ? records.online.campaignTableButton : records.survivalTableButton;
+}
+
+export function recordsColumnLabel(columns: RecordColumns, field: TanksRecordsField, table: RecordTable): string {
     switch (field) {
         case TanksRecordsField.Rank:
             return columns.rank;
@@ -49,7 +54,7 @@ function labelOf(columns: RecordColumns, field: TanksRecordsField, table: Record
     }
 }
 
-function valueOf(records: RecordsConfig, field: TanksRecordsField, entry: HighScoreEntry, index: number, stages: number, table: RecordTable): string {
+export function recordsValueText(records: RecordsConfig, field: TanksRecordsField, entry: HighScoreEntry, index: number, stages: number, table: RecordTable): string {
     switch (field) {
         case TanksRecordsField.Rank:
             return formatHudText(records.rankFormat, {rank: index + FIRST_RANK});
@@ -65,8 +70,8 @@ function valueOf(records: RecordsConfig, field: TanksRecordsField, entry: HighSc
 }
 
 export function recordsColumnText(records: RecordsConfig, field: TanksRecordsField, entries: readonly HighScoreEntry[], stages: number, table: RecordTable): string {
-    const lines = [labelOf(records.columns, field, table)];
-    for (let index = 0; index < entries.length; index++) lines.push(valueOf(records, field, entries[index], index, stages, table));
+    const lines = [recordsColumnLabel(records.columns, field, table)];
+    for (let index = 0; index < entries.length; index++) lines.push(recordsValueText(records, field, entries[index], index, stages, table));
     for (let index = entries.length; index < records.tableSize; index++) lines.push(BLANK_LINE);
     return lines.join(LINE_SEPARATOR);
 }

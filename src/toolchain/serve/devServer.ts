@@ -4,6 +4,8 @@ import {createProjectServer, keptOthersWrites, LaterPairingCodes, LOOPBACK_HOSTN
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
+import {OnlineSite} from "../online/onlineSite";
+import {scoresFileIn} from "../online/scoreStore";
 import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {builtSiteResponder} from "./builtSiteResponder";
@@ -21,6 +23,10 @@ export const ServedReach = {
 
 export type ServedReach = typeof ServedReach[keyof typeof ServedReach];
 
+export interface OnlineServing {
+    readonly dataFolder: string;
+}
+
 export interface DevServerOptions {
     readonly prod: boolean;
     readonly build: boolean;
@@ -30,6 +36,8 @@ export interface DevServerOptions {
     readonly editor?: EditorSharing;
     readonly nestedProjectOrNone?: string;
     readonly reach?: ServedReach;
+    readonly online?: OnlineServing;
+    readonly siteFolder?: string;
 }
 
 const DEFAULT_PORT = 8080;
@@ -50,7 +58,7 @@ function sitePageFile(dist: string, page: string): string | undefined {
 
 export async function serveSite(options: DevServerOptions): Promise<void> {
     const dev = !options.prod;
-    const dist = webDistOf(options.prod);
+    const dist = options.siteFolder ?? webDistOf(options.prod);
     const port = Number(process.env.PORT ?? DEFAULT_PORT);
     const headers: Readonly<Record<string, string>> = options.isolated ? ISOLATION_HEADERS : {};
     const siteGenerator = dev ? new DevSiteGenerator(options.project) : undefined;
@@ -75,7 +83,9 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const editorPageFile = options.open === undefined ? undefined : sitePageFile(dist, options.open);
     const isEditorPage = (pathname: string): boolean => editorPageFile !== undefined && distFileFor(dist, pathname) === editorPageFile;
     const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
-    const {fetch, websocket} = servingProjectSessions(projectServer, respond);
+    const sessions = servingProjectSessions(projectServer, respond), {websocket} = sessions;
+    const onlineSite = options.online === undefined ? undefined : new OnlineSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers});
+    const fetch: typeof sessions.fetch = async (request, server) => await onlineSite?.answer(request, server.requestIP(request)?.address) ?? await sessions.fetch(request, server);
     const serveOn = (hostname: string): boolean => {
         try {
             Bun.serve({...PLAIN_FAILURE_ANSWERS, port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: answeringReadableAddresses(fetch), websocket});
@@ -97,6 +107,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const reach = servesLocalNetwork ? "other devices on the network can open it" : "only this computer can open it (--lan serves the network)";
     console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
     if (dev) console.log(`dev: ${sourceWatching}`);
+    if (options.online !== undefined) console.log(`online scores are on, kept in ${scoresFileIn(options.online.dataFolder)} (${dev ? "leave out --online to turn them off" : "--no-online turns them off"})`);
     if (options.open !== undefined) openInBrowser(siteUrl + options.open);
 }
 

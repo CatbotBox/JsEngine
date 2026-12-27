@@ -1,4 +1,4 @@
-import type {FileSource, FileStat, FrameScheduler, Inflate, LeaveConfirmation, Platform, QuitRequestAnswer, WorkerFactory} from "../platform/platform";
+import type {FileSource, FileStat, FrameScheduler, Inflate, LeaveConfirmation, Platform, PlatformSite, QuitRequestAnswer, WorkerFactory} from "../platform/platform";
 import {QuitHolds} from "../platform/quitHolds";
 import {normalizePath} from "../platform/paths";
 
@@ -158,12 +158,14 @@ export interface MemoryPlatformOptions {
     readonly requestedRasterWorkers?: number;
     readonly now?: number;
     readonly frameScheduler?: FrameScheduler;
+    readonly site?: PlatformSite;
 }
 
 export class MemoryPlatform implements Platform {
     public readonly files: FileSource;
     public readonly workers?: WorkerFactory;
     public readonly frameScheduler?: FrameScheduler;
+    public readonly site?: PlatformSite;
     public readonly quitRequestAnswers: QuitRequestAnswer[] = [];
     public readonly leaveConfirmations: LeaveConfirmation[] = [];
     public readonly reloadHolds = new QuitHolds();
@@ -180,6 +182,7 @@ export class MemoryPlatform implements Platform {
         this.files = options.fileSource ?? new MemoryFileSource(options.files ?? {});
         this.workers = options.workers;
         this.frameScheduler = options.frameScheduler;
+        this.site = options.site;
         this._inflate = options.inflate;
         this._hardwareConcurrency = options.hardwareConcurrency ?? 1;
         this._requestedRasterWorkers = options.requestedRasterWorkers;

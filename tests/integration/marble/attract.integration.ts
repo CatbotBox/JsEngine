@@ -15,7 +15,7 @@ import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";
 import {FRAME_MS} from "../../support/marble/driver";
 import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {shadowOf} from "../../support/marble/effects";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

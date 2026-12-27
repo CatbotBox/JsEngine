@@ -1,6 +1,7 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {inflate} from "../../../src/engine/rendering/3d";
+import type {PlatformSite} from "../../../src/engine/platform";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDataStore} from "../../../src/engine/saveData";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -53,13 +54,13 @@ export function record(id: string, bestTimeMs: number, fewestFalls: number, best
     return {id, bestTimeMs, fewestFalls, bestMedal, mostGems, topRuns: [{timeMs: bestTimeMs, falls: fewestFalls, gems: mostGems, run: UNKNOWN_RUN}]};
 }
 
-function newWorld(): {world: DebugWorld; platform: MemoryPlatform} {
-    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
+function newWorld(site: PlatformSite | undefined): {world: DebugWorld; platform: MemoryPlatform} {
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate, site});
     return {world: new App({platform}).createDebugWorld(), platform};
 }
 
-export async function startCellsMarble(store: SaveDataStore, size: TerminalSize = CELLS_SIZE): Promise<MarbleSession> {
-    const {world, platform} = newWorld();
+export async function startCellsMarble(store: SaveDataStore, size: TerminalSize = CELLS_SIZE, site?: PlatformSite): Promise<MarbleSession> {
+    const {world, platform} = newWorld(site);
     const saveData = world.resources.insert(await SaveData.open(store));
     const terminal = new MemoryTerminal(size);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
@@ -70,8 +71,8 @@ export async function startCellsMarble(store: SaveDataStore, size: TerminalSize 
     return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => screen.text()};
 }
 
-export async function startPixelsMarble(store: SaveDataStore, size: TerminalSize = PIXEL_SCREEN): Promise<PixelSession> {
-    const {world, platform} = newWorld();
+export async function startPixelsMarble(store: SaveDataStore, size: TerminalSize = PIXEL_SCREEN, site?: PlatformSite): Promise<PixelSession> {
+    const {world, platform} = newWorld(site);
     const saveData = world.resources.insert(await SaveData.open(store));
     let frame = NO_FRAME;
     const presenter: PixelPresenter = {

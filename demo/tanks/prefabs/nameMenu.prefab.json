@@ -1,0 +1,220 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "nameMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 12
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "nameMenuPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "nameMenuHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
+        },
+        "NameMenuText": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "nameMenuNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "NameMenuText": {
+          "role": "Note"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "nameMenuField",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "your name",
+          "foreground": "#ffffff",
+          "placeholderColor": "#7d8794",
+          "selectionBackground": "#2f5f86",
+          "caretColor": "#ffd040"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiBox": {
+          "background": "#07090c",
+          "focusedBackground": "#17303f"
+        },
+        "UiScale": {
+          "scale": 1.4
+        },
+        "NameMenuField": {}
+      }
+    },
+    {
+      "id": 6,
+      "name": "nameMenuLetters",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        },
+        "NameMenuLetters": {
+          "letterPrefab": {
+            "path": "prefabs/nameMenuLetter.prefab.json"
+          },
+          "columnGap": 1,
+          "space": "SPACE",
+          "delete": "DEL"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "nameMenuButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "nameMenuSave",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": " SAVE ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "NameMenuButton": {
+          "action": "Save"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.6
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "nameMenuCancel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": " CANCEL ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "NameMenuButton": {
+          "action": "Cancel",
+          "cue": "Back"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.6
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "nameMenuHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Enter save   Esc cancel",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "ControlHintText": {
+          "keys": "Enter save   Esc cancel",
+          "pad": "SOUTH select   EAST cancel",
+          "touch": "tap the letters"
+        }
+      }
+    }
+  ]
+}

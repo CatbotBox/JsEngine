@@ -262,3 +262,10 @@ test("a composition is a preedit with the caret at its end, counted in code poin
     input.dispatch("compositionend", {data: ""});
     expect(input.takeEvents()).toEqual([{type: "composition", text: "😀a", caret: 2}, cleared, text("仮名"), cleared]);
 });
+
+test("text the browser inserts with no key press of its own is typed; a composition's, a deletion's or an empty one's is not", () => {
+    const input = new InstalledInput(), inserted = {inputType: "insertText", data: "é", isComposing: false};
+    input.dispatch("input", inserted);
+    for (const other of [{isComposing: true}, {inputType: "insertCompositionText"}, {inputType: "deleteContentBackward", data: null}, {data: ""}]) input.dispatch("input", {...inserted, ...other});
+    expect(input.takeEvents()).toEqual([text("é")]);
+});

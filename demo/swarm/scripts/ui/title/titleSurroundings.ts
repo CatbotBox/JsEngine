@@ -10,6 +10,7 @@ import {SwarmHudSystem} from "../hud/hud";
 import {SwarmHud} from "../hud/hudComponents";
 import {showNode} from "../hud/hudLabels";
 import {drawsInCells, screenSpaceOf} from "../look/uiSpace";
+import {isHighScoresOpen} from "../highScores/highScoresState";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmEdgeFade} from "./titleComponents";
 
@@ -41,9 +42,9 @@ export class SwarmTitleSurroundingsSystem extends System {
     }
 
     onUpdate(): void {
-        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel, settingsOpen = this._settingsMenus.hasEntity();
-        if (titlePanel !== undefined) showNode(this.world, titlePanel, !settingsOpen && !isCoopMenuOpen(this.world));
-        this.entityManager.setEnabledStateForQuery(this._coopPlaces, !settingsOpen);
+        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel, menuOpen = this._settingsMenus.hasEntity() || isHighScoresOpen(this.world);
+        if (titlePanel !== undefined) showNode(this.world, titlePanel, !menuOpen && !isCoopMenuOpen(this.world));
+        this.entityManager.setEnabledStateForQuery(this._coopPlaces, !menuOpen);
         const shown = this.besideTouchSticks(), width = screenSpaceOf(this.world).columns * FADE_SCREEN_SHARE;
         this._fades.stream(FADE_ROWS, EVERY_NODE).forEach(({entity, size}) => {
             showNode(this.world, entity, shown);

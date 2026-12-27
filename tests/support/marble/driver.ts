@@ -354,6 +354,11 @@ export class MarbleDriver {
         this.step();
     }
 
+    public type(text: string): void {
+        this.input.enqueue({type: "text", text});
+        this.step();
+    }
+
     public press(key: Key): void {
         this.tap(key);
         this.step();

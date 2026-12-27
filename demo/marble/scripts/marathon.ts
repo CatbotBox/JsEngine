@@ -3,6 +3,7 @@ import {reloadDataAsset} from "@jsengine/engine/scene";
 import {MarbleConfig, MarbleMarathon} from "../generated/config";
 import type {MarbleState} from "../generated/config";
 import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
+import {sendMarathonResult} from "./onlineRecords";
 import {recordMarathonResult} from "./progress";
 import {loadMarbleLevel} from "./sceneFlow";
 
@@ -58,5 +59,7 @@ export function finishMarathonLevel(world: World, config: MarbleConfig, state: M
     marathon.splitsMs.push(marathon.finishedMs);
     marathon.levelsDone++;
     marathon.interstitialRemainingMs = config.marathon.interstitialMs;
-    if (marathonFinished(config, marathon)) marathon.rank = recordMarathonResult(world, config, marathon);
+    if (!marathonFinished(config, marathon)) return;
+    marathon.rank = recordMarathonResult(world, config, marathon);
+    sendMarathonResult(world, marathon);
 }
