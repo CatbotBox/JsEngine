@@ -25,6 +25,6 @@ export const LEADERBOARD_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(LeaderboardSettings, LEADERBOARD_SETTINGS_TYPE_NAME)
         .list("groups", {kind: "struct", typeName: "LeaderboardGroup", fields: groupFields(), create: () => new LeaderboardGroup()})
         .string("online").string("thisDevice").string("loading").string("noScores").string("unreachable").string("notSent")
-        .string("place").string("bestPlace").string("outsideList").string("needsName").string("nameHeading").string("nameNote")
+        .string("place").string("bestPlace").string("outsideList").string("needsName").string("playerName").string("noPlayerName").string("nameHeading").string("nameNote")
         .category(ENGINE_COMPONENT_CATEGORIES.network).build(),
 };

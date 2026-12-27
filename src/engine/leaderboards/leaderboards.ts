@@ -77,6 +77,11 @@ function pageIn(answer: SiteAnswer | undefined, {group}: DeclaredBoard): Leaderb
     return answer?.ok === true ? leaderboardPageFrom(answer.data, group) : undefined;
 }
 
+function requireDeclaredDetails({key, group}: DeclaredBoard, details: ScoreDetails): void {
+    const declared = group.details.map(({id}) => id).sort(), given = Object.keys(details).sort();
+    if (declared.join() !== given.join()) throw new Error(`A score of the leaderboard "${boardTextOf(key)}" has the details "${declared.join(", ")}", not "${given.join(", ")}"`);
+}
+
 export class Leaderboards extends Resource {
     private readonly _site: OnlineSite | undefined;
     private readonly _settings: LeaderboardSettings;
@@ -125,8 +130,12 @@ export class Leaderboards extends Resource {
 
     public submit(key: LeaderboardKey, score: number, details: ScoreDetails): void {
         const declared = this.declared(key), submission = fittingScore(declared.group, this.playerName, score, details);
-        if (submission === undefined) throw new Error(`The score ${score} with the details ${JSON.stringify(details)} does not fit the leaderboard "${boardTextOf(key)}"`);
+        requireDeclaredDetails(declared, details);
         if (this._offer === SiteOffer.NotOffered) return;
+        if (submission === undefined) {
+            if (this._sentScores.delete(boardTextOf(key))) this.changed();
+            return;
+        }
         const kept = this._unsent.keepBest({...declared, ...submission});
         this._sentScores.set(boardTextOf(key), {state: kept.name === NO_PLAYER_NAME ? ScoreSendState.NeedsName : ScoreSendState.Sending, score});
         this.changed();

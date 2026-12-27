@@ -215,10 +215,17 @@ describe("submitted scores", () => {
         expect(site.lines).toEqual([`GET ${OFFER_URL}`, `POST ${scoreUrl(COURSE_TWO)}`]);
     });
 
-    test("an undeclared board and a score that does not fit throw, naming the board", async () => {
+    test("a score outside the limits of its board is not sent and takes the earlier one off the results", async () => {
+        const site = new ScriptedSite(), {leaderboards} = await connectedRig(site, "Mia");
+        await settledAfter(leaderboards, () => leaderboards.submit(COURSE_ONE, 5000, GEMS));
+        expect(leaderboards.sentScoreOf(COURSE_ONE)?.score).toBe(5000);
+        for (const [score, gems] of [[1, 2], [99_999, 2], [5000, 9], [5000.5, 2]] as const) await settledAfter(leaderboards, () => leaderboards.submit(COURSE_ONE, score, {gems}));
+        expect([leaderboards.sentScoreOf(COURSE_ONE), leaderboards.unsentScoreOf(COURSE_ONE), site.posts.length]).toEqual([undefined, undefined, 1]);
+    });
+
+    test("an undeclared board and details that are not the board's throw, naming the board", async () => {
         const {leaderboards} = await leaderboardRig(new ScriptedSite()), unknown = {group: "times", board: "course-9"};
         for (const use of [() => leaderboards.submit(unknown, 5000, GEMS), () => leaderboards.refresh(unknown), () => leaderboards.listOf(unknown), () => leaderboards.sentScoreOf(unknown), () => leaderboards.unsentScoreOf(unknown)]) expect(use).toThrow("times/course-9");
-        expect(() => leaderboards.submit(COURSE_ONE, 1, GEMS)).toThrow("times/course-1");
         expect(() => leaderboards.submit(COURSE_ONE, 5000, NO_DETAILS)).toThrow("times/course-1");
     });
 });

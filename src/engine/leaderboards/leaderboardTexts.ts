@@ -11,6 +11,7 @@ const TEENS_TENS_DIGIT = 1;
 const ORDINAL_SUFFIXES: readonly string[] = ["th", "st", "nd", "rd"];
 const [DEFAULT_ORDINAL_SUFFIX] = ORDINAL_SUFFIXES;
 const NO_LINE = "";
+const NO_NAME = "";
 
 export function ordinalText(place: number): string {
     const isTeen = Math.floor(place % HUNDRED / TEN) === TEENS_TENS_DIGIT;
@@ -20,6 +21,11 @@ export function ordinalText(place: number): string {
 function sentLineText(settings: LeaderboardSettings, score: number, {own, count}: LeaderboardPage): string {
     if (own === undefined) return formatHudText(settings.outsideList, {count});
     return formatHudText(own.score === score ? settings.place : settings.bestPlace, {place: ordinalText(own.place), count});
+}
+
+export function playerNameText(world: World): string {
+    const name = leaderboardsOf(world).playerName, settings = leaderboardSettingsOf(world);
+    return name === NO_NAME ? settings.noPlayerName : formatHudText(settings.playerName, {name});
 }
 
 export function scoreLineText(world: World, key: LeaderboardKey): string {

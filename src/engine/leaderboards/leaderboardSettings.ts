@@ -38,6 +38,8 @@ export class LeaderboardSettings extends Resource {
     public bestPlace = "Online: your best is {place} of {count}";
     public outsideList = "Online: outside the best {count}";
     public needsName = "Enter a name to share this score";
+    public playerName = "Name: {name}";
+    public noPlayerName = "Enter a name";
     public nameHeading = "YOUR NAME";
     public nameNote = "Shown to everyone who plays here";
 }

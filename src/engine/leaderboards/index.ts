@@ -12,7 +12,7 @@ export type {LeaderboardKey} from "./leaderboardSettings";
 export {Leaderboards, LeaderboardListState, leaderboardsOf, ScoreSendState} from "./leaderboards";
 export type {LeaderboardList, LeaderboardsOptions, SentScore} from "./leaderboards";
 export {LEADERBOARD_SYSTEMS} from "./leaderboardSystems";
-export {ordinalText, scoreLineText} from "./leaderboardTexts";
+export {ordinalText, playerNameText, scoreLineText} from "./leaderboardTexts";
 export {
     JSON_CONTENT_TYPE,
     leaderboardPageFrom,
@@ -33,3 +33,5 @@ export {isSamePlayer, PLAYER_NAME_MAX_CHARACTERS, playerKeyOf, playerNameOf, typ
 export {LEADERBOARD_SETTINGS_SCHEMA_ENTRY, LEADERBOARD_SETTINGS_TYPE_NAME} from "./schemas";
 export {SITE_REQUEST_TIMEOUT_MS} from "./onlineSite";
 export type {UnsentScore} from "./unsentScores";
+export {MOST_SHOWN_ROWS, shownLeaderboardOf} from "./shownLeaderboard";
+export type {ShownLeaderboard, ShownLeaderboardRow} from "./shownLeaderboard";
