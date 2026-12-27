@@ -10,6 +10,8 @@ import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientat
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
+import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
+import type {SafeAreaInsets} from "./safeAreaInsets";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {gyroLayout, touchLayout} from "./testing/touchLayouts";
 import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
@@ -31,6 +33,10 @@ const PORTRAIT: TouchOverlaySize = {widthPx: 400, heightPx: 800};
 const RESERVED_PX = 140;
 const COLUMNS: ReservedTouchArea = {leftPx: RESERVED_PX, rightPx: RESERVED_PX, bottomPx: 0};
 const BAND: ReservedTouchArea = {leftPx: 0, rightPx: 0, bottomPx: RESERVED_PX};
+const LANDSCAPE_INSETS: SafeAreaInsets = {leftPx: 59, topPx: 0, rightPx: 47, bottomPx: 21};
+const PORTRAIT_INSETS: SafeAreaInsets = {leftPx: 0, topPx: 59, rightPx: 0, bottomPx: 34};
+const INSET_COLUMNS: ReservedTouchArea = {leftPx: RESERVED_PX + 59, rightPx: RESERVED_PX + 47, bottomPx: 0};
+const INSET_BAND: ReservedTouchArea = {leftPx: 0, rightPx: 0, bottomPx: RESERVED_PX + 34};
 const FINGER = 1;
 const OTHER_FINGER = 2;
 const DIAGONAL = Math.SQRT1_2;
@@ -91,6 +97,7 @@ class FakeContainer extends FakeDomTarget {
 class FakePage implements TouchOverlayPage<FakeElement> {
     public readonly reservations: ReservedTouchArea[] = [];
     public viewport: TouchOverlaySize = LANDSCAPE;
+    public insets: SafeAreaInsets = NO_SAFE_AREA_INSETS;
     public readonly container = new FakeContainer();
     public readonly view = new FakeDomTarget();
     public readonly focuses: (TouchOverlayFocusOptions | undefined)[] = [];
@@ -114,6 +121,7 @@ class FakePage implements TouchOverlayPage<FakeElement> {
     public readonly orientationSensor = (): TouchOrientationSensor | undefined => this.sensor;
     public readonly screenAngleDegrees = (): number => 0;
     public readonly viewportSize = (): TouchOverlaySize => this.viewport;
+    public readonly safeAreaInsets = (): SafeAreaInsets => this.insets;
 
     public reserveAroundContainer(area: ReservedTouchArea): void {
         this.turnTo(this.viewport, area);
@@ -348,6 +356,75 @@ describe("TouchControlsOverlay placement", () => {
             overlay.applyLayout(touchLayout(layout));
             expect([page.reservations.at(-1), page.container.rect]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT]);
         }
+    });
+});
+
+describe("TouchControlsOverlay beside covered screen edges", () => {
+    function installedWithInsets(insets: SafeAreaInsets): Installed {
+        const result = installed();
+        result.page.insets = insets;
+        result.page.turnTo(LANDSCAPE);
+        result.overlay.applyLayout(touchLayout(BESIDE));
+        return result;
+    }
+
+    function turned(page: FakePage, viewport: TouchOverlaySize, insets: SafeAreaInsets): void {
+        page.insets = insets;
+        page.turnTo(viewport);
+        page.view.dispatch("orientationchange");
+    }
+
+    function columnWidths(page: FakePage): (string | undefined)[] {
+        const {column, rightColumn} = TOUCH_CONTROLS_SIZE_PROPERTIES;
+        return [column, rightColumn].map(name => page.overlay!.properties.get(name));
+    }
+
+    function overlaySize(page: FakePage): (string | undefined)[] {
+        return ["left", "width", "height"].map(name => page.overlay!.properties.get(name));
+    }
+
+    test("each column is wider by its own side's inset, and the overlay still covers the whole area", () => {
+        const {page} = installedWithInsets(LANDSCAPE_INSETS);
+        expect([page.reservations, columnWidths(page), overlaySize(page)]).toEqual([[INSET_COLUMNS], ["199px", "187px"], ["0px", "800px", "400px"]]);
+    });
+
+    test("an inset on one side widens that column only, also when the phone turns the notch to the other side", () => {
+        const {page} = installedWithInsets({...NO_SAFE_AREA_INSETS, leftPx: 30});
+        expect(columnWidths(page)).toEqual(["170px", "140px"]);
+        turned(page, LANDSCAPE, {...NO_SAFE_AREA_INSETS, rightPx: 30});
+        expect([columnWidths(page), page.reservations.at(-1), overlaySize(page)]).toEqual([["140px", "170px"], {...COLUMNS, rightPx: 170}, ["0px", "800px", "400px"]]);
+    });
+
+    test("turning from upright to landscape and back takes the new insets and leaves none of the old ones", () => {
+        const {page} = installedWithInsets(LANDSCAPE_INSETS);
+        for (let turn = 0; turn < 2; turn++) {
+            turned(page, PORTRAIT, PORTRAIT_INSETS);
+            expect([page.reservations.at(-1), columnWidths(page), overlaySize(page)]).toEqual([INSET_BAND, ["0px", "0px"], ["0px", "400px", "800px"]]);
+            turned(page, LANDSCAPE, LANDSCAPE_INSETS);
+            expect([page.reservations.at(-1), columnWidths(page), overlaySize(page)]).toEqual([INSET_COLUMNS, ["199px", "187px"], ["0px", "800px", "400px"]]);
+        }
+    });
+
+    test("insets that arrive with a later resize are taken then", () => {
+        const {page} = installedWithInsets(NO_SAFE_AREA_INSETS);
+        page.insets = LANDSCAPE_INSETS;
+        page.view.dispatch("resize");
+        expect(page.reservations).toEqual([COLUMNS, INSET_COLUMNS]);
+    });
+
+    test("hiding the controls gives the container its whole area back, and showing them again takes the insets of that moment", () => {
+        const {page, overlay} = installedWithInsets(LANDSCAPE_INSETS);
+        overlay.play({kind: "switchedFromTouch"});
+        expect([page.reservations.at(-1), page.container.rect]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT]);
+        page.insets = NO_SAFE_AREA_INSETS;
+        touchPage(page);
+        expect(page.reservations.at(-1)).toEqual(COLUMNS);
+    });
+
+    test("a chosen size is the controls' part of each column", () => {
+        const {page, overlay} = installedWithInsets(LANDSCAPE_INSETS);
+        overlay.applyLayout(touchLayout({...BESIDE, reservedCssPx: 90}));
+        expect(columnWidths(page)).toEqual(["149px", "137px"]);
     });
 });
 

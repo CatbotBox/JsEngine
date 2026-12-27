@@ -2,6 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
+import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
+import type {SafeAreaInsets} from "./safeAreaInsets";
 import {touchLayout} from "./testing/touchLayouts";
 import {NO_RESERVED_AREA, reservedTouchAreaOf} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -57,5 +59,27 @@ describe("reservedTouchAreaOf", () => {
     ];
     for (const [proves, layout, [widthPx, heightPx], area] of CASES) {
         test(proves, () => expect(reservedTouchAreaOf(touchLayout({placement: TouchControlsPlacement.Beside, ...layout}), widthPx, heightPx, SIZES)).toEqual(area));
+    }
+});
+
+describe("reservedTouchAreaOf with safe-area insets", () => {
+    const ALL_SIDES: SafeAreaInsets = {leftPx: 59, topPx: 7, rightPx: 47, bottomPx: 21};
+    const LEFT_ONLY: SafeAreaInsets = {...NO_SAFE_AREA_INSETS, leftPx: 30};
+    const UPRIGHT: SafeAreaInsets = {...NO_SAFE_AREA_INSETS, topPx: 59, bottomPx: 34};
+    const CASES: [proves: string, layout: Partial<TouchControlsLayout>, container: readonly [number, number], insets: SafeAreaInsets, area: ReservedTouchArea][] = [
+        ["each column grows by the inset on its own side", {}, LANDSCAPE, ALL_SIDES, {leftPx: STICK + 59, rightPx: STICK + 47, bottomPx: 0}],
+        ["an inset on one side leaves the other column as it was", {}, LANDSCAPE, LEFT_ONLY, {leftPx: STICK + 30, rightPx: STICK, bottomPx: 0}],
+        ["a portrait band grows by the bottom inset only", {}, PORTRAIT, ALL_SIDES, band(STICK + 21)],
+        ["the top inset of an upright phone reserves nothing", {}, PORTRAIT, UPRIGHT, band(STICK + 34)],
+        ["a chosen size is the controls' part of a column", {reservedCssPx: 90}, LANDSCAPE, ALL_SIDES, {leftPx: 90 + 59, rightPx: 90 + 47, bottomPx: 0}],
+        ["a chosen size is the controls' part of a band", {reservedCssPx: 90}, PORTRAIT, UPRIGHT, band(90 + 34)],
+        ["the cap on columns leaves the insets out", {reservedCssPx: 1000}, LANDSCAPE, ALL_SIDES, {leftPx: LONG_PX / 4 + 59, rightPx: LONG_PX / 4 + 47, bottomPx: 0}],
+        ["the cap on a band leaves the inset out", {reservedCssPx: 1000}, PORTRAIT, UPRIGHT, band(LONG_PX / 2 + 34)],
+        ["no controls reserve no columns for an inset", NO_CONTROLS, LANDSCAPE, ALL_SIDES, NO_RESERVED_AREA],
+        ["no controls reserve no band for an inset", NO_CONTROLS, PORTRAIT, UPRIGHT, NO_RESERVED_AREA],
+        ["Overlay reserves nothing for an inset", {placement: TouchControlsPlacement.Overlay}, LANDSCAPE, ALL_SIDES, NO_RESERVED_AREA],
+    ];
+    for (const [proves, layout, [widthPx, heightPx], insets, area] of CASES) {
+        test(proves, () => expect(reservedTouchAreaOf(touchLayout({placement: TouchControlsPlacement.Beside, ...layout}), widthPx, heightPx, SIZES, insets)).toEqual(area));
     }
 });
