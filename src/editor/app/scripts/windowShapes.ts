@@ -35,7 +35,7 @@ export const WINDOW_OPACITY = {
     inactiveConsoleFilter: 0.55,
 } as const;
 
-export const MODAL_BACKDROP_COLOR = TextColor.packedRgb(0x000000);
+export const MODAL_BACKDROP_COLOR = TextColor.hex("#000000");
 
 export const WINDOW_SHAPES = {
     buttonRadius: remAcross(WINDOW_SHAPES_REM.buttonRadius),

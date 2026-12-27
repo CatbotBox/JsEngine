@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@js
 import type {Entity} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
 import {UiColorField, UiDropdown, UiNumberField, UiTextField, UiToggle, UiVectorField, UiVectorFieldState} from "@jsengine/engine/ui";
+import {Color} from "@jsengine/engine/rendering";
 import {quaternionOfEulerDegrees} from "../../model/fieldValueText";
 import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE, TRANSFORM} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
@@ -36,7 +37,7 @@ describe("the editor app's Inspector drawers", () => {
         const number = inspector.component(inspector.widget(SPRITE, "opacity"), UiNumberField);
         expect([number.value, number.mixed, number.min, number.max]).toEqual([0.5, false, 0, 1]);
         expect(inspector.component(inspector.widget(SPRITE, "layer"), UiNumberField).value).toBe(2);
-        expect(inspector.component(inspector.widget(SPRITE, "tint"), UiColorField).value).toBe(0xFF8800);
+        expect(inspector.component(inspector.widget(SPRITE, "tint"), UiColorField).value).toBe(Color.hex("#ff8800"));
         expect(inspector.component(inspector.widget(SPRITE, "flip"), UiToggle).on).toBe(false);
         expect(inspector.component(inspector.widget(SPRITE, "blend"), UiDropdown).selected).toBe(1);
         const position = inspector.component(inspector.widget(TRANSFORM, "position"), UiVectorField);

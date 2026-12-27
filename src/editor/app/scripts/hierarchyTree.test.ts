@@ -1,6 +1,6 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import type {EditorEntitySummary} from "../../editorProtocol";
 import type {CollabMember} from "../../project/collabProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -22,9 +22,9 @@ const LEVEL_ENTRY_KEY = 1;
 const FIRST_SIBLING = 0;
 const NO_START_SUFFIX = "";
 const HAT_RECORD = 2;
-const BEN_COLOR = 0xF76B15;
+const BEN_COLOR = Color.hex("#f76b15");
 const DOOR_PREFAB_PATH = "prefabs/door.prefab.json";
-const DIMMED = TextColor.packedRgb(0x8a94a3);
+const DIMMED = TextColor.hex("#8a94a3");
 
 interface FakeScenes {
     entities: readonly EditorEntitySummary[];

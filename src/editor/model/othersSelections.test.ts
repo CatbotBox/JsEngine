@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
+import {Color} from "../../engine/rendering/color";
 import type {CollabMember, CollabRecordRef} from "../project/collabProtocol";
 import type {EditorStorage} from "./editorStorage";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
@@ -24,7 +25,7 @@ const DOOR_REF: CollabRecordRef = {path: LEVEL_PATH, recordId: DOOR_RECORD};
 const LAMP_REF: CollabRecordRef = {path: LEVEL_PATH, recordId: LAMP_RECORD};
 
 function member(id: number, name: string, selection: readonly CollabRecordRef[]): CollabMember {
-    return {id, name, color: 0xF76B15, role: "editor", presence: {activeScene: LEVEL_PATH, selection, unsavedFiles: []}};
+    return {id, name, color: Color.hex("#f76b15"), role: "editor", presence: {activeScene: LEVEL_PATH, selection, unsavedFiles: []}};
 }
 
 function summary(entity: Entity, recordId: number | null, sceneId: number): EditorEntitySummary {

@@ -1,10 +1,11 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
+import {Color} from "@jsengine/engine/rendering";
 import {UiColorField, UiDropdown, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 
-const RED = 0xFF0000;
+const RED = Color.hex("#ff0000");
 
 describe("the editor app's Inspector choice, colour and text drawers", () => {
     let inspector: InspectorTestWorld;

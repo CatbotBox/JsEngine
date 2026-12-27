@@ -1,16 +1,17 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
-import {hexColorText, parsedHexColor, UiColorField, UiColorFieldState} from "@jsengine/engine/ui";
+import {parsedHexColor, UiColorField, UiColorFieldState} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
+import {Color, hexColorText} from "@jsengine/engine/rendering";
 import {rgbText} from "../../model/fieldValueText";
 import {shownChoiceOf} from "./choiceDrawers";
 import {COALESCES, focusedOrPressed, NO_EDIT, plainButton, sameValueForAll, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 
-const FALLBACK_RGB = 0x000000;
+const FALLBACK_RGB = Color.hex("#000000");
 
-export function rgbOfFieldValue(value: EditorFieldValue | undefined): number {
+export function rgbOfFieldValue(value: EditorFieldValue | undefined): Color {
     return parsedHexColor(rgbText(value ?? null)) ?? FALLBACK_RGB;
 }
 

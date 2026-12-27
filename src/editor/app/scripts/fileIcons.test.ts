@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
-import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import {Color, insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import {UI_COLOR_FIELD_SYSTEMS, UI_PICKER_SYSTEMS, UiBox, UiColorField, UiColorFieldState, UiFocus, UiImage, UiInteractable, UiPicker, UiPickerState, UiRect, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
 import {FileTypeIcons, FOLDER_FILE_TYPE} from "../../model/fileTypeIcons";
 import {BUILT_IN_PICTURES_GROUP, FILE_ICONS_TITLE, pictureLabel, PROJECT_IMAGES_GROUP} from "../../model/fileTypeIconTexts";
@@ -15,7 +15,7 @@ import {badgeBackgroundOf, iconRgbOf} from "./projectItemLook";
 import {EditorAppPreferencesSystem} from "./preferences";
 
 const CHOSEN_HEX = "#ff0000";
-const CHOSEN_RGB = 0xff0000;
+const CHOSEN_RGB = Color.hex("#ff0000");
 const PICKER_HEX_TABS = 2;
 const BOTH_DIALOGS = 2;
 const PREFERENCES_ONLY = 1;
