@@ -3,7 +3,8 @@ import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {UiSize} from "@jsengine/engine/ui";
+import {coveredScreenEdgesOf} from "@jsengine/engine/rendering";
+import {UiOffset, UiSize} from "@jsengine/engine/ui";
 import {SwarmConfig} from "../../../generated/config";
 import {SwarmArena} from "../../arena/arena";
 import {SwarmHudSystem} from "../hud/hud";
@@ -14,12 +15,13 @@ import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmEdgeFade} from "./titleComponents";
 
 const FADE_SCREEN_SHARE = 0.16;
-const FADE_ROWS = {read: {fade: SwarmEdgeFade}, write: {size: UiSize}};
-const EVERY_NODE = {includeDisabled: true, includeEntity: true} as const;
+const WHOLE_SCREEN = 1;
+const LEFT_ANCHOR = 0;
+const FADE_ROWS = {read: {offset: UiOffset}, write: {size: UiSize}};
 
 export class SwarmTitleSurroundingsSystem extends System {
     private _huds = this.createEntityQuery([SwarmHud]);
-    private _fades = this.createEntityQuery([SwarmEdgeFade, UiSize]);
+    private _fades = this.createEntityQuery([SwarmEdgeFade, UiOffset, UiSize]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _coopPlaces = this.createEntityQuery([CoopMenuPlace]);
 
@@ -41,13 +43,19 @@ export class SwarmTitleSurroundingsSystem extends System {
     }
 
     onUpdate(): void {
-        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel, settingsOpen = this._settingsMenus.hasEntity();
-        if (titlePanel !== undefined) showNode(this.world, titlePanel, !settingsOpen && !isCoopMenuOpen(this.world));
+        const hud = this._huds.tryGetSingleton({hud: SwarmHud})?.hud, settingsOpen = this._settingsMenus.hasEntity();
+        if (hud !== undefined) showNode(this.world, hud.titlePanel, !settingsOpen && !isCoopMenuOpen(this.world));
         this.entityManager.setEnabledStateForQuery(this._coopPlaces, !settingsOpen);
-        const shown = this.besideTouchSticks(), width = screenSpaceOf(this.world).columns * FADE_SCREEN_SHARE;
-        this._fades.stream(FADE_ROWS, EVERY_NODE).forEach(({entity, size}) => {
-            showNode(this.world, entity, shown);
-            if (!shown || size.width === width) return Unchanged;
+        const shown = hud !== undefined && this.entityManager.isEnabled(hud.hud) && this.besideTouchSticks();
+        this.entityManager.setEnabledStateForQuery(this._fades, shown);
+        if (shown) this.fitFades();
+    }
+
+    private fitFades(): void {
+        const {columns} = screenSpaceOf(this.world), {left, right} = coveredScreenEdgesOf(this.world), uncoveredShare = (WHOLE_SCREEN - left - right) * FADE_SCREEN_SHARE;
+        this._fades.stream(FADE_ROWS).consume(({offset, size}) => {
+            const width = columns * ((offset.anchorX === LEFT_ANCHOR ? left : right) + uncoveredShare);
+            if (size.width === width) return Unchanged;
             size.width = width;
             return undefined;
         });
