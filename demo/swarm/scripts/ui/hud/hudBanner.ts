@@ -1,6 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {hintValuesFor, lastInputDeviceOf} from "@jsengine/engine/input";
+import {leaderboardsOf} from "@jsengine/engine/leaderboards";
 import {formatHudLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmPhase} from "../../../generated/config";
@@ -106,6 +107,7 @@ export class HudBanner {
         if (banner !== "title" && banner !== "gameOver") return;
         watch.see(swarmProgressOf(world).revision);
         watch.see(highScoreModeNow(world));
+        watch.see(leaderboardsOf(world).revision);
         if (banner !== "title" || frame.options === undefined) return;
         const menu = titleMenuOf(world), space = screenSpaceOf(world);
         for (const value of [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(world), space.columns, space.rows]) watch.see(value);

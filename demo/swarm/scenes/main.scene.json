@@ -1447,7 +1447,9 @@
           "augments": 106,
           "scoresHeading": 107,
           "scores": 108,
-          "nextUnlock": 115
+          "nextUnlock": 115,
+          "online": 130,
+          "nameButton": 131
         }
       }
     },
@@ -1709,6 +1711,21 @@
       }
     },
     {
+      "id": 130,
+      "name": "gameOverOnline",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        }
+      }
+    },
+    {
       "id": 115,
       "name": "gameOverUnlock",
       "enabled": true,
@@ -1719,6 +1736,40 @@
         "UiText": {
           "text": "",
           "foreground": "#ffd060"
+        }
+      }
+    },
+    {
+      "id": 131,
+      "name": "nameButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 2,
+          "paddingY": 0.2
+        },
+        "UiInteractable": {
+          "disabled": true
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 2,
+          "touchReachY": 0.6
+        },
+        "SwarmGameOverButton": {
+          "action": "EnterName"
         }
       }
     },
@@ -1842,7 +1893,6 @@
           "tipText": 58,
           "augmentChoice": 64,
           "gameOver": 21,
-          "gameOverMenu": 23,
           "gameOverPrompt": 26
         },
         "SwarmHudVitals": {

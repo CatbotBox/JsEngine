@@ -8,6 +8,7 @@ import {writeUiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuAxis, MenuCue, MenuStep} from "@jsengine/engine/ui/gameMenu";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
+import {isHighScoresOpen} from "../highScores/highScoresState";
 import {SwarmPauseMenu} from "../pause/pauseComponents";
 import {SwarmResetConfirm, SwarmSettingAction, SwarmSettingButton} from "./settingsComponents";
 import {resetSwarmProgress} from "../../progress/progressLoading";
@@ -68,7 +69,7 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private canOpen(): boolean {
-        return !isCoopMenuOpen(this.world) && (this.world.resources.get(SwarmState).phase === SwarmPhase.Title || this._pauseMenus.hasEntity());
+        return !isCoopMenuOpen(this.world) && !isHighScoresOpen(this.world) && (this.world.resources.get(SwarmState).phase === SwarmPhase.Title || this._pauseMenus.hasEntity());
     }
 
     public openMenu(): void {

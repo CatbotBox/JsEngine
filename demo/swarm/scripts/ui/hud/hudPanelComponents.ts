@@ -35,6 +35,8 @@ export class SwarmGameOverTexts extends Component {
     public augments: Entity = NULL_ENTITY;
     public scoresHeading: Entity = NULL_ENTITY;
     public scores: Entity = NULL_ENTITY;
+    public online: Entity = NULL_ENTITY;
+    public nameButton: Entity = NULL_ENTITY;
     public nextUnlock: Entity = NULL_ENTITY;
 }
 

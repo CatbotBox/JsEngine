@@ -1,5 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
+import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreBook} from "./highScores";
@@ -44,6 +45,7 @@ export class SwarmProgress extends Resource {
     public seenTips = false;
     public hiddenTips = NO_TIPS;
     public newHighScore: NewHighScore | undefined = undefined;
+    public sentBoard: LeaderboardKey | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
     public revision = 0;
 }

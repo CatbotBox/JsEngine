@@ -12,6 +12,7 @@ import {Bullet} from "../combat/combatComponents";
 import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {ScorePopup} from "../fx/fxComponents";
+import {isHighScoresOpen} from "../ui/highScores/highScoresState";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
@@ -112,7 +113,7 @@ export class SwarmGameFlowSystem extends System {
             }
         }
         const startPressed = playChosen || this.world.resources.get(Input).actionPressed(this._actions.start);
-        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world);
+        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world) || isHighScoresOpen(this.world);
         if (state.phase === SwarmPhase.Title && !menuOpen && !worldSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
             loadWorldScene(this.world, GAMEPLAY_SCENE_FILE);

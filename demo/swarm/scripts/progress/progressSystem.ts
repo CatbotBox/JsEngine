@@ -78,6 +78,7 @@ export class SwarmProgressSystem extends System {
         if (isPlayPhase(state.phase)) {
             this._sawPlay = true;
             progress.newHighScore = undefined;
+            progress.sentBoard = undefined;
         }
         if (!state.customRun) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {

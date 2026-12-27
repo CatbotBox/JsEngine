@@ -640,6 +640,16 @@
       "padPromptLines": "textLines",
       "reservedPromptLines": "textLines"
     },
+    "HighScoresMenuConfig": {
+      "prefab": "asset<prefab>?",
+      "onlineRowPrefab": "asset<prefab>?",
+      "namePrefab": "asset<prefab>?",
+      "modePickerFormat": "string",
+      "placeFormat": "string",
+      "waveFormat": "string",
+      "unsentFormat": "string",
+      "ownRowFill": "textColor"
+    },
     "SettingsMenuConfig": {
       "controls": "ControlsMenuConfig",
       "settingsPrefab": "asset<prefab>?",
@@ -648,7 +658,8 @@
       "resetProgressQuestion": "string",
       "pausePrefab": "asset<prefab>?",
       "pausedNoteFormat": "string",
-      "coopPauseNote": "string"
+      "coopPauseNote": "string",
+      "highScores": "HighScoresMenuConfig"
     },
     "VariedSound": {
       "clips": [
@@ -2624,7 +2635,23 @@
         "path": "prefabs/pauseMenu.prefab.json"
       },
       "pausedNoteFormat": "WAVE {wave}   SCORE {score}",
-      "coopPauseNote": "co-op: the game keeps running"
+      "coopPauseNote": "co-op: the game keeps running",
+      "highScores": {
+        "prefab": {
+          "path": "prefabs/highScoresMenu.prefab.json"
+        },
+        "onlineRowPrefab": {
+          "path": "prefabs/onlineScoreRow.prefab.json"
+        },
+        "namePrefab": {
+          "path": "prefabs/nameMenu.prefab.json"
+        },
+        "modePickerFormat": "< {mode} >",
+        "placeFormat": "{place}.",
+        "waveFormat": "W{wave}",
+        "unsentFormat": "{notSent}: {score}",
+        "ownRowFill": "#143a56"
+      }
     },
     "sounds": {
       "volume": 1,

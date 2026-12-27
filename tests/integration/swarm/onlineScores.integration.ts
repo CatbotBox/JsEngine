@@ -16,6 +16,7 @@ import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
+import {shownEntities} from "../../support/onlineScores";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
@@ -50,6 +51,7 @@ const FIRE_RATE_FIELD = "weapon.fireRateShotsPerSecond";
 const CHANGED_LIVES = 5;
 const FASTER = 2;
 const ONLINE_DOCUMENT = "onlineScores";
+const ONLINE_RESULTS = ["gameOverOnline", "nameButton"];
 
 recordConsole();
 
@@ -246,6 +248,7 @@ async function checkCoopRuns(): Promise<void> {
     expect(await game.runUntil(() => game.state.phase === SwarmPhase.GameOver), "the team's run ends");
     await game.step();
     expect(game.posts.length === 0 && game.localScores(HighScoreMode.Coop).join() === String(FIRST_SCORE), "its score stays in the co-op table on this device");
+    expect(ONLINE_RESULTS.every(name => shownEntities(game.world, name).length === 0), "game over says nothing about online scores");
     await game.tap(Key.R);
     expect(await game.runUntil(() => game.state.phase === SwarmPhase.Playing), "the team plays again");
     serverState.score = FIRST_SCORE;

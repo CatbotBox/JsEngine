@@ -1,19 +1,28 @@
 import type {World} from "@jsengine/engine/core";
-import {leaderboardsOf} from "@jsengine/engine/leaderboards";
-import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
+import {leaderboardsOf, scoreResultOf} from "@jsengine/engine/leaderboards";
+import type {LeaderboardKey, ScoreResult} from "@jsengine/engine/leaderboards";
 import type {SwarmState} from "../../generated/config";
 import {isNetworked, isPlayPhase} from "../session";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import type {HighScoreEntry} from "./highScores";
+import {swarmProgressOf} from "./progress";
 
 const SOLO_GROUP = "solo";
+const NOTHING_SENT: ScoreResult = {lineText: "", needsName: false};
 
 export function soloLeaderboardOf(difficulty: string): LeaderboardKey {
     return {group: SOLO_GROUP, board: difficulty};
 }
 
 export function sendSoloScore(world: World, difficulty: string, {score, wave}: HighScoreEntry): void {
-    leaderboardsOf(world).submit(soloLeaderboardOf(difficulty), score, {wave});
+    const board = soloLeaderboardOf(difficulty);
+    leaderboardsOf(world).submit(board, score, {wave});
+    swarmProgressOf(world).sentBoard = board;
+}
+
+export function sentRunResultOf(world: World): ScoreResult {
+    const board = swarmProgressOf(world).sentBoard;
+    return board === undefined ? NOTHING_SENT : scoreResultOf(world, board);
 }
 
 function playsWithChangedSettings(world: World, state: SwarmState): boolean {

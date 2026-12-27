@@ -1,5 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {leaderboardSettingsOf} from "@jsengine/engine/leaderboards";
 import {formatHudLines, UiLayout, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
@@ -20,6 +21,8 @@ const BUTTON_ROWS = 1.4;
 const TOP_AND_BOTTOM = 2;
 const SIDE_COLUMNS = 8;
 const NO_ROWS = 0;
+const ONE_ROW = 1;
+const NO_TEXT = "";
 const FIXED_BLOCKS = 4;
 const TOAST_ROWS_UNDER_PANEL = 0;
 const TOAST_ROWS_OVER_FOOTER = -1.5;
@@ -54,6 +57,9 @@ export class HudGameOver {
         showOptionalLines(world, nodes.augments, content.augments);
         showOptionalLines(world, nodes.scoresHeading, content.scores.heading);
         showTable(world, nodes.scores, scoreColumns(config.colors, content.scores.columns));
+        showOptionalLines(world, nodes.online, [content.online.lineText]);
+        writeUiText(world, nodes.nameButton, leaderboardSettingsOf(world).needsName);
+        showNode(world, nodes.nameButton, content.online.needsName);
         showOptionalLines(world, nodes.nextUnlock, content.nextUnlock);
         writeUiText(world, this._prompt, promptLines.join(LINE_SEPARATOR));
         const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout), gap = content.layout.gapRows;
@@ -80,18 +86,24 @@ export class HudGameOver {
         const banner = frame.swarmConfig.hud.gameOver, inCells = drawsInCells(world);
         const fit = world.entityManager.getComponent<SwarmUiFit>(this._root, SwarmUiFit), scale = inCells || fit === undefined ? UNSCALED : fittedScale(fit, frame);
         const rows = (frame.rows - (inCells ? banner.clearHudRows * TOP_AND_BOTTOM : NO_ROWS)) / scale;
-        const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + (inCells ? UNSCALED : BUTTON_ROWS) + promptLines.length;
+        const buttonRows = inCells ? UNSCALED : BUTTON_ROWS;
+        const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + buttonRows + promptLines.length;
         let content!: GameOverContent;
         for (const layout of banner.layouts) {
             if (inCells && !Number.isInteger(layout.gapRows)) continue;
             content = gameOverContent(world, frame, layout, values, frame.columns / scale - SIDE_COLUMNS);
-            if (headingRows + this.contentRows(content) <= rows) return content;
+            const roomRows = this.showsOnline(content) && !inCells ? rows - Math.abs(PANEL_ROWS_ABOVE_CENTRE) * TOP_AND_BOTTOM / scale : rows;
+            if (headingRows + this.contentRows(content, buttonRows) <= roomRows) return content;
         }
         return content;
     }
 
-    private contentRows({layout, facts, augments, scores, nextUnlock}: GameOverContent): number {
-        const blocks = [rowCount(facts.map(fact => fact.lines)), augments.length, scores.heading.length, rowCount(scores.columns), nextUnlock.length].filter(rows => rows > NO_ROWS);
+    private showsOnline({online}: GameOverContent): boolean {
+        return online.needsName || online.lineText !== NO_TEXT;
+    }
+
+    private contentRows({layout, facts, augments, scores, online, nextUnlock}: GameOverContent, buttonRows: number): number {
+        const blocks = [rowCount(facts.map(fact => fact.lines)), augments.length, scores.heading.length, rowCount(scores.columns), online.lineText === NO_TEXT ? NO_ROWS : ONE_ROW, online.needsName ? buttonRows : NO_ROWS, nextUnlock.length].filter(rows => rows > NO_ROWS);
         const gaps = FIXED_BLOCKS + blocks.length - 1 + TOP_AND_BOTTOM;
         return BORDER_ROWS + gaps * layout.gapRows + blocks.reduce((total, rows) => total + rows, NO_ROWS);
     }
