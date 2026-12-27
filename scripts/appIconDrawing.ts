@@ -1,17 +1,16 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join, relative} from "path";
 import {encodePng} from "../src/engine/assets/image/png";
+import {CHANNEL_MASK, Color, GREEN_SHIFT, RED_SHIFT} from "../src/engine/rendering";
 import {nodeDeflate} from "../src/hosts/terminal";
 import {encodeIcns, encodeIco, ICNS_PNG_TYPES_BY_SIZE_PX, ICO_MAX_DIMENSION_PX} from "./iconFiles";
 import type {PngIconImage} from "./iconFiles";
 import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE} from "../src/toolchain/build/windowBuild";
 import {REPO_ROOT} from "../src/toolchain/repoPaths";
 
-export type Rgb = readonly [number, number, number];
-
 export interface IconMotif {
     readonly rows: readonly string[];
-    readonly colors: Readonly<Record<string, Rgb>>;
+    readonly colors: Readonly<Record<string, Color>>;
 }
 
 export const EMPTY_CELL = ".";
@@ -19,9 +18,9 @@ export const EMPTY_CELL = ".";
 const ICO_SIZES_PX = [16, 32, 48, 64, 128, 256, 512];
 const PRIMARY_PNG_SIZE_PX = 512;
 const ICNS_SIZES_PX = [...ICNS_PNG_TYPES_BY_SIZE_PX.keys()];
-const BACKGROUND_TOP: Rgb = [26, 34, 56];
-const BACKGROUND_BOTTOM: Rgb = [11, 15, 28];
-const CELL_GRID_LINE: Rgb = [36, 46, 74];
+const BACKGROUND_TOP = Color.hex("#1a2238");
+const BACKGROUND_BOTTOM = Color.hex("#0b0f1c");
+const CELL_GRID_LINE = Color.hex("#242e4a");
 const CORNER_RADIUS_FRACTION = 0.18;
 const CORNER_SUBSAMPLES_PER_AXIS = 4;
 const MIN_CELL_PX_FOR_GAPS = 8;
@@ -29,13 +28,14 @@ const CELL_GAP_FRACTION = 0.1;
 const MIN_CELL_PX_FOR_GRID_LINES = 8;
 const CELL_PX_PER_GRID_LINE_PX = 24;
 const RGBA_CHANNELS = 4;
-const RED = 0, GREEN = 1, BLUE = 2, ALPHA = 3;
+const BLUE_SHIFT = 0;
+const ALPHA = 3;
 const OPAQUE_ALPHA = 255;
 const HALF = 0.5;
 
-function mix(from: Rgb, to: Rgb, amount: number): Rgb {
-    const channel = (index: number): number => Math.round(from[index] + (to[index] - from[index]) * amount);
-    return [channel(RED), channel(GREEN), channel(BLUE)];
+function mix(from: Color, to: Color, amount: number): Color {
+    const channel = (shift: number): number => Math.round((from >> shift & CHANNEL_MASK) + ((to >> shift & CHANNEL_MASK) - (from >> shift & CHANNEL_MASK)) * amount);
+    return Color.rgb(channel(RED_SHIFT), channel(GREEN_SHIFT), channel(BLUE_SHIFT));
 }
 
 function roundedSquareCoverage(x: number, y: number, sizePx: number): number {
@@ -53,7 +53,7 @@ function roundedSquareCoverage(x: number, y: number, sizePx: number): number {
     return inside / (CORNER_SUBSAMPLES_PER_AXIS * CORNER_SUBSAMPLES_PER_AXIS);
 }
 
-function motifColorAt(motif: IconMotif, x: number, y: number, cellPx: number): Rgb | undefined {
+function motifColorAt(motif: IconMotif, x: number, y: number, cellPx: number): Color | undefined {
     const symbol = motif.rows[Math.floor(y / cellPx)][Math.floor(x / cellPx)];
     if (symbol === EMPTY_CELL) return undefined;
     const gapPx = cellPx >= MIN_CELL_PX_FOR_GAPS ? Math.max(1, Math.round(cellPx * CELL_GAP_FRACTION)) : 0;
@@ -64,7 +64,7 @@ function motifColorAt(motif: IconMotif, x: number, y: number, cellPx: number): R
     return insideX && insideY ? motif.colors[symbol] : undefined;
 }
 
-function backgroundAt(x: number, y: number, sizePx: number, cellPx: number): Rgb {
+function backgroundAt(x: number, y: number, sizePx: number, cellPx: number): Color {
     const gradient = mix(BACKGROUND_TOP, BACKGROUND_BOTTOM, y / (sizePx - 1));
     if (cellPx < MIN_CELL_PX_FOR_GRID_LINES) return gradient;
     const lineWidthPx = Math.max(1, Math.floor(cellPx / CELL_PX_PER_GRID_LINE_PX));
@@ -81,7 +81,7 @@ function drawIcon(motif: IconMotif, sizePx: number): Uint8Array {
         for (let x = 0; x < sizePx; x++) {
             const color = motifColorAt(motif, x, y, cellPx) ?? backgroundAt(x, y, sizePx, cellPx);
             const i = (y * sizePx + x) * RGBA_CHANNELS;
-            rgba.set(color, i);
+            rgba.set([color >> RED_SHIFT & CHANNEL_MASK, color >> GREEN_SHIFT & CHANNEL_MASK, color & CHANNEL_MASK], i);
             rgba[i + ALPHA] = Math.round(OPAQUE_ALPHA * roundedSquareCoverage(x, y, sizePx));
         }
     }
