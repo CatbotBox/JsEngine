@@ -1,6 +1,6 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld} from "../../../src/engine/core";
-import {TextColor} from "../../../src/engine/rendering";
+import {NO_COVERED_SCREEN_EDGES, ScreenSafeArea, TextColor} from "../../../src/engine/rendering";
 import {formatHudText, UiText} from "../../../src/engine/ui";
 import {MarbleMarathon, MarbleMedal} from "../../../demo/marble/generated/config";
 import {GemCountText, MedalPaceText} from "../../../demo/marble/scripts/components";
@@ -24,6 +24,8 @@ const LINE_BREAK = "\n";
 const NO_TEXT = "";
 const NO_LABEL: ShownLabel = {text: NO_TEXT, color: TextColor.DEFAULT};
 const GEM_LABEL = "gemCount";
+const STATUS_LABEL = "status";
+const COVERED_COLUMNS = 6;
 const TIMED_MEDALS: readonly MarbleMedal[] = [MarbleMedal.Gold, MarbleMedal.Silver, MarbleMedal.Bronze];
 
 interface ShownLabel {
@@ -69,6 +71,19 @@ function checkGemTint(session: MarbleSession): void {
     const all = labelOf(world, GemCountText);
     expect(some.text === formatHudText(config.hudPace.gemsText, {gems: ONE_GEM, total}) && some.color !== config.hudPace.allGemsColor, `"${some.text}" keeps the plain colour`);
     expect(all.text === formatHudText(config.hudPace.gemsText, {gems: total, total}) && all.color === config.hudPace.allGemsColor, `"${all.text}" is tinted`);
+}
+
+function checkGemsBesideCoveredEdge(session: MarbleSession): void {
+    log("--- the gem count keeps its place after the status line when the screen's left edge is covered");
+    const {driver, world} = session, safeArea = world.resources.getOrCreate(ScreenSafeArea);
+    const placesWith = (left: number) => {
+        safeArea.cover({...NO_COVERED_SCREEN_EDGES, left});
+        driver.step(SETTLE_FRAMES);
+        return {status: panelArea(world, STATUS_LABEL).x, gems: panelArea(world, GEM_LABEL).x};
+    };
+    const usual = placesWith(NO_COVERED_SCREEN_EDGES.left), moved = placesWith(COVERED_COLUMNS / CELLS_SIZE.columns), back = placesWith(NO_COVERED_SCREEN_EDGES.left);
+    expect(moved.status === usual.status + COVERED_COLUMNS && moved.gems === usual.gems + COVERED_COLUMNS, `both move right by the ${COVERED_COLUMNS} covered columns (status ${usual.status} to ${moved.status}, gems ${usual.gems} to ${moved.gems})`);
+    expect(back.status === usual.status && back.gems === usual.gems, "and back once nothing is covered");
 }
 
 async function checkEveryLevelFits(session: MarbleSession): Promise<void> {
@@ -117,6 +132,7 @@ async function main(): Promise<void> {
     session.driver.step(SETTLE_FRAMES);
     checkPaceSteps(session);
     checkGemTint(session);
+    checkGemsBesideCoveredEdge(session);
     await checkEveryLevelFits(session);
     await checkMarathonHidesPace(session);
     await checkTitleHasNoLabels(session);

@@ -19,12 +19,12 @@ const NO_TEXT = "";
 const NO_GEMS = 0;
 const NO_TARGET_MS = 0;
 const NO_COLUMNS = 0;
-const STATUS_ROWS = {read: {rect: UiRect}};
+const STATUS_ROWS = {read: {offset: UiOffset, rect: UiRect}};
 const GEM_ROWS = {write: {label: UiText, offset: UiOffset}};
 const PACE_ROWS = {write: {label: UiText}};
 
 export class MarbleHudPaceSystem extends System {
-    private readonly statuses = this.createEntityQuery([StatusText, UiRect]);
+    private readonly statuses = this.createEntityQuery([StatusText, UiOffset, UiRect]);
     private readonly gemCounts = this.createEntityQuery([GemCountText, UiText, UiOffset]);
     private readonly paces = this.createEntityQuery([MedalPaceText, UiText]);
     private _labels: Entity = NULL_ENTITY;
@@ -95,8 +95,8 @@ export class MarbleHudPaceSystem extends System {
         this._paceText = medal === MarbleMedal.None ? NO_TEXT : formatHudText(config.hudPace.paceText, {medal: config.medalNames[medal], time: secondsText(targetMs)});
     }
 
-    private readonly measureStatus = ({rect}: {rect: Readonly<Pick<UiRect, "x" | "width">>}): void => {
-        this._statusEndColumn = rect.x + rect.width;
+    private readonly measureStatus = ({offset, rect}: {offset: Readonly<Pick<UiOffset, "x">>; rect: Readonly<Pick<UiRect, "width">>}): void => {
+        this._statusEndColumn = offset.x + rect.width;
     };
 
     private readonly writeGems = ({label, offset}: {label: UiText; offset: UiOffset}): typeof Unchanged | undefined => {
