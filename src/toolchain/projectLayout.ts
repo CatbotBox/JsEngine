@@ -18,6 +18,7 @@ export const DEFAULT_ENTRY_FILE = GENERATED_GAME_FILE;
 export const START_PROJECT_EXPORT = "startProject";
 export const TERMINAL_MAIN_FILE = `${GENERATED_FOLDER}/main.terminal.ts`;
 export const SERVER_MAIN_FILE = `${GENERATED_FOLDER}/main.server.ts`;
+export const HOSTED_SERVER_MAIN_FILE = `${GENERATED_FOLDER}/main.hosted-server.ts`;
 export const WEB_PAGE_BOOTSTRAP_FILE = `${GENERATED_FOLDER}/main.web.ts`;
 export const EDITOR_WORKER_MAIN_PREFIX = "main.editor-";
 export const BACKEND_FOLDER = "backend";

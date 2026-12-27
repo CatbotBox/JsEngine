@@ -16,6 +16,7 @@ import {
     generatedHostedProjectsExport,
     generatedHostedProjectsFile,
     projectSlug,
+    HOSTED_SERVER_MAIN_FILE,
     SERVER_MAIN_FILE,
     START_PROJECT_EXPORT,
     TERMINAL_MAIN_FILE,
@@ -38,7 +39,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 12;
+export const MAINS_GENERATOR_VERSION = 13;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -75,6 +76,8 @@ const SERVER_HOST_ENTRY_POINT = "hosts/server";
 const SERVER_ROLES_EXPRESSION = "NetworkRoles.Server";
 const SERVER_WORLD_ARGUMENT = "serverWorld";
 const LAN_ADDRESSES_FUNCTION = "lanIpv4Addresses";
+const DIRECTORY_ARGUMENT = "directory";
+const PROJECT_DIRECTORY_OPTION = `${DIRECTORY_ARGUMENT}: ${PROJECT_DIRECTORY_CONSTANT}`;
 const WEB_PAGE_ENTRY_POINT = "hosts/web";
 const WEB_BOOTSTRAP_ENTRY_POINT = "hosts/web/bootstrap";
 const WEB_WORKER_ENTRY_POINT = "hosts/web/worker";
@@ -136,6 +139,7 @@ interface HostFeatureInstall {
 }
 
 const PAGE_FEATURE: HostFeatureModule = entry => entry.page;
+const WORKER_FEATURE: HostFeatureModule = entry => entry.worker;
 const TERMINAL_FEATURE: HostFeatureModule = entry => entry.terminal;
 
 function workerFeatureFor(kind: RenderBackendKind): HostFeatureModule {
@@ -169,6 +173,7 @@ class MainsWriter {
             ...RENDER_BACKEND_KINDS.flatMap(kind => [this.webPageMain(kind), this.webWorkerMain(kind)]),
             ...RENDER_BACKEND_KINDS.map(kind => this.editorWorkerMain(kind)),
             ...(this.serverSettings === undefined ? [] : [this.serverMain(this.serverSettings)]),
+            ...(this.installsWith(HostFeatureCall.AwaitedWithServerPort, WORKER_FEATURE) ? [this.hostedServerMain()] : []),
         ];
     }
 
@@ -185,7 +190,8 @@ class MainsWriter {
         for (const entry of this.hostFeatures) {
             if (entry.call === HostFeatureCall.WithServerStart && this.serverSettings === undefined) continue;
             const named = module(entry);
-            if (named !== undefined && !installs.some(each => each.module.name === named.name)) installs.push({module: named, call: entry.call ?? HostFeatureCall.WithHostArguments});
+            const call = (named === entry.worker ? entry.workerCall : undefined) ?? entry.call ?? HostFeatureCall.WithHostArguments;
+            if (named !== undefined && !installs.some(each => each.module.name === named.name)) installs.push({module: named, call});
         }
         return installs;
     }
@@ -205,15 +211,16 @@ class MainsWriter {
     private installCall(install: HostFeatureInstall, hostArguments: string): string {
         if (install.call === HostFeatureCall.AwaitedWithGameName) return `await ${install.module.name}(${WORLD_ARGUMENT}, ${JSON.stringify(this.gameName)});`;
         if (install.call === HostFeatureCall.WithWorld) return `${install.module.name}(${WORLD_ARGUMENT});`;
+        if (install.call === HostFeatureCall.AwaitedWithServerPort) return `await ${install.module.name}(${WORLD_ARGUMENT}, {defaultPort: ${serverPortOf(this.serverSettings!)}});`;
         if (install.call === HostFeatureCall.WithServerStart) {
             const options = `{defaultPort: ${serverPortOf(this.serverSettings!)}, lanAddresses: ${LAN_ADDRESSES_FUNCTION}}`;
-            return `${install.module.name}(${WORLD_ARGUMENT}, ${options}, ${SERVER_WORLD_ARGUMENT} => ${this.serverStartCall(SERVER_WORLD_ARGUMENT)});`;
+            return `${install.module.name}(${WORLD_ARGUMENT}, ${options}, ${SERVER_WORLD_ARGUMENT} => ${this.serverStartCall(SERVER_WORLD_ARGUMENT, PROJECT_DIRECTORY_OPTION)});`;
         }
         return `${install.module.name}(${hostArguments});`;
     }
 
-    private serverStartCall(worldArgument: string): string {
-        return `${START_PROJECT_EXPORT}(${worldArgument}, {directory: ${PROJECT_DIRECTORY_CONSTANT}, networkRoles: ${SERVER_ROLES_EXPRESSION}, hostSchemas: ${SERVER_HOST_SCHEMAS_CONSTANT}})`;
+    private serverStartCall(worldArgument: string, directoryOption: string): string {
+        return `${START_PROJECT_EXPORT}(${worldArgument}, {${directoryOption}, networkRoles: ${SERVER_ROLES_EXPRESSION}, hostSchemas: ${SERVER_HOST_SCHEMAS_CONSTANT}})`;
     }
 
     private serverHostSchemasLine(): string {
@@ -227,8 +234,8 @@ class MainsWriter {
         ];
     }
 
-    private hostsLocalServer(module: HostFeatureModule): boolean {
-        return this.hostFeatureInstalls(module).some(install => install.call === HostFeatureCall.WithServerStart);
+    private installsWith(call: HostFeatureCall, module: HostFeatureModule): boolean {
+        return this.hostFeatureInstalls(module).some(install => install.call === call);
     }
 
     private startProjectImport(): ModuleImport {
@@ -278,7 +285,7 @@ class MainsWriter {
 
     private terminalMain(): GeneratedSource {
         const backend = BACKEND_MAINS[TERMINAL_BACKEND];
-        const hostsLocalServer = this.hostsLocalServer(TERMINAL_FEATURE);
+        const hostsLocalServer = this.installsWith(HostFeatureCall.WithServerStart, TERMINAL_FEATURE);
         const terminalNames = hostsLocalServer ? ["runTerminalGame", LAN_ADDRESSES_FUNCTION] : ["runTerminalGame"];
         return this.source(TERMINAL_MAIN_FILE, [
             this.exported(backend.installer),
@@ -310,7 +317,20 @@ class MainsWriter {
             `const ${PROJECT_DIRECTORY_CONSTANT} = ${TERMINAL_PROJECT_DIRECTORY};`,
             this.serverHostSchemasLine(),
             "",
-            `void runGameServer(nodePlatform(), ${JSON.stringify(this.gameName)}, {defaultPort: ${serverPortOf(settings)}}, ${WORLD_ARGUMENT} => ${this.serverStartCall(WORLD_ARGUMENT)});`,
+            `void runGameServer(nodePlatform(), ${JSON.stringify(this.gameName)}, {defaultPort: ${serverPortOf(settings)}}, ${WORLD_ARGUMENT} => ${this.serverStartCall(WORLD_ARGUMENT, PROJECT_DIRECTORY_OPTION)});`,
+        ]);
+    }
+
+    private hostedServerMain(): GeneratedSource {
+        return this.source(HOSTED_SERVER_MAIN_FILE, [
+            ...this.serverStartImports(),
+            {names: ["runHostedGameServer"], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)},
+            {names: ["nodePlatform", LAN_ADDRESSES_FUNCTION], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
+            this.startProjectImport(),
+        ], [
+            this.serverHostSchemasLine(),
+            "",
+            `runHostedGameServer(nodePlatform(), {lanAddresses: ${LAN_ADDRESSES_FUNCTION}}, (${WORLD_ARGUMENT}, ${DIRECTORY_ARGUMENT}) => ${this.serverStartCall(WORLD_ARGUMENT, DIRECTORY_ARGUMENT)});`,
         ]);
     }
 
@@ -427,6 +447,7 @@ export const MAINS_GENERATOR: ProjectGenerator = {
         ...RENDER_BACKEND_KINDS.flatMap(kind => [webPageMainFile(kind), webWorkerMainFile(kind)]),
         ...RENDER_BACKEND_KINDS.map(editorWorkerMainFile),
         SERVER_MAIN_FILE,
+        HOSTED_SERVER_MAIN_FILE,
     ],
     generate: sources => mainsOf(sources, HOST_FEATURE_MAINS),
 };

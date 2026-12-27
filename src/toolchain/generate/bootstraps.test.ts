@@ -5,7 +5,7 @@ import {PHYSICS_SYSTEMS} from "../../engine/physics";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import {dataAssetText, sceneText} from "../../engine/testing/sceneDocuments";
-import {editorWorkerMainFile, GENERATED_GAME_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
+import {editorWorkerMainFile, GENERATED_GAME_FILE, HOSTED_SERVER_MAIN_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
 import {sourceOf, withProject} from "../testing/projectFixture";
 import type {ProjectFiles} from "../testing/projectFixture";
 import {GAME_GENERATED_HEADER, GAME_GENERATOR} from "./gameModule";
@@ -93,13 +93,13 @@ describe("game bootstrap generator", () => {
 describe("mains generator", () => {
     test("writes one main per render target and backend, each with the mains header, and no server main without the server target", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Game"});
-        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files.filter(file => file !== SERVER_MAIN_FILE));
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files.filter(file => file !== SERVER_MAIN_FILE && file !== HOSTED_SERVER_MAIN_FILE));
         expect(output.sources.every(source => source.source.startsWith(MAINS_GENERATED_HEADER + LINE_BREAK))).toBe(true);
     });
 
     test("a manifest with the server target also gets a server main that starts the game in the server role on its port, skipping every render backend's types", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Arena", targets: {web: {}, server: {port: 9000}}});
-        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files.filter(file => file !== HOSTED_SERVER_MAIN_FILE));
         expect(sourceOf(output, SERVER_MAIN_FILE).split(LINE_BREAK)).toEqual([
             MAINS_GENERATED_HEADER,
             `import {startProject} from "./game";`,
@@ -370,23 +370,37 @@ describe("mains generator host features", () => {
         expect(featuresNamedBy(generateFixture(MAINS_GENERATOR, {name: "Retro", uiFont: "pixel", resources}).output)).toEqual([]);
     });
 
-    test("LocalGameServer in code of a project with a server target is installed in the terminal main, starting the project with server roles", () => {
+    test("LocalGameServer in code of a project with a server target is installed in the terminal main, starting the project with server roles, and in the workers with its port", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Hosted", targets: {server: {port: HOSTED_PORT}}}, codeNaming("network", "LocalGameServer"));
         const terminal = linesOf(output, TERMINAL_MAIN_FILE);
         expectLine(terminal, `import {NetworkRoles} from "@jsengine/engine/core";`);
         expectLine(terminal, `import type {SchemaEntry} from "@jsengine/engine/scene";`);
         expectLine(terminal, `import {lanIpv4Addresses, runTerminalGame} from "@jsengine/hosts/terminal";`);
         expectLine(terminal, `const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [${otherBackendTypesEntryText(backendTypeNames())}];`);
-        expect(mainsNaming(output, "installLocalGameServer")).toEqual({[TERMINAL_MAIN_FILE]: [
+        expect(mainsNaming(output, "installLocalGameServer")).toEqual({...inEach(GAME_WORKERS, [
+            `import {installLocalGameServer} from "@jsengine/hosts/web/worker/localGameServer";`,
+            `    await installLocalGameServer(world, {defaultPort: ${HOSTED_PORT}});`,
+        ]), [TERMINAL_MAIN_FILE]: [
             `import {installLocalGameServer} from "@jsengine/hosts/server";`,
             `    installLocalGameServer(world, {defaultPort: ${HOSTED_PORT}, lanAddresses: lanIpv4Addresses}, `
                 + "serverWorld => startProject(serverWorld, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));",
         ]});
     });
 
+    test("a game that hosts also gets a server main for its window, told its folder by the window", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Hosted", targets: {server: {port: HOSTED_PORT}}}, codeNaming("network", "LocalGameServer"));
+        expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
+        const main = linesOf(output, HOSTED_SERVER_MAIN_FILE);
+        expectLine(main, `import {runHostedGameServer} from "@jsengine/hosts/server";`);
+        expectLine(main, `import {lanIpv4Addresses, nodePlatform} from "@jsengine/hosts/terminal";`);
+        expectLine(main, "runHostedGameServer(nodePlatform(), {lanAddresses: lanIpv4Addresses}, "
+            + "(world, directory) => startProject(world, {directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));");
+        expect(main.some(line => line.includes("__dirname"))).toBe(false);
+    });
+
     test("a game that only uses the shared co-op menu gets a local game server and a save store, the server only with a server target", () => {
         const menu = prefabNaming("CoopMenuPlace"), installsOf = (targets: object): string[] => Object.keys(mainsNaming(generateFixture(MAINS_GENERATOR, {name: "Together", targets}, menu).output, "installLocalGameServer("));
-        expect(installsOf({server: {port: HOSTED_PORT}})).toEqual([TERMINAL_MAIN_FILE]);
+        expect(installsOf({server: {port: HOSTED_PORT}}).sort()).toEqual([...GAME_WORKERS, TERMINAL_MAIN_FILE].sort());
         expect(installsOf({terminal: {}})).toEqual([]);
         expect(Object.keys(mainsNaming(generateFixture(MAINS_GENERATOR, {name: "Together"}, menu).output, "installSaveData")).sort()).toEqual([...GAME_WORKERS, TERMINAL_MAIN_FILE].sort());
     });

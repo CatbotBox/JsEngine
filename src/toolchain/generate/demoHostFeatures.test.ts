@@ -18,7 +18,7 @@ const PLAYED_PAGE = ["GAMEPAD_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WIN
 const ONE_PLAYER: InstalledFeatures = {page: PLAYED_PAGE, worker: ["installDefaultUiFontText", "installPageHostCommands", "installSaveData"], terminal: ["installSaveData"]};
 const CO_OP: InstalledFeatures = {
     page: PLAYED_PAGE,
-    worker: ["installDefaultUiFontText", "installNetworkClient", "installPageHostCommands", "installSaveData"],
+    worker: ["installDefaultUiFontText", "installLocalGameServer", "installNetworkClient", "installPageHostCommands", "installSaveData"],
     terminal: ["installLocalGameServer", "installNetworkClient", "installSaveData"],
 };
 

@@ -1,5 +1,7 @@
 export type {PackagedLaunch} from "./main";
 export {certificateFingerprint, derFingerprint, FINGERPRINT_FORMS, normalizedFingerprint, sameFingerprint} from "./certificateFingerprints";
+export {gameServerFlags} from "./gameServerFiles";
+export type {GameServerFiles} from "./gameServerFiles";
 export {keptOthersWrites, RememberedOthersWrites} from "./othersWrites";
 export type {OthersWrites} from "./othersWrites";
 export {isOwnerKeyValue, newOwnerKeyValue, OwnerKey} from "./ownerKey";

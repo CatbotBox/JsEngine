@@ -36,8 +36,8 @@ export class CoopSettings extends Resource {
     public addressSeparator = ", ";
     public recent = "recent: {addresses}";
     public hostNote = new CoopHostNote();
-    public hostUnavailable = "HOST is unavailable here: {reason}";
-    public noLocalServer = "this build cannot run a server";
+    public hostUnavailable = "HOST is off. {reason}";
+    public noLocalServer = "This build can't run a server. Host from the desktop or terminal version.";
     public startingServer = "starting a server on port {port}...";
     public connecting = "connecting to {address}...";
 }

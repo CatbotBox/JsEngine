@@ -74,7 +74,7 @@ export async function runCommand(args: readonly string[]): Promise<CommandResult
     }
     const page = projectPagePath(folder, backendFor(target, options.value("backend"), defaults.backend), defaults.pixelScale);
     const build = !options.flag("no-build");
-    if (target === "window") return await launchWindow({page, build, project: folder, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), smokeSteps: options.value("smoke-steps"), devicePixelRatio: devicePixelRatioOf(options)});
+    if (target === "window") return await launchWindow({page, build, project: folder, hostingProjectOrNone: folder, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), smokeSteps: options.value("smoke-steps"), devicePixelRatio: devicePixelRatioOf(options)});
     await serveSite({prod: false, build, isolated: true, open: page, project: folder});
     return KEEP_RUNNING;
 }

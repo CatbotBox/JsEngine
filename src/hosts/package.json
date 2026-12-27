@@ -27,6 +27,7 @@
     "./web/worker/devicePixelRatio": "./web/worker/devicePixelRatio/index.ts",
     "./web/worker/hostCommands": "./web/worker/hostCommands/index.ts",
     "./web/worker/launchParameters": "./web/worker/launchParameters/index.ts",
+    "./web/worker/localGameServer": "./web/worker/localGameServer/index.ts",
     "./web/worker/network": "./web/worker/network/index.ts",
     "./web/worker/saveData": "./web/worker/saveData/index.ts"
   },
