@@ -35,6 +35,9 @@ const ONE_SCORE = 1;
 const TWO_RUNS = 2;
 const TEN_ROWS = 10;
 const THREE_ROWS = 3;
+const UNSEEN_LEVEL = 5;
+const HALF = 0.5;
+const NEXT_TO_TAB = 0.4;
 const NO_ROWS = 0;
 const OWN_PLACE = 34;
 const PLAYER_COUNT = 1234;
@@ -245,7 +248,8 @@ async function checkOnlineView(): Promise<void> {
     const heights = new Set<string>(), keepHeight = (): unknown => heights.add(panelArea(world, RECORDS_PANEL).height.toFixed(THREE_ROWS));
     driver.observeSteps(keepHeight);
     await choose(session, MarbleMenuAction.ShowOnlineRecords);
-    expect(shownTexts(world, "recordsPlace1").length === NO_ROWS && rowTexts(session).length === NO_ROWS && shownTexts(world, "onlineRecordsStatus").join() === settings.noScores, "an empty board says so");
+    expect(shownTexts(world, "recordsPlace1").length === NO_ROWS && rowTexts(session).length === NO_ROWS && shownTexts(world, "onlineRecordsMessageStatus").join() === settings.noScores, "an empty board says so");
+    expect(shownTexts(world, "onlineRecordsHeaderName").length === NO_ROWS && shownTexts(world, "onlineRecordsStatus").length === NO_ROWS, "in the middle, without column heads and not at the bottom as well");
     expect(listRequests() === ONE_SCORE, "opening the view asks for its list once");
 
     site.list = json(pageOf(THREE_ROWS, [...BEST_TEN.slice(0, TWO_RUNS), row(THREE_ROWS, PLAYER_NAME, RUN_MS, RUN_DETAILS)]));
@@ -260,7 +264,7 @@ async function checkOnlineView(): Promise<void> {
 
     site.list = json(pageOf(TEN_ROWS, BEST_TEN));
     driver.press(Key.Right);
-    expect(shownTexts(world, "onlineRecordsStatus").join() === settings.loading && rowTexts(session).length === NO_ROWS, "a page not seen before says that it loads");
+    expect(shownTexts(world, "onlineRecordsMessageStatus").join() === settings.loading && rowTexts(session).length === NO_ROWS, "a page not seen before says that it loads");
     driver.step(PAGE_REST_FRAMES);
     await settle(session);
     expect(rowTexts(session).length === TEN_ROWS && shownTexts(world, "onlineRecordGapDots").length === NO_ROWS, "ten rows show without a gap");
@@ -277,11 +281,18 @@ async function checkOnlineView(): Promise<void> {
     await settle(session);
     expect(rowTexts(session).length === TEN_ROWS && shownTexts(world, "onlineRecordsStatus").join() === settings.unreachable, "without the site the last list stays, with a note");
 
+    expect(shownTexts(world, "onlineRecordsHeaderName").length === ONE_SCORE && shownTexts(world, "onlineRecordsMessageStatus").length === NO_ROWS, "the heads stay over the last list");
+
     site.post = unreachable;
     leaderboardsOf(world).submit({group: "level", board: config.levels[TWO_RUNS].id}, BEST_MS, RUN_DETAILS);
     await settle(session);
     const unsent = formatHudText("{notSent}: {time} s", {notSent: settings.notSent, time: secondsText(BEST_MS)});
     expect(shownTexts(world, "onlineRecordsUnsent").join() === unsent, `a waiting score is named ("${shownTexts(world, "onlineRecordsUnsent").join()}")`);
+    leaderboardsOf(world).submit({group: "level", board: config.levels[UNSEEN_LEVEL].id}, BEST_MS, RUN_DETAILS);
+    for (let page = TWO_RUNS; page < UNSEEN_LEVEL; page++) await turnPage(session, Key.Right);
+    const middle = ["onlineRecordsMessageStatus", "onlineRecordsMessageUnsent"].map(name => shownTexts(world, name).join());
+    expect(middle.join() === [settings.unreachable, unsent].join() && shownTexts(world, "onlineRecordsHeaderName").length === NO_ROWS, `a list never seen says in the middle that the site is away and what waits (${middle.join(", ")})`);
+    for (let page = TWO_RUNS; page < UNSEEN_LEVEL; page++) await turnPage(session, Key.Left);
     driver.focusButton(MarbleMenuAction.ShowDeviceRecords);
     driver.press(Key.Enter);
     driver.settleMenu();
@@ -359,6 +370,11 @@ async function checkOtherDevices(): Promise<void> {
     expect(driver.click(driver.button(MarbleMenuAction.ShowOnlineRecords), PointerKind.Mouse), "a click hits ONLINE");
     await settle(session);
     expect(rowTexts(session).length === TEN_ROWS, "the click shows the online list");
+    const tab = panelArea(world, DEVICE_TAB), nextToTab = tab.y - tab.height * NEXT_TO_TAB;
+    driver.click(driver.button(MarbleMenuAction.ShowOnlineRecords), PointerKind.Touch);
+    driver.touchAt(tab.x + tab.width * HALF, nextToTab);
+    driver.settleMenu();
+    expect(rowTexts(session).length === NO_ROWS, "a finger just above THIS DEVICE still taps it");
     world.stop();
 }
 

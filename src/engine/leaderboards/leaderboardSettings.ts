@@ -31,7 +31,7 @@ export class LeaderboardSettings extends Resource {
     public online = "ONLINE";
     public thisDevice = "THIS DEVICE";
     public loading = "Loading...";
-    public noScores = "No scores yet";
+    public noScores = "No scores yet. Be the first.";
     public unreachable = "Online scores can't be reached right now.";
     public notSent = "Not sent yet";
     public place = "Online: {place} of {count}";

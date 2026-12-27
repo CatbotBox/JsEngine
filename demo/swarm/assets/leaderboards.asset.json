@@ -25,7 +25,7 @@
     "online": "ONLINE",
     "thisDevice": "THIS DEVICE",
     "loading": "Loading...",
-    "noScores": "No scores yet",
+    "noScores": "No scores yet. Be the first.",
     "unreachable": "Online scores can't be reached right now.",
     "notSent": "Not sent yet",
     "place": "Online: {place} of {count}",

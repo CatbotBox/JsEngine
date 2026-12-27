@@ -131,6 +131,11 @@
         "RecordsTab": {
           "view": "Device",
           "shown": true
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 0.5,
+          "touchReachY": 1
         }
       }
     },
@@ -161,6 +166,11 @@
         "RecordsTab": {
           "view": "Online",
           "shown": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 0.5,
+          "touchReachY": 1
         }
       }
     },
@@ -988,6 +998,9 @@
           "paddingBottom": 0.4,
           "gap": 2,
           "align": "center"
+        },
+        "OnlineListPart": {
+          "whenEmpty": false
         }
       }
     },
@@ -1087,6 +1100,60 @@
       }
     },
     {
+      "id": 62,
+      "name": "onlineRecordsMessage",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center",
+          "gap": 0.5
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 14
+        },
+        "OnlineListPart": {
+          "whenEmpty": true
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "onlineRecordsMessageStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 62
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "OnlineRecordsStatus": {}
+      }
+    },
+    {
+      "id": 64,
+      "name": "onlineRecordsMessageUnsent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 62
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UnsentRecordText": {}
+      }
+    },
+    {
       "id": 57,
       "name": "onlineRecordsFooter",
       "enabled": false,
@@ -1143,7 +1210,10 @@
           "foreground": "#93a0c0",
           "alignX": "start"
         },
-        "OnlineRecordsStatus": {}
+        "OnlineRecordsStatus": {},
+        "OnlineListPart": {
+          "whenEmpty": false
+        }
       }
     },
     {
@@ -1159,7 +1229,10 @@
           "foreground": "#93a0c0",
           "alignX": "start"
         },
-        "UnsentRecordText": {}
+        "UnsentRecordText": {},
+        "OnlineListPart": {
+          "whenEmpty": false
+        }
       }
     },
     {
@@ -1180,6 +1253,11 @@
         "MarbleMenuButton": {
           "action": "EnterName",
           "levelIndex": 0
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },
@@ -1218,6 +1296,11 @@
           "action": "PreviousPage",
           "levelIndex": 0,
           "cue": "Move"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },
@@ -1240,6 +1323,11 @@
           "action": "ClosePanel",
           "levelIndex": 0,
           "cue": "Back"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },
@@ -1262,6 +1350,11 @@
           "action": "NextPage",
           "levelIndex": 0,
           "cue": "Move"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },

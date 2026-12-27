@@ -269,6 +269,12 @@ export class OnlineRecordCell extends Component {
     public column: OnlineRecordColumn = OnlineRecordColumn.Place;
 }
 
+export class OnlineListPart extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public whenEmpty = false;
+}
+
 export class OnlineRecordsStatus extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }

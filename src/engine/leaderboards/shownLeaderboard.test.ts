@@ -39,7 +39,7 @@ describe("the shown leaderboard", () => {
     test("says when it loads, is empty or can't be reached, and keeps the last rows then", async () => {
         const site = new ScriptedSite(), rig = await connectedRig(site, MIA);
         expect(shownLeaderboardOf(rig.world, COURSE_ONE).statusText).toBe("Loading...");
-        expect((await shownAfterRefresh(rig)).statusText).toBe("No scores yet");
+        expect((await shownAfterRefresh(rig)).statusText).toBe("No scores yet. Be the first.");
         site.list = json(pageOf(1, [row(1, "Tom", 1000)]));
         await shownAfterRefresh(rig);
         site.list = unreachable;

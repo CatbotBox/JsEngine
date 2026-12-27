@@ -10,7 +10,7 @@ import type {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {TextColor} from "@jsengine/engine/rendering";
 import {MarbleConfig, MarbleUiStyle} from "../generated/config";
 import {secondsText} from "./levels";
-import {MarbleMenuAction, OnlineRecordBar, OnlineRecordCell, OnlineRecordColumn, OnlineRecordsStatus, OnlineRecordsTable, RecordsTab, RecordsTabRow, RecordsView, RecordsViewPart, UnsentRecordText} from "./menuComponents";
+import {MarbleMenuAction, OnlineListPart, OnlineRecordBar, OnlineRecordCell, OnlineRecordColumn, OnlineRecordsStatus, OnlineRecordsTable, RecordsTab, RecordsTabRow, RecordsView, RecordsViewPart, UnsentRecordText} from "./menuComponents";
 import type {MarbleMenuButton} from "./menuComponents";
 import {arrangeOffered} from "./offeredLayout";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
@@ -64,10 +64,18 @@ export class OnlineRecordsView {
     public fill(world: World, key: LeaderboardKey, gemTotal: number): void {
         const {rows, statusText, unsentScoreOrNone} = shownLeaderboardOf(world, key), {texts, online} = this._config.records;
         this._rows.forEach((row, index) => this.fillRow(world, row, rows[index], gemTotal));
+        this.showListParts(world, rows.length === 0);
         this._menu.write(OnlineRecordsStatus, statusText);
         const time = unsentScoreOrNone === undefined ? NO_TEXT : formatHudText(texts.timeText, {time: secondsText(unsentScoreOrNone)});
         this._menu.write(UnsentRecordText, unsentScoreOrNone === undefined ? NO_TEXT : formatHudText(online.unsentText, {notSent: leaderboardSettingsOf(world).notSent, time}));
         writeUiText(world, this._menu.buttonOf(MarbleMenuAction.EnterName), playerNameText(world));
+    }
+
+    private showListParts(world: World, isEmpty: boolean): void {
+        for (const entity of this._menu.entities) {
+            const part = world.entityManager.getComponent<OnlineListPart>(entity, OnlineListPart);
+            if (part !== undefined) showAtOnce(world, entity, part.whenEmpty === isEmpty);
+        }
     }
 
     private arrange(world: World, entity: Entity): void {
