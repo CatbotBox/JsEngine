@@ -1,4 +1,5 @@
 import type {UiDrawList} from "../../engine/ui/node/uiDrawList";
+import type {Color} from "../../engine/rendering/color";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 import type {ReadyPictures} from "./2d/readyPictures";
@@ -28,6 +29,6 @@ export class UiPixelImages {
             this._begun = true;
         }
         const rect = snapImageRect(list, command, unitWidthPx, unitHeightPx, this._rect);
-        this._rasterizer.blitSprite(image, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, UI_DEPTH, list.tints[command], list.opacities[command], clip);
+        this._rasterizer.blitSprite(image, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, UI_DEPTH, list.tints[command] as Color, list.opacities[command], clip);
     }
 }

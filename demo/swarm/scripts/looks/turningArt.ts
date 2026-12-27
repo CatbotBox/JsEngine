@@ -1,9 +1,8 @@
 import {Component} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {SpriteAnimation} from "@jsengine/engine/animation";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
-import type {Rgb} from "@jsengine/engine/scene";
 import {SWARM_CATEGORY} from "../componentConventions";
 
 export const Facing = {
@@ -28,7 +27,7 @@ export class TurningArt extends Component {
     public animation: SpriteAnimation | undefined = undefined;
     public facing: Facing = Facing.Travel;
     public turnRadPerSecond = 0;
-    public debrisTint: Rgb = WHITE_RGB;
+    public debrisTint: Color = Color.WHITE;
     public placed = false;
     public lastX = 0;
     public lastY = 0;
@@ -38,6 +37,6 @@ export class TurningArt extends Component {
     public elapsedMs = 0;
 }
 
-export function debrisTintOf(world: World, entity: Entity): Rgb {
-    return world.entityManager.getComponent<TurningArt>(entity, TurningArt)?.debrisTint ?? WHITE_RGB;
+export function debrisTintOf(world: World, entity: Entity): Color {
+    return world.entityManager.getComponent<TurningArt>(entity, TurningArt)?.debrisTint ?? Color.WHITE;
 }

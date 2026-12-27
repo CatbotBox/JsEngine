@@ -2,6 +2,7 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Vec} from "../../../src/engine/math";
 import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
+import type {Color} from "../../../src/engine/rendering";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {formatHudText} from "../../../src/engine/ui";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
@@ -93,13 +94,13 @@ export async function checkEveryLevel(plays: readonly WorldPlay[], levelSet: num
     }
 }
 
-function colorsOf(world: DebugWorld, components: readonly [typeof PlainFloor | typeof Wall | typeof Backdrop, typeof RenderMesh]): ReadonlySet<number> {
-    const colors = new Set<number>();
+function colorsOf(world: DebugWorld, components: readonly [typeof PlainFloor | typeof Wall | typeof Backdrop, typeof RenderMesh]): ReadonlySet<Color> {
+    const colors = new Set<Color>();
     new EntityQuery(world, [...components], [SwitchGate]).stream({read: {mesh: RenderMesh}}).consume(row => void colors.add(row.mesh.color));
     return colors;
 }
 
-function onlyColor(colors: ReadonlySet<number>, color: number): boolean {
+function onlyColor(colors: ReadonlySet<Color>, color: Color): boolean {
     return colors.size === ONE_COLOR && colors.has(color);
 }
 

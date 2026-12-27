@@ -1,5 +1,6 @@
 import {SystemGroup} from "../../engine/core";
 import type {PresentationBacklog} from "../../engine/platform/platform";
+import type {Color} from "../../engine/rendering/color";
 import {Camera} from "../../engine/rendering/camera";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
@@ -148,7 +149,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         return this.runningList.systems;
     }
 
-    private rememberDrawn(presenter: PixelPresenter, widthPx: number, heightPx: number, backgroundRgb: number, pixelsPerScreenUnitX: number, backgroundAlpha: number): void {
+    private rememberDrawn(presenter: PixelPresenter, widthPx: number, heightPx: number, backgroundRgb: Color, pixelsPerScreenUnitX: number, backgroundAlpha: number): void {
         this._drawnPresenter = presenter;
         this._drawnWidthPx = widthPx;
         this._drawnHeightPx = heightPx;

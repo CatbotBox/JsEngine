@@ -1,7 +1,7 @@
 import {Component} from "../../core";
 import {RenderBounds} from "../renderBounds";
 import {SpriteImage} from "./spriteImage";
-import {WHITE_RGB, PACKED_RGB_MASK} from "../packedRgb";
+import {Color} from "../color";
 
 
 export class Sprite extends Component {
@@ -9,7 +9,7 @@ export class Sprite extends Component {
 
     public opacity: number = 1;
 
-    public constructor(private _image?: SpriteImage, private _tint: number = WHITE_RGB) {
+    public constructor(private _image?: SpriteImage, private _tint: Color = Color.WHITE) {
         super();
     }
 
@@ -21,11 +21,11 @@ export class Sprite extends Component {
         this._image = value;
     }
 
-    get tint(): number {
+    get tint(): Color {
         return this._tint;
     }
 
-    set tint(value: number) {
-        this._tint = value & PACKED_RGB_MASK;
+    set tint(value: Color) {
+        this._tint = Color.packedRgb(value);
     }
 }

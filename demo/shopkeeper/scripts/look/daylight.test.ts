@@ -1,11 +1,12 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {DaylightSurface} from "../components";
+import {Color} from "@jsengine/engine/rendering";
 import {DaylightHour} from "../../generated/config";
 import {lightOn} from "./daylight";
 
-const MORNING = Object.assign(new DaylightHour(), {dayShare: 0, roomTint: 0x000000, skyTint: 0x102030, lightTint: 0xffffff, lightOpacity: 1, lampOpacity: 0});
-const NOON = Object.assign(new DaylightHour(), {dayShare: 0.5, roomTint: 0x646464, skyTint: 0x102030, lightTint: 0xffffff, lightOpacity: 0.5, lampOpacity: 0});
-const EVENING = Object.assign(new DaylightHour(), {dayShare: 1, roomTint: 0x000000, skyTint: 0x405060, lightTint: 0xffffff, lightOpacity: 0, lampOpacity: 1});
+const MORNING = Object.assign(new DaylightHour(), {dayShare: 0, roomTint: Color.hex("#000000"), skyTint: Color.hex("#102030"), lightTint: Color.hex("#ffffff"), lightOpacity: 1, lampOpacity: 0});
+const NOON = Object.assign(new DaylightHour(), {dayShare: 0.5, roomTint: Color.hex("#646464"), skyTint: Color.hex("#102030"), lightTint: Color.hex("#ffffff"), lightOpacity: 0.5, lampOpacity: 0});
+const EVENING = Object.assign(new DaylightHour(), {dayShare: 1, roomTint: Color.hex("#000000"), skyTint: Color.hex("#405060"), lightTint: Color.hex("#ffffff"), lightOpacity: 0, lampOpacity: 1});
 const HOURS = [MORNING, NOON, EVENING];
 const MID_MORNING = 0.25;
 const AFTERNOON = 0.75;
@@ -17,7 +18,7 @@ describe("daylight", () => {
     });
 
     test("fades between two hours", () => {
-        expect(lightOn(DaylightSurface.Room, HOURS, MID_MORNING).tint).toBe(0x323232);
+        expect(lightOn(DaylightSurface.Room, HOURS, MID_MORNING).tint).toBe(Color.hex("#323232"));
         expect(lightOn(DaylightSurface.Light, HOURS, MID_MORNING).opacity).toBe(0.75);
     });
 

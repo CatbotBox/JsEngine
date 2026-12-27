@@ -1,3 +1,4 @@
+import {Color} from "../../engine/rendering/color";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {FRAME_FINISHED, FRAME_REPEATED, GpuFrame} from "./gpuFrame";
 import type {GpuFrameFinish} from "./gpuFrame";
@@ -28,7 +29,7 @@ function page() {
     });
     const surface = Object.assign(new GpuTextureSurface(skipping.device, FORMAT), SIZE);
     const draw = (bitmap: GpuWorldViewFrame["bitmap"]): GpuFrameFinish => {
-        const pass = frame.beginSpriteLayer(0, SIZE.width, SIZE.height, MIN_RENDER_SCALE);
+        const pass = frame.beginSpriteLayer(Color.BLACK, SIZE.width, SIZE.height, MIN_RENDER_SCALE);
         pass.setBindGroup(TEXTURE_GROUP, targets.showing(VIEW, shown(bitmap)).binding);
         pass.draw(QUAD_VERTICES);
         pass.end();

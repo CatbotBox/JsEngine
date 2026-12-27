@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {ClippedLine} from "../../../engine/ui/lines/uiLineClip";
@@ -46,7 +47,7 @@ function lineInstances(draw: (lines: UiLines) => void, scale: number = UNSCALED,
 describe("UiGpuInstanceBuilder with lines", () => {
     test("a one-pixel line of any backend's painter is one opaque line instance from the centre of its first walked pixel to its last's, boxed by its capsule and a pixel more and clipped to its area", () => {
         const [line] = lineInstances(lines => lines.line(1, 1, 8, 1, TextColor.RED));
-        expect([line.kind, line.edges, line.thicknessPx, line.lineWidthPx, decodedRgbOf(line.color), line.color.a]).toEqual([UI_GPU_LINE, UI_GPU_NO_EDGES, 1, 1, resolveTextColorRgb(TextColor.RED, 0), 1]);
+        expect([line.kind, line.edges, line.thicknessPx, line.lineWidthPx, decodedRgbOf(line.color), line.color.a]).toEqual([UI_GPU_LINE, UI_GPU_NO_EDGES, 1, 1, resolveTextColorRgb(TextColor.RED, Color.BLACK), 1]);
         expect([line.lineEnds, line.rect, line.clip]).toEqual([{startX: 24.5, startY: 32.5, endX: 80.5, endY: 32.5}, edges(23, 31, 82, 34), LINES_AREA]);
     });
 

@@ -2,6 +2,7 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {particlesOf} from "../../../src/engine/particles";
 import type {ParticleEffect} from "../../../src/engine/particles";
+import type {Color} from "../../../src/engine/rendering";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
@@ -17,11 +18,13 @@ export interface ShadowSample {
     readonly y: number;
     readonly z: number;
     readonly radiusUnits: number;
-    readonly color: number;
+    readonly color: Color;
     readonly level: boolean;
 }
 
-const NO_SHADOW: ShadowSample = {shown: false, x: Number.NaN, y: Number.NaN, z: Number.NaN, radiusUnits: Number.NaN, color: Number.NaN, level: false};
+const NO_COLOR = Number.NaN as Color;
+
+const NO_SHADOW: ShadowSample = {shown: false, x: Number.NaN, y: Number.NaN, z: Number.NaN, radiusUnits: Number.NaN, color: NO_COLOR, level: false};
 
 export function shadowOf(world: DebugWorld): ShadowSample {
     let found = NO_SHADOW;
@@ -49,7 +52,7 @@ export function shadowCount(world: DebugWorld): number {
     return count;
 }
 
-export function brightnessOf(rgb: number): number {
+export function brightnessOf(rgb: Color): number {
     return ((rgb >> RED_SHIFT) & CHANNEL_MASK) + ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) + (rgb & CHANNEL_MASK);
 }
 
@@ -63,8 +66,8 @@ export function sparkleCount(world: DebugWorld): number {
     return particlesOf(world).aliveCount();
 }
 
-export function goalPadColor(world: DebugWorld): number {
-    let color = Number.NaN;
+export function goalPadColor(world: DebugWorld): Color {
+    let color = NO_COLOR;
     new EntityQuery(world, [GoalPad, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
         color = row.mesh.color;
     });
@@ -106,10 +109,10 @@ export function raceGhostOf(world: DebugWorld): GhostSample {
 
 export interface MarbleLookSample {
     readonly meshShown: boolean;
-    readonly color: number;
+    readonly color: Color;
 }
 
-const NO_MARBLE_LOOK: MarbleLookSample = {meshShown: false, color: Number.NaN};
+const NO_MARBLE_LOOK: MarbleLookSample = {meshShown: false, color: NO_COLOR};
 
 export function marbleLookOf(world: DebugWorld): MarbleLookSample {
     let found = NO_MARBLE_LOOK;
@@ -119,8 +122,8 @@ export function marbleLookOf(world: DebugWorld): MarbleLookSample {
     return found;
 }
 
-export function markerColorsOf(world: DebugWorld): number[] {
-    const colors: number[] = [];
+export function markerColorsOf(world: DebugWorld): Color[] {
+    const colors: Color[] = [];
     new EntityQuery(world, [CheckpointMarker, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
         colors.push(row.mesh.color);
     });
@@ -135,8 +138,8 @@ export function gemCount(world: DebugWorld): number {
     return count;
 }
 
-export function bumperColorOf(world: DebugWorld, name: string): number {
-    let color = Number.NaN;
+export function bumperColorOf(world: DebugWorld, name: string): Color {
+    let color = NO_COLOR;
     new EntityQuery(world, [Bumper, RenderMesh]).stream({read: {mesh: RenderMesh}}, WITH_HIDDEN).consume(row => {
         if (world.entityManager.nameOf(row.entity) === name) color = row.mesh.color;
     });

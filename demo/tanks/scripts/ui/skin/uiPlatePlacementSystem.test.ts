@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Camera, NO_COVERED_SCREEN_EDGES, ScreenSafeArea, ScreenSize, TextColor} from "@jsengine/engine/rendering";
+import {Camera, Color, NO_COVERED_SCREEN_EDGES, ScreenSafeArea, ScreenSize, TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiLayoutSystem, UiOffset, UiRect, UiSize} from "@jsengine/engine/ui";
 import {ArtScale} from "../../art/artScale";
 import {UiPlatePlacementSystem} from "./uiPlatePlacementSystem";
@@ -13,7 +13,7 @@ const SCREEN_ROWS = 20;
 const PANEL_WIDTH = 16;
 const PANEL_ROWS = 5;
 const NOTCH = 6;
-const GOLD_RGB = 0xffc83c;
+const GOLD = Color.hex("#ffc83c");
 const PIXELS_PER_UNIT = 8;
 const FRAME_MS = 16;
 const HALF = 0.5;
@@ -42,7 +42,7 @@ describe("a plate behind a panel of its own", () => {
     for (const {anchorX, movedBy} of PANELS) {
         test(`stays centred on a panel anchored at ${anchorX} beside a notch`, () => {
             const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: PANEL_WIDTH, height: PANEL_ROWS});
-            const panel = world.entityManager.createEntity("panel", [Object.assign(new UiOffset(), {anchorX}), size, Object.assign(new UiBox(), {border: "double", borderColor: TextColor.packedRgb(GOLD_RGB)})]);
+            const panel = world.entityManager.createEntity("panel", [Object.assign(new UiOffset(), {anchorX}), size, Object.assign(new UiBox(), {border: "double", borderColor: TextColor.packedRgb(GOLD)})]);
             const settle = (): void => {
                 for (let step = 0; step < SETTLE_STEPS; step++) world.step();
             };

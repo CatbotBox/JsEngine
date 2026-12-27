@@ -1,5 +1,6 @@
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {rgbOfPixel} from "../pixels/pixelPacking";
+import {Color} from "../../engine/rendering/color";
 import {PresentationStats} from "../../engine/rendering/presentationStats";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {GPU_TEXTURE_USAGE} from "./gpuTypes";
@@ -24,7 +25,6 @@ export const FRAME_REPEATED = "repeated";
 export type GpuFrameFinish = typeof FRAME_FINISHED | typeof FRAME_REPEATED;
 const REVERSED_DEPTH_CLEAR = 0;
 const OPAQUE_CLEAR_ALPHA = 1;
-const BLACK_RGB = 0;
 
 function releaseNothing(): void {
 }
@@ -33,7 +33,7 @@ function loadOpOver(canvasDrawn: boolean): GPULoadOp {
     return canvasDrawn ? "load" : "clear";
 }
 
-export function clearColorOf(rgb: number): GPUColor {
+export function clearColorOf(rgb: Color): GPUColor {
     return {
         r: ((rgb >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX,
         g: ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX,
@@ -122,7 +122,7 @@ export class GpuFrame {
         };
     }
 
-    public beginScene(clearRgb: number, sampleCount: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
+    public beginScene(clearRgb: Color, sampleCount: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
         this.releaseHdrTargets();
         this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
         const canvasView = this.canvasView();
@@ -133,7 +133,7 @@ export class GpuFrame {
     }
 
     public beginHdrScene(
-        clearRgb: number, sampleCount: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number, requestedBloomLevels: number,
+        clearRgb: Color, sampleCount: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number, requestedBloomLevels: number,
     ): GPURenderPassEncoder {
         this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
         const widthPx = this.canvas.width, heightPx = this.canvas.height;
@@ -152,7 +152,7 @@ export class GpuFrame {
         this.sceneDrawn = true;
     }
 
-    public beginSpriteLayer(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
+    public beginSpriteLayer(clearRgb: Color, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
         const overScene = this.sceneDrawn;
         if (!overScene) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
         const canvasView = this.canvasView();
@@ -191,7 +191,7 @@ export class GpuFrame {
         const canvasView = this.canvasView();
         const uploadedBytes = this.overlay.upload(frame);
         const encoder = this.currentEncoder();
-        const clearValue = clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel));
+        const clearValue = clearColorOf(frame.drawnTiles === undefined ? Color.BLACK : rgbOfPixel(frame.drawnTiles.backgroundPixel));
         let canvasDrawn = this.sceneDrawn;
         if (this.overlay.showsPixels || (ui === undefined && !canvasDrawn)) {
             this.encodeOverlay(encoder, canvasView, clearValue, loadOpOver(canvasDrawn));

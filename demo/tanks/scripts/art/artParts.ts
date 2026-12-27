@@ -1,6 +1,7 @@
 import type {ArtCanvas} from "./artCanvas";
 import {centreOf, depthOf, distanceTo, reachOf} from "./artShapes";
 import type {ArtShape} from "./artShapes";
+import {Color} from "@jsengine/engine/rendering";
 import {mixedRgb, scaledRgb} from "../look/pixelCanvas";
 
 export interface ArtStripes {
@@ -12,7 +13,7 @@ export interface ArtStripes {
 
 export interface ArtPart {
     readonly shape: ArtShape;
-    readonly rgb?: number;
+    readonly rgb?: Color;
     readonly tone?: number;
     readonly mix?: number;
     readonly relief?: number;
@@ -28,15 +29,14 @@ export interface ArtFrame {
     readonly x: number;
     readonly y: number;
     readonly turnRad: number;
-    readonly tint: number;
+    readonly tint: Color;
     readonly slideUnits?: number;
     readonly rollUnits?: number;
     readonly clipHalfUnits?: number;
     readonly smooth?: true;
 }
 
-const WHITE = 0xffffff;
-const BLACK = 0;
+const WHITE = Color.hex("#ffffff");
 const WHOLE = 1;
 const HALF = 0.5;
 const NONE = 0;
@@ -54,10 +54,10 @@ export const LIGHT_Y = -0.835;
 export const PLAIN_FRAME: ArtFrame = {x: 0, y: 0, turnRad: 0, tint: WHITE};
 export const SMOOTH_FRAME: ArtFrame = {...PLAIN_FRAME, smooth: true};
 
-function partRgb(part: ArtPart, tint: number): number {
+function partRgb(part: ArtPart, tint: Color): Color {
     const base = part.rgb ?? tint, toned = part.tone === undefined ? base : scaledRgb(base, part.tone);
     if (part.mix === undefined) return toned;
-    return part.mix >= NONE ? mixedRgb(toned, WHITE, part.mix) : mixedRgb(toned, BLACK, -part.mix);
+    return part.mix >= NONE ? mixedRgb(toned, WHITE, part.mix) : mixedRgb(toned, Color.BLACK, -part.mix);
 }
 
 function stripeLight(stripes: ArtStripes, x: number, y: number, rollUnits: number, pixelsPerUnit: number): number {
@@ -88,7 +88,7 @@ function paintSide(canvas: ArtCanvas, part: ArtPart, frame: ArtFrame, side: numb
     const slide = part.slides === true ? frame.slideUnits ?? NONE : NONE, centre = centreOf(shape), depth = depthOf(shape), grow = Math.max(NONE, pixel * HALF - depth), reach = reachOf(shape) + soft + grow + pixel;
     const offsetX = frame.x + castPixels * pixel, offsetY = frame.y + castPixels * pixel, localX = centre[0] - slide, localY = centre[1] * side;
     const middleX = offsetX + localX * cos - localY * sin, middleY = offsetY + localX * sin + localY * cos;
-    const casting = castPixels > NONE, rgb = casting ? BLACK : partRgb(part, frame.tint), opacity = casting ? CAST_OPACITY : part.opacity ?? WHOLE;
+    const casting = castPixels > NONE, rgb = casting ? Color.BLACK : partRgb(part, frame.tint), opacity = casting ? CAST_OPACITY : part.opacity ?? WHOLE;
     const relief = casting || depth < MIN_BEVELLED_PIXELS * pixel ? NONE : part.relief ?? NONE, roll = frame.rollUnits ?? NONE, clip = frame.clipHalfUnits ?? Number.POSITIVE_INFINITY;
     const lastRow = canvas.rowAt(middleY + reach), lastColumn = canvas.columnAt(middleX + reach), firstColumn = canvas.columnAt(middleX - reach);
     for (let row = canvas.rowAt(middleY - reach); row < lastRow; row++) {

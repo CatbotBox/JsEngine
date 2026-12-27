@@ -1,4 +1,5 @@
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../../../engine/rendering/packedRgb";
+import {Color} from "../../../engine/rendering/color";
+import {CHANNEL_MASK, CHANNEL_MAX, clampToByte, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
 import {pixelOfRgb} from "../pixelPacking";
 
@@ -23,13 +24,13 @@ export class SpriteSourceRow {
     private opacity = 1;
     private fade = 1;
 
-    public begin(sizeX: number, tint: number, opacity: number, depth: number, maxDepthFade: number): void {
+    public begin(sizeX: number, tint: Color, opacity: number, depth: number, maxDepthFade: number): void {
         if (this.alpha.length < sizeX) {
             this.rgb = new Int32Array(sizeX);
             this.pixels = new Int32Array(sizeX);
             this.alpha = new Float64Array(sizeX);
         }
-        this.tinted = tint !== WHITE_RGB;
+        this.tinted = tint !== Color.WHITE;
         this.tintR = ((tint >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
         this.tintG = ((tint >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX;
         this.tintB = (tint & CHANNEL_MASK) / CHANNEL_MAX;
@@ -55,7 +56,7 @@ export class SpriteSourceRow {
                 g *= fade;
                 b *= fade;
             }
-            const rgb = (clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(b);
+            const rgb = ((clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(b)) as Color;
             this.rgb[column] = rgb;
             this.pixels[column] = pixelOfRgb(rgb);
         }

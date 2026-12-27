@@ -1,11 +1,11 @@
+import {Color} from "../src/engine/rendering";
+import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../src/engine/rendering/packedRgb";
 import {ALPHA, MASKABLE_SAFE_DIAMETER_FRACTION, OPAQUE_ALPHA, RGBA_CHANNELS} from "./appIconDrawing";
 import type {AppIconArt} from "./appIconDrawing";
 
-export type Rgb = readonly [number, number, number];
-
 export interface IconMotif {
     readonly rows: readonly string[];
-    readonly colors: Readonly<Record<string, Rgb>>;
+    readonly colors: Readonly<Record<string, Color>>;
 }
 
 interface CellGrid {
@@ -16,26 +16,26 @@ interface CellGrid {
 
 export const EMPTY_CELL = ".";
 
-const BACKGROUND_TOP: Rgb = [26, 34, 56];
-const BACKGROUND_BOTTOM: Rgb = [11, 15, 28];
-const CELL_GRID_LINE: Rgb = [36, 46, 74];
+const BACKGROUND_TOP = Color.hex("#1a2238");
+const BACKGROUND_BOTTOM = Color.hex("#0b0f1c");
+const CELL_GRID_LINE = Color.hex("#242e4a");
 const MIN_CELL_PX_FOR_GAPS = 8;
 const CELL_GAP_FRACTION = 0.1;
 const MIN_CELL_PX_FOR_GRID_LINES = 8;
 const CELL_PX_PER_GRID_LINE_PX = 24;
-const RED = 0, GREEN = 1, BLUE = 2;
+const BLUE_SHIFT = 0;
 const HALF = 0.5;
 
-function mix(from: Rgb, to: Rgb, amount: number): Rgb {
-    const channel = (index: number): number => Math.round(from[index] + (to[index] - from[index]) * amount);
-    return [channel(RED), channel(GREEN), channel(BLUE)];
+function mix(from: Color, to: Color, amount: number): Color {
+    const channel = (shift: number): number => Math.round((from >> shift & CHANNEL_MASK) + ((to >> shift & CHANNEL_MASK) - (from >> shift & CHANNEL_MASK)) * amount);
+    return Color.rgb(channel(RED_SHIFT), channel(GREEN_SHIFT), channel(BLUE_SHIFT));
 }
 
 function pxInCell(px: number, {cellPx, motifStartPx}: CellGrid): number {
     return ((px - motifStartPx) % cellPx + cellPx) % cellPx;
 }
 
-function motifColorAt(motif: IconMotif, x: number, y: number, grid: CellGrid): Rgb | undefined {
+function motifColorAt(motif: IconMotif, x: number, y: number, grid: CellGrid): Color | undefined {
     const {cellPx, motifStartPx} = grid;
     const symbol = motif.rows[Math.floor((y - motifStartPx) / cellPx)]?.[Math.floor((x - motifStartPx) / cellPx)] ?? EMPTY_CELL;
     if (symbol === EMPTY_CELL) return undefined;
@@ -46,7 +46,7 @@ function motifColorAt(motif: IconMotif, x: number, y: number, grid: CellGrid): R
     return isLit(x) && isLit(y) ? motif.colors[symbol] : undefined;
 }
 
-function backgroundAt(x: number, y: number, grid: CellGrid): Rgb {
+function backgroundAt(x: number, y: number, grid: CellGrid): Color {
     const gradient = mix(BACKGROUND_TOP, BACKGROUND_BOTTOM, y / (grid.sizePx - 1));
     if (grid.cellPx < MIN_CELL_PX_FOR_GRID_LINES) return gradient;
     const lineWidthPx = Math.max(1, Math.floor(grid.cellPx / CELL_PX_PER_GRID_LINE_PX));
@@ -59,7 +59,8 @@ function drawCells(motif: IconMotif, grid: CellGrid): Uint8Array {
     for (let y = 0; y < sizePx; y++) {
         for (let x = 0; x < sizePx; x++) {
             const i = (y * sizePx + x) * RGBA_CHANNELS;
-            rgba.set(motifColorAt(motif, x, y, grid) ?? backgroundAt(x, y, grid), i);
+            const color = motifColorAt(motif, x, y, grid) ?? backgroundAt(x, y, grid);
+            rgba.set([color >> RED_SHIFT & CHANNEL_MASK, color >> GREEN_SHIFT & CHANNEL_MASK, color & CHANNEL_MASK], i);
             rgba[i + ALPHA] = OPAQUE_ALPHA;
         }
     }

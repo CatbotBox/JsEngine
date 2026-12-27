@@ -32,6 +32,7 @@ export interface BlueprintCatalogParameter {
     readonly name: string;
     readonly type: BlueprintValueType;
     readonly optional: boolean;
+    readonly takesColor?: boolean;
 }
 
 export interface BlueprintCatalogFunction {

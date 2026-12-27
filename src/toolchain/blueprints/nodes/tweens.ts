@@ -16,6 +16,7 @@ import {
 import {ALWAYS_A_SIDE_EFFECT, NO_SETTINGS} from "../blueprintNodeDefinition";
 import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, EXEC_THEN, execInput, execOutput, optionalInput, PENDING_ENTITY} from "../blueprintPins";
+import {packedColorText} from "./scriptCalls";
 
 type TargetConversion = (context: StatementContext, to: string) => string;
 
@@ -81,7 +82,7 @@ function tweenNode(target: TweenTarget): StatementNodeDefinition {
 export const TWEEN_POSITION_NODE = tweenNode({name: "position", title: "Tween Position", tween: TWEEN_POSITION, toType: "vec3"});
 export const TWEEN_ROTATION_NODE = tweenNode({name: "rotation", title: "Tween Rotation", tween: TWEEN_ROTATION, toType: "vec3", conversion: eulerDegreesToRotation});
 export const TWEEN_SCALE_NODE = tweenNode({name: "scale", title: "Tween Scale", tween: TWEEN_SCALE, toType: "vec3"});
-export const TWEEN_SPRITE_TINT_NODE = tweenNode({name: "spriteTint", title: "Tween Sprite Tint", tween: TWEEN_SPRITE_TINT, toType: "integer"});
+export const TWEEN_SPRITE_TINT_NODE = tweenNode({name: "spriteTint", title: "Tween Sprite Tint", tween: TWEEN_SPRITE_TINT, toType: "integer", conversion: packedColorText});
 export const TWEEN_SPRITE_OPACITY_NODE = tweenNode({name: "spriteOpacity", title: "Tween Sprite Opacity", tween: TWEEN_SPRITE_OPACITY, toType: "number"});
 export const TWEEN_UI_OFFSET_NODE = tweenNode({name: "uiOffset", title: "Tween UI Offset", tween: TWEEN_UI_OFFSET, toType: "vec2"});
 

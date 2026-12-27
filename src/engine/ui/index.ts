@@ -127,7 +127,7 @@ export {
     UI_COLOR_FIELD_THEME_RESOURCE_NAME,
     UiColorFieldTheme,
 } from "./fields/uiColorFieldTheme";
-export {colorLuma, hexColorText, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./fields/uiColorValue";
+export {colorLuma, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./fields/uiColorValue";
 export {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./fields/uiColorPickerKeys";
 export {UiColorFieldSystem, UI_COLOR_FIELD_SYSTEMS} from "./fields/uiColorFieldSystem";
 export {UiColorFieldLookSystem} from "./fields/uiColorFieldLookSystem";

@@ -6,6 +6,7 @@ import type {Component, ComponentCtor} from "../../../core";
 import {ENGINE_COMPONENT_CATEGORIES} from "../../../scene/engineComponentSchemas";
 import {serializeWorld} from "../../../scene/sceneSerialization";
 import {deserializeInto} from "../../../scene/sceneDeserialization";
+import {Color} from "../../color";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../scene/sceneDocument";
 import {SpotLight, WIDEST_SPOT_CONE_ANGLE} from "./spotLight";
 import {SphereAreaLight} from "./sphereAreaLight";
@@ -25,37 +26,37 @@ interface SchemaCase {
 const SCHEMA_CASES: readonly SchemaCase[] = [
     {
         name: "SpotLight", type: SpotLight,
-        component: () => Object.assign(new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), {castsShadows: true}),
+        component: () => Object.assign(new SpotLight(12, 0.25, 0.5, Color.hex("#ffd9a0"), 2), {castsShadows: true}),
         json: {range: 12, innerConeAngle: 0.25, outerConeAngle: 0.5, color: "#ffd9a0", intensity: 2, castsShadows: true},
     },
     {
         name: "SphereAreaLight", type: SphereAreaLight,
-        component: () => new SphereAreaLight(8, 0.5, 0xFF8040, 1.5),
+        component: () => new SphereAreaLight(8, 0.5, Color.hex("#ff8040"), 1.5),
         json: {range: 8, radius: 0.5, color: "#ff8040", intensity: 1.5, castsShadows: false},
     },
     {
         name: "TubeAreaLight", type: TubeAreaLight,
-        component: () => Object.assign(new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), {castsShadows: true}),
+        component: () => Object.assign(new TubeAreaLight(9, 4, 0.125, Color.hex("#60d0ff"), 1.25), {castsShadows: true}),
         json: {range: 9, length: 4, radius: 0.125, color: "#60d0ff", intensity: 1.25, castsShadows: true},
     },
     {
         name: "RectAreaLight", type: RectAreaLight,
-        component: () => new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
+        component: () => new RectAreaLight(7, 3, 1.5, Color.hex("#f0f0ff"), 0.75),
         json: {range: 7, width: 3, height: 1.5, color: "#f0f0ff", intensity: 0.75, castsShadows: false},
     },
     {
         name: "HemisphereLight", type: HemisphereLight,
-        component: () => new HemisphereLight(0x9EC8FF, 0x5A4030, 0.5),
+        component: () => new HemisphereLight(Color.hex("#9ec8ff"), Color.hex("#5a4030"), 0.5),
         json: {skyColor: "#9ec8ff", groundColor: "#5a4030", intensity: 0.5},
     },
     {
         name: "DirectionalLight", type: DirectionalLight,
-        component: () => Object.assign(new DirectionalLight(0xFFF4E0, 0.9), {castsShadows: false}),
+        component: () => Object.assign(new DirectionalLight(Color.hex("#fff4e0"), 0.9), {castsShadows: false}),
         json: {color: "#fff4e0", intensity: 0.9, castsShadows: false},
     },
     {
         name: "PointLight", type: PointLight,
-        component: () => Object.assign(new PointLight(14, 0x4FA3F7, 1.2), {castsShadows: true}),
+        component: () => Object.assign(new PointLight(14, Color.hex("#4fa3f7"), 1.2), {castsShadows: true}),
         json: {range: 14, color: "#4fa3f7", intensity: 1.2, castsShadows: true},
     },
 ];

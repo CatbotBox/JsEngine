@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
-import {BLACK_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -72,7 +72,7 @@ export class SwitchGateSystem extends System {
         const targetY = open ? gate.closedYUnits - tuning.sinkUnits : gate.closedYUnits;
         const offsetUnits = targetY - position.y, settled = Math.abs(offsetUnits) < SETTLED_UNITS || this._stepSeconds <= NO_STEP_SECONDS;
         const speed = settled ? STILL : Math.max(-tuning.speedUnitsPerSecond, Math.min(tuning.speedUnitsPerSecond, offsetUnits / this._stepSeconds));
-        const channel = switchChannelOf(this._config, gate.channel), color = channel?.color ?? BLACK_RGB, look = this._rich ? mesh.mesh : channelMeshOr(channel?.gateMesh, mesh.mesh);
+        const channel = switchChannelOf(this._config, gate.channel), color = channel?.color ?? Color.BLACK, look = this._rich ? mesh.mesh : channelMeshOr(channel?.gateMesh, mesh.mesh);
         if (gate.open === open && velocity.yUnitsPerSecond === speed && mesh.color === color && mesh.mesh === look) return Unchanged;
         gate.open = open;
         velocity.yUnitsPerSecond = speed;

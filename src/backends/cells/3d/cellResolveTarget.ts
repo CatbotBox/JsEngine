@@ -1,13 +1,14 @@
 import {ScreenBuffer} from "../screenBuffer";
+import {Color} from "../../../engine/rendering/color";
 import {BLUE_SUM_MASK, GREEN_SUM_MASK, GREEN_SUM_SHIFT, RED_SUM_SHIFT, UNCOVERED_COUNT_SHIFT} from "../../../engine/rendering/3d/software";
 import type {RasterTarget, SubsampleLayers} from "../../../engine/rendering/3d/software";
-import {BLACK_RGB, PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 
 const WHOLE_CELL = {first: 0, step: 1}, TOP_HALVES = {first: 0, step: 2}, BOTTOM_HALVES = {first: 1, step: 2};
 
 export interface CellResolveConfig {
     colorQuantMask: number;
-    backgroundColor?: number;
+    backgroundColor?: Color;
 }
 
 export class CellResolveTarget implements RasterTarget {
@@ -51,7 +52,7 @@ export class CellResolveTarget implements RasterTarget {
     private resolveCells(layers: SubsampleLayers, outDepth: Float32Array, outColor: Int32Array, sumRows: {readonly first: number; readonly step: number}): void {
         const {width, height, sums: {nearestDepth, redAndBlue, greenAndUncovered}} = layers, sampleCount = layers.supersampleX * layers.supersampleY;
         const quantMask = this.config.colorQuantMask & PACKED_RGB_MASK;
-        const background = (this.config.backgroundColor ?? BLACK_RGB) & PACKED_RGB_MASK;
+        const background = (this.config.backgroundColor ?? Color.BLACK) & PACKED_RGB_MASK;
         const bgR = (background >> RED_SHIFT) & CHANNEL_MASK, bgG = (background >> GREEN_SHIFT) & CHANNEL_MASK, bgB = background & CHANNEL_MASK;
 
         for (let cy = 0, out = 0; cy < height; cy++) {

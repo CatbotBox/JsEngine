@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
@@ -6,8 +7,8 @@ import {MAT4_FLOATS} from "../../engine/math/mat4Layout";
 import {GpuInstanceBatcher, INSTANCE_FLOATS, INSTANCE_MATRIX_OFFSET, INSTANCE_PARAMS_OFFSET, INSTANCE_TINT_OFFSET} from "./gpuInstanceBatcher";
 import {LIT_SURFACE_SHADER, SURFACE_SHADER_PARAMS} from "./gpuSurfaceShader";
 
-const WHITE = 0xFFFFFF;
-const ORANGE = 0xFF8000;
+const WHITE = Color.hex("#ffffff");
+const ORANGE = Color.hex("#ff8000");
 const ORANGE_GREEN = 0x80;
 const CHANNEL_MAX = 0xFF;
 const GROWN_CAPACITY = 512;

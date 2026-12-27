@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
-import type {Int, PrefabAsset, Rgb} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset} from "@jsengine/engine/scene";
 import {SWARM_CATEGORY} from "../componentConventions";
 
 export const DasherPhase = {
@@ -31,14 +31,14 @@ export class Dasher extends Component {
     public windUpMs = 0;
     public lungeMs = 0;
     public lungeSpeedUnitsPerSecond = 0;
-    public windUpTint: Rgb = WHITE_RGB;
+    public windUpTint: Color = Color.WHITE;
     public flashIntervalMs = 0;
     public phase: DasherPhase = DasherPhase.Drifting;
     public phaseRemainingMs = 0;
     public lungeX = 0;
     public lungeY = 0;
     public shownPhase: DasherPhase | undefined = undefined;
-    public restTint: Rgb = WHITE_RGB;
+    public restTint: Color = Color.WHITE;
     public windUpElapsedMs = 0;
 }
 

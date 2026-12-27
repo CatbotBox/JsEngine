@@ -8,9 +8,9 @@ import {drawHead} from "./face";
 import {ArmPlace, Holding, Luggage} from "./pose";
 import {CRIMSON, DARK_LEATHER, FAIR, GOLD, GREY_HAIR, LEATHER, LENS, LINEN, PARCHMENT, ROSY, SNOW_BEARD, TANNED, WARM_CHEEK} from "./wardrobe";
 
-const FLOUR = shaded(0xffffff, 0xf0ece4, 0xbcb4b4);
-const BRICK_DRESS = shaded(0xe88868, 0xc4604a, 0x883a36);
-const CHESTNUT_HAIR = shaded(0x9c5a38, 0x744028, 0x4c281e);
+const FLOUR = shaded("#ffffff", "#f0ece4", "#bcb4b4");
+const BRICK_DRESS = shaded("#e88868", "#c4604a", "#883a36");
+const CHESTNUT_HAIR = shaded("#9c5a38", "#744028", "#4c281e");
 const MARTA_ARMS: ArmLook = {sleeve: BRICK_DRESS, hand: FAIR, shoulderY: 23};
 
 const MARTA: PersonArt = {
@@ -24,7 +24,7 @@ const MARTA: PersonArt = {
         drawArms(canvas, pose, ArmPlace.BeforeBody, MARTA_ARMS);
         drawFacing(canvas, pose, () => {
             canvas.layer(layer => layer.stamp([" hhh", "hhhh", "hhhh", "hhhh", " hhh"], left - 2, top + 3, {h: CHESTNUT_HAIR}));
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat(0x5a3020), cheek: flat(0xe87c6c)});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat("#5a3020"), cheek: flat("#e87c6c")});
             canvas.detail(layer => layer.stamp(["ww", " w"], left + 3, top + 8, {w: FLOUR}));
             canvas.layer(layer => layer.stamp(["hhh", "hhh", "hh ", "h  "], left, top + 2, {h: CHESTNUT_HAIR}));
             canvas.layer(layer => layer.stamp([
@@ -43,10 +43,10 @@ const MARTA: PersonArt = {
     },
 };
 
-const MOSS_WAISTCOAT = shaded(0x8aa050, 0x647a38, 0x425428);
-const SLATE_TROUSERS = shaded(0x74707c, 0x54505e, 0x383644);
-const PACK_CANVAS = shaded(0xb8865a, 0x8e623e, 0x60402c);
-const SPECTACLES = flat(0xb4602c);
+const MOSS_WAISTCOAT = shaded("#8aa050", "#647a38", "#425428");
+const SLATE_TROUSERS = shaded("#74707c", "#54505e", "#383644");
+const PACK_CANVAS = shaded("#b8865a", "#8e623e", "#60402c");
+const SPECTACLES = flat("#b4602c");
 const TOBIAS_ARMS: ArmLook = {sleeve: LINEN, hand: FAIR};
 
 const TOBIAS: PersonArt = {
@@ -79,10 +79,10 @@ const TOBIAS: PersonArt = {
     },
 };
 
-const NAVY_COAT = shaded(0x5878b8, 0x3a5690, 0x263a66);
-const NAVY_TROUSERS = shaded(0x54586c, 0x3c4054, 0x282c3c);
-const GINGER = shaded(0xf0a050, 0xcc7430, 0x8c4a22);
-const LANTERN_GLOW = flat(0xffe880);
+const NAVY_COAT = shaded("#5878b8", "#3a5690", "#263a66");
+const NAVY_TROUSERS = shaded("#54586c", "#3c4054", "#282c3c");
+const GINGER = shaded("#f0a050", "#cc7430", "#8c4a22");
+const LANTERN_GLOW = flat("#ffe880");
 const LANTERN_ON_FLOOR: Point = [2, 33];
 const LANTERN_REACH: Point = [-3, 0];
 const LANTERN_ROWS = [
@@ -104,7 +104,7 @@ const BRAM: PersonArt = {
         drawArms(canvas, pose, ArmPlace.BehindBody, BRAM_ARMS);
         drawLegs(canvas, pose, {trousers: NAVY_TROUSERS, boots: DARK_LEATHER});
         drawTorso(canvas, pose, [[-8, 18], [8, 18], [9, 26], [8, 36], [-8, 36], [-9, 26]], NAVY_COAT);
-        canvas.detail(layer => layer.rect(lean - 8, 30 + bob, 16, 2, flat(0x4e3022)).rect(lean + 1, 30 + bob, 3, 2, GOLD).stamp(["g  g", "    ", "g  g", "    ", "g  g"], lean, 22 + bob, {g: GOLD}));
+        canvas.detail(layer => layer.rect(lean - 8, 30 + bob, 16, 2, flat("#4e3022")).rect(lean + 1, 30 + bob, 3, 2, GOLD).stamp(["g  g", "    ", "g  g", "    ", "g  g"], lean, 22 + bob, {g: GOLD}));
         const [lanternX, lanternY] = pose.luggage === Luggage.SetDown ? LANTERN_ON_FLOOR : nearHandSpot(pose, LANTERN_REACH);
         canvas.layer(layer => layer.stamp(LANTERN_ROWS, lanternX, lanternY, {i: DARK_LEATHER, y: GOLD, w: LANTERN_GLOW}));
         drawArms(canvas, pose, ArmPlace.BeforeBody, BRAM_ARMS);
@@ -134,12 +134,12 @@ const BRAM: PersonArt = {
     },
 };
 
-const PIP_HAIR = shaded(0x7c5a44, 0x583c30, 0x382420);
-const PIP_JUMPER = shaded(0x9ccc60, 0x6c9c40, 0x466a30);
-const PIP_BREECHES = shaded(0x8c6c58, 0x6a4e40, 0x48342c);
-const SCARF_RED = shaded(0xf06050, 0xcc3c38, 0x8c2430);
-const SCARF_CREAM = shaded(0xfff4d8, 0xf0dcb4, 0xc0a07c);
-const FRECKLE = flat(0xb8683c);
+const PIP_HAIR = shaded("#7c5a44", "#583c30", "#382420");
+const PIP_JUMPER = shaded("#9ccc60", "#6c9c40", "#466a30");
+const PIP_BREECHES = shaded("#8c6c58", "#6a4e40", "#48342c");
+const SCARF_RED = shaded("#f06050", "#cc3c38", "#8c2430");
+const SCARF_CREAM = shaded("#fff4d8", "#f0dcb4", "#c0a07c");
+const FRECKLE = flat("#b8683c");
 const PIP_ARMS: ArmLook = {sleeve: PIP_JUMPER, hand: FAIR, shoulderY: 30};
 
 const PIP: PersonArt = {
@@ -176,11 +176,11 @@ const PIP: PersonArt = {
     },
 };
 
-const NIGHT_CLOAK = shaded(0x5c7088, 0x3c4c60, 0x263242);
-const SABLE_LEATHER = shaded(0x6c5650, 0x4e3c3a, 0x342828);
-const PALE_HAIR = shaded(0xffffff, 0xdce0e8, 0x9ca4b4);
-const PATCH = flat(0x18121a);
-const SCAR = flat(0x8a4038);
+const NIGHT_CLOAK = shaded("#5c7088", "#3c4c60", "#263242");
+const SABLE_LEATHER = shaded("#6c5650", "#4e3c3a", "#342828");
+const PALE_HAIR = shaded("#ffffff", "#dce0e8", "#9ca4b4");
+const PATCH = flat("#18121a");
+const SCAR = flat("#8a4038");
 const SABLE_ARMS: ArmLook = {sleeve: NIGHT_CLOAK, hand: SABLE_LEATHER};
 
 const SABLE: PersonArt = {
@@ -221,9 +221,9 @@ const SABLE: PersonArt = {
     },
 };
 
-const RED_HAIR = shaded(0xf07848, 0xc84828, 0x842a22);
-const GREEN_DRESS = shaded(0x6cc070, 0x3e8e4c, 0x285e38);
-const DARK_BODICE = shaded(0x4c6448, 0x344a36, 0x223226);
+const RED_HAIR = shaded("#f07848", "#c84828", "#842a22");
+const GREEN_DRESS = shaded("#6cc070", "#3e8e4c", "#285e38");
+const DARK_BODICE = shaded("#4c6448", "#344a36", "#223226");
 const NETTIE_ARMS: ArmLook = {sleeve: LINEN, hand: FAIR, shoulderY: 22};
 
 const NETTIE: PersonArt = {
@@ -240,7 +240,7 @@ const NETTIE: PersonArt = {
         canvas.layer(layer => layer.stamp(["ww  ", "www ", "wwww", "wwww", "rrrr", "wwww"], lean - 8, 19 + bob, {w: FLOUR, r: CRIMSON}));
         drawFacing(canvas, pose, () => {
             canvas.layer(layer => layer.stamp(["  hhhh  ", " hhhhhh ", "hhhhhhhh", "hhhhhhhh", " hhhhhh ", "  gggg  "], left, top - 7, {h: RED_HAIR, g: GREEN_DRESS}));
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat(0x8c3420), cheek: ROSY});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat("#8c3420"), cheek: ROSY});
             canvas.layer(layer => layer.stamp([
                 "    hhhhhh    ",
                 "  hhhhhhhhhhh ",
@@ -262,8 +262,8 @@ const NETTIE: PersonArt = {
     },
 };
 
-const BLUE_ROBE = shaded(0x78a0e8, 0x4a70c4, 0x2e4888);
-const HERB = flat(0x7cc850);
+const BLUE_ROBE = shaded("#78a0e8", "#4a70c4", "#2e4888");
+const HERB = flat("#7cc850");
 const ALDO_ARMS: ArmLook = {sleeve: BLUE_ROBE, hand: FAIR, shoulderY: 22};
 
 const ALDO: PersonArt = {
@@ -303,10 +303,10 @@ const ALDO: PersonArt = {
     },
 };
 
-const PLUM_DRESS = shaded(0xb868c0, 0x84408c, 0x54265e);
-const PLUM_PANEL = shaded(0xf0c8e4, 0xd49cc8, 0x986898);
-const POWDERED_HAIR = shaded(0xfffaf4, 0xe8dcdc, 0xb4a0ac);
-const FAN = shaded(0xfff4d8, 0xf8d890, 0xd0a050);
+const PLUM_DRESS = shaded("#b868c0", "#84408c", "#54265e");
+const PLUM_PANEL = shaded("#f0c8e4", "#d49cc8", "#986898");
+const POWDERED_HAIR = shaded("#fffaf4", "#e8dcdc", "#b4a0ac");
+const FAN = shaded("#fff4d8", "#f8d890", "#d0a050");
 const FAN_ROWS = [
     "    fpf    ",
     "  pffpffp  ",
@@ -334,7 +334,7 @@ const ODILE: PersonArt = {
         drawArms(canvas, pose, ArmPlace.BeforeBody, ODILE_ARMS);
         drawFacing(canvas, pose, () => {
             canvas.layer(layer => layer.stamp(["   pp", "  ppp", " ppp ", "pppp ", "ppp  ", "pp   "], left - 3, top - 11, {p: PLUM_DRESS}));
-            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat(0x8c7078), cheek: flat(0xec7c84)});
+            drawHead(canvas, left, top, pose.mood, {skin: FAIR, brow: flat("#8c7078"), cheek: flat("#ec7c84")});
             canvas.layer(layer => layer.stamp([
                 "     hhhhh     ",
                 "   hhhhhhhhh   ",
@@ -355,7 +355,7 @@ const ODILE: PersonArt = {
                 "hhhh           ",
                 " hh            ",
             ], left - 2, top - 10, {h: POWDERED_HAIR, g: GOLD}));
-            canvas.detail(layer => layer.put(left + 9, top + 8, flat(0x5a2a34)));
+            canvas.detail(layer => layer.put(left + 9, top + 8, flat("#5a2a34")));
         });
         drawArms(canvas, pose, ArmPlace.BeforeHead, ODILE_ARMS);
         if (pose.holding === Holding.Nothing && pose.farArm !== ArmPlace.BeforeBody) canvas.layer(layer => layer.stamp(FAN_ROWS, ...farHandSpot(pose, FAN_REACH), {f: FAN, p: PLUM_DRESS}));

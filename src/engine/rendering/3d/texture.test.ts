@@ -5,6 +5,7 @@ import {Mesh} from "./mesh";
 import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
+import {Color} from "../color";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
 
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
@@ -53,10 +54,10 @@ describe("Texture", () => {
 
     test("sample uses nearest texel and wraps", () => {
         const texture = Texture.fromRgba(4, 4, checkerRgba(4, 4));
-        expect(texture.sample(0, 0.1, 0.1) & 0xFFFFFF).toBe(0xFFFFFF);
-        expect(texture.sample(0, 0.3, 0.1) & 0xFFFFFF).toBe(0x000000);
-        expect(texture.sample(0, 1.1, -0.9) & 0xFFFFFF).toBe(0xFFFFFF);
-        expect(texture.sample(5, 0.5, 0.5) & 0xFFFFFF).toBe(0x808080);
+        expect(texture.sample(0, 0.1, 0.1) & 0xFFFFFF).toBe(Color.hex("#ffffff"));
+        expect(texture.sample(0, 0.3, 0.1) & 0xFFFFFF).toBe(Color.hex("#000000"));
+        expect(texture.sample(0, 1.1, -0.9) & 0xFFFFFF).toBe(Color.hex("#ffffff"));
+        expect(texture.sample(5, 0.5, 0.5) & 0xFFFFFF).toBe(Color.hex("#808080"));
     });
 
     test("rejects empty images", () => {
@@ -67,7 +68,7 @@ describe("Texture", () => {
 describe("loadMaterialTextures", () => {
     test("one Texture fills the diffuse and specular slots of every material that names its file", () => {
         const path = "./demo/3d/models/cube/checker.png";
-        const a = new Material("a", 0xFFFFFF, path), b = new Material("b", 0xFFFFFF, path);
+        const a = new Material("a", Color.hex("#ffffff"), path), b = new Material("b", Color.hex("#ffffff"), path);
         b.specularTexturePath = path;
         loadMaterialTextures([a, b], disk);
         expect([a.diffuseTexture!.width, a.diffuseTexture!.levels.length]).toEqual([64, 7]);
@@ -76,7 +77,7 @@ describe("loadMaterialTextures", () => {
     });
 
     test("a missing file leaves the material untextured instead of throwing", () => {
-        const material = new Material("m", 0xFFFFFF, "./demo/3d/models/cube/does-not-exist.png");
+        const material = new Material("m", Color.hex("#ffffff"), "./demo/3d/models/cube/does-not-exist.png");
         loadMaterialTextures([material], disk);
         expect(material.diffuseTexture).toBeUndefined();
     });

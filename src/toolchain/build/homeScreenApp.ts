@@ -1,7 +1,7 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join} from "path";
-import {hexColorOf} from "../../engine/scene/hexColor";
-import {HOME_SCREEN_BACKGROUND_RGB, HOME_SCREEN_ICON_FOLDER, HOME_SCREEN_ICONS, homeScreenIconFiles} from "./homeScreenIcons";
+import {hexColorText} from "../../engine/rendering/hexColor";
+import {HOME_SCREEN_BACKGROUND, HOME_SCREEN_ICON_FOLDER, HOME_SCREEN_ICONS, homeScreenIconFiles} from "./homeScreenIcons";
 import type {HomeScreenIconPurpose} from "./homeScreenIcons";
 
 export interface HomeScreenProject {
@@ -36,7 +36,7 @@ const PNG_CONTENT_TYPE = "image/png";
 const MANIFEST_INDENT_SPACES = 2;
 
 export function homeScreenManifest({name, slug}: Pick<HomeScreenProject, "name" | "slug">): HomeScreenManifest {
-    const background = hexColorOf(HOME_SCREEN_BACKGROUND_RGB);
+    const background = hexColorText(HOME_SCREEN_BACKGROUND);
     return {
         name,
         short_name: name,

@@ -3,6 +3,7 @@ import type {World} from "../core";
 import {NetworkStats} from "../network/networkStats";
 import {PredictedSimulationGroup} from "../network/predictedSimulationGroup";
 import {PredictionTick} from "../network/predictionTick";
+import {Color} from "../rendering/color";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {WorldViewRect, worldViewRectInto} from "../rendering/screenUnits";
@@ -21,7 +22,7 @@ const PUSH_UNITS = 1;
 const LONG_LIFE_MS = 100_000;
 const WIDE_VIEW_UNITS = 10_000;
 const HALF_PIXEL = 0.5;
-const PUFF = Object.assign(new ParticleEffect(), {layers: [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(1, 1, 0xFFFFFF), lifetimeMs: new ParticleRange(LONG_LIFE_MS)})]});
+const PUFF = Object.assign(new ParticleEffect(), {layers: [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(1, 1, Color.hex("#ffffff")), lifetimeMs: new ParticleRange(LONG_LIFE_MS)})]});
 
 class PuffEveryPredictedStep extends System {
     protected override systemGroup() {

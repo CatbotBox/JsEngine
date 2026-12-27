@@ -1,10 +1,10 @@
-import {WHITE_RGB} from "../packedRgb";
+import {Color} from "../color";
 import {SpriteImage} from "./spriteImage";
 
 export const DEFAULT_SPRITE_PATTERN_CHAR = "#";
 
 export class SpritePatternColor {
-    public constructor(public char: string = DEFAULT_SPRITE_PATTERN_CHAR, public rgb: number = WHITE_RGB) {
+    public constructor(public char: string = DEFAULT_SPRITE_PATTERN_CHAR, public rgb: Color = Color.WHITE) {
     }
 }
 

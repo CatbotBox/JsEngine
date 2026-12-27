@@ -2,20 +2,21 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {mixRgb, OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {HALF} from "../../engine/math/units";
+import {Color} from "../../engine/rendering/color";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 
 const SIZE = {widthPx: 4, heightPx: 3};
-const BACKGROUND_RGB = 0x102030;
+const BACKGROUND_RGB = Color.hex("#102030");
 const PIXELS_PER_UNIT_X = 8;
-const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF;
+const RED_RGB = Color.hex("#ff0000"), BLUE_RGB = Color.hex("#0000ff");
 const NEAR = 1, FAR = 5;
 const HALF_ALPHA = 128;
 const FILL_LEFT = 1, FILL_TOP = 0, FILL_RIGHT = 3, FILL_BOTTOM = 2;
 
 const TILED_SIZE = {widthPx: DRAWN_TILE_SIZE_PX * 3 - 5, heightPx: DRAWN_TILE_SIZE_PX * 2 + 3};
-const OTHER_BACKGROUND_RGB = 0x405060;
-const GREEN_RGB = 0x00FF00;
+const OTHER_BACKGROUND_RGB = Color.hex("#405060");
+const GREEN_RGB = Color.hex("#00ff00");
 const DRAWN_RECTS = [
     {left: 2, top: 3, right: 20, bottom: 9},
     {left: DRAWN_TILE_SIZE_PX * 2, top: DRAWN_TILE_SIZE_PX * 2, right: TILED_SIZE.widthPx, bottom: TILED_SIZE.heightPx},
@@ -23,7 +24,7 @@ const DRAWN_RECTS = [
 const UNMARKED_X = DRAWN_TILE_SIZE_PX + 3, UNMARKED_Y = DRAWN_TILE_SIZE_PX + 2;
 const REDRAWN = new SnappedUiRect().set(5, 6, DRAWN_TILE_SIZE_PX * 2 + 4, DRAWN_TILE_SIZE_PX * 2 + 1);
 
-function tiledFramebuffer(backgroundRgb: number = BACKGROUND_RGB): PixelFramebuffer {
+function tiledFramebuffer(backgroundRgb: Color = BACKGROUND_RGB): PixelFramebuffer {
     const buffer = new PixelFramebuffer();
     buffer.beginFrame(TILED_SIZE, backgroundRgb, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
     return buffer;
@@ -57,8 +58,8 @@ describe("PixelFramebuffer", () => {
         expect([frame.widthPx, frame.heightPx, frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY]).toEqual([4, 3, 8, 16]);
         expect(Array.from(frame.rgba.subarray(frame.rgba.length - 4))).toEqual([0x10, 0x20, 0x30, 0xFF]);
         expect(buffer.depthAt(3, 2)).toBe(Number.POSITIVE_INFINITY);
-        buffer.writeRgb(1, NEAR, 0x123456);
-        expect([Array.from(frame.rgba.subarray(0, 8)), buffer.rgbAt(1, 0)]).toEqual([[0x10, 0x20, 0x30, 0xFF, 0x12, 0x34, 0x56, 0xFF], 0x123456]);
+        buffer.writeRgb(1, NEAR, Color.hex("#123456"));
+        expect([Array.from(frame.rgba.subarray(0, 8)), buffer.rgbAt(1, 0)]).toEqual([[0x10, 0x20, 0x30, 0xFF, 0x12, 0x34, 0x56, 0xFF], Color.hex("#123456")]);
     });
 
     test("a write keeps the nearer pixel and wins ties", () => {
@@ -83,15 +84,15 @@ describe("PixelFramebuffer", () => {
 
     test("blending mixes with the colour already there, skips invisible pixels and respects depth", () => {
         const buffer = framebuffer();
-        buffer.writeRgb(0, FAR, 0x000000);
-        buffer.blendRgb(0, NEAR, 0xFF8000, HALF);
-        expect(buffer.rgbAt(0, 0)).toBe(0x804000);
+        buffer.writeRgb(0, FAR, Color.hex("#000000"));
+        buffer.blendRgb(0, NEAR, Color.hex("#ff8000"), HALF);
+        expect(buffer.rgbAt(0, 0)).toBe(Color.hex("#804000"));
         expect(buffer.depthAt(0, 0)).toBe(NEAR);
         buffer.blendRgb(0, FAR, RED_RGB, 1);
-        expect(buffer.rgbAt(0, 0)).toBe(0x804000);
+        expect(buffer.rgbAt(0, 0)).toBe(Color.hex("#804000"));
         buffer.blendRgb(1, NEAR, RED_RGB, 0);
         expect([buffer.rgbAt(1, 0), buffer.depthAt(1, 0)]).toEqual([BACKGROUND_RGB, Number.POSITIVE_INFINITY]);
-        expect(mixRgb(0x000000, 0xFFFFFF, 1)).toBe(0xFFFFFF);
+        expect(mixRgb(Color.hex("#000000"), Color.hex("#ffffff"), 1)).toBe(Color.hex("#ffffff"));
     });
 
     test("a transparent frame keeps the background colour at zero alpha, a write over it is opaque and a blend keeps its own alpha", () => {

@@ -1,4 +1,5 @@
 import {errorText} from "../../debugging/errorText";
+import {Color} from "../../rendering/color";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "../networkLink";
 import {DEFAULT_CHAT_HISTORY_LENGTH, decodedClientMessage, encodedRoomMessage, NETWORK_ROOM_VERSION, randomRoomKey} from "./networkRoomMessages";
 import type {
@@ -68,14 +69,14 @@ interface JoinedOrJoining<Presence, Role extends string> {
     presence: Presence;
 }
 
-const RED = 0xE5484D;
-const GREEN = 0x30A46C;
-const BLUE = 0x0090FF;
-const ORANGE = 0xF76B15;
-const PURPLE = 0x8E4EC6;
-const TEAL = 0x12A594;
-const PINK = 0xD6409F;
-const AMBER = 0xFFB224;
+const RED = Color.hex("#e5484d");
+const GREEN = Color.hex("#30a46c");
+const BLUE = Color.hex("#0090ff");
+const ORANGE = Color.hex("#f76b15");
+const PURPLE = Color.hex("#8e4ec6");
+const TEAL = Color.hex("#12a594");
+const PINK = Color.hex("#d6409f");
+const AMBER = Color.hex("#ffb224");
 
 export const DEFAULT_ROOM_COLORS: readonly NetworkRoomColor[] = [BLUE, ORANGE, GREEN, PURPLE, RED, TEAL, PINK, AMBER];
 export const DEFAULT_MAX_MEMBERS = 32;

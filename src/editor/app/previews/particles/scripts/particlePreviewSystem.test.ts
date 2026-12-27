@@ -2,7 +2,7 @@ import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
 import {PARTICLE_MESH_SYSTEMS, PARTICLE_SPRITE_SYSTEMS, PARTICLE_SYSTEMS, ParticleEffect, ParticleForces, ParticleLayer, ParticleRange, ParticleStart, particlesOf} from "@jsengine/engine/particles";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
+import {Camera, Color, ScreenSize} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {FieldOfView} from "@jsengine/engine/rendering/3d";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
@@ -17,7 +17,7 @@ const LIFETIME_MS = 200;
 const TICKS_OF_A_LIFE = 12;
 const TICKS_UNTIL_REPEAT = 30;
 const HUGE = 1_000_000_000;
-const PICTURE = SpriteImage.solid(1, 1, 0xFFFFFF);
+const PICTURE = SpriteImage.solid(1, 1, Color.hex("#ffffff"));
 
 interface Preview {
     readonly world: World;
@@ -56,7 +56,7 @@ function tick({world}: Omit<Preview, "camera">, count: number): void {
 
 function shownXs({world}: Preview): number[] {
     const xs: number[] = [];
-    const drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: 0, opacity: 0, clip: 0};
+    const drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: Color.BLACK, opacity: 0, clip: 0};
     particlesOf(world).visitCrowds((crowd, layer) => {
         for (let index = 0; index < crowd.count; index++) if (crowd.drawnInto(drawn, layer, index, 0, TICK_MS / 1000)) xs.push(Math.round(drawn.x));
     });

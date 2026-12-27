@@ -1,3 +1,4 @@
+import {Color} from "../src/engine/rendering";
 import {readFileSync} from "fs";
 import {join} from "path";
 import {describe, expect, test} from "../src/engine/testing/harness";
@@ -106,7 +107,7 @@ describe("app icon files", () => {
     });
 
     test("a cell motif keeps to the circle in the maskable picture and its background reaches the edges", () => {
-        const row = "#".repeat(MOTIF_CELLS), sizePx = PRIMARY_PNG_SIZE_PX, rgba = cellMotifIcon({rows: Array.from(row, () => row), colors: {"#": [MOTIF_RED, 0, 0]}}).maskable(sizePx);
+        const row = "#".repeat(MOTIF_CELLS), sizePx = PRIMARY_PNG_SIZE_PX, rgba = cellMotifIcon({rows: Array.from(row, () => row), colors: {"#": Color.rgb(MOTIF_RED, 0, 0)}}).maskable(sizePx);
         let furthestPx = 0;
         for (let y = 0; y < sizePx; y++) {
             for (let x = 0; x < sizePx; x++) if (rgba[(y * sizePx + x) * RGBA_CHANNELS] === MOTIF_RED) furthestPx = Math.max(furthestPx, Math.hypot(x + HALF - sizePx * HALF, y + HALF - sizePx * HALF));

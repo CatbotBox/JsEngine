@@ -1,5 +1,6 @@
 import type {ArtCanvas} from "./artCanvas";
 import type {ArenaThemeLook, WallLook} from "./arenaThemes";
+import {Color} from "@jsengine/engine/rendering";
 import {scaledRgb} from "../look/pixelCanvas";
 
 export interface WallRect {
@@ -17,7 +18,7 @@ const REACH_UNITS = 4;
 const SHADOW_SLANT = 0.66;
 const LIT_TONE = 1.2;
 const SHADED_TONE = 0.76;
-const OUTLINE_RGB = 0x15171b;
+const OUTLINE_RGB = Color.hex("#15171b");
 
 export class WallField {
     private readonly _distances: Float32Array;

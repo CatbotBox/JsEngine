@@ -1,5 +1,6 @@
 import {UI_PIXEL_DEPTH} from "../node/uiPixelPaintTarget";
 import type {UiPixelPaintTarget} from "../node/uiPixelPaintTarget";
+import type {Color} from "../../rendering/color";
 import type {SnappedUiRect} from "../node/uiSnapping";
 import {roundedRowInsetPx} from "./roundedRows";
 import {UI_BOX_PAINT_BOTTOM_EDGE, UI_BOX_PAINT_LEFT_EDGE, UI_BOX_PAINT_NO_EDGES, UI_BOX_PAINT_RIGHT_EDGE, UI_BOX_PAINT_TOP_EDGE} from "./uiBoxPaintPlacement";
@@ -18,14 +19,14 @@ export class UiBoxPaintRows implements UiBoxPaintSink {
         return this;
     }
 
-    public fillBox(area: SnappedUiRect, radiusPx: number, rgb: number, opacity: number): void {
+    public fillBox(area: SnappedUiRect, radiusPx: number, rgb: Color, opacity: number): void {
         for (let y = this._visible.top; y < this._visible.bottom; y++) {
             const inset = roundedRowInsetPx(y, area.top, area.bottom, radiusPx);
             this.span(y, area.left + inset, area.right - inset, rgb, opacity);
         }
     }
 
-    public outlineBox(area: SnappedUiRect, linePx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void {
+    public outlineBox(area: SnappedUiRect, linePx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void {
         const innerLeft = area.left + linePx, innerTop = area.top + linePx, innerRight = area.right - linePx, innerBottom = area.bottom - linePx;
         for (let y = this._visible.top; y < this._visible.bottom; y++) {
             const outer = roundedRowInsetPx(y, area.top, area.bottom, outerRadiusPx);
@@ -39,7 +40,7 @@ export class UiBoxPaintRows implements UiBoxPaintSink {
         }
     }
 
-    public edgeLines(area: SnappedUiRect, edges: number, linePx: number, rgb: number): void {
+    public edgeLines(area: SnappedUiRect, edges: number, linePx: number, rgb: Color): void {
         for (let y = this._visible.top; y < this._visible.bottom; y++) {
             const onTop = (edges & UI_BOX_PAINT_TOP_EDGE) !== UI_BOX_PAINT_NO_EDGES && y < area.top + linePx;
             const onBottom = (edges & UI_BOX_PAINT_BOTTOM_EDGE) !== UI_BOX_PAINT_NO_EDGES && y >= area.bottom - linePx;
@@ -52,7 +53,7 @@ export class UiBoxPaintRows implements UiBoxPaintSink {
         }
     }
 
-    private span(y: number, left: number, right: number, rgb: number, alpha: number): void {
+    private span(y: number, left: number, right: number, rgb: Color, alpha: number): void {
         const target = this._target;
         if (target === undefined) return;
         const from = Math.max(left, this._visible.left), to = Math.min(right, this._visible.right), row = y * target.widthPx;

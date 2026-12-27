@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {System, World} from "../../engine/core";
 import type {Entity, SystemCtor} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {Camera} from "../../engine/rendering/camera";
 import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
@@ -134,8 +135,8 @@ describe("PixelRenderSystemGroup frames", () => {
         expect([presenter.lastFrame!.widthPx, presenter.lastFrame!.heightPx]).toEqual([24, 32]);
         resources.getOrCreate(FrameRedraw).request();
         expect([shown()[0], shown()[0]]).toEqual([2, 2]);
-        const settings = resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: 0x203040}));
-        expect(shown()).toEqual([3, 8, 16, [0x203040]]);
+        const settings = resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: Color.hex("#203040")}));
+        expect(shown()).toEqual([3, 8, 16, [Color.hex("#203040")]]);
         for (const [requested, drawn] of [[3.7, 3], [0.5, 1], [Number.NaN, 1]]) {
             settings.pixelsPerScreenUnitX = requested;
             expect(shown().slice(1, 3)).toEqual([drawn, 2 * drawn]);

@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import type {Mesh} from "../../engine/rendering/3d/mesh";
 import type {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
@@ -86,12 +87,12 @@ export class GpuInstanceBatcher {
         this._data = new Float32Array(capacity * INSTANCE_FLOATS);
     }
 
-    public add(mesh: Mesh, culling: FaceCulling, surfaceShader: string, matrices: Float32Array, row: number, color: number,
+    public add(mesh: Mesh, culling: FaceCulling, surfaceShader: string, matrices: Float32Array, row: number, color: Color,
         params: ArrayLike<number> = NO_SURFACE_SHADER_PARAMS): void {
         this.addRows(mesh, culling, surfaceShader, matrices, row, row + 1, color, params);
     }
 
-    public addRows(mesh: Mesh, culling: FaceCulling, surfaceShader: string, matrices: Float32Array, startRow: number, endRow: number, color: number,
+    public addRows(mesh: Mesh, culling: FaceCulling, surfaceShader: string, matrices: Float32Array, startRow: number, endRow: number, color: Color,
         params: ArrayLike<number> = NO_SURFACE_SHADER_PARAMS): void {
         const batch = this.batchFor(mesh, culling, surfaceShader);
         if (batch === undefined) return;

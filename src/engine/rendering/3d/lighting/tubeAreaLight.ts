@@ -1,3 +1,4 @@
+import type {Color} from "../../color";
 import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_TUBE_LENGTH = 2;
@@ -7,7 +8,7 @@ export class TubeAreaLight extends RangedLightComponent {
     private _length = DEFAULT_TUBE_LENGTH;
     private _radius = DEFAULT_TUBE_RADIUS;
 
-    public constructor(range: number = DEFAULT_LIGHT_RANGE, length: number = DEFAULT_TUBE_LENGTH, radius: number = DEFAULT_TUBE_RADIUS, color?: number, intensity?: number) {
+    public constructor(range: number = DEFAULT_LIGHT_RANGE, length: number = DEFAULT_TUBE_LENGTH, radius: number = DEFAULT_TUBE_RADIUS, color?: Color, intensity?: number) {
         super(range, color, intensity);
         this.length = length;
         this.radius = radius;

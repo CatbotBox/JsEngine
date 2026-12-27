@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 
 export interface SquareImage {
@@ -68,8 +69,8 @@ export function resizedSquare(image: SquareImage, sizePx: number): SquareImage {
     return {sizePx, rgba: straightAlpha(averagedAcrossRowsThenTurned(narrowed, image.sizePx, sizePx, spans))};
 }
 
-export function centredOnSquare(image: SquareImage, sizePx: number, backgroundRgb: number): SquareImage {
-    const background = [backgroundRgb >> RED_SHIFT & CHANNEL_MASK, backgroundRgb >> GREEN_SHIFT & CHANNEL_MASK, backgroundRgb & CHANNEL_MASK];
+export function centredOnSquare(image: SquareImage, sizePx: number, backgroundColor: Color): SquareImage {
+    const background = [backgroundColor >> RED_SHIFT & CHANNEL_MASK, backgroundColor >> GREEN_SHIFT & CHANNEL_MASK, backgroundColor & CHANNEL_MASK];
     const rgba = new Uint8Array(sizePx * sizePx * RGBA_CHANNELS).fill(OPAQUE_ALPHA);
     for (let pixel = 0; pixel < rgba.length; pixel += RGBA_CHANNELS) {
         for (let channel = 0; channel < RGB_CHANNELS; channel++) rgba[pixel + channel] = background[channel];
@@ -86,6 +87,6 @@ export function centredOnSquare(image: SquareImage, sizePx: number, backgroundRg
     return {sizePx, rgba};
 }
 
-export function onOpaqueBackground(image: SquareImage, backgroundRgb: number): SquareImage {
-    return centredOnSquare(image, image.sizePx, backgroundRgb);
+export function onOpaqueBackground(image: SquareImage, backgroundColor: Color): SquareImage {
+    return centredOnSquare(image, image.sizePx, backgroundColor);
 }

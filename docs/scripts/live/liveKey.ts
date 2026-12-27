@@ -1,5 +1,5 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import type {TextColor} from "@jsengine/engine/rendering";
+import type {Color, TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiFocusable, UiInteractable, UiLayout, UiNumberField, UiOffset, UiSize, UiState, UiTextField, UiTextFieldState, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {UiRichText} from "@jsengine/engine/ui/richText";
 import type {FlowBox} from "../flow/flowRun";
@@ -38,7 +38,7 @@ export class LiveKey implements FlowBox {
     private readonly _touchArea: Entity | undefined;
     private _text = "";
     private _foreground: TextColor;
-    private _colour: number | undefined;
+    private _colour: Color | undefined;
     private _ownLook: KeyLook;
     private _faceColumns = 0;
     private _columns = 0;

@@ -1,6 +1,7 @@
-import {sharingFlags} from "../../editor/desktop";
-import type {EditorSharing} from "../../editor/desktop";
+import {gameServerFlags, sharingFlags} from "../../editor/desktop";
+import type {EditorSharing, GameServerFiles} from "../../editor/desktop";
 import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
+import {buildGameServers, builtGameServerOf} from "../build/gameServerBuild";
 import {buildWebSite} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
@@ -24,6 +25,7 @@ export interface WindowLaunchOptions {
     readonly nestedProjectOrNone?: string;
     readonly remotePage?: string;
     readonly fingerprint?: string;
+    readonly hostingProjectOrNone?: string;
 }
 
 export interface WindowSiteBuild {
@@ -56,10 +58,17 @@ async function checkedWindowSite(project: string | undefined): Promise<string> {
     return built.mainProcess;
 }
 
+async function gameServerFor({hostingProjectOrNone, build}: WindowLaunchOptions): Promise<GameServerFiles | undefined> {
+    if (hostingProjectOrNone === undefined) return undefined;
+    if (build) await buildGameServers(hostingProjectOrNone);
+    return builtGameServerOf(hostingProjectOrNone);
+}
+
 export async function launchWindow(options: WindowLaunchOptions): Promise<number> {
     const buildsSite = options.build && options.remotePage === undefined;
     const mainProcess = buildsSite ? await checkedWindowSite(options.project) : await bundleMainProcess();
     if (options.project !== undefined) builtProjectSite(WEB_DIST, options.project);
+    const gameServer = await gameServerFor(options);
     const electron = require("electron") as string;
     const forwardedFlags = [
         ...(options.smoke ? [SMOKE_FLAG] : []),
@@ -70,6 +79,7 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.sharing === undefined ? [] : sharingFlags(options.sharing)),
         ...(options.nestedProjectOrNone === undefined ? [] : [`--${NESTED_PROJECT_PARAMETER}=${options.nestedProjectOrNone}`]),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
+        ...(gameServer === undefined ? [] : gameServerFlags(gameServer)),
         ...(options.fingerprint === undefined ? [] : [`--${FINGERPRINT_PARAMETER}=${options.fingerprint}`]),
     ];
     const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${options.page}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, ...forwardedFlags], {

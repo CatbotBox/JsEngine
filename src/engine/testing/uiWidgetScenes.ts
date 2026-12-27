@@ -1,5 +1,6 @@
 import {System, Unchanged} from "../core";
 import type {Entity, EntityManager} from "../core";
+import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {TextColor} from "../rendering/textColor";
 import type {UiTextAlign, UiTextOverflow} from "../ui/layout/flexStyle";
@@ -20,7 +21,7 @@ const UNCLIPPED = false;
 const PANEL_COLUMNS = 10;
 const PANEL_CONTENT_COLUMNS = PANEL_COLUMNS - 2;
 const FIELD_COLUMNS = 6;
-const WHITE_RGB = 0xFFFFFF;
+const WHITE_RGB = Color.hex("#ffffff");
 
 export function colouredText(value: string, foreground: TextColor, alignX: UiTextAlign = "start", overflow: UiTextOverflow = "clip"): UiText {
     const component = new UiText();

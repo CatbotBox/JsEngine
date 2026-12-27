@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
 import type {Entity, World} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {Camera} from "../../engine/rendering/camera";
 import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
@@ -34,7 +35,7 @@ import {framedViewHost, withOffscreenCanvas} from "./sceneViewTestHarness";
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SCENE_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 80, heightPx: 60};
 const HOST_SIZE = {widthPx: 64, heightPx: 48};
-const RED = 0xFF0000;
+const RED = Color.hex("#ff0000");
 const SETTLE_FRAMES = 3;
 const IDLE_FRAMES = 12;
 const NO_POSTS = 0;

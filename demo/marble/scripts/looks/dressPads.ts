@@ -1,4 +1,4 @@
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {StartPad} from "../components";
 import {BellowsPart, ChevronPart, FlagPart} from "./lookComponents";
@@ -21,7 +21,7 @@ const FLAG_INSET_UNITS = 0.13;
 
 export function dressBoostPad({world, meshes, mesh, at, turnRad}: Piece): void {
     mesh.mesh = meshes.boostPlate;
-    mesh.color = WHITE_RGB;
+    mesh.color = Color.WHITE;
     const step = CHEVRONS.spanUnits / CHEVRON_COUNT;
     for (let slot = 0; slot < CHEVRON_COUNT; slot++) {
         const forwardUnits = (slot + HALF) * step - CHEVRONS.spanUnits * HALF;
@@ -29,7 +29,7 @@ export function dressBoostPad({world, meshes, mesh, at, turnRad}: Piece): void {
     }
 }
 
-function spawnFrame({world, meshes, sized, at, scale, turnRad}: Piece, color: number): void {
+function spawnFrame({world, meshes, sized, at, scale, turnRad}: Piece, color: Color): void {
     const [halfX, , halfZ] = scale, size: Point = [halfX, 1, halfZ];
     spawnVisual(world, "padFrame", {mesh: sized.of("frame", size, () => framed(meshes, halfX, halfZ)), at, turnRad, color});
 }
@@ -66,7 +66,7 @@ export function dressGoal(piece: Piece): void {
 }
 
 export function dressJumpSocket(piece: Piece): void {
-    piece.mesh.color = WHITE_RGB;
+    piece.mesh.color = Color.WHITE;
     wearSized(piece, "socket", assembler => assembler.add(piece.meshes.jumpSocket, {at: [0, 0, 0]}));
 }
 

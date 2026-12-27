@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
+import type {Color} from "@jsengine/engine/rendering";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {TanksConfig, TanksState} from "../../generated/config";
@@ -101,7 +102,7 @@ export class HudSystem extends System {
         return Math.max(NO_LIVES_LEFT, botTarget - this._botKills);
     }
 
-    private botScoreRgb(config: TanksConfig, lives: number): number {
+    private botScoreRgb(config: TanksConfig, lives: number): Color {
         if (isSurvivalMode(this._mode)) return config.botTint;
         return lives === LAST_LIFE ? config.hud.lastLifeRgb : config.hud.textRgb;
     }

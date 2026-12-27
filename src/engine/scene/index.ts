@@ -33,7 +33,7 @@ export type {
 } from "./fieldSchema";
 export {categoryOf, DEFAULT_COMPONENT_CATEGORY, fieldAlias, hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
 export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./builtInAssets";
-export type {Int, Quat, Rgb, TextLines} from "./fieldTypeAliases";
+export type {Int, Quat, TextLines} from "./fieldTypeAliases";
 export {authoredOrDefaultJson, createStructValue, defaultAssetFields, defaultAssetJsonOf, defaultFieldValue, withDefaultAssets} from "./fieldDefaults";
 export {
     ComponentSchemaBuilder,

@@ -29,9 +29,18 @@ export function contentTypeOf(path: string): string {
 
 export const QUERY_OR_FRAGMENT = /[?#]/;
 
+function decodedPath(path: string): string | undefined {
+    try {
+        return decodeURIComponent(path);
+    } catch {
+        return undefined;
+    }
+}
+
 export function distFileFor(distDirectory: string, urlPath: string): string | undefined {
     const [pathOnly] = urlPath.split(QUERY_OR_FRAGMENT, 1);
-    const decoded = decodeURIComponent(pathOnly);
+    const decoded = decodedPath(pathOnly);
+    if (decoded === undefined) return undefined;
     const path = resolve(distDirectory, "." + (decoded.endsWith("/") ? decoded + "index.html" : decoded));
     const inside = relative(distDirectory, path);
     if (inside.startsWith("..") || isAbsolute(inside)) return undefined;

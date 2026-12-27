@@ -1,6 +1,6 @@
 import {structFields} from "../../scene/componentSchemaBuilder";
 import type {StructFieldType} from "../../scene/fieldSchema";
-import {HEX_COLOR_EXPECTATION, hexColorOf, rgbOfHexColorText} from "../../scene/hexColor";
+import {HEX_COLOR_EXPECTATION, hexColorText, rgbOfHexColorText} from "../../rendering/hexColor";
 import {documentErrorOf, documentFileText, documentLabel, isSceneJsonObject, versionedDocumentJson} from "../../scene/sceneDocument";
 import type {DocumentErrorOf, SceneJsonObject} from "../../scene/sceneDocument";
 import {decodePixelsPerUnit, pixelsPerUnitMember} from "./pixelsPerUnit";
@@ -72,7 +72,7 @@ export function decodeSpritePatternJson(json: SceneJsonObject, errorOf: Document
 export function encodeSpritePatternJson(pattern: SpritePatternSource): SceneJsonObject {
     return {
         [ROWS_KEY]: [...pattern.rows],
-        [PALETTE_KEY]: pattern.palette.map(color => ({[CHAR_KEY]: color.char, [RGB_KEY]: hexColorOf(color.rgb)})),
+        [PALETTE_KEY]: pattern.palette.map(color => ({[CHAR_KEY]: color.char, [RGB_KEY]: hexColorText(color.rgb)})),
         ...pixelsPerUnitMember(pattern.pixelsPerUnit),
     };
 }

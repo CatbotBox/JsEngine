@@ -5,6 +5,7 @@ import {LocalToWorld} from "../../../translation";
 import {WorldSpaceRenderBounds} from "../../worldSpaceRenderBounds";
 import type {FaceCulling} from "../faceCulling";
 import type {Mesh} from "../mesh";
+import type {Color} from "../../color";
 import {RenderMesh} from "../renderMesh";
 import {sameValues, withRoomFor} from "./drawnValues";
 
@@ -18,7 +19,7 @@ export class DrawnMeshes {
     private readonly _localToWorldToken = LocalToWorld.type();
     private readonly _boundsToken = WorldSpaceRenderBounds.type();
     private readonly _meshes: (Mesh | undefined)[] = [];
-    private readonly _colors: number[] = [];
+    private readonly _colors: Color[] = [];
     private readonly _faceCullings: FaceCulling[] = [];
     private _matrices = new Float32Array(0);
     private _bounds = new Float32Array(0);

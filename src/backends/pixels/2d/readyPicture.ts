@@ -1,4 +1,5 @@
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
+import type {Color} from "../../../engine/rendering/color";
 import {OPAQUE_ALPHA, PIXEL_ALPHA_SHIFT, PIXEL_RGB_BITS, TRANSPARENT_ALPHA} from "../pixelPacking";
 import {SpriteSourceRow} from "./spriteSourceRow";
 
@@ -34,7 +35,7 @@ export class ReadyPicture {
     public readonly rows: number;
     public lastDrawnFrame = 0;
 
-    public constructor(image: SpritePixelSource, public readonly widthPx: number, tint: number) {
+    public constructor(image: SpritePixelSource, public readonly widthPx: number, tint: Color) {
         const {sizeX, sizeY} = image, sourceRow = new SpriteSourceRow(), runs: number[] = [];
         this.rows = sizeY;
         this.pixels = new Int32Array(widthPx * sizeY);

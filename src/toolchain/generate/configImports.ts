@@ -20,7 +20,7 @@ export const RESOURCE_CLASS = "Resource";
 const ENGINE_NAMES: ReadonlyMap<string, EngineName> = new Map<string, EngineName>([
     [RESOURCE_CLASS, {entryPoint: ENGINE_CORE, mode: "value"}],
     ["Int", {entryPoint: ENGINE_SCENE, mode: "type"}],
-    ["Rgb", {entryPoint: ENGINE_SCENE, mode: "type"}],
+    ["Color", {entryPoint: ENGINE_RENDERING, mode: "value"}],
     ["TextLines", {entryPoint: ENGINE_SCENE, mode: "type"}],
     ["Quat", {entryPoint: ENGINE_SCENE, mode: "type"}],
     ["Vec2", {entryPoint: ENGINE_MATH, mode: "value"}],

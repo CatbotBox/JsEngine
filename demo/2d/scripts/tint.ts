@@ -1,5 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import type {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {seededRandomOf} from "@jsengine/engine/math";
 import {randomRgb} from "./color";
@@ -30,7 +31,7 @@ export class RandomizeTintSystem extends System {
         });
         const random = seededRandomOf(this.world, this.world.resources.get(Demo2dConfig).randomSeed);
         const buffer = commandBufferOf(this.world);
-        const tints = new Map<Entity, number>();
+        const tints = new Map<Entity, Color>();
         for (const entity of requested.sort(byCreationOrder)) tints.set(entity, randomRgb(random));
         this._tintRequests.stream({write: {sprite: Sprite}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, sprite}) => {
             sprite.tint = tints.get(entity)!;

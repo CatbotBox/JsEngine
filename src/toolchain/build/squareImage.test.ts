@@ -1,9 +1,10 @@
+import {Color} from "../../engine/rendering/color";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {centredOnSquare, onOpaqueBackground, resizedSquare} from "./squareImage";
 import type {SquareImage} from "./squareImage";
 
 const RED = [255, 0, 0, 255], GREEN = [0, 255, 0, 255], CLEAR_GREEN = [0, 255, 0, 0], HALF_RED = [255, 0, 0, 128], CLEAR = [0, 0, 0, 0];
-const BACKGROUND_RGB = 0x05070b;
+const BACKGROUND_COLOR = Color.hex("#05070b");
 const BACKGROUND = [5, 7, 11, 255];
 
 function image(...pixels: readonly (readonly number[])[]): SquareImage {
@@ -36,9 +37,9 @@ describe("square images", () => {
     });
 
     test("an image is drawn in the middle of an opaque square", () => {
-        const drawn = pixelsOf(centredOnSquare(image(RED), 3, BACKGROUND_RGB));
+        const drawn = pixelsOf(centredOnSquare(image(RED), 3, BACKGROUND_COLOR));
         expect(drawn.map((pixel, index) => index === 4 ? pixel : BACKGROUND)).toEqual(drawn);
         expect(drawn[4]).toEqual(RED);
-        expect(pixelsOf(onOpaqueBackground(image(HALF_RED), BACKGROUND_RGB))).toEqual([[130, 3, 5, 255]]);
+        expect(pixelsOf(onOpaqueBackground(image(HALF_RED), BACKGROUND_COLOR))).toEqual([[130, 3, 5, 255]]);
     });
 });

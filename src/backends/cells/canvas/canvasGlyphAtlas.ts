@@ -1,3 +1,4 @@
+import type {Color} from "../../../engine/rendering/color";
 import type {CssColors} from "./canvasCellColors";
 import type {CanvasGlyphAtlasCanvas, CanvasGlyphContext} from "./canvasCellSurface";
 
@@ -16,7 +17,7 @@ export interface CanvasCellGeometry {
     readonly font: string;
 }
 
-function keyOf(codePoint: number, rgb: number): number {
+function keyOf(codePoint: number, rgb: Color): number {
     return codePoint * KEY_RGB_RANGE + rgb;
 }
 
@@ -43,7 +44,7 @@ export class CanvasGlyphAtlas<Image> {
         return this.nextSlot >= GLYPH_ATLAS_CAPACITY_GLYPHS;
     }
 
-    public tryCache(codePoint: number, rgb: number): boolean {
+    public tryCache(codePoint: number, rgb: Color): boolean {
         const key = keyOf(codePoint, rgb);
         if (this.slots.has(key)) return true;
         if (this.full()) return false;
@@ -51,7 +52,7 @@ export class CanvasGlyphAtlas<Image> {
         return true;
     }
 
-    public slotFor(codePoint: number, rgb: number): number {
+    public slotFor(codePoint: number, rgb: Color): number {
         const key = keyOf(codePoint, rgb);
         const cached = this.slots.get(key);
         if (cached !== undefined) return cached;
@@ -72,7 +73,7 @@ export class CanvasGlyphAtlas<Image> {
         return Math.floor(slot / GLYPH_ATLAS_SLOT_COLUMNS) * this.geometry.cellHeightDevicePx;
     }
 
-    private rasterizeNew(key: number, codePoint: number, rgb: number): number {
+    private rasterizeNew(key: number, codePoint: number, rgb: Color): number {
         const slot = this.nextSlot++;
         this.slots.set(key, slot);
         const context = this.context;

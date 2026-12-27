@@ -1,5 +1,6 @@
 import {createSystems, World} from "../core";
 import {ParticleEffect, ParticleLayer, PARTICLE_SPRITE_SYSTEMS, PARTICLE_SYSTEMS, particlesOf} from "../particles";
+import {Color} from "../rendering/color";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, worldViewRectInto} from "../rendering/screenUnits";
@@ -67,7 +68,7 @@ describe("TileMapPainter", () => {
             world.step(STEP_MS);
         }
         expect(shown).toEqual([6, 7, 5, 6]);
-        particlesOf(world).burst(Object.assign(new ParticleEffect(), {layers: [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(2, 2, 0)})]}), 1, 1);
+        particlesOf(world).burst(Object.assign(new ParticleEffect(), {layers: [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(2, 2, Color.BLACK)})]}), 1, 1);
         world.step(STEP_MS);
         expect(paintedIn(world).length).toBe(3);
         world.stop();

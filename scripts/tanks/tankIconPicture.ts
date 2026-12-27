@@ -9,6 +9,7 @@ import {drawnTank, drawnTankBody} from "../../demo/tanks/scripts/art/tankArt";
 import type {TankRim} from "../../demo/tanks/scripts/art/tankArt";
 import {directionXOf, directionYOf, RAD_PER_DIRECTION} from "../../demo/tanks/scripts/directions";
 import {turnedPicture} from "../../src/engine/particles/turnedPicture";
+import {Color} from "../../src/engine/rendering";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering/packedRgb";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
 import type {SquareImage} from "../../src/toolchain/build/squareImage";
@@ -26,7 +27,7 @@ interface ArtPoint {
 }
 
 interface StampStyle {
-    readonly tint: number;
+    readonly tint: Color;
     readonly opacity: number;
 }
 
@@ -34,8 +35,8 @@ const HALF = 0.5;
 const SIDES = 2;
 const ART_PX_PER_UNIT = 5;
 const UP_RIGHT_DIRECTION = 14;
-const PLAYER_TINT = 0x40c0ff;
-const OWN_TANK_RIM: TankRim = {rgb: 0xf2fbff};
+const PLAYER_TINT = Color.hex("#40c0ff");
+const OWN_TANK_RIM: TankRim = {rgb: Color.hex("#f2fbff")};
 const UNDAMAGED = 0;
 const AT_REST = 0;
 const GROUND = ARENA_THEMES.bunkers.ground;
@@ -45,9 +46,9 @@ const FLASH_FRAME = 1;
 const GLOW_FRAME = 0;
 const ON_CENTRE_LINE = 0;
 const FIRST_ROW = 0;
-const PLAIN: StampStyle = {tint: 0xffffff, opacity: 1};
-const GLOW: StampStyle = {tint: 0xffb45a, opacity: 1};
-const TREAD_MARKS = {count: 12, spacingUnits: 1, sideUnits: 2, nearestUnits: 2, style: {tint: 0x0d1014, opacity: 0.8}};
+const PLAIN: StampStyle = {tint: Color.WHITE, opacity: 1};
+const GLOW: StampStyle = {tint: Color.hex("#ffb45a"), opacity: 1};
+const TREAD_MARKS = {count: 12, spacingUnits: 1, sideUnits: 2, nearestUnits: 2, style: {tint: Color.hex("#0d1014"), opacity: 0.8}};
 const BLUE_SHIFT = 0;
 const TINT_SHIFTS: readonly number[] = [RED_SHIFT, GREEN_SHIFT, BLUE_SHIFT];
 

@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
@@ -41,7 +42,7 @@ export class Decal extends Component {
 export class DecalPool {
     public readonly xs: number[] = [];
     public readonly ys: number[] = [];
-    public readonly rgbs: number[] = [];
+    public readonly rgbs: Color[] = [];
     public readonly opacities: number[] = [];
     public readonly fadesMs: number[] = [];
     public readonly images: (SpriteImage | undefined)[] = [];
@@ -84,7 +85,7 @@ export class DecalPool {
         this._spawnFrames.push(NEVER_SPAWNED_FRAME);
         this.xs.push(UNPLACED_VALUE);
         this.ys.push(UNPLACED_VALUE);
-        this.rgbs.push(UNPLACED_VALUE);
+        this.rgbs.push(Color.BLACK);
         this.opacities.push(UNPLACED_VALUE);
         this.fadesMs.push(UNPLACED_VALUE);
         this.images.push(undefined);

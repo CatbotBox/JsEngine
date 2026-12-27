@@ -3,6 +3,7 @@ import {SpriteImage} from "./spriteImage";
 import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
+import {Color} from "../color";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
 
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
@@ -32,14 +33,14 @@ describe("SpriteImage", () => {
     });
 
     test("solid fills every pixel with the color at full alpha", () => {
-        const image = SpriteImage.solid(2, 1, 0x336699);
+        const image = SpriteImage.solid(2, 1, Color.hex("#336699"));
         expect(image.sizeX).toBe(2);
         expect(image.sizeY).toBe(1);
         expect([...image.rgba]).toEqual([0x33, 0x66, 0x99, 255, 0x33, 0x66, 0x99, 255]);
     });
 
     test("fromPattern maps characters through the palette, unknowns transparent, short rows padded", () => {
-        const image = SpriteImage.fromPattern(["#.", "#"], {"#": 0xFF0000});
+        const image = SpriteImage.fromPattern(["#.", "#"], {"#": Color.hex("#ff0000")});
         expect(image.sizeX).toBe(2);
         expect(image.sizeY).toBe(2);
         expect(image.rgba[3]).toBe(255);

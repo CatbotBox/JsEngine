@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {DebugWorld} from "../../engine/core";
 import type {Entity, World} from "../../engine/core";
 import {Vec} from "../../engine/math/types/vec";
+import {Color} from "../../engine/rendering/color";
 import {Camera} from "../../engine/rendering/camera";
 import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {Sprite} from "../../engine/rendering/2d/sprite";
@@ -27,9 +28,9 @@ const FORMAT: GPUTextureFormat = "bgra8unorm";
 const GAME_SIZE = {widthPx: 64, heightPx: 48};
 const SCENE_SIZE = {widthPx: 80, heightPx: 60};
 const RESIZED_SCENE = {widthPx: 96, heightPx: 60};
-const BACKGROUND = 0x102030;
-const RED = 0xFF0000;
-const GREEN = 0x00FF00;
+const BACKGROUND = Color.hex("#102030");
+const RED = Color.hex("#ff0000");
+const GREEN = Color.hex("#00ff00");
 const IDLE_FRAMES = 10;
 const SETTLE_STEPS = 2;
 const SETTLE_PRESENTS = 2;
@@ -69,7 +70,7 @@ interface SceneRig {
     readonly sprite: Entity;
 }
 
-function image(color: number): SpriteImage {
+function image(color: Color): SpriteImage {
     return SpriteImage.fromPattern(["CC", "CC"], {C: color});
 }
 

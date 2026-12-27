@@ -9,6 +9,7 @@ import {RasterWorkerPool} from "./rasterWorkerPool";
 import {TextureStore} from "./textureStore";
 import {RasterTarget, SampleSums, SubsampleLayers} from "./rasterTarget";
 import type {WorkerFactory} from "../../../platform";
+import type {Color} from "../../color";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT, clampToByte} from "../../packedRgb";
 
 export interface MeshRasterizerConfig {
@@ -206,12 +207,12 @@ export class MeshRasterizer {
         return this.pool;
     }
 
-    public addMesh(mesh: DeepReadonly<Mesh>, modelView: Float32Array, focalLength: number | undefined, cellRatio: number, baseColor: number, shadingOrNull: VertexShading | null = null, faceCulling: FaceCulling = FaceCulling.BackFaces): void {
+    public addMesh(mesh: DeepReadonly<Mesh>, modelView: Float32Array, focalLength: number | undefined, cellRatio: number, baseColor: Color, shadingOrNull: VertexShading | null = null, faceCulling: FaceCulling = FaceCulling.BackFaces): void {
         if (this.width === 0 || this.height === 0) return;
         this.addViewSpaceMesh(mesh, this.viewSpaceMesh.transformFrom(mesh, modelView, null), focalLength, cellRatio, baseColor, shadingOrNull, faceCulling);
     }
 
-    public addViewSpaceMesh(mesh: DeepReadonly<Mesh>, viewMesh: ViewSpaceMesh, focalLength: number | undefined, cellRatio: number, baseColor: number, shadingOrNull: VertexShading | null, faceCulling: FaceCulling = FaceCulling.BackFaces): void {
+    public addViewSpaceMesh(mesh: DeepReadonly<Mesh>, viewMesh: ViewSpaceMesh, focalLength: number | undefined, cellRatio: number, baseColor: Color, shadingOrNull: VertexShading | null, faceCulling: FaceCulling = FaceCulling.BackFaces): void {
         if (this.width === 0 || this.height === 0) return;
         this.faceCulling = faceCulling;
 
@@ -346,7 +347,7 @@ export class MeshRasterizer {
         );
     }
 
-    private fillVertexColors(colors: Int32Array, mesh: DeepReadonly<Mesh>, tint: number, shadingOrNull: VertexShading | null, splitSpecular: boolean): void {
+    private fillVertexColors(colors: Int32Array, mesh: DeepReadonly<Mesh>, tint: Color, shadingOrNull: VertexShading | null, splitSpecular: boolean): void {
         const vertCount = mesh.vertCount;
         if (splitSpecular) {
             this.fillSplitShadedVertexColors(colors, this.vertexSpeculars, mesh, shadingOrNull!);

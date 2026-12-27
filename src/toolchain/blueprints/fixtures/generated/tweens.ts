@@ -6,6 +6,7 @@ import type {BlueprintTraceGraph} from "@jsengine/engine/blueprints";
 import {BeforeTranslationSystemGroup, Component, System, commandBufferOf} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Quaternions, Vec2, Vec3, Vec4} from "@jsengine/engine/math";
+import {Color} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 
@@ -67,7 +68,7 @@ export class AnimatorSystem extends System {
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "grow");
         TweenScale.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "self"), "self", "entity", row.entity, "grow") : row.entity), VEC3_VALUE_3, 1000, {curve: (row.animator.growCurve as EaseCurve | undefined)});
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "tint");
-        TweenSpriteTint.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "self"), "self", "entity", row.entity, "tint") : row.entity), 16711680, 1000);
+        TweenSpriteTint.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "self"), "self", "entity", row.entity, "tint") : row.entity), Color.packedRgb(16711680), 1000);
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "fade");
         TweenSpriteOpacity.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "self"), "self", "entity", row.entity, "fade") : row.entity), 0.5, 250, {curve: (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "easing"), "easing", "value", (row.animator.easing as EaseCurve | undefined), "fade") : (row.animator.easing as EaseCurve | undefined))});
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "slide");

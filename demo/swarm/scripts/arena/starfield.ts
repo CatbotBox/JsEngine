@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {activeRenderBackend, CellsRenderBackend, WHITE_RGB} from "@jsengine/engine/rendering";
+import {activeRenderBackend, CellsRenderBackend, Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, Parent} from "@jsengine/engine/translation";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
@@ -96,7 +96,7 @@ export class StarfieldSystem extends System {
                 star.layer = layerIndex;
                 star.across = hashedFraction(index, ACROSS_SALT);
                 star.down = hashedFraction(index, DOWN_SALT);
-                const tint = layer.tints.length > 0 ? layer.tints[i % layer.tints.length] : WHITE_RGB;
+                const tint = layer.tints.length > 0 ? layer.tints[i % layer.tints.length] : Color.WHITE;
                 const position = new LocalPosition(this.xOf(star, layer), this.yOf(star, layer), layer.depthUnits);
                 buffer.createEntity(STAR_ENTITY_NAME, [new Parent(this._anchor), position, new Sprite(onCells ? layer.cellsImage : layer.image, tint), new LocalToWorld(), star]);
             }

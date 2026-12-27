@@ -1,13 +1,14 @@
 import {EaseCurve} from "@jsengine/engine/animation";
 import {World} from "@jsengine/engine/core";
 import {ParticleEffect, ParticleLayer, ParticleRange, ParticleStart} from "@jsengine/engine/particles";
+import {Color} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {particleReachOf} from "./particleReach";
 
 const LIFETIME_MS = 1000;
 const UNITS_IN_A_LIFE = 10;
-const PICTURE = SpriteImage.solid(1, 1, 0xFFFFFF);
+const PICTURE = SpriteImage.solid(1, 1, Color.hex("#ffffff"));
 const DOWN_TO_NOTHING = new EaseCurve([{time: 0, value: 1, inTangent: 0, outTangent: -1}, {time: 1, value: 0, inTangent: -1, outTangent: 0}]);
 const ALWAYS_SMALL = new EaseCurve([{time: 0, value: 0.1, inTangent: 0, outTangent: 0}]);
 

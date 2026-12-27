@@ -3,12 +3,14 @@ import type {Entity, World} from "@jsengine/engine/core";
 import type {InputDevice} from "@jsengine/engine/input";
 import {formatHudLines, formatHudText, UiLayout, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {ControlHints, SwarmConfig} from "../../../generated/config";
+import type {AugmentChoiceBanner, ControlHints} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
 import {SwarmUiFit} from "../look/lookComponents";
-import {arrangedLayout, Arrangement} from "../look/panelLayout";
-import {drawsInCells, uiRootOf, uiSpaceOf} from "../look/uiSpace";
+import {Arrangement} from "../look/panelLayout";
+import {drawsInCells, screenWidthPxOf, uiRootOf, uiSpaceOf} from "../look/uiSpace";
+import {augmentCardsLayout} from "./augmentCardsLayout";
+import type {AugmentCardsLayout} from "./augmentCardsLayout";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
 import {showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
@@ -23,6 +25,13 @@ const LINE_SEPARATOR = "\n";
 function setColumns(world: World, entity: Entity, columns: number): void {
     const size = world.entityManager.getComponent<UiSize>(entity, UiSize);
     if (size !== undefined && size.width !== columns) size.width = columns;
+}
+
+function arrangeNodes(world: World, parent: Entity, arrangement: Arrangement): void {
+    const layout = world.entityManager.getComponent<UiLayout>(parent, UiLayout);
+    if (layout === undefined || layout.direction === arrangement) return;
+    layout.direction = arrangement;
+    layout.gap = arrangement === Arrangement.Row ? PANEL_GAP : NO_GAP;
 }
 
 export class AugmentChoiceView {
@@ -42,7 +51,7 @@ export class AugmentChoiceView {
         const swarmConfig = frame.swarmConfig, state = frame.state, banner = swarmConfig.hud.augmentChoice;
         const choiceValues = {...values, skipBombs: swarmConfig.augments.skipBombs};
         const write = (entity: Entity, lines: readonly string[]): void => writeUiText(world, entity, lines.join(LINE_SEPARATOR));
-        const arrangement = this.arrange(world, nodes, swarmConfig);
+        const {cardColumns, headArrangement} = this.arrange(world, nodes, banner);
         write(nodes.title, formatHudLines(banner.lines, choiceValues));
         write(nodes.note, [...bombEarnedLines(swarmConfig, state, values), ...formatHudLines(banner.noteLines, choiceValues)]);
         [nodes.first, nodes.second, nodes.third].forEach((entity, choice) => {
@@ -55,33 +64,30 @@ export class AugmentChoiceView {
             writeUiText(world, card.owned, formatHudText(banner.ownedFormat, {owned: picksOf(frame.ownedPicks, index)}));
             writeUiText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
             writeUiText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
-            const columns = arrangement === Arrangement.Row ? banner.rowCardColumns : banner.stackCardColumns;
-            setColumns(world, entity, columns);
-            setColumns(world, card.upside, columns - CARD_FRAME_COLUMNS);
-            setColumns(world, card.downside, columns - CARD_FRAME_COLUMNS);
+            arrangeNodes(world, card.head, headArrangement);
+            setColumns(world, entity, cardColumns);
+            setColumns(world, card.upside, cardColumns - CARD_FRAME_COLUMNS);
+            setColumns(world, card.downside, cardColumns - CARD_FRAME_COLUMNS);
         });
         write(nodes.reroll, formatHudLines(state.rerolls > NO_REROLLS ? banner.rerollLines : banner.noRerollLines, choiceValues));
         write(nodes.prompt, formatHudLines(banner.promptLines, choiceValues));
     }
 
-    private arrange(world: World, nodes: SwarmAugmentChoice, swarmConfig: SwarmConfig): Arrangement {
-        const entities = world.entityManager, layout = swarmConfig.hud.augmentChoice.layout;
-        const arranged = arrangedLayout(world, layout, uiSpaceOf(world, uiRootOf(world, this._root)));
-        const fit = entities.getComponent<SwarmUiFit>(this._root, SwarmUiFit), cards = entities.getComponent<UiLayout>(nodes.cards, UiLayout);
+    private arrange(world: World, nodes: SwarmAugmentChoice, banner: AugmentChoiceBanner): AugmentCardsLayout {
+        const entities = world.entityManager, uiRoot = uiRootOf(world, this._root);
+        const arranged = augmentCardsLayout(world, banner, uiSpaceOf(world, uiRoot), screenWidthPxOf(world, uiRoot));
+        const fit = entities.getComponent<SwarmUiFit>(this._root, SwarmUiFit);
         if (fit !== undefined) {
             fit.columns = arranged.columns;
             fit.rows = arranged.rows;
         }
         const gap = drawsInCells(world) ? NO_GAP : PANEL_GAP, panel = entities.getComponent<UiLayout>(this._root, UiLayout);
-        if (cards !== undefined && cards.direction !== arranged.arrangement) {
-            cards.direction = arranged.arrangement;
-            cards.gap = arranged.arrangement === Arrangement.Row ? PANEL_GAP : NO_GAP;
-        }
+        arrangeNodes(world, nodes.cards, arranged.arrangement);
         if (panel !== undefined && panel.gap !== gap) {
             panel.gap = gap;
             panel.paddingTop = gap;
             panel.paddingBottom = gap;
         }
-        return arranged.arrangement;
+        return arranged;
     }
 }

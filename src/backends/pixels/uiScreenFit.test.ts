@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
@@ -16,7 +17,7 @@ describe("UiScreenFit on the pixels backend", () => {
         const button = em.createEntity("button", [new UiOffset(), fixedSize(4, 1), filled(TextColor.BLUE), new UiInteractable()]);
         const frame = scene.settle(), {x, y} = componentOf(em, scene.camera, ScreenSize);
         expect([x, y, fit.fittedScale]).toEqual([160, 48, 2]);
-        expect(boundsOf(frame, resolveTextColorRgb(TextColor.BLUE, 0))).toEqual({left: 0, top: 0, right: 64, bottom: 32, pixels: 64 * 32});
+        expect(boundsOf(frame, resolveTextColorRgb(TextColor.BLUE, Color.BLACK))).toEqual({left: 0, top: 0, right: 64, bottom: 32, pixels: 64 * 32});
         const hoveredAt = (pointerX: number, pointerY: number) => {
             stepWith(scene.world, [pointerAt("pointerMove", pointerX, pointerY)]);
             return componentOf(em, button, UiState).hovered;

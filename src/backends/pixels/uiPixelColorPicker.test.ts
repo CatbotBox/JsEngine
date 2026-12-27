@@ -2,13 +2,14 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {DEFAULT_COLOR_MARKER_LIGHT} from "../../engine/ui";
 import type {UiContentBox} from "../../engine/ui/node/uiContentBox";
 import {OPEN_COLOR_PICKER_SYSTEMS, openPickerAt} from "../../engine/testing/uiColorPickerScene";
+import {Color} from "../../engine/rendering/color";
 import {offsetBy} from "../../engine/testing/uiWidgetScenes";
 import {rgbAt, rgbsIn} from "./testing/pixelFrames";
 import {PixelScene} from "./testing/pixelScene";
 
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const HALF_BLOCK_SAMPLES_PER_UNIT = 2;
-const RED = 0xFF0000, WHITE = 0xFFFFFF, BLACK = 0x000000;
+const RED = Color.hex("#ff0000"), WHITE = Color.hex("#ffffff"), BLACK = Color.hex("#000000");
 
 function renderOpenPicker() {
     const scene = new PixelScene({size: {widthPx: 400, heightPx: 400}, systems: OPEN_COLOR_PICKER_SYSTEMS});

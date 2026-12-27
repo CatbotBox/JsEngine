@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {Vec} from "../../../engine/math/types/vec";
+import {Color} from "../../../engine/rendering/color";
 import {FaceCulling} from "../../../engine/rendering/3d/faceCulling";
 import type {WorkerFactory} from "../../../engine/platform";
 import type {VertexShading} from "../../../engine/rendering/3d/lighting";
@@ -43,7 +44,7 @@ function render(mesh: Mesh, config: Partial<RenderConfig> = {}, {focal, cellRati
     buffer.beginFrame({screenSize: Object.assign(new ScreenSize(), {x: WIDTH, y: HEIGHT})}, CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
     target.begin(buffer, frameConfig);
     rasterizer.beginFrame(target, WIDTH, HEIGHT, frameConfig);
-    rasterizer.addMesh(mesh, IDENTITY, focal, cellRatio, 0xFFFFFF, shading ?? null, faceCulling);
+    rasterizer.addMesh(mesh, IDENTITY, focal, cellRatio, Color.hex("#ffffff"), shading ?? null, faceCulling);
     rasterizer.endFrame();
     rasterizer.dispose();
     return buffer;
@@ -65,7 +66,7 @@ function textureOf(size: number, ...texels: readonly (readonly number[])[]): Tex
     return Texture.fromRgba(size, size, Uint8Array.from(texels.flatMap(([r, g, b, alpha = OPAQUE]) => [r, g, b, alpha])));
 }
 
-function textured(color: number, texture: Texture): Mesh {
+function textured(color: Color, texture: Texture): Mesh {
     return screenQuad(Object.assign(new Material("textured", color), {diffuseTexture: texture}));
 }
 
@@ -81,23 +82,23 @@ describe("MeshRasterizer textures", () => {
     const RGBW = textureOf(2, [255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]);
 
     test("uv (0,1) is the top-left texel and uv (0,0) the bottom-left, matching obj convention", () => {
-        expect(cornersOf(render(textured(0xFFFFFF, RGBW)))).toEqual([0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF]);
+        expect(cornersOf(render(textured(Color.hex("#ffffff"), RGBW)))).toEqual([Color.hex("#ff0000"), Color.hex("#00ff00"), Color.hex("#0000ff"), Color.hex("#ffffff")]);
     });
 
     test("the texel is modulated by the material color, which fills the quad alone when textures are off", () => {
-        expect(cornersOf(render(textured(0x808080, RGBW)))).toEqual([0x800000, 0x008000, 0x000080, 0x808080]);
-        expect(new Set(cellsOf(render(textured(0xABCDEF, RGBW), {textures: false})))).toEqual(new Set([0xABCDEF]));
+        expect(cornersOf(render(textured(Color.hex("#808080"), RGBW)))).toEqual([Color.hex("#800000"), Color.hex("#008000"), Color.hex("#000080"), Color.hex("#808080")]);
+        expect(new Set(cellsOf(render(textured(Color.hex("#abcdef"), RGBW), {textures: false})))).toEqual(new Set([Color.hex("#abcdef")]));
     });
 
     test("texels with alpha below 128 are cut out and leave the background", () => {
         const cutout = textureOf(2, [255, 0, 0, 0], [0, 255, 0], [0, 0, 255, 128], [255, 255, 255, 127]);
-        expect(cornersOf(render(textured(0xFFFFFF, cutout)))).toEqual([undefined, 0x00FF00, 0x0000FF, undefined]);
+        expect(cornersOf(render(textured(Color.hex("#ffffff"), cutout)))).toEqual([undefined, Color.hex("#00ff00"), Color.hex("#0000ff"), undefined]);
     });
 
     test("a vertex highlight is added on top of the texel instead of being tinted by it", () => {
         const quarterLight = 64 / OPAQUE;
         const shading = {diffuseRgb: new Float64Array(12).fill(1), specularRgb: Float64Array.from({length: 12}, (_, i) => [quarterLight, quarterLight * 2, 0][i % 3]), hasSpecular: true};
-        expect(render(textured(0xFFFFFF, textureOf(1, [0, 0, 0])), {}, {shading}).rgbAt(1, 1)).toBe(0x408000);
+        expect(render(textured(Color.hex("#ffffff"), textureOf(1, [0, 0, 0])), {}, {shading}).rgbAt(1, 1)).toBe(Color.hex("#408000"));
     });
 
     test("an untextured shaded quad looks the same whether its highlight is split out or summed in", () => {
@@ -110,26 +111,26 @@ describe("MeshRasterizer textures", () => {
 
     test("supersampling still samples the texture per subsample", () => {
         const checker = textureOf(2, [255, 255, 255], [0, 0, 0], [0, 0, 0], [255, 255, 255]);
-        expect(cornersOf(render(textured(0xFFFFFF, checker), {supersample: 2}))).toEqual([0xFFFFFF, 0x000000, 0x000000, 0xFFFFFF]);
+        expect(cornersOf(render(textured(Color.hex("#ffffff"), checker), {supersample: 2}))).toEqual([Color.hex("#ffffff"), Color.hex("#000000"), Color.hex("#000000"), Color.hex("#ffffff")]);
     });
 });
 
 describe("MeshRasterizer edges and depth", () => {
-    const red = new Material("red", 0xFF0000);
+    const red = new Material("red", Color.hex("#ff0000"));
 
     test("a cell partly covered blends with the background, black by default, each axis with its own subsamples", () => {
         const across = render(screenQuad(red, 4.5), {supersample: 2});
-        expect([3, 4, 5].map(x => across.rgbAt(x, 1))).toEqual([0xFF0000, 0x800000, undefined]);
-        expect(render(screenQuad(red, 4.5), {supersample: 2, backgroundColor: 0x204060}).rgbAt(4, 1)).toBe(0x902030);
+        expect([3, 4, 5].map(x => across.rgbAt(x, 1))).toEqual([Color.hex("#ff0000"), Color.hex("#800000"), undefined]);
+        expect(render(screenQuad(red, 4.5), {supersample: 2, backgroundColor: Color.hex("#204060")}).rgbAt(4, 1)).toBe(Color.hex("#902030"));
         const down = render(screenQuad(red, WIDTH, 4.5), {supersample: 1, supersampleY: 4});
-        expect([3, 4, 5].map(y => down.rgbAt(1, y))).toEqual([0xFF0000, 0x800000, undefined]);
-        expect(render(screenQuad(red, 4.25), {supersample: 1, supersampleX: 4}).rgbAt(4, 1)).toBe(0x400000);
+        expect([3, 4, 5].map(y => down.rgbAt(1, y))).toEqual([Color.hex("#ff0000"), Color.hex("#800000"), undefined]);
+        expect(render(screenQuad(red, 4.25), {supersample: 1, supersampleX: 4}).rgbAt(4, 1)).toBe(Color.hex("#400000"));
     });
 
     test("with half blocks a quad ending mid-cell fills the top half and leaves the bottom half as background, and each half still supersamples", () => {
-        const screen = render(screenQuad(red, WIDTH, 4.5), {halfBlock: true, backgroundColor: 0x0000FF});
-        expect([3, 4, 5].map(y => [screen.rgbAt(1, y), screen.splitRgbAt(1, y)])).toEqual([[0xFF0000, undefined], [undefined, [0xFF0000, undefined]], [undefined, undefined]]);
-        expect(render(screenQuad(red, WIDTH, 4.25), {supersampleY: 2, halfBlock: true}).splitRgbAt(1, 4)).toEqual([0x800000, undefined]);
+        const screen = render(screenQuad(red, WIDTH, 4.5), {halfBlock: true, backgroundColor: Color.hex("#0000ff")});
+        expect([3, 4, 5].map(y => [screen.rgbAt(1, y), screen.splitRgbAt(1, y)])).toEqual([[Color.hex("#ff0000"), undefined], [undefined, [Color.hex("#ff0000"), undefined]], [undefined, undefined]]);
+        expect(render(screenQuad(red, WIDTH, 4.25), {supersampleY: 2, halfBlock: true}).splitRgbAt(1, 4)).toEqual([Color.hex("#800000"), undefined]);
     });
 
     test("a frame is drawn whole without waiting for workers that have not started", () => {
@@ -142,8 +143,8 @@ describe("MeshRasterizer edges and depth", () => {
     });
 
     test("a finite fade distance darkens linearly with depth, an infinite one not at all", () => {
-        expect(render(screenQuad(red), {maxDepthFade: 2}).rgbAt(1, 1)).toBe(0x800000);
-        expect(render(screenQuad(red), {maxDepthFade: Number.POSITIVE_INFINITY}).rgbAt(1, 1)).toBe(0xFF0000);
+        expect(render(screenQuad(red), {maxDepthFade: 2}).rgbAt(1, 1)).toBe(Color.hex("#800000"));
+        expect(render(screenQuad(red), {maxDepthFade: Number.POSITIVE_INFINITY}).rgbAt(1, 1)).toBe(Color.hex("#ff0000"));
     });
 });
 
@@ -155,7 +156,7 @@ describe("MeshRasterizer face culling and near-plane clipping", () => {
         builder.vertices.push(Vec.alloc3(-3, -2, depths[0]), Vec.alloc3(3, -2, depths[1]), Vec.alloc3(0, 3, depths[2]));
         builder.uvs.push(Vec.alloc2(0, 0), Vec.alloc2(1, 0), Vec.alloc2(0, 1));
         builder.triangles.push(Vec.alloc3(...winding));
-        builder.materials.push(new Material("red", 0xFF0000));
+        builder.materials.push(new Material("red", Color.hex("#ff0000")));
         builder.vertexMaterial.push(0, 0, 0);
         builder.generateNormals();
         return cellsOf(render(new Mesh(builder), {textures: false}, {focal: FOCAL, cellRatio: CELL_RATIO, faceCulling}));

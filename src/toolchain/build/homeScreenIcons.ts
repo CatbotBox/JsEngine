@@ -1,6 +1,7 @@
 import {existsSync, readFileSync} from "fs";
 import {dirname, join, posix} from "path";
 import {decodePng, encodePng} from "../../engine/assets/image/png";
+import {Color} from "../../engine/rendering/color";
 import {nodeDeflate, nodePlatform} from "../../hosts/terminal";
 import {CliError} from "../cliArguments";
 import {displayPath} from "../project";
@@ -21,7 +22,7 @@ export interface HomeScreenIconFile {
     readonly png: Uint8Array;
 }
 
-export const HOME_SCREEN_BACKGROUND_RGB = 0x05070b;
+export const HOME_SCREEN_BACKGROUND = Color.hex("#05070b");
 export const HOME_SCREEN_ICON_FOLDER = "app-icons";
 export const APPLE_TOUCH_ICON_FILE = posix.join(HOME_SCREEN_ICON_FOLDER, "apple-touch-180.png");
 export const APPLE_TOUCH_ICON_SIZE_PX = 180;
@@ -46,12 +47,12 @@ function decodedIcon(file: string): SquareImage {
 
 function derivedMaskable(icon: SquareImage): SquareImage {
     const drawn = resizedSquare(icon, Math.round(DERIVED_MASKABLE_SIZE_PX * DERIVED_MASKABLE_ICON_FRACTION));
-    return centredOnSquare(drawn, DERIVED_MASKABLE_SIZE_PX, HOME_SCREEN_BACKGROUND_RGB);
+    return centredOnSquare(drawn, DERIVED_MASKABLE_SIZE_PX, HOME_SCREEN_BACKGROUND);
 }
 
 function maskableIcon(iconFile: string, icon: SquareImage): SquareImage {
     const maskableFile = join(dirname(iconFile), APP_ICON_MASKABLE_FILE);
-    return existsSync(maskableFile) ? onOpaqueBackground(decodedIcon(maskableFile), HOME_SCREEN_BACKGROUND_RGB) : derivedMaskable(icon);
+    return existsSync(maskableFile) ? onOpaqueBackground(decodedIcon(maskableFile), HOME_SCREEN_BACKGROUND) : derivedMaskable(icon);
 }
 
 function resizedPng(image: SquareImage, sizePx: number): Uint8Array {

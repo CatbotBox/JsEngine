@@ -22,6 +22,7 @@ export const HostFeatureCall = {
     WithHostArguments: "withHostArguments",
     AwaitedWithGameName: "awaitedWithGameName",
     WithServerStart: "withServerStart",
+    AwaitedWithServerPort: "awaitedWithServerPort",
     WithWorld: "withWorld",
 } as const;
 
@@ -49,6 +50,7 @@ export interface HostFeatureMain {
     readonly workerBackends?: readonly RenderBackendKind[];
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
+    readonly workerCall?: HostFeatureCall;
     readonly inEditor?: HostFeatureInEditor;
 }
 
@@ -91,8 +93,11 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "local game server",
         systemLists: [COOP_SYSTEMS, COOP_MENU_SYSTEMS],
         broughtByCode: [LocalGameServer, canHostCoop, hostCoop, leaveCoop, endCoop, hostedJoinAddressesOf],
+        worker: {entryPoint: "hosts/web/worker/localGameServer", name: "installLocalGameServer"},
         terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
         call: HostFeatureCall.WithServerStart,
+        workerCall: HostFeatureCall.AwaitedWithServerPort,
+        inEditor: HostFeatureInEditor.Skipped,
     },
     {
         name: "launch parameters",

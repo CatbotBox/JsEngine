@@ -1,6 +1,7 @@
 import {createHash} from "crypto";
 import {existsSync, readFileSync, writeFileSync} from "fs";
 import {join, relative, resolve} from "path";
+import {Color} from "../src/engine/rendering";
 import {Mesh} from "../src/engine/rendering/3d/mesh";
 import {ViewSpaceMesh} from "../src/engine/rendering/3d/viewSpaceMesh";
 import {SceneLights, VertexLighting} from "../src/engine/rendering/3d/lighting";
@@ -24,7 +25,7 @@ const WIDTH = 200, HEIGHT = 60, FRAMES = 30;
 const HALF_FOV_RAD = Math.PI / 6;
 const CELL_ASPECT_RATIO = 2;
 const COLOR_QUANT_MASK = 0xFCFCFC;
-const MONKEY_RGB = 0xF7A44F;
+const MONKEY_RGB = Color.hex("#f7a44f");
 const MONKEY_SCALE = 3;
 const PITCH_RAD_PER_FRAME = 0.05, YAW_RAD_PER_FRAME = 0.03;
 const UNCLIPPED_FRAMES = 15, UNCLIPPED_Z = 8, NEAR_PLANE_CLIPPED_Z = 0.6;

@@ -1,5 +1,5 @@
 import {Resource} from "../../engine/core";
-import {BLACK_RGB} from "../../engine/rendering/packedRgb";
+import {Color} from "../../engine/rendering/color";
 import {hasNoPixels} from "./pixelPresenter";
 import type {PixelPresenterSize} from "./pixelPresenter";
 
@@ -8,10 +8,10 @@ const MIN_PIXELS_PER_SCREEN_UNIT_X = 1;
 const NO_FIT_UNITS = 0;
 
 export class PixelRenderSettings extends Resource {
-    public static readonly DEFAULT_BACKGROUND_COLOR = BLACK_RGB;
+    public static readonly DEFAULT_BACKGROUND_COLOR = Color.BLACK;
     public static readonly DEFAULT_PIXELS_PER_SCREEN_UNIT_X = DEFAULT_PIXELS_PER_SCREEN_UNIT_X;
 
-    public backgroundColor: number = BLACK_RGB;
+    public backgroundColor: Color = Color.BLACK;
     public pixelsPerScreenUnitX: number = DEFAULT_PIXELS_PER_SCREEN_UNIT_X;
     public fitWidthUnits: number = NO_FIT_UNITS;
     public fitHeightUnits: number = NO_FIT_UNITS;
@@ -31,6 +31,6 @@ export function pixelsPerScreenUnitXOf(settings: PixelRenderSettings | undefined
     return settings === undefined ? DEFAULT_PIXELS_PER_SCREEN_UNIT_X : settings.wholePixelsPerScreenUnitX(presentedOrUndefined);
 }
 
-export function backgroundColorOf(settings: PixelRenderSettings | undefined): number {
+export function backgroundColorOf(settings: PixelRenderSettings | undefined): Color {
     return settings === undefined ? PixelRenderSettings.DEFAULT_BACKGROUND_COLOR : settings.backgroundColor;
 }

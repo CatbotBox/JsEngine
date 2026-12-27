@@ -1,5 +1,6 @@
+import {Color} from "../../engine/rendering/color";
 import type {Texture, TextureLevel} from "../../engine/rendering/3d/texture";
-import {ALPHA_SHIFT, CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB} from "../../engine/rendering/packedRgb";
+import {ALPHA_SHIFT, CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import {evictStale} from "./gpuStaleEntries";
 import {asGpuBufferSource, GPU_TEXTURE_USAGE} from "./gpuTypes";
@@ -9,7 +10,7 @@ export const MATERIAL_TEXTURE_FORMAT: GPUTextureFormat = "rgba8unorm";
 const RED_BYTE = 0, GREEN_BYTE = 1, BLUE_BYTE = 2, ALPHA_BYTE = 3;
 const MIN_MIP_SIDE = 1;
 const WHITE_TEXTURE_SIDE = 1;
-const OPAQUE_WHITE_TEXEL = (CHANNEL_MAX << ALPHA_SHIFT) | WHITE_RGB;
+const OPAQUE_WHITE_TEXEL = (CHANNEL_MAX << ALPHA_SHIFT) | Color.WHITE;
 
 export interface GpuTexture {
     readonly texture: GPUTexture;

@@ -1,3 +1,4 @@
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import {DIRECTIONS} from "../directions";
@@ -16,24 +17,24 @@ export const RECOIL_STEPS = 3;
 const CANVAS_UNITS = 12.4;
 const HEAVY_CANVAS_UNITS = 14.4;
 const RECOIL_UNITS = 1;
-const OUTLINE_RGB = 0x0a0c0f;
+const OUTLINE_RGB = Color.hex("#0a0c0f");
 const SHADOW_COLUMNS = 2;
 const SHADOW_ROWS = 3;
 const SHADOW_OPACITY = 0.4;
 const NO_TURN = 0;
-const FLASH_RGB = 0xffffff;
+const FLASH_RGB = Color.hex("#ffffff");
 const FLASH_SHARE = 0.6;
 const BUBBLE_UNITS = 3.5;
 
 export interface TankRim {
-    readonly rgb?: number;
+    readonly rgb?: Color;
     readonly glows?: true;
     readonly bubble?: true;
 }
 
 const NO_RIM: TankRim = {};
 
-function bubbleParts(rgb: number): readonly ArtPart[] {
+function bubbleParts(rgb: Color): readonly ArtPart[] {
     return [
         disc(NO_TURN, NO_TURN, BUBBLE_UNITS, {rgb, opacity: 0.16}),
         ring(NO_TURN, NO_TURN, BUBBLE_UNITS, 0.17, {rgb, opacity: 0.85}),
@@ -67,7 +68,7 @@ function tankCanvas(model: TankModel, pixelsPerUnit: number): ArtCanvas {
     return new ArtCanvas(units, units, pixelsPerUnit);
 }
 
-export function drawnTankBody(model: TankModel, direction: number, tint: number, damage: number, recoilStep: number, pixelsPerUnit: number): ArtCanvas {
+export function drawnTankBody(model: TankModel, direction: number, tint: Color, damage: number, recoilStep: number, pixelsPerUnit: number): ArtCanvas {
     const canvas = tankCanvas(model, pixelsPerUnit), blueprint = TANK_BLUEPRINTS[model];
     const frame: ArtFrame = {x: NO_TURN, y: NO_TURN, turnRad: turnOf(direction), tint, slideUnits: RECOIL_UNITS * recoilStep / RECOIL_STEPS};
     paintParts(canvas, blueprint.hull, frame);
@@ -77,7 +78,7 @@ export function drawnTankBody(model: TankModel, direction: number, tint: number,
     return canvas;
 }
 
-export function drawnTank(model: TankModel, direction: number, tint: number, treadPhase: number, body: ArtCanvas, rim: TankRim = NO_RIM): SpriteImage {
+export function drawnTank(model: TankModel, direction: number, tint: Color, treadPhase: number, body: ArtCanvas, rim: TankRim = NO_RIM): SpriteImage {
     const canvas = tankCanvas(model, body.pixelsPerUnit), frame: ArtFrame = {x: NO_TURN, y: NO_TURN, turnRad: turnOf(direction), tint, rollUnits: LINK_UNITS * treadPhase / FINE_TREAD_PHASES};
     paintParts(canvas, TANK_BLUEPRINTS[model].tracks, frame);
     canvas.paintOver(body);
@@ -86,7 +87,7 @@ export function drawnTank(model: TankModel, direction: number, tint: number, tre
     return finished(canvas, {});
 }
 
-export function drawnWreck(model: TankModel, direction: number, tint: number, pixelsPerUnit: number): SpriteImage {
+export function drawnWreck(model: TankModel, direction: number, tint: Color, pixelsPerUnit: number): SpriteImage {
     const canvas = tankCanvas(model, pixelsPerUnit), blueprint = TANK_BLUEPRINTS[model];
     const frame: ArtFrame = {x: NO_TURN, y: NO_TURN, turnRad: turnOf(direction), tint};
     paintParts(canvas, wreckParts(blueprint.tracks), frame);
@@ -97,7 +98,7 @@ export function drawnWreck(model: TankModel, direction: number, tint: number, pi
     return finished(canvas, NO_RIM);
 }
 
-export function drawnFlash(model: TankModel, direction: number, tint: number, pixelsPerUnit: number): SpriteImage {
+export function drawnFlash(model: TankModel, direction: number, tint: Color, pixelsPerUnit: number): SpriteImage {
     const canvas = tankCanvas(model, pixelsPerUnit), blueprint = TANK_BLUEPRINTS[model], frame: ArtFrame = {x: NO_TURN, y: NO_TURN, turnRad: turnOf(direction), tint};
     const lit = (parts: readonly ArtPart[]): readonly ArtPart[] => parts.map(({tone, mix, stripes, casts, relief, rgb, ...part}): ArtPart => ({...part, rgb: mixedRgb(rgb ?? tint, FLASH_RGB, FLASH_SHARE)}));
     paintParts(canvas, lit([...blueprint.tracks, ...blueprint.hull, ...blueprint.gun]), frame);

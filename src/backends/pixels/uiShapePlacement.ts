@@ -1,4 +1,5 @@
 import {HALF} from "../../engine/math/units";
+import type {Color} from "../../engine/rendering/color";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {UI_BORDER_DOUBLE, UI_BORDER_NONE, UI_BORDER_THICK, UI_DRAW_BORDER, UI_DRAW_CARET, UI_DRAW_FILL} from "../../engine/ui/node/uiDrawList";
@@ -15,8 +16,8 @@ const DOUBLE_LINE_SPAN_FACTOR = 4;
 const DOUBLE_LINE_SECOND_OFFSET_FACTOR = 3;
 
 export interface UiShapeSink {
-    fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: number): void;
-    outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: number): void;
+    fillShape(left: number, top: number, right: number, bottom: number, cornerRadiusPx: number, rgb: Color): void;
+    outlineShape(left: number, top: number, right: number, bottom: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, rgb: Color): void;
 }
 
 export function lineThicknessPx(unitWidthPx: number): number {
@@ -46,17 +47,17 @@ export function placeUiShape(list: UiDrawList, command: number, rect: SnappedUiR
     }
 }
 
-function placeCaret(rect: SnappedUiRect, rgb: number, sink: UiShapeSink): void {
+function placeCaret(rect: SnappedUiRect, rgb: Color, sink: UiShapeSink): void {
     const right = rect.left + CARET_WIDTH_PX;
     if (hasArea(rect.left, rect.top, right, rect.bottom)) sink.fillShape(rect.left, rect.top, right, rect.bottom, SQUARE_CORNER_RADIUS_PX, rgb);
 }
 
-function placeFill(rect: SnappedUiRect, cornerRadiusPx: number, rgb: number, sink: UiShapeSink): void {
+function placeFill(rect: SnappedUiRect, cornerRadiusPx: number, rgb: Color, sink: UiShapeSink): void {
     if (!hasArea(rect.left, rect.top, rect.right, rect.bottom)) return;
     sink.fillShape(rect.left, rect.top, rect.right, rect.bottom, clampedCornerRadiusPx(cornerRadiusPx, rect.left, rect.top, rect.right, rect.bottom), rgb);
 }
 
-function placeBorder(rect: SnappedUiRect, border: number, unitWidthPx: number, unitHeightPx: number, cornerRadiusPx: number, rgb: number, sink: UiShapeSink): void {
+function placeBorder(rect: SnappedUiRect, border: number, unitWidthPx: number, unitHeightPx: number, cornerRadiusPx: number, rgb: Color, sink: UiShapeSink): void {
     if (border === UI_BORDER_NONE || rect.isEmpty) return;
     const line = lineThicknessPx(unitWidthPx);
     if (border === UI_BORDER_DOUBLE) {
@@ -71,7 +72,7 @@ function placeBorder(rect: SnappedUiRect, border: number, unitWidthPx: number, u
     placeOutline(rect, centredOffsetPx(unitWidthPx, thickness), centredOffsetPx(unitHeightPx, thickness), thickness, cornerRadiusPx, rgb, sink);
 }
 
-function placeOutline(rect: SnappedUiRect, insetX: number, insetY: number, thickness: number, cornerRadiusPx: number, rgb: number, sink: UiShapeSink): void {
+function placeOutline(rect: SnappedUiRect, insetX: number, insetY: number, thickness: number, cornerRadiusPx: number, rgb: Color, sink: UiShapeSink): void {
     const left = rect.left + insetX, right = rect.right - insetX;
     const top = rect.top + insetY, bottom = rect.bottom - insetY;
     if (!hasArea(left, top, right, bottom)) return;

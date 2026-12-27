@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {Component, Entity, EntityManager} from "../../../engine/core";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {HostGlyphSource} from "../../../engine/rendering/text/hostGlyphSource";
@@ -32,7 +33,7 @@ import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI
 const SIZE = {widthPx: 480, heightPx: 240};
 const WHOLE_FRAME = edges(0, 0, SIZE.widthPx, SIZE.heightPx);
 const CLIPPED = true;
-const WRONG_COLOR = uiGpuColorOf(0x123456, CHANNEL_MAX);
+const WRONG_COLOR = uiGpuColorOf(Color.hex("#123456"), CHANNEL_MAX);
 const WITH_CANVAS_FONT = true;
 const ICON = SpriteImage.fromPixels(3, 2, Uint8Array.from([
     CHANNEL_MAX, 0, 0, CHANNEL_MAX, 0, CHANNEL_MAX, 0, 128, 0, 0, CHANNEL_MAX, CHANNEL_MAX,
@@ -66,7 +67,7 @@ function buildShapes({world, entityManager: em}: PixelScene): void {
     lines.line(1, 0.75, 1, 3.5, TextColor.YELLOW, 3);
     lines.polyline([2, 4, 6, 9, 14], [1, 3.4, 1.3, 3.8, 2.1], TextColor.BRIGHT_CYAN, 2);
     lines.line(3, 3.8, 8, 0.2, TextColor.BRIGHT_MAGENTA, 3);
-    const paintFill = TextColor.packedRgb(0x2a6f97), hairlineColor = TextColor.packedRgb(0xf0c808);
+    const paintFill = TextColor.hex("#2a6f97"), hairlineColor = TextColor.hex("#f0c808");
     group(em, [spaced("row")], [
         group(em, [spaced("column")], [
             [fixedSize(8, 3), bordered(TextColor.BLUE, "single", TextColor.BRIGHT_WHITE, 0)],
@@ -86,7 +87,7 @@ function buildShapes({world, entityManager: em}: PixelScene): void {
         group(em, [spaced("column")], [
             [fixedSize(7, 2), bordered(TextColor.DEFAULT, "none", TextColor.DEFAULT, 1), boxPaintOf({fillColor: paintFill, fillOpacity: 0.5, hairlineEdges: "all", hairlineColor})],
             [fixedSize(7, 2), boxPaintOf({fillColor: paintFill, hairlineEdges: "bottom", hairlinePx: 2, hairlineColor})],
-            group(em, [Object.assign(startLayout(), {direction: "row", gap: 1})], [[pictureOf(ICON, {tint: 0xe0a84a, fit: "stretch"}), fixedSize(5, 2)], [pictureOf(ICON, {opacity: 0.6})]]),
+            group(em, [Object.assign(startLayout(), {direction: "row", gap: 1})], [[pictureOf(ICON, {tint: Color.hex("#e0a84a"), fit: "stretch"}), fixedSize(5, 2)], [pictureOf(ICON, {opacity: 0.6})]]),
             group(em, [Object.assign(startLayout(), {direction: "row", gap: 1})], [toggle(true), toggle(false)]),
         ]),
     ]);

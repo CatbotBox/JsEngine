@@ -1,10 +1,10 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
+import {Color} from "../../rendering/color";
 import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import type {Rgb} from "../../scene/fieldTypeAliases";
 import type {UiBorderStyle} from "../layout/flexStyle";
 
 export const UI_COLOR_FIELD_THEME_RESOURCE_NAME = "UiColorFieldTheme";
@@ -15,8 +15,8 @@ export const DEFAULT_COLOR_SQUARE_COLUMNS = 16;
 export const DEFAULT_COLOR_SQUARE_ROWS = 8;
 export const DEFAULT_COLOR_STRIP_COLUMNS = 2;
 export const DEFAULT_COLOR_PICKER_GAP_COLUMNS = 1;
-export const DEFAULT_COLOR_MARKER_DARK: Rgb = 0x000000;
-export const DEFAULT_COLOR_MARKER_LIGHT: Rgb = 0xFFFFFF;
+export const DEFAULT_COLOR_MARKER_DARK: Color = Color.hex("#000000");
+export const DEFAULT_COLOR_MARKER_LIGHT: Color = Color.hex("#ffffff");
 
 const HEX_BACKGROUND_PALETTE_INDEX = 236;
 const FOCUSED_HEX_BACKGROUND_PALETTE_INDEX = 238;
@@ -39,8 +39,8 @@ export class UiColorFieldTheme extends Resource {
     public hexForeground: TextColor = TextColor.DEFAULT;
     public hexBackground: TextColor = TextColor.palette(HEX_BACKGROUND_PALETTE_INDEX);
     public focusedHexBackground: TextColor = TextColor.palette(FOCUSED_HEX_BACKGROUND_PALETTE_INDEX);
-    public markerDark: Rgb = DEFAULT_COLOR_MARKER_DARK;
-    public markerLight: Rgb = DEFAULT_COLOR_MARKER_LIGHT;
+    public markerDark: Color = DEFAULT_COLOR_MARKER_DARK;
+    public markerLight: Color = DEFAULT_COLOR_MARKER_LIGHT;
     public showsHex = true;
 }
 

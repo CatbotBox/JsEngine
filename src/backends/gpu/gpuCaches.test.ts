@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {Material} from "../../engine/rendering/3d/material";
 import {Texture} from "../../engine/rendering/3d/texture";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
@@ -160,13 +161,13 @@ describe("GpuMaterialCache", () => {
     });
 
     test("writes the uniform on creation and again only when the packed values change", () => {
-        const caches = new MaterialCaches(), material = Object.assign(new Material("m", 0x336699), {diffuseTexture: texture()});
+        const caches = new MaterialCaches(), material = Object.assign(new Material("m", Color.hex("#336699")), {diffuseTexture: texture()});
         const writes = (textured: boolean) => caches.device.queue.writesTo(caches.prepare(material, {textured}).uniformBuffer).map(({data}) => (data as Float32Array)[MATERIAL_TEXTURED_OFFSET]);
         writes(true);
         expect(writes(true)).toEqual([MATERIAL_TEXTURED]);
         writes(false);
         expect(writes(false)).toEqual([MATERIAL_TEXTURED, MATERIAL_UNTEXTURED]);
-        material.diffuseColor = 0xFFFFFF;
+        material.diffuseColor = Color.hex("#ffffff");
         expect(writes(false).length).toBe(3);
     });
 
@@ -190,7 +191,7 @@ describe("GpuMaterialCache", () => {
     });
 
     test("packs the material as diffuse, emissive, specular with shininess, then the textured flag and the specular cutoff", () => {
-        const material = Object.assign(new Material("m", 0xFF8000), {emissiveColor: 0x0000FF, specularColor: 0xFFFFFF, shininess: SHININESS});
+        const material = Object.assign(new Material("m", Color.hex("#ff8000")), {emissiveColor: Color.hex("#0000ff"), specularColor: Color.hex("#ffffff"), shininess: SHININESS});
         const packed = new Float32Array(MATERIAL_UNIFORM_FLOATS);
         packMaterial(material, true, packed);
         expect([...packed]).toEqual([...new Float32Array([1, 0x80 / 0xFF, 0, 1, 0, 0, 1, 0, 1, 1, 1, SHININESS, MATERIAL_UNTEXTURED, specularCutoffOf(material), 0, 0])]);
@@ -198,10 +199,10 @@ describe("GpuMaterialCache", () => {
     });
 
     test("the specular cutoff is the n.h whose highlight drops below 0.005, and above any n.h when the material has no specular colour", () => {
-        const cutoffOf = (specularColor: number, shininess: number) => specularCutoffOf(Object.assign(new Material("m"), {specularColor, shininess}));
-        expect(Math.pow(cutoffOf(0x333333, SHININESS), SHININESS)).toBeCloseTo(0.005, 9);
-        expect(cutoffOf(0x333333, 0)).toBe(0);
-        expect(cutoffOf(0, SHININESS)).toBeGreaterThan(HIGHEST_NORMAL_DOT_HALF);
+        const cutoffOf = (specularColor: Color, shininess: number) => specularCutoffOf(Object.assign(new Material("m"), {specularColor, shininess}));
+        expect(Math.pow(cutoffOf(Color.hex("#333333"), SHININESS), SHININESS)).toBeCloseTo(0.005, 9);
+        expect(cutoffOf(Color.hex("#333333"), 0)).toBe(0);
+        expect(cutoffOf(Color.BLACK, SHININESS)).toBeGreaterThan(HIGHEST_NORMAL_DOT_HALF);
     });
 
     test("a material unused for more than the given frames loses its uniform buffer, and textures no material binds are destroyed, one a drawn material stopped binding among them", () => {

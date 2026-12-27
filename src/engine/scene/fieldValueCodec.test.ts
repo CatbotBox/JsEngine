@@ -5,6 +5,7 @@ import {sceneText} from "../testing/sceneDocuments";
 import {makeEntityHandle, NULL_ENTITY} from "../core/entity";
 import type {Entity} from "../core/entity";
 import {Vec2, Vec3, Vec4} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {ShaderSource} from "../rendering/shaderSource";
 import {TextColor} from "../rendering/textColor";
 import {FaceCulling} from "../rendering/3d/faceCulling";
@@ -26,7 +27,7 @@ const KNOWN_ENTITY = makeEntityHandle(5, 1);
 const UNKNOWN_ENTITY = makeEntityHandle(6, 1);
 const KNOWN_SCENE_ID = 3;
 const UNKNOWN_SCENE_ID = 99;
-const PATTERN_RGB = 0x40E0FF;
+const PATTERN_RGB = Color.hex("#40e0ff");
 const LONGEST_BASE64_TEST_LENGTH = 10;
 const BYTE_VALUES = 256;
 const ASSETS = platformSceneAssetLoader(new MemoryPlatform({files: {
@@ -128,8 +129,8 @@ describe("field value codec", () => {
         ["a vec3 as the shortest decimals of its float32 values", VEC3, Vec3.alloc(-1.1, 0.4, 3.3), [-1.1, 0.4, 3.3]],
         ["a rotation", ROTATION, Vec4.alloc(0, 0, 0.6, 0.8), [0, 0, 0.6, 0.8]],
         ["a rotation that is not normalized", ROTATION, Vec4.alloc(0, 0, 2, 0), [0, 0, 2, 0]],
-        ["an rgb", RGB, 0x12ABEF, "#12abef"],
-        ["a small rgb", RGB, 0x000001, "#000001"],
+        ["an rgb", RGB, Color.hex("#12abef"), "#12abef"],
+        ["a small rgb", RGB, Color.hex("#000001"), "#000001"],
         ["the default text color", TEXT_COLOR, TextColor.DEFAULT, "default"],
         ["a palette text color", TEXT_COLOR, TextColor.BRIGHT_RED, {palette: 9}],
         ["an rgb text color", TEXT_COLOR, TextColor.rgb(1, 2, 3), "#010203"],
@@ -233,7 +234,7 @@ describe("field value codec", () => {
         [STRING, undefined, ": expected a string"],
         [VEC2, Vec3.alloc(), ": expected 2 numbers"],
         [VEC3, Vec4.alloc(), ": expected 3 numbers"],
-        [RGB, 0x1000000, ": expected a packed 0xRRGGBB colour"],
+        [RGB, 0x1000000, ": expected a Color, got 16777216"],
         [TEXT_COLOR, -1, ": expected a TextColor"],
         [CULLING, 7, ": expected one of 0, 2, got 7"],
         [NUMBERS, new Float32Array(2), ": expected an array"],
@@ -287,7 +288,7 @@ describe("sprite images in fields", () => {
     });
 
     test("a pattern saves inline as its rows and palette and decodes back to the same pixels, while one from a file saves as its path", () => {
-        const colors = [new SpritePatternColor("#", PATTERN_RGB), new SpritePatternColor("o", 0x102030)];
+        const colors = [new SpritePatternColor("#", PATTERN_RGB), new SpritePatternColor("o", Color.hex("#102030"))];
         const image = spritePatternImage(["#.", ".o"], colors);
         const encoded = encode(SPRITE_IMAGE, image);
         expect(encoded).toEqual({rows: ["#.", ".o"], palette: [{char: "#", rgb: "#40e0ff"}, {char: "o", rgb: "#102030"}]});
@@ -320,7 +321,7 @@ describe("sprite images in fields", () => {
 test("every field kind has a fresh, neutral default that its codec accepts", () => {
     const defaults: readonly (readonly [type: FieldType, value: unknown])[] = [
         [NUMBER, 0], [NULLABLE_NUMBER, undefined], [INTEGER, 0], [NULLABLE_INTEGER, undefined], [BOOLEAN, false], [STRING, ""], [NULLABLE_STRING, undefined],
-        [TEXT_LINES, []], [VEC2, Vec2.alloc()], [VEC3, Vec3.alloc()], [ROTATION, Vec4.alloc(0, 0, 0, 1)], [RGB, 0xFFFFFF], [TEXT_COLOR, TextColor.DEFAULT],
+        [TEXT_LINES, []], [VEC2, Vec2.alloc()], [VEC3, Vec3.alloc()], [ROTATION, Vec4.alloc(0, 0, 0, 1)], [RGB, Color.hex("#ffffff")], [TEXT_COLOR, TextColor.DEFAULT],
         [CULLING, FaceCulling.BackFaces], [ENTITY, NULL_ENTITY], [PREFAB, undefined], [NUMBERS, []], [RANGE, new Range()], [PLAIN_RANGE, {min: 0, max: 0}], [NULLABLE_RANGE, undefined], [CURVE, new Curve()],
     ];
     for (const [type, value] of defaults) {
