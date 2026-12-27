@@ -70,6 +70,10 @@ export function pixelsPerColumnIn(world: World, entity: Entity): number {
     return snapping === undefined ? scale : snapping.deviceUnitsPerUiUnitX(snapping.effectiveScale(scale));
 }
 
+export function screenWidthPxOf(world: World, root: Entity): number {
+    return screenSpaceOf(world).columns * pixelsPerColumnIn(world, root);
+}
+
 export function ownScaleOf(world: World, entity: Entity): number {
     return drawsInCells(world) ? UNSCALED : world.entityManager.getComponent<UiScale>(entity, UiScale)?.scale ?? UNSCALED;
 }

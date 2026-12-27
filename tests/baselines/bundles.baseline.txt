@@ -15,14 +15,14 @@ demo/3d web pixels page: 37 modules, 33306 bytes minified
 demo/3d web pixels worker: 463 modules, 553796 bytes minified
 demo/3d web gpu page: 38 modules, 33795 bytes minified
 demo/3d web gpu worker: 522 modules, 651288 bytes minified
-demo/swarm terminal cells main: 862 modules, 969787 bytes minified
+demo/swarm terminal cells main: 865 modules, 973059 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 76 modules, 85213 bytes minified
-demo/swarm web cells worker: 854 modules, 965716 bytes minified
+demo/swarm web cells worker: 857 modules, 968992 bytes minified
 demo/swarm web pixels page: 76 modules, 79209 bytes minified
-demo/swarm web pixels worker: 888 modules, 996383 bytes minified
+demo/swarm web pixels worker: 891 modules, 999655 bytes minified
 demo/swarm web gpu page: 77 modules, 79701 bytes minified
-demo/swarm web gpu worker: 939 modules, 1086325 bytes minified
+demo/swarm web gpu worker: 942 modules, 1089595 bytes minified
 demo/widgets terminal cells main: 648 modules, 685921 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 48 modules, 52284 bytes minified
@@ -537,6 +537,7 @@ src/editor/app web gpu worker: 1866 modules, 2226330 bytes minified
   demo/swarm/scripts/session.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverMenu.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/augmentCardsLayout.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/augmentChoiceView.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/changeWatch.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/fillBar.ts: 17,20,22,24
@@ -559,6 +560,8 @@ src/editor/app web gpu worker: 1866 modules, 2226330 bytes minified
   demo/swarm/scripts/ui/hud/networkHud.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/nextUnlock.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/statusLine.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/tipDisplay.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/tipRoomSystem.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/tips.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/unlockBanner.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/waveBanner.ts: 17,20,22,24

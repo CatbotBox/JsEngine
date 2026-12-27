@@ -20,5 +20,5 @@ export const UNLOCKS_DOCUMENT = savedDocument("unlocks", UNLOCKS, noUnlocks);
 export const HIGH_SCORES_DOCUMENT = savedDocument("highScores", HIGH_SCORE_BOOK, emptyHighScoreBook);
 export const STATS_DOCUMENT = savedDocument("stats", LIFETIME_STATS, noLifetimeStats);
 export const RUN_OPTIONS_DOCUMENT = savedDocument("runOptions", savedRecord({ship: SAVED_TEXT, difficulty: SAVED_TEXT}), () => ({ship: "", difficulty: ""}));
-export const TIPS_DOCUMENT = savedDocument("tips", savedRecord({seen: SAVED_FLAG}), () => ({seen: false}));
+export const TIPS_DOCUMENT = savedDocument("tips", savedRecord({seen: SAVED_FLAG, hidden: savedOr(NAMES, () => new Set<string>())}), () => ({seen: false, hidden: new Set<string>()}));
 export const CONTROLS_DOCUMENT = savedDocument<SavedControls>("controls", savedRecord({[ControlDevice.Key]: CODES, [ControlDevice.Pad]: CODES}), () => ({[ControlDevice.Key]: new Map(), [ControlDevice.Pad]: new Map()}));

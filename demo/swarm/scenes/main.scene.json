@@ -1015,6 +1015,7 @@
           "width": 36
         },
         "SwarmAugmentCard": {
+          "head": 71,
           "key": 72,
           "name": 73,
           "owned": 74,
@@ -1142,6 +1143,7 @@
           "width": 36
         },
         "SwarmAugmentCard": {
+          "head": 81,
           "key": 82,
           "name": 83,
           "owned": 84,
@@ -1269,6 +1271,7 @@
           "width": 36
         },
         "SwarmAugmentCard": {
+          "head": 91,
           "key": 92,
           "name": 93,
           "owned": 94,
