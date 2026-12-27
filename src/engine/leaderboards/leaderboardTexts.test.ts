@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {ordinalText, scoreLineText} from "./leaderboardTexts";
+import {ordinalText, scoreLineText, scoreResultOf} from "./leaderboardTexts";
 import {connectedRig, COURSE_ONE, GEMS, heldReply, json, leaderboardRig, pageOf, row, ScriptedSite, unreachable} from "./leaderboardTestRig";
 import type {Reply} from "./leaderboardTestRig";
 
@@ -49,5 +49,18 @@ describe("leaderboard texts", () => {
         const offered = await connectedRig(new ScriptedSite(), MIA), alone = await leaderboardRig(undefined);
         alone.leaderboards.submit(COURSE_ONE, 5000, GEMS);
         expect([offered, alone].map(({world}) => scoreLineText(world, COURSE_ONE))).toEqual(["", ""]);
+    });
+
+    test("the result has the line or needs a name, never both, and nothing without a site", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await leaderboardRig(site), alone = await leaderboardRig(undefined);
+        leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        alone.leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        await leaderboards.settled();
+        expect(scoreResultOf(world, COURSE_ONE)).toEqual({lineText: "", needsName: true});
+        expect(scoreResultOf(alone.world, COURSE_ONE)).toEqual({lineText: "", needsName: false});
+        site.post = json(pageOf(1, [], row(1, MIA, 5000)));
+        leaderboards.rename(MIA);
+        await leaderboards.settled();
+        expect(scoreResultOf(world, COURSE_ONE)).toEqual({lineText: "Online: 1st of 1", needsName: false});
     });
 });

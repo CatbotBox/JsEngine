@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {leaderboardSettingsOf, leaderboardsOf, scoreLineText, ScoreSendState} from "@jsengine/engine/leaderboards";
+import {leaderboardSettingsOf, leaderboardsOf, scoreResultOf} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
 import type {GameMenu} from "@jsengine/engine/ui/gameMenu";
@@ -27,16 +27,15 @@ export class OnlineResult {
         const revision = leaderboardsOf(world).revision;
         if (keyOrNone === undefined || revision === this._shownRevision) return;
         this._shownRevision = revision;
-        const needsName = this.needsName(world, keyOrNone), text = needsName ? NO_TEXT : scoreLineText(world, keyOrNone);
+        const {lineText, needsName} = scoreResultOf(world, keyOrNone);
         const nameButton = this._menu.buttonOf(MarbleMenuAction.EnterName);
-        writeUiText(world, this._line, text);
-        showUiNode(world, this._line, text !== NO_TEXT);
+        writeUiText(world, this._line, lineText);
+        showUiNode(world, this._line, lineText !== NO_TEXT);
         writeUiText(world, nameButton, leaderboardSettingsOf(world).needsName);
         showUiNode(world, nameButton, needsName);
     }
 
     public needsName(world: World, keyOrNone: LeaderboardKey | undefined): boolean {
-        const leaderboards = leaderboardsOf(world);
-        return keyOrNone !== undefined && leaderboards.offered && leaderboards.sentScoreOf(keyOrNone)?.state === ScoreSendState.NeedsName;
+        return keyOrNone !== undefined && scoreResultOf(world, keyOrNone).needsName;
     }
 }

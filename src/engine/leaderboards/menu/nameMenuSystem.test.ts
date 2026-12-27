@@ -35,6 +35,7 @@ import {Leaderboards} from "../leaderboards";
 import {NameMenuButton} from "./nameMenuComponents";
 import {isNameMenuOpen, openNameMenu} from "./nameMenuState";
 import {NAME_MENU_SYSTEMS} from "./nameMenuSystem";
+import {NameMenuPhase, NameMenuWatch} from "./nameMenuWatch";
 
 const SCREEN_WIDTH = 80;
 const SCREEN_HEIGHT = 24;
@@ -347,6 +348,16 @@ describe("NameMenuSystem", () => {
             seen.push(player.isOpen);
         }
         expect(seen.every(isOpen => isOpen)).toBe(true);
+    });
+
+    test("a watch sees it open, then just closed for one look", async () => {
+        const player = await Player.named(NO_NAME), watch = new NameMenuWatch(), phases = [watch.phaseIn(player.world)];
+        openNameMenu(player.world, MENU_PREFAB);
+        phases.push(watch.phaseIn(player.world));
+        for (let frame = 0; frame < SETTLE_FRAMES; frame++) player.world.step(STEP_MS);
+        player.press(Key.Escape);
+        phases.push(watch.phaseIn(player.world), watch.phaseIn(player.world));
+        expect(phases).toEqual([NameMenuPhase.Closed, NameMenuPhase.Open, NameMenuPhase.JustClosed, NameMenuPhase.Closed]);
     });
 
     test("a prefab that names no letter prefab says so", async () => {

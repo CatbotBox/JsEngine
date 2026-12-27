@@ -1,8 +1,9 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {actionSteps} from "@jsengine/engine/input";
-import {leaderboardsOf} from "@jsengine/engine/leaderboards";
+import {leaderboardsOf, RestedRefresh} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
+import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {wrappedIndex} from "@jsengine/engine/math";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
@@ -14,7 +15,7 @@ import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {EVERY_SET, marathonGemCount, marathonLevelCount, marathonName, marathonRunsOf, marathonSets} from "./marathonCourses";
 import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading, RecordsView} from "./menuComponents";
-import {levelBoard, marathonBoard, NameMenuPhase, NameMenuWatch, openMarbleNameMenu} from "./onlineRecords";
+import {levelBoard, marathonBoard, openMarbleNameMenu} from "./onlineRecords";
 import {OnlineRecordsView} from "./onlineRecordsView";
 import {marbleProgressOf} from "./progress";
 import type {RankedRun} from "./rankedRuns";
@@ -26,8 +27,6 @@ const NO_STEPS = 0;
 const NO_GEMS = 0;
 const ONE_PAGE = 1;
 const NO_PAGE = -1;
-const PAGE_REST_MS = 200;
-const NO_REST_MS = 0;
 const NO_TEXT = "";
 const NO_RUNS: readonly RankedRun[] = [];
 const CELL_ROWS = {read: {cell: RecordCell}, write: {label: UiText}};
@@ -39,6 +38,7 @@ export class MarbleRecordsSystem extends System {
     private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _online = new OnlineRecordsView(this._menu);
     private readonly _nameMenu = new NameMenuWatch();
+    private readonly _loading = new RestedRefresh();
     private _actions!: ProjectInputActions;
     private _config!: MarbleConfig;
     private _page = NO_PAGE;
@@ -47,7 +47,6 @@ export class MarbleRecordsSystem extends System {
     private _shownOnlineRevision = NO_PAGE;
     private _view: RecordsView = RecordsView.Device;
     private _offered = false;
-    private _restMs = NO_REST_MS;
     private _runs: readonly RankedRun[] = NO_RUNS;
     private _gemTotal = NO_GEMS;
     private _heading = NO_TEXT;
@@ -89,7 +88,7 @@ export class MarbleRecordsSystem extends System {
         this.followOffer();
         if (chosen === undefined) this.turnBySteps(actionSteps(this.world, actions.navigateRight) - actionSteps(this.world, actions.navigateLeft));
         else this.activate(chosen);
-        this.loadRestedPage();
+        this._loading.update(this.world);
         this.refresh();
     }
 
@@ -99,6 +98,7 @@ export class MarbleRecordsSystem extends System {
         this._shownPage = NO_PAGE;
         this._view = RecordsView.Device;
         this._offered = false;
+        this._loading.cancel();
     }
 
     private followOffer(): void {
@@ -136,14 +136,8 @@ export class MarbleRecordsSystem extends System {
 
     private loadOnlineList(): void {
         this._shownPage = NO_PAGE;
-        this._restMs = NO_REST_MS;
-        if (this._view === RecordsView.Online) leaderboardsOf(this.world).refresh(this.boardOfPage());
-    }
-
-    private loadRestedPage(): void {
-        if (this._restMs <= NO_REST_MS) return;
-        this._restMs -= this.world.time.deltaTimeMs;
-        if (this._restMs <= NO_REST_MS) this.loadOnlineList();
+        if (this._view === RecordsView.Online) this._loading.now(this.world, this.boardOfPage());
+        else this._loading.cancel();
     }
 
     private boardOfPage(): LeaderboardKey {
@@ -159,7 +153,7 @@ export class MarbleRecordsSystem extends System {
 
     private turn(steps: number): void {
         this._page = wrappedIndex(this._page + steps, this._config.levels.length + marathonSets(this._config).length);
-        this._restMs = PAGE_REST_MS;
+        if (this._view === RecordsView.Online) this._loading.afterRest(this.boardOfPage());
     }
 
     private refresh(): void {

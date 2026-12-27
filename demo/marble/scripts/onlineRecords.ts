@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {leaderboardsOf} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
-import {isNameMenuOpen, openNameMenu} from "@jsengine/engine/leaderboards/menu";
+import {openNameMenu} from "@jsengine/engine/leaderboards/menu";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {MarbleConfig} from "../generated/config";
 import type {MarbleLevel, MarbleMarathon, MarbleState} from "../generated/config";
@@ -34,23 +34,4 @@ export function sendMarathonResult(world: World, {setIndex, finishedMs, finished
 
 export function openMarbleNameMenu(world: World): void {
     openNameMenu(world, requirePrefab(world.resources.get(MarbleConfig).nameMenuPrefab, NAME_MENU_PREFAB_FIELD, MARBLE_CONFIG_FILE));
-}
-
-export const NameMenuPhase = {
-    Closed: "closed",
-    Open: "open",
-    JustClosed: "justClosed",
-} as const;
-
-export type NameMenuPhase = typeof NameMenuPhase[keyof typeof NameMenuPhase];
-
-export class NameMenuWatch {
-    private _wasOpen = false;
-
-    public phaseIn(world: World): NameMenuPhase {
-        const open = isNameMenuOpen(world), justClosed = this._wasOpen && !open;
-        this._wasOpen = open;
-        if (justClosed) return NameMenuPhase.JustClosed;
-        return open ? NameMenuPhase.Open : NameMenuPhase.Closed;
-    }
 }

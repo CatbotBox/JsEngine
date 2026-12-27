@@ -12,7 +12,9 @@ export type {LeaderboardKey} from "./leaderboardSettings";
 export {Leaderboards, LeaderboardListState, leaderboardsOf, ScoreSendState} from "./leaderboards";
 export type {LeaderboardList, LeaderboardsOptions, SentScore} from "./leaderboards";
 export {LEADERBOARD_SYSTEMS} from "./leaderboardSystems";
-export {ordinalText, playerNameText, scoreLineText} from "./leaderboardTexts";
+export {ordinalText, playerNameText, scoreLineText, scoreResultOf} from "./leaderboardTexts";
+export type {ScoreResult} from "./leaderboardTexts";
+export {REFRESH_REST_MS, RestedRefresh} from "./restedRefresh";
 export {
     JSON_CONTENT_TYPE,
     leaderboardPageFrom,

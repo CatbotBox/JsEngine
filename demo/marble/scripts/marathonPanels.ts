@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {requirePrefab} from "@jsengine/engine/scene";
@@ -14,7 +15,7 @@ import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {marathonFinished, marathonNextLevel, restartMarathon} from "./marathon";
 import {marathonGemCount, marathonMedalTimes, marathonName, marathonRunsOf} from "./marathonCourses";
 import {MarathonLine, MarathonText, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {marathonBoard, NameMenuPhase, NameMenuWatch, openMarbleNameMenu} from "./onlineRecords";
+import {marathonBoard, openMarbleNameMenu} from "./onlineRecords";
 import {OnlineResult} from "./onlineResult";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marbleProgressOf, medalFor} from "./progress";

@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {leaderboardsOf} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {requirePrefab} from "@jsengine/engine/scene";
@@ -18,7 +19,7 @@ import {MarblePauseSystem} from "./pauseMenu";
 import {marathonRunning} from "./marathon";
 import {MedalPicture, MedalPictures} from "./medalPictures";
 import {arrangeOffered} from "./offeredLayout";
-import {levelBoard, NameMenuPhase, NameMenuWatch, openMarbleNameMenu} from "./onlineRecords";
+import {levelBoard, openMarbleNameMenu} from "./onlineRecords";
 import {OnlineResult} from "./onlineResult";
 import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";

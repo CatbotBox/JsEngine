@@ -13,6 +13,11 @@ const [DEFAULT_ORDINAL_SUFFIX] = ORDINAL_SUFFIXES;
 const NO_LINE = "";
 const NO_NAME = "";
 
+export interface ScoreResult {
+    readonly lineText: string;
+    readonly needsName: boolean;
+}
+
 export function ordinalText(place: number): string {
     const isTeen = Math.floor(place % HUNDRED / TEN) === TEENS_TENS_DIGIT;
     return place + (isTeen ? DEFAULT_ORDINAL_SUFFIX : ORDINAL_SUFFIXES[place % TEN] ?? DEFAULT_ORDINAL_SUFFIX);
@@ -45,4 +50,9 @@ export function scoreLineText(world: World, key: LeaderboardKey): string {
         case ScoreSendState.Refused:
             return NO_LINE;
     }
+}
+
+export function scoreResultOf(world: World, key: LeaderboardKey): ScoreResult {
+    const leaderboards = leaderboardsOf(world), needsName = leaderboards.offered && leaderboards.sentScoreOf(key)?.state === ScoreSendState.NeedsName;
+    return {lineText: needsName ? NO_LINE : scoreLineText(world, key), needsName};
 }
