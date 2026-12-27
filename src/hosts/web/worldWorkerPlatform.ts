@@ -26,6 +26,7 @@ import {QuitHolds} from "../../engine/platform/quitHolds";
 import {DISPLAY_CAPPED_PACING} from "../../engine/platform/framePacing";
 import {displayFrameScheduler} from "./animationFrameScheduler";
 import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
+import {siteOpenedWith} from "./pageSite";
 
 export interface WorldWorkerScope extends BrowserWorkerHost, MaybeAnimationFrameHost {
     postMessage(message: WorldToPageMessage, transfer?: ArrayBuffer[]): void;
@@ -117,7 +118,7 @@ export class PageConnection {
             requestedRasterWorkers: () => requestedRasterWorkers,
             now,
             frameScheduler: scheduling.scheduler,
-            site,
+            site: siteOpenedWith(site, this.query),
             onExit: callback => {
                 const entry = () => callback();
                 this.exitCallbacks.add(entry);

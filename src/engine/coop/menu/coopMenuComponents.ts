@@ -7,6 +7,7 @@ import {ANY_HOSTED_MODE} from "../coopSession";
 export const CoopMenuAction = {
     Join: "join",
     Host: "host",
+    QuickPlay: "quickPlay",
     Back: "back",
     Cancel: "cancel",
     Ok: "ok",
@@ -26,6 +27,7 @@ export const CoopMenuTextRole = {
     Recent: "recent",
     Problem: "problem",
     HostNote: "hostNote",
+    QuickPlayNote: "quickPlayNote",
     Busy: "busy",
     NoticeHeading: "noticeHeading",
     NoticeMessage: "noticeMessage",

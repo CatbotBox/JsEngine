@@ -5,6 +5,7 @@ export type LeaveConfirmation = "confirm" | "allow";
 export interface PlatformSite {
     readonly folderUrl: string;
     readonly request: (url: string, init?: RequestInit) => Promise<Response>;
+    readonly openedMatchOrNone?: string;
 }
 
 export interface Platform {

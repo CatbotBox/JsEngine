@@ -541,6 +541,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByCode: [coop.CoopSession, coop.coopSessionOf],
     },
     {
+        systems: coop.QUICK_PLAY_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [coop.QuickPlayOffer, coop.isQuickPlayOffered, coop.quickPlay, coop.joinMatch],
+        broughtByData: [{typeName: coopMenu.COOP_MENU_BUTTON_TYPE_NAME, matches: coopMenu.coopMenuButtonQuickPlays}],
+    },
+    {
         systems: coopMenu.COOP_MENU_SYSTEMS,
         broughtBy: [coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
     },
