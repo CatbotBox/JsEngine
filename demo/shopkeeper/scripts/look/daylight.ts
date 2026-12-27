@@ -1,12 +1,13 @@
 import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {DaylightSurface} from "../components";
+import {Color} from "@jsengine/engine/rendering";
 import type {DaylightHour} from "../../generated/config";
 
 const LIT = 1;
-const LAMP_RGB = 0xffffff;
+const LAMP_RGB = Color.hex("#ffffff");
 
 export interface SurfaceLight {
-    readonly tint: number;
+    readonly tint: Color;
     readonly opacity: number;
 }
 

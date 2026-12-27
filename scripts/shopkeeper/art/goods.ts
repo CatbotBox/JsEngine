@@ -9,13 +9,13 @@ export const GOOD_HEIGHT_PX = 12;
 const SWORD_HEIGHT_PX = 22;
 const INSET_PX = 1;
 
-const POTION = shaded(0xff86a8, 0xdc3c70, 0x941f50);
-const GLASS = shaded(0xf4ecf4, 0xccb8cc, 0x94809c);
-const CORK = shaded(0xe0b888, 0xb88858, 0x805a38);
-const CRUST = shaded(0xf8cc78, 0xd8963c, 0x9a5c24);
-const CRUMB = flat(0xfce8b4);
-const FLAME = shaded(0xfff8d0, 0xffd84c, 0xf09a2c);
-const COVER = shaded(0xae78e8, 0x7a44b0, 0x4c2878);
+const POTION = shaded("#ff86a8", "#dc3c70", "#941f50");
+const GLASS = shaded("#f4ecf4", "#ccb8cc", "#94809c");
+const CORK = shaded("#e0b888", "#b88858", "#805a38");
+const CRUST = shaded("#f8cc78", "#d8963c", "#9a5c24");
+const CRUMB = flat("#fce8b4");
+const FLAME = shaded("#fff8d0", "#ffd84c", "#f09a2c");
+const COVER = shaded("#ae78e8", "#7a44b0", "#4c2878");
 
 function good(name: string, draw: (canvas: Canvas) => void): StillArt {
     return {name, picture: () => {
@@ -39,8 +39,8 @@ function coil(canvas: Canvas): void {
         "  oooo o",
         "      oo",
     ], INSET_PX, INSET_PX, {o: TWINE}));
-    canvas.detail(layer => ROPE_TWISTS.forEach(([x, y]) => layer.put(x, y, flat(0x8c6c48))));
-    canvas.detail(layer => layer.stamp(["rr", "rr", "rr"], 4, 1, {r: flat(0xb03c2e)}));
+    canvas.detail(layer => ROPE_TWISTS.forEach(([x, y]) => layer.put(x, y, flat("#8c6c48"))));
+    canvas.detail(layer => layer.stamp(["rr", "rr", "rr"], 4, 1, {r: flat("#b03c2e")}));
 }
 
 export const GOODS: readonly StillArt[] = [
@@ -56,7 +56,7 @@ export const GOODS: readonly StillArt[] = [
             "pppppppp",
             " pppppp ",
         ], INSET_PX, INSET_PX, {k: CORK, g: GLASS, p: POTION}))
-        .detail(layer => layer.put(3, 6, SHINE).put(2, 7, SHINE).put(6, 8, flat(0xff9cbc)))),
+        .detail(layer => layer.put(3, 6, SHINE).put(2, 7, SHINE).put(6, 8, flat("#ff9cbc")))),
     good("bread", canvas => canvas
         .detail(layer => layer.stamp([
             "  bbbb  ",
@@ -93,7 +93,7 @@ export const GOODS: readonly StillArt[] = [
             "  llll  ",
             "  l  l  ",
         ], INSET_PX, INSET_PX, {l: LEAF, t: TWINE}))
-        .detail(layer => layer.put(3, 2, flat(0xf0a8d0)).put(7, 4, flat(0xf0a8d0)).put(5, 3, flat(0xd8f4a0)))),
+        .detail(layer => layer.put(3, 2, flat("#f0a8d0")).put(7, 4, flat("#f0a8d0")).put(5, 3, flat("#d8f4a0")))),
     good("spellbook", canvas => canvas
         .detail(layer => layer.stamp([
             " cccccc ",
@@ -106,15 +106,15 @@ export const GOODS: readonly StillArt[] = [
             "ccccccc ",
             " wwwwww ",
         ], INSET_PX, INSET_PX, {c: COVER, w: PAPER}))
-        .detail(layer => layer.stamp(["  g  ", " ggg ", "  g  "], 2, 4, {g: BRASS}).put(2, 2, flat(0xf0c04a)).put(7, 2, flat(0xf0c04a)))),
+        .detail(layer => layer.stamp(["  g  ", " ggg ", "  g  "], 2, 4, {g: BRASS}).put(2, 2, flat("#f0c04a")).put(7, 2, flat("#f0c04a")))),
 ];
 
 export const SWORD: StillArt = {
     name: "sword",
     picture: () => new Canvas(GOOD_WIDTH_PX, SWORD_HEIGHT_PX)
         .layer(layer => layer.rect(4, 7, 3, 14, STEEL))
-        .detail(layer => layer.rect(5, 8, 1, 12, flat(0x8c9aac)))
-        .layer(layer => layer.rect(4, 3, 3, 4, shaded(0x9a6038, 0x744028, 0x4c281c)))
+        .detail(layer => layer.rect(5, 8, 1, 12, flat("#8c9aac")))
+        .layer(layer => layer.rect(4, 3, 3, 4, shaded("#9a6038", "#744028", "#4c281c")))
         .layer(layer => layer.stamp(["g     g", "ggggggg"], 2, 6, {g: BRASS}))
         .layer(layer => layer.stamp([" g ", "ggg"], 4, 1, {g: BRASS}))
         .outline(),

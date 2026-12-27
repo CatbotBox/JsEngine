@@ -1,3 +1,4 @@
+import {Color} from "../../../src/engine/rendering";
 import {mixedRgb, OPAQUE, OUTLINE_RGB} from "./ink";
 import type {Ink, Palette} from "./ink";
 
@@ -83,7 +84,7 @@ export class Layer {
         }), ink);
     }
 
-    public toneAt(x: number, y: number): number | undefined {
+    public toneAt(x: number, y: number): Color | undefined {
         const ink = this.inkAt(x, y);
         if (ink === undefined) return undefined;
         if (!ink.shaded) return ink.ramp[BASE_TONE];
@@ -129,12 +130,12 @@ export class Canvas implements Picture {
         const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         this.eachPixel((x, y, index) => {
-            if (layer.inkAt(x, y) !== undefined) this.set(index, 0, 0);
+            if (layer.inkAt(x, y) !== undefined) this.set(index, Color.BLACK, 0);
         });
         return this;
     }
 
-    public outline(rgb: number = OUTLINE_RGB): this {
+    public outline(rgb: Color = OUTLINE_RGB): this {
         const solid = Uint8Array.from({length: this.widthPx * this.heightPx}, (_, i) => this.rgba[i * RGBA_BYTES + ALPHA_BYTE]);
         this.eachPixel((x, y, index) => {
             if (solid[index] === OPAQUE) return;
@@ -188,12 +189,12 @@ export class Canvas implements Picture {
         return x >= 0 && y >= 0 && x < this.widthPx && y < this.heightPx;
     }
 
-    private rgbAt(index: number): number {
+    private rgbAt(index: number): Color {
         const at = index * RGBA_BYTES;
-        return this.rgba[at] << RED_SHIFT | this.rgba[at + 1] << GREEN_SHIFT | this.rgba[at + 2];
+        return Color.rgb(this.rgba[at], this.rgba[at + 1], this.rgba[at + 2]);
     }
 
-    private set(index: number, rgb: number, alpha: number): void {
+    private set(index: number, rgb: Color, alpha: number): void {
         this.rgba.set([rgb >> RED_SHIFT & BYTE, rgb >> GREEN_SHIFT & BYTE, rgb & BYTE, alpha], index * RGBA_BYTES);
     }
 }

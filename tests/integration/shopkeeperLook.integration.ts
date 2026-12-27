@@ -5,6 +5,7 @@ import {unorderedSystems} from "../../src/engine/core/unorderedSystems";
 import {SpriteAnimator} from "../../src/engine/animation";
 import {Input, Key} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
+import {Color} from "../../src/engine/rendering";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
@@ -97,8 +98,8 @@ class LookDriver {
         return this.state.phase === phase;
     }
 
-    public surface(wanted: DaylightSurface): {readonly tint: number; readonly opacity: number} {
-        let light = {tint: 0, opacity: 0};
+    public surface(wanted: DaylightSurface): {readonly tint: Color; readonly opacity: number} {
+        let light = {tint: Color.BLACK, opacity: 0};
         new EntityQuery(this.world, [ShopDaylight, Sprite]).stream({read: {daylight: ShopDaylight, sprite: Sprite}}).consume(({daylight, sprite}) => {
             if (daylight.surface === wanted) light = {tint: sprite.tint, opacity: sprite.opacity};
         });
