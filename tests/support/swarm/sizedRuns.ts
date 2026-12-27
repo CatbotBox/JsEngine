@@ -3,6 +3,8 @@ import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {ScreenSafeArea} from "../../../src/engine/rendering";
+import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {UiRect} from "../../../src/engine/ui";
 import {MemoryPixelPresenter} from "../../../src/backends/pixels";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
@@ -20,6 +22,9 @@ export const UPRIGHT_PHONE: PixelPresenterSize = {widthPx: 390, heightPx: 844};
 export const SHORT_PHONE_ABOVE_TOUCH_CONTROLS: PixelPresenterSize = {widthPx: 360, heightPx: 402};
 export const PHONE_BETWEEN_TOUCH_CONTROLS: PixelPresenterSize = {widthPx: 570, heightPx: 390};
 export const WIDE_SMALL_WINDOW: PixelPresenterSize = {widthPx: 700, heightPx: 420};
+
+export const LONG_PHONE: PixelPresenterSize = {widthPx: 844, heightPx: 390};
+export const LONG_PHONE_COVERED_EDGES: CoveredScreenEdges = {left: 59 / 844, top: 0, right: 59 / 844, bottom: 21 / 390};
 
 export interface SwarmRun {
     readonly label: string;
@@ -48,6 +53,13 @@ export async function runInWindow(size: PixelPresenterSize, store: MemorySaveDat
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
     const run = await playingRun(`${size.widthPx}x${size.heightPx} px`, world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
     return {...run, presenter};
+}
+
+export async function runWithCoveredEdges(size: PixelPresenterSize, covered: CoveredScreenEdges): Promise<SwarmWindowRun> {
+    const run = await runInWindow(size);
+    run.world.resources.getOrCreate(ScreenSafeArea).cover(covered);
+    run.driver.step(SETTLE_FRAMES);
+    return {...run, label: `${run.label} with covered edges`};
 }
 
 export async function runInTerminal(size: {columns: number, rows: number}): Promise<SwarmRun> {

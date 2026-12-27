@@ -8,7 +8,7 @@ import {picksOf} from "../../augments/augmentPicks";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
 import {SwarmUiFit} from "../look/lookComponents";
 import {Arrangement} from "../look/panelLayout";
-import {drawsInCells, screenWidthPxOf, uiRootOf, uiSpaceOf} from "../look/uiSpace";
+import {drawsInCells, uiRootOf, uiSpaceOf, uncoveredWidthPxOf} from "../look/uiSpace";
 import {augmentCardsLayout} from "./augmentCardsLayout";
 import type {AugmentCardsLayout} from "./augmentCardsLayout";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
@@ -75,7 +75,7 @@ export class AugmentChoiceView {
 
     private arrange(world: World, nodes: SwarmAugmentChoice, banner: AugmentChoiceBanner): AugmentCardsLayout {
         const entities = world.entityManager, uiRoot = uiRootOf(world, this._root);
-        const arranged = augmentCardsLayout(world, banner, uiSpaceOf(world, uiRoot), screenWidthPxOf(world, uiRoot));
+        const arranged = augmentCardsLayout(world, banner, uiSpaceOf(world, uiRoot), uncoveredWidthPxOf(world, uiRoot));
         const fit = entities.getComponent<SwarmUiFit>(this._root, SwarmUiFit);
         if (fit !== undefined) {
             fit.columns = arranged.columns;
