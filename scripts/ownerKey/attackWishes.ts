@@ -1,4 +1,4 @@
-export type AttackerWish = "wait" | "play" | "attackAsPage";
+export type AttackerWish = "wait" | "play" | "attackAsPage" | "attackAsSite";
 
 export interface PageLook {
     readonly way: string;
@@ -9,6 +9,7 @@ export interface PageLook {
 export interface PageAttackReport {
     readonly seen: readonly PageLook[];
     readonly keptHasKey: boolean;
+    readonly hostingStatuses: readonly number[];
     readonly ownersPageHasKey: boolean;
     readonly problem: string;
 }
@@ -21,3 +22,6 @@ export const AUTOSTARTED = "&autostart=1";
 export const WISH_PATH = "/wish";
 export const REPORT_PATH = "/report";
 export const PAGE_REPORT_PATH = "/page-report";
+export const HOSTED_GAME_PATH = "/hosted-game";
+export const SITE_PATH = "/site";
+export const SITE_REPORT_PATH = "/site-report";

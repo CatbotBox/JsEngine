@@ -6,6 +6,8 @@ import {
     DEFAULT_ENTRY_FILE,
     editorWorkerMainFile,
     GENERATED_PROJECT_SYSTEMS_EXPORT,
+    GENERATED_SCHEMAS_EXPORT,
+    GENERATED_SCHEMAS_FILE,
     GENERATED_SYSTEMS_EXPORT,
     GENERATED_SYSTEMS_FILE,
     generatedBackendPassesExport,
@@ -39,7 +41,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 13;
+export const MAINS_GENERATOR_VERSION = 14;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -148,7 +150,7 @@ function workerFeatureFor(kind: RenderBackendKind): HostFeatureModule {
 
 function editorWorkerFeatureFor(kind: RenderBackendKind): HostFeatureModule {
     const workerFeature = workerFeatureFor(kind);
-    return entry => entry.inEditor === HostFeatureInEditor.Skipped ? undefined : workerFeature(entry);
+    return entry => entry.editorWorker ?? (entry.inEditor === HostFeatureInEditor.Skipped ? undefined : workerFeature(entry));
 }
 
 class MainsWriter {
@@ -190,7 +192,8 @@ class MainsWriter {
         for (const entry of this.hostFeatures) {
             if (entry.call === HostFeatureCall.WithServerStart && this.serverSettings === undefined) continue;
             const named = module(entry);
-            const call = (named === entry.worker ? entry.workerCall : undefined) ?? entry.call ?? HostFeatureCall.WithHostArguments;
+            const ownCall = named === entry.worker ? entry.workerCall : named === entry.editorWorker ? entry.editorWorkerCall : undefined;
+            const call = ownCall ?? entry.call ?? HostFeatureCall.WithHostArguments;
             if (named !== undefined && !installs.some(each => each.module.name === named.name)) installs.push({module: named, call});
         }
         return installs;
@@ -211,6 +214,7 @@ class MainsWriter {
     private installCall(install: HostFeatureInstall, hostArguments: string): string {
         if (install.call === HostFeatureCall.AwaitedWithGameName) return `await ${install.module.name}(${WORLD_ARGUMENT}, ${JSON.stringify(this.gameName)});`;
         if (install.call === HostFeatureCall.WithWorld) return `${install.module.name}(${WORLD_ARGUMENT});`;
+        if (install.call === HostFeatureCall.WithServerPort) return `${install.module.name}(${WORLD_ARGUMENT}, {defaultPort: ${serverPortOf(this.serverSettings!)}});`;
         if (install.call === HostFeatureCall.AwaitedWithServerPort) return `await ${install.module.name}(${WORLD_ARGUMENT}, {defaultPort: ${serverPortOf(this.serverSettings!)}});`;
         if (install.call === HostFeatureCall.WithServerStart) {
             const options = `{defaultPort: ${serverPortOf(this.serverSettings!)}, lanAddresses: ${LAN_ADDRESSES_FUNCTION}}`;
@@ -286,11 +290,10 @@ class MainsWriter {
     private terminalMain(): GeneratedSource {
         const backend = BACKEND_MAINS[TERMINAL_BACKEND];
         const hostsLocalServer = this.installsWith(HostFeatureCall.WithServerStart, TERMINAL_FEATURE);
-        const terminalNames = hostsLocalServer ? ["runTerminalGame", LAN_ADDRESSES_FUNCTION] : ["runTerminalGame"];
         return this.source(TERMINAL_MAIN_FILE, [
             this.exported(backend.installer),
-            {names: terminalNames, module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
-            ...(hostsLocalServer ? this.serverStartImports() : []),
+            {names: ["runTerminalGame"], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
+            ...(hostsLocalServer ? [{names: [LAN_ADDRESSES_FUNCTION], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)}, ...this.serverStartImports()] : []),
             ...this.hostFeatureImports(TERMINAL_FEATURE),
             ...this.startImports(TERMINAL_BACKEND),
             ...this.backendHostImports(TERMINAL_BACKEND),
@@ -324,8 +327,8 @@ class MainsWriter {
     private hostedServerMain(): GeneratedSource {
         return this.source(HOSTED_SERVER_MAIN_FILE, [
             ...this.serverStartImports(),
-            {names: ["runHostedGameServer"], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)},
-            {names: ["nodePlatform", LAN_ADDRESSES_FUNCTION], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
+            {names: [LAN_ADDRESSES_FUNCTION, "runHostedGameServer"], module: this.sources.entryPointModule(SERVER_HOST_ENTRY_POINT)},
+            {names: ["nodePlatform"], module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
             this.startProjectImport(),
         ], [
             this.serverHostSchemasLine(),
@@ -419,11 +422,12 @@ class MainsWriter {
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
             ...this.hostFeatureImports(editorWorkerFeature),
             ...this.startImports(kind),
+            {names: [GENERATED_SCHEMAS_EXPORT], module: this.sources.projectModule(GENERATED_SCHEMAS_FILE)},
             {names: [GENERATED_PROJECT_SYSTEMS_EXPORT, GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
         ], [
             ...this.startFunctionLines(kind),
-            `runProjectEditorWorker(${this.startFunction}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}}, async (${installerParameters}) => {`,
+            `runProjectEditorWorker(${this.startFunction}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}, schemas: ${GENERATED_SCHEMAS_EXPORT}}, async (${installerParameters}) => {`,
             ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
             ...this.hostFeatureInstallLines(editorWorkerFeature, WORLD_AND_PAGE_ARGUMENTS),

@@ -68,6 +68,7 @@ const RELEASED = false;
 const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const STANDARD_MAPPING = true;
+const NETWORK_STATS_PREFIX = "RTT ";
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const QUIT_KEY_FRAMES = 5;
 const CTRL = {...NO_MODIFIERS, ctrl: true};
@@ -409,11 +410,11 @@ async function checkHosting(): Promise<void> {
     const hosted = await host.until(() => host.playingCoop());
     const local = host.world.resources.get(LocalGameServer), port = local.port;
     expect(hosted && local.state === LocalGameServerState.Running && port > NONE, `HOST starts a server in the background and joins it (port ${port})`);
-    const hudShown = await host.until(() => host.text().includes(`HOST ${LAN_ADDRESSES[FIRST_LAN]}:${port}, ${LAN_ADDRESSES[SECOND_LAN]}:${port}`));
-    expect(hudShown, "the host's HUD shows the LAN addresses and port friends type");
+    const hudShown = await host.until(() => host.text().includes(`hosting ${LAN_ADDRESSES[FIRST_LAN]}:${port}`));
+    expect(hudShown && !host.text().includes(LAN_ADDRESSES[SECOND_LAN]) && !host.text().includes(NETWORK_STATS_PREFIX), "the host's HUD shows one LAN address and port friends type, and no network numbers");
     host.tap(Key.Escape);
-    const noted = await host.until(() => host.text().includes(`friends join ${LAN_ADDRESSES[FIRST_LAN]}:${port}`));
-    expect(noted, "the host's pause menu shows the address friends join");
+    const noted = await host.until(() => LAN_ADDRESSES.every(address => host.text().includes(`${address}:${port}`)));
+    expect(noted, "the host's pause menu shows every address friends can join");
     host.tap(Key.Escape);
     await host.until(() => countOf(host.world, SwarmPauseMenu) === NONE);
 

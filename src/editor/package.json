@@ -9,7 +9,8 @@
   "exports": {
     "./desktop": "./desktop/index.ts",
     "./extensions": "./extensions/index.ts",
-    "./launch": "./launch/index.ts"
+    "./launch": "./launch/index.ts",
+    "./launch/gameServer": "./launch/gameServer/index.ts"
   },
   "dependencies": {
     "@jsengine/backends": "workspace:*",

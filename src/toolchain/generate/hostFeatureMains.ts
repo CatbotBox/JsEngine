@@ -25,6 +25,7 @@ export const HostFeatureCall = {
     AwaitedWithGameName: "awaitedWithGameName",
     WithServerStart: "withServerStart",
     AwaitedWithServerPort: "awaitedWithServerPort",
+    WithServerPort: "withServerPort",
     WithWorld: "withWorld",
 } as const;
 
@@ -49,10 +50,12 @@ export interface HostFeatureMain {
     readonly page?: ModuleExport;
     readonly pageDisplays?: Readonly<Partial<Record<RenderBackendKind, ModuleExport>>>;
     readonly worker?: ModuleExport;
+    readonly editorWorker?: ModuleExport;
     readonly workerBackends?: readonly RenderBackendKind[];
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
     readonly workerCall?: HostFeatureCall;
+    readonly editorWorkerCall?: HostFeatureCall;
     readonly inEditor?: HostFeatureInEditor;
 }
 
@@ -96,10 +99,11 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemLists: [COOP_SYSTEMS, COOP_MENU_SYSTEMS],
         broughtByCode: [LocalGameServer, canHostCoop, hostCoop, leaveCoop, endCoop, hostedJoinAddressesOf],
         worker: {entryPoint: "hosts/web/worker/localGameServer", name: "installLocalGameServer"},
+        editorWorker: {entryPoint: "editor/launch/gameServer", name: "installEditorGameServer"},
         terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
         call: HostFeatureCall.WithServerStart,
         workerCall: HostFeatureCall.AwaitedWithServerPort,
-        inEditor: HostFeatureInEditor.Skipped,
+        editorWorkerCall: HostFeatureCall.WithServerPort,
     },
     {
         name: "launch parameters",

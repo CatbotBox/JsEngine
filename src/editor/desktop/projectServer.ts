@@ -76,6 +76,8 @@ import type {CollabEditorsEvent} from "../project/collabProtocol";
 import {CollabRoom, VISITORS} from "../project/collabRoom";
 import type {CollabJoinOptions} from "../project/collabRoom";
 import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
+import {HOSTED_GAME_QUERY_PARAMETER, HOSTED_GAME_ROUTE, hostedGameRequestOf, MAX_PLAYER_MESSAGE_BYTES} from "../project/hostedGameApi";
+import {HOSTED_PORTS_TEXT} from "../../engine/network/gameServerRoutes";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_EVENT_SHARING_ENDED, PROJECT_SHARING_ROUTE, SHARING_ENDED, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
@@ -92,6 +94,7 @@ import {ProjectControls} from "./projectControls";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
 import type {ProjectSharingControl} from "./projectSharingControl";
 import {StreamedSessions} from "./streamedSessions";
+import {HostedGames} from "./hostedGames";
 import {moveFiles} from "./projectFileMoving";
 import type {AbsoluteMove} from "./projectFileMoving";
 import {isUnfinishedSave, removeAbandonedSaves, saveFile, undefinedIfMissing} from "./savedFiles";
@@ -204,7 +207,8 @@ const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJE
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
 const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE, PROJECT_ALLOW_CONTROLS_ROUTE]);
 const OPEN_ROUTE = "open";
-const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE, "pick-folder", "browse", OPEN_ROUTE, "create"]);
+const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE, HOSTED_GAME_ROUTE, "pick-folder", "browse", OPEN_ROUTE, "create"]);
+const HOSTED_GAME_REQUEST_PROBLEM = `the request body must be {"port": ${HOSTED_PORTS_TEXT}, "maxMessageBytes": 1 to ${MAX_PLAYER_MESSAGE_BYTES}}`;
 const SHARING_UNAVAILABLE = "this editor cannot share projects; start it with jsengine edit";
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
@@ -413,6 +417,7 @@ export class ProjectServer {
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
     private readonly streamedSessions = new StreamedSessions();
+    private readonly hostedGames = new HostedGames();
     private readonly othersWrites: OthersWrites;
     private readonly nestedFolderOrNone: string | undefined;
     private readonly repoSource: string | undefined;
@@ -521,6 +526,7 @@ export class ProjectServer {
             project.events.close();
             project.room.close();
         }
+        this.hostedGames.close();
         this.sourceWatcher?.close();
         this.sourceWatcher = undefined;
         this.toolchainServer?.close();
@@ -706,6 +712,16 @@ export class ProjectServer {
         return await sharing.change(wanted, projectId => this.projectOf(projectId).folder);
     }
 
+    private async hostedGame(request: Request, url: URL): Promise<Response> {
+        if (url.searchParams.has(HOSTED_GAME_QUERY_PARAMETER)) {
+            await this.hostedGames.deliver(request);
+            return json({});
+        }
+        const wanted = hostedGameRequestOf(await request.text());
+        if (wanted === undefined) throw new HttpError(HTTP_BAD_REQUEST, HOSTED_GAME_REQUEST_PROBLEM);
+        return await this.hostedGames.open(request, wanted, ISOLATION_HEADERS);
+    }
+
     private async routeGlobal(route: string, request: Request, url: URL, access: ProjectAccess): Promise<Response> {
         switch (route) {
             case "capabilities":
@@ -717,6 +733,9 @@ export class ProjectServer {
             case PROJECT_SHARING_ROUTE:
                 requireMethod(request, "GET", "POST");
                 return json(await this.ownSharing(request));
+            case HOSTED_GAME_ROUTE:
+                requireMethod(request, "POST");
+                return await this.hostedGame(request, url);
             case "pick-folder": {
                 requireMethod(request, "POST");
                 const pick = this.options.pickFolder;
