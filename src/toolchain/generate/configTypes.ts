@@ -10,15 +10,15 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 const KIND_TYPES: Readonly<Record<string, string>> = {
     number: "number", integer: "Int", boolean: "boolean", string: "string", textLines: "TextLines",
-    vec2: "Vec2", vec3: "Vec3", rotation: "Quat", rgb: "Rgb", textColor: "TextColor",
+    vec2: "Vec2", vec3: "Vec3", rotation: "Quat", rgb: "Color", textColor: "TextColor",
 };
 
 const KIND_DEFAULTS: Readonly<Record<string, string>> = {
     number: "0", integer: "0", boolean: "false", string: "\"\"", textLines: "[]",
-    vec2: "Vec2.alloc()", vec3: "Vec3.alloc()", rotation: IDENTITY_ROTATION, rgb: "0", textColor: "TextColor.DEFAULT",
+    vec2: "Vec2.alloc()", vec3: "Vec3.alloc()", rotation: IDENTITY_ROTATION, rgb: "Color.BLACK", textColor: "TextColor.DEFAULT",
 };
 
-const KIND_DEFAULT_ENGINE_NAMES: Readonly<Record<string, string>> = {vec2: "Vec2", vec3: "Vec3", rotation: "Vec4", textColor: "TextColor"};
+const KIND_DEFAULT_ENGINE_NAMES: Readonly<Record<string, string>> = {vec2: "Vec2", vec3: "Vec3", rotation: "Vec4", rgb: "Color", textColor: "TextColor"};
 
 export function propertyKey(key: string): string {
     return IDENTIFIER.test(key) ? key : JSON.stringify(key);
