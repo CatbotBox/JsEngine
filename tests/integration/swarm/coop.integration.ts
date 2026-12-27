@@ -28,7 +28,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {Boss, BossPhase, ExplosionChain} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
-import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
+import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship, ShipCommand} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
 import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
@@ -36,6 +36,8 @@ import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "..
 import {seededSwarmPlatform, startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {checkDasherHitTints} from "../../support/swarm/dasherChecks";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
+import {SwarmAugmentChoice} from "../../../demo/swarm/scripts/ui/hud/hudPanelComponents";
+import {centerOf, pressPointer, releasePointer} from "../../support/uiPointer";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
 import {SaveData} from "../../../src/engine/saveData";
@@ -76,6 +78,8 @@ const FIRST_CYCLE = 0;
 const LAST_LIFE = 1;
 const SAFE_LIVES = 99;
 const FIRST_CHOICE = 0;
+const SECOND_CHOICE = 1;
+const NO_PRESSES = 0;
 const ONE_PICK = 1;
 const NO_MAGAZINE = 0;
 const NO_COMBO = 0;
@@ -420,6 +424,34 @@ async function checkCoopBoss(session: CoopSession, config: SwarmConfig, bomber: 
     expect(resumed && server.state.wave === bossWave + ONE_WAVE, `a player's ${picks} picks, the bonus one included, resume the team's game on wave ${server.state.wave}`);
 }
 
+function augmentPressesOf(world: World, player: number): number {
+    const query = new EntityQuery(world, [ShipCommand, GhostOwner]);
+    let presses = NO_PRESSES;
+    query.stream({read: {command: ShipCommand, owner: GhostOwner}}).forEach(({command, owner}) => {
+        if (owner.connectionId === player) presses = command.augmentPresses;
+    });
+    query.dispose();
+    return presses;
+}
+
+async function checkClickedPick(session: CoopSession, clicker: CoopClient, other: CoopClient): Promise<void> {
+    const {world, state} = session.server, offered = state.augmentChoices[SECOND_CHOICE], {augmentPicks, lives, bombs} = state;
+    const pressesOf = (client: CoopClient): number => augmentPressesOf(world, client.owner);
+    const clickerPresses = pressesOf(clicker), otherPresses = pressesOf(other);
+    const panel = new EntityQuery(clicker.world, [SwarmAugmentChoice]), card = panel.getSingleton({choice: SwarmAugmentChoice}).choice.second;
+    panel.dispose();
+    const point = centerOf(clicker.world, card);
+    pressPointer(clicker.world, point);
+    await session.run(SETTLE_TICKS);
+    const heldPhase = state.phase, heldPresses = pressesOf(clicker);
+    releasePointer(clicker.world, point);
+    const picked = await session.runUntil(() => state.phase === SwarmPhase.Playing && session.clients.every(client => client.state.phase === SwarmPhase.Playing));
+    expect(heldPhase === SwarmPhase.Choosing && heldPresses === clickerPresses && picked && picksOf(state.augmentPicks, offered) === picksOf(augmentPicks, offered) + ONE_PICK
+        && pressesOf(clicker) === clickerPresses + ONE_PICK && pressesOf(other) === otherPresses,
+        `${clicker.label}'s click on a card picks it for the team on the server, through that player's command only (${pressesOf(clicker) - clickerPresses} and ${pressesOf(other) - otherPresses} picks sent)`);
+    Object.assign(state, {augmentPicks, lives, bombs});
+}
+
 async function answerTeamOffers(session: CoopSession, chooser: CoopClient, answer: Key, offers: number): Promise<boolean> {
     const state = session.server.state;
     for (let offer = 0; offer < offers; offer++) {
@@ -736,6 +768,8 @@ async function main(): Promise<void> {
             && client.screen.text().includes(NO_REROLLS_TEXT)));
     expect(offerShown && rerolled && server.state.augmentChoices.every(index => !offered.includes(index)),
         `the first player's reroll replaces the team's offer on the server and reaches both players (${offered.join(",")} -> ${server.state.augmentChoices.join(",")})`);
+
+    await checkClickedPick(session, first, second);
 
     const magazine = config.augments.list.findIndex(augment => augment.magazineCapacityAdded > 0);
     server.state.augmentChoices = [magazine];

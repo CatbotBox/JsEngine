@@ -1,7 +1,8 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import type {InputDevice} from "@jsengine/engine/input";
-import {formatHudLines, formatHudText, UiLayout, UiSize, writeUiText} from "@jsengine/engine/ui";
+import {InputDevice} from "@jsengine/engine/input";
+import {TextColor} from "@jsengine/engine/rendering";
+import {formatHudLines, formatHudText, UiBox, UiLayout, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {AugmentChoiceBanner, ControlHints} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
@@ -11,7 +12,7 @@ import {Arrangement} from "../look/panelLayout";
 import {drawsInCells, screenWidthPxOf, uiRootOf, uiSpaceOf} from "../look/uiSpace";
 import {augmentCardsLayout} from "./augmentCardsLayout";
 import type {AugmentCardsLayout} from "./augmentCardsLayout";
-import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
+import {augmentCardsIn, SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
 import {showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
 import {bombEarnedLines} from "./waveBanner";
@@ -25,6 +26,13 @@ const LINE_SEPARATOR = "\n";
 function setColumns(world: World, entity: Entity, columns: number): void {
     const size = world.entityManager.getComponent<UiSize>(entity, UiSize);
     if (size !== undefined && size.width !== columns) size.width = columns;
+}
+
+function setHoverHighlight(world: World, card: Entity, device: InputDevice): void {
+    const box = world.entityManager.getComponent<UiBox>(card, UiBox);
+    if (box === undefined) return;
+    const highlight = device === InputDevice.Keyboard ? box.pressedBorderColor : TextColor.DEFAULT;
+    if (box.hoveredBorderColor !== highlight) box.hoveredBorderColor = highlight;
 }
 
 function arrangeNodes(world: World, parent: Entity, arrangement: Arrangement): void {
@@ -54,7 +62,7 @@ export class AugmentChoiceView {
         const {cardColumns, headArrangement} = this.arrange(world, nodes, banner);
         write(nodes.title, formatHudLines(banner.lines, choiceValues));
         write(nodes.note, [...bombEarnedLines(swarmConfig, state, values), ...formatHudLines(banner.noteLines, choiceValues)]);
-        [nodes.first, nodes.second, nodes.third].forEach((entity, choice) => {
+        augmentCardsIn(nodes).forEach((entity, choice) => {
             const index = state.augmentChoices[choice], augment = index === undefined ? undefined : swarmConfig.augments.list[index];
             showNode(world, entity, augment !== undefined);
             const card = world.entityManager.getComponent<SwarmAugmentCard>(entity, SwarmAugmentCard);
@@ -65,6 +73,7 @@ export class AugmentChoiceView {
             writeUiText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
             writeUiText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
             arrangeNodes(world, card.head, headArrangement);
+            setHoverHighlight(world, entity, device);
             setColumns(world, entity, cardColumns);
             setColumns(world, card.upside, cardColumns - CARD_FRAME_COLUMNS);
             setColumns(world, card.downside, cardColumns - CARD_FRAME_COLUMNS);
