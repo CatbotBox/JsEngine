@@ -187,8 +187,12 @@ function sitePathOf(reference: string, pageFolder: string): string {
     return path.startsWith(SITE_PATH_SEPARATOR) ? posix.normalize(path.slice(SITE_PATH_SEPARATOR.length)) : posix.join(pageFolder, path);
 }
 
+function isEditorApp(project: SiteProject): boolean {
+    return relative(editorAppFolder(), project.folder) === SAME_FOLDER;
+}
+
 function worldWorkerRoleOf(project: SiteProject): BundleRole {
-    return relative(editorAppFolder(), project.folder) === SAME_FOLDER ? EDITOR_ROLE : DEFAULT_BUNDLE_ROLE;
+    return isEditorApp(project) ? EDITOR_ROLE : DEFAULT_BUNDLE_ROLE;
 }
 
 function projectEntries(project: SiteProject): EntryPoint[] {
@@ -344,6 +348,7 @@ class WebSiteBuild {
         return projectPageHtml({
             title: manifest.name,
             defaultBackend: targetSettingsOf(manifest.targets, WEB_TARGET).backend,
+            start: isEditorApp(project) ? "byItself" : "click",
             script: bootstrap,
             stylesheet: PAGE_STYLESHEET,
             isolationScript: ISOLATION_SCRIPT,
