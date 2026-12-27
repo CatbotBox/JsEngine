@@ -17,4 +17,4 @@ export type {InviteRequest, MatchesOffer, MatchRefusalAnswer, MatchRequest, Matc
 export {isQuickPlayOffered, QuickPlayOffer, QuickPlayState} from "./quickPlay/quickPlayOffer";
 export {QUICK_PLAY_SYSTEMS, QuickPlayOfferSystem} from "./quickPlay/quickPlayOfferSystem";
 export {inviteLinkOf, joinMatch, quickPlay} from "./quickPlay/quickPlay";
-export {copyInviteLink} from "./quickPlay/inviteCopy";
+export {copyInviteLink, InviteCopy, inviteCopyStateOf, InviteCopyState} from "./quickPlay/inviteCopy";

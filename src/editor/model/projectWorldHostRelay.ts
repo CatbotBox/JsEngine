@@ -65,7 +65,7 @@ export class ProjectWorldHostRelay {
     private relayedClipboard(clipboard: UiClipboardHost): UiClipboardHost {
         return {
             nativeEvents: clipboard.nativeEvents,
-            writeText: clipboard.writeText === undefined ? undefined : text => clipboard.writeText?.(text),
+            writeText: clipboard.writeText?.bind(clipboard),
             setCopyText: clipboard.setCopyText === undefined ? undefined : text => this.ownCopyText(text),
         };
     }

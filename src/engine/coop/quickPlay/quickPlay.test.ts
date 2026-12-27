@@ -3,11 +3,9 @@ import {LocalGameServer} from "../../network/localGameServer";
 import {memoryNetworkUrl} from "../../testing/memoryNetwork";
 import {describe, expect, test} from "../../testing/harness";
 import {nextTask} from "../../testing/promises";
-import {UiHost} from "../../ui/node/uiHost";
 import {savedJoinAddresses} from "../recentJoinAddresses";
 import {ANY_HOSTED_MODE, choosesCoopMode, CoopRole, CoopStage, hostCoop, isHostingCoop, joinCoop, leaveCoop, NO_MATCH_CODE, takeCoopEnded} from "../coopSession";
 import {coopSettingsOf} from "../coopSettings";
-import {copyInviteLink} from "./inviteCopy";
 import {MatchRefusal} from "./matchProtocol";
 import {COOP_MODE, FOLDER_URL, MATCH_PORT, MATCHES_URL, MatchPlayer, MatchSite, NOT_OFFERED, OTHER_SEAT, playUrlOf, refusal, SEAT, VERSION} from "./matchTestRig";
 import {inviteLinkOf, joinMatch, quickPlay} from "./quickPlay";
@@ -205,12 +203,5 @@ describe("quick play", () => {
         expect([session.stage, session.notice, inviteLinkOf(world)]).toEqual([CoopStage.Idle, undefined, undefined]);
         hostCoop(world, COOP_MODE);
         expect([session.role, session.hostedMode, session.matchCode, choosesCoopMode(world)]).toEqual([CoopRole.Hosting, COOP_MODE, NO_MATCH_CODE, true]);
-    });
-
-    test("copies the invite link through the page's clipboard and tells whether it could", async () => {
-        const {world} = await matchedPlayer(), copied: string[] = [], alone = await offeredPlayer();
-        expect(copyInviteLink(world)).toBe(false);
-        for (const each of [world, alone.world]) each.resources.insert(new UiHost({clipboard: {nativeEvents: true, writeText: link => copied.push(link)}}));
-        expect([copyInviteLink(world), copyInviteLink(alone.world), copied]).toEqual([true, false, [LINK]]);
     });
 });

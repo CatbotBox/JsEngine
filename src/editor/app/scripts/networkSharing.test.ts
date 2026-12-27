@@ -1,5 +1,5 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, MemoryUiHost, test} from "@jsengine/engine/testing";
 import {UiClipboard, UiFocus, UiHost, UiInteractable} from "@jsengine/engine/ui";
 import {FAKE_PROJECT_ID, FakeProjectSharing, fakeRunning, NOT_SHARED} from "../../model/fakeProjectSharing";
 import {VISITOR} from "../../model/projectSharingAccess";
@@ -27,12 +27,12 @@ function servicesWith(sharing: ProjectSharingAccess): ProjectServerServices {
 
 describe("sharing from the Network panel", () => {
     let network: NetworkTestWorld;
-    let written: string[];
+    let host: MemoryUiHost;
 
     beforeEach(() => {
         network = new NetworkTestWorld(new MemoryPlatform(), NO_EXTRAS);
-        written = [];
-        network.world.resources.insert(new UiHost({clipboard: {nativeEvents: true, writeText: text => written.push(text)}}));
+        host = new MemoryUiHost({nativeClipboardEvents: true});
+        network.world.resources.insert(new UiHost(host));
     });
 
     afterEach(() => {
@@ -85,7 +85,7 @@ describe("sharing from the Network panel", () => {
         await press("address0.copy");
         await press("address0.invite");
         await press("guestCode.copy");
-        expect(written).toEqual([PAGE, `${PAGE}&pairing-code=EDIT-CODE-1`, "LOOK-CODE-1"]);
+        expect(host.writtenTexts).toEqual([PAGE, `${PAGE}&pairing-code=EDIT-CODE-1`, "LOOK-CODE-1"]);
         expect(network.world.resources.get(UiClipboard).text).toBe("LOOK-CODE-1");
         expect(network.project.console.log.entries.some(({text}) => text.includes("CODE-"))).toBe(false);
     });

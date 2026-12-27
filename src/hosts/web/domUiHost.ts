@@ -83,12 +83,15 @@ export class DomUiHost implements PageUiHost {
         this._copyText = text;
     }
 
-    public writeClipboardText(text: string): void {
-        void writeToPageClipboard(this.container.ownerDocument, text, copy => {
+    public writeClipboardText(text: string): Promise<boolean> {
+        return writeToPageClipboard(this.container.ownerDocument, text, copy => {
             const formerCopyText = this._copyText;
             this._copyText = text;
-            copy();
-            this._copyText = formerCopyText;
+            try {
+                return copy();
+            } finally {
+                this._copyText = formerCopyText;
+            }
         });
     }
 

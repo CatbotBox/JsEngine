@@ -36,11 +36,11 @@ describe("ProjectWorldHostRelay (the app's UI host shared with the project's foc
         nested.caretRect = NESTED_CARET;
     });
 
-    test("the relayed host keeps the outer host's clipboard kind, writes and pointer shapes", () => {
+    test("the relayed host keeps the outer host's clipboard kind, writes, their answers and pointer shapes", async () => {
         expect(relay.relayedHost(host)).toBe(host);
         expect(host.clipboard?.nativeEvents).toBe(true);
         expect(host.showsPointerShape).toBe(true);
-        host.clipboard?.writeText?.("written");
+        expect(await host.clipboard?.writeText?.("written")).toBe(true);
         expect(memory.writtenTexts).toEqual(["written"]);
         const bare = new ProjectWorldHostRelay().relayedHost(new UiHost());
         expect([bare.clipboard, bare.textInput, bare.showsPointerShape]).toEqual([undefined, undefined, false]);

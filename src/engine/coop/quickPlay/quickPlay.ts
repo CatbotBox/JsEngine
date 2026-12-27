@@ -26,7 +26,11 @@ export function joinOpenedMatch(world: World): void {
     if (opened !== undefined) joinMatch(world, opened);
 }
 
+export function matchCodeOf(world: World): string {
+    return world.resources.tryGet(CoopSession)?.matchCode ?? NO_MATCH_CODE;
+}
+
 export function inviteLinkOf(world: World): string | undefined {
-    const matchCode = world.resources.tryGet(CoopSession)?.matchCode ?? NO_MATCH_CODE, site = world.platform.site;
+    const matchCode = matchCodeOf(world), site = world.platform.site;
     return site === undefined || matchCode === NO_MATCH_CODE ? undefined : `${site.folderUrl}?${MATCH_QUERY_PARAMETER}=${matchCode}`;
 }

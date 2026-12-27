@@ -23,10 +23,10 @@ describe("terminal UI host", () => {
         expect(osc52ClipboardWrite("")).toBe("\x1b]52;c;\x07");
     });
 
-    test("only offers a clipboard, written through OSC 52, and leaves Ctrl+C, Ctrl+X and Ctrl+V to the world", () => {
+    test("only offers a clipboard, written through OSC 52, and leaves Ctrl+C, Ctrl+X and Ctrl+V to the world", async () => {
         const terminal = new MemoryTerminal();
         const host = terminalUiHost(terminal);
-        host.clipboard!.writeText!("copied");
+        expect(await host.clipboard!.writeText!("copied")).toBe(true);
         expect([host.clipboard!.nativeEvents, host.clipboard!.setCopyText, host.textInput, host.showsPointerShape]).toEqual([false, undefined, undefined, false]);
         expect(terminal.text()).toBe(osc52ClipboardWrite("copied"));
     });

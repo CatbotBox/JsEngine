@@ -62,6 +62,12 @@ export interface HostReplyMessage {
     readonly reply: HostCommandReply;
 }
 
+export interface ClipboardWrittenMessage {
+    readonly type: "clipboardWritten";
+    readonly copyId: number;
+    readonly written: boolean;
+}
+
 export interface GpuCanvasMessage {
     readonly type: "gpuCanvas";
     readonly canvas: OffscreenCanvas;
@@ -74,6 +80,7 @@ export type PageToWorldMessage =
     | PresentedMessage
     | ReloadDataAssetsMessage
     | HostReplyMessage
+    | ClipboardWrittenMessage
     | GpuCanvasMessage
     | {readonly type: "requestQuit"}
     | {readonly type: "exit"}
@@ -108,6 +115,7 @@ export interface ClipboardTextMessage {
 export interface WriteClipboardMessage {
     readonly type: "writeClipboard";
     readonly text: string;
+    readonly copyId: number;
 }
 
 export interface TextInputStateMessage {
@@ -162,7 +170,7 @@ export type WorldToPageMessage =
     | {readonly type: "gpuDeviceLost", readonly message: string}
     | {readonly type: "gpuUnavailable", readonly message: string};
 
-const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "gpuCanvas", "requestQuit", "exit", "trigger"]);
+const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "clipboardWritten", "gpuCanvas", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
     "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "writeClipboard", "textInputState", "forgetQueryParameter", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
 ]);
@@ -221,7 +229,7 @@ export function isSurfaceSize(value: unknown): value is SurfaceSize {
 
 export function isPageToWorldMessage(message: unknown): message is PageToWorldMessage {
     if (!hasType(message, PAGE_TO_WORLD_TYPES)) return false;
-    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, launchKey?: unknown, runMode?: unknown, paths?: unknown, reply?: unknown};
+    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, launchKey?: unknown, runMode?: unknown, paths?: unknown, reply?: unknown, copyId?: unknown, written?: unknown};
     switch (fields.type) {
         case "inputEvents":
             return Array.isArray(fields.events) && fields.events.every(isInputEvent);
@@ -237,6 +245,8 @@ export function isPageToWorldMessage(message: unknown): message is PageToWorldMe
             return Array.isArray(fields.paths) && fields.paths.every(path => typeof path === "string");
         case "hostReply":
             return isHostCommandReply(fields.reply);
+        case "clipboardWritten":
+            return isWholeCount(fields.copyId) && typeof fields.written === "boolean";
         case "gpuCanvas":
             return isOffscreenCanvas(fields.canvas);
         default:
@@ -248,7 +258,7 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
     if (!hasType(message, WORLD_TO_PAGE_TYPES)) return false;
     const fields = message as {
         type: string, frame?: unknown, text?: unknown, name?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
-        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown, answer?: unknown, confirmation?: unknown,
+        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown, answer?: unknown, confirmation?: unknown, copyId?: unknown,
     };
     switch (fields.type) {
         case "frame":
@@ -259,8 +269,9 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
             return typeof fields.name === "string";
         case "status":
         case "clipboardText":
-        case "writeClipboard":
             return typeof fields.text === "string";
+        case "writeClipboard":
+            return typeof fields.text === "string" && isWholeCount(fields.copyId);
         case "textInputState":
             return fields.caretRect === null || isScreenRect(fields.caretRect);
         case "pointerShape":
