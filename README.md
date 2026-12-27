@@ -157,6 +157,9 @@ to Cloudflare Pages (the first run opens a browser to log in). `bun run web:serv
 the network.
 `jsengine build --target web --prod --project demo/<name>` rebuilds one game's folder and leaves the others in place.
 
+A deployed game can be added to the home screen of an Android phone or an iPhone. [Games on a phone](docs/guides/phones.md) says how,
+and where its name and icon come from.
+
 - Project name defaults to `jsengine` (`wrangler.toml`); pass `--project-name=<name>` to change it.
 - In CI, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and create the project once with
   `bunx wrangler pages project create <name>`.
