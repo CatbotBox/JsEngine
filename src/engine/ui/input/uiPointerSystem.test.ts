@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {ALT, attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, wheelAt} from "../../testing/uiTestRig";
-import {touchDown} from "../../testing/inputEvents";
+import {touchDown, touchUp} from "../../testing/inputEvents";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -176,6 +176,40 @@ describe("UiPointerSystem", () => {
         rootWith("glassRoot", [glass], sortedAt(2));
         expect(frame(pointerAt("pointerDown", 1, 1), pointerAt("pointerUp", 1, 1))).toEqual([]);
         expect(frame(pointerAt("pointerDown", 6, 0), pointerAt("pointerUp", 6, 0))).toEqual(["pointerEnter back", "click back"]);
+    });
+
+    describe("a button with a touch reach", () => {
+        const REACH = {touchReachX: 2, touchReachY: 1};
+
+        function reaching(name: string, placement: Placement, interest: Partial<UiInteractable> = {click: true}): Entity {
+            const entity = button(name, placement, interest);
+            entityManager.addComponent(entity, Object.assign(new UiHitTest(), REACH));
+            return entity;
+        }
+
+        function tapped(x: number, y: number): string[] {
+            return frame(touchDown(x, y), touchUp(x, y)).filter(event => event.startsWith("click"));
+        }
+
+        test("takes a tap next to it, over the panel it stands on, but no click of a mouse", () => {
+            const panel = named("panel", [...placed([0, 0, 30, 10]), filled()]);
+            attachChildren(entityManager, panel, [reaching("save", [4, 3, 6, 1])]);
+            rootWith("root", [panel]);
+            expect(frame(pointerAt("pointerDown", 3, 3), pointerAt("pointerUp", 3, 3))).toEqual([]);
+            expect([tapped(2, 3), tapped(11, 4), tapped(6, 2)]).toEqual([["click save"], ["click save"], ["click save"]]);
+            expect([tapped(1, 3), tapped(12, 3), tapped(6, 5)]).toEqual([[], [], []]);
+        });
+
+        test("leaves a tap on another button to that button, and one between two to the nearer", () => {
+            rootWith("root", [reaching("left", [0, 0, 4, 1]), reaching("right", [7, 0, 4, 1]), button("plain", [0, 1, 4, 1])]);
+            expect([tapped(2, 1), tapped(4, 0), tapped(6, 0)]).toEqual([["click plain"], ["click left"], ["click right"]]);
+        });
+
+        test("takes none when it is disabled or behind something in front", () => {
+            rootWith("back", [reaching("covered", [0, 0, 4, 1]), reaching("off", [10, 0, 4, 1], {click: true, disabled: true})], sortedAt(0));
+            rootWith("front", [named("cover", [...placed([4, 0, 3, 1]), filled()])], sortedAt(1));
+            expect([tapped(4, 0), tapped(15, 0)]).toEqual([[], []]);
+        });
     });
 
     test("each event goes to the nearest ancestor of the origin that declared interest in it", () => {

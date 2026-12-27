@@ -2,7 +2,7 @@ import {NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
-import type {InputEvent, Modifiers, PointerDownEvent, PointerPosition} from "../../input/inputEvent";
+import type {InputEvent, Modifiers, PointerDownEvent, PointerPosition, PointerSource} from "../../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../../input/pointerButton";
 import {UiBox} from "../node/uiBox";
 import {UiEvents} from "./uiEvents";
@@ -108,6 +108,7 @@ export class UiPointerSystem extends System {
     private _statesDirty = true;
 
     private _pointerKnown = false;
+    private _touches = false;
     private _pointerX = 0;
     private _pointerY = 0;
 
@@ -277,7 +278,7 @@ export class UiPointerSystem extends System {
         if (tree !== undefined) {
             this._nodes.stream({read: {rect: UiRect}, optional: GATHERED_COMPONENTS}, {includeEntity: true}).consume(row => {
                 const node = tree.indexOf(row.entity);
-                if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pointerFlagsOf(row), row.scroll);
+                if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pointerFlagsOf(row), row.scroll, row.hitTest);
             });
             nodes.ignoreHitsWithinIgnoringNodes(tree);
         }
@@ -296,10 +297,11 @@ export class UiPointerSystem extends System {
         return this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, options).hasAny();
     }
 
-    private moveTo(event: Modifiers & PointerPosition): void {
-        const {x, y} = event;
+    private moveTo(event: Modifiers & PointerPosition & PointerSource): void {
+        const {x, y} = event, touches = event.pointerKind === PointerKind.Touch;
         this._pointerModifiers = event;
-        if (this._pointerKnown && x === this._pointerX && y === this._pointerY) return;
+        if (this._pointerKnown && x === this._pointerX && y === this._pointerY && touches === this._touches) return;
+        this._touches = touches;
         this._pointerKnown = true;
         this._pointerX = x;
         this._pointerY = y;
@@ -320,7 +322,7 @@ export class UiPointerSystem extends System {
         nextEntered.length = 0;
         nextNodes.length = 0;
         const trap = this._trap;
-        const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY, lowestInputRootSlot(tree, trap));
+        const hit = tree === undefined ? NO_HIT : this.hitIn(tree, lowestInputRootSlot(tree, trap));
         let scale = this._hoverScale;
         let claiming = trap !== NULL_ENTITY;
         let interactive = claiming;
@@ -347,6 +349,11 @@ export class UiPointerSystem extends System {
         this._overInteractiveUi = interactive || this._hoverOnScrollbar;
         this.diffHoverPaths(scale);
         this._hoverScale = scale;
+    }
+
+    private hitIn(tree: UiTreeIndex, lowestSlot: number): number {
+        const nodes = this._pointerNodes, x = this._pointerX, y = this._pointerY, hit = nodes.hitTest(tree, this._snapping!, x, y, lowestSlot);
+        return this._touches ? nodes.reachedByTouch(tree, x, y, lowestSlot, hit) : hit;
     }
 
     private diffHoverPaths(nextScale: number): void {
