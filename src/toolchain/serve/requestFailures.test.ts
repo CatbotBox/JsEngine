@@ -3,7 +3,9 @@ import {connect} from "net";
 import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {consoleOverride} from "../../engine/debugging/consoleOverride";
 import {errorText} from "../../engine/debugging/errorText";
+import {originalConsole} from "../../engine/debugging/originalConsole";
 import {hasFeature} from "../../engine/platform";
 import {builtSiteResponder} from "./builtSiteResponder";
 import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
@@ -28,7 +30,7 @@ const NO_SOCKETS = {message: (): void => {}};
 let folder: string;
 let served: Bun.Server;
 let logged: unknown[][];
-let printError: typeof console.error;
+let recorder: Console;
 
 function thrownForTheTest(): never {
     throw new Error(SOURCE_WORD);
@@ -56,8 +58,10 @@ if (hasFeature("bun")) describe("requests the site server cannot answer", () => 
         writeFileSync(join(folder, "game", "index.html"), PAGE_TEXT);
         const respond = builtSiteResponder(folder, {});
         logged = [];
-        printError = console.error;
-        console.error = (...values) => void logged.push(values);
+        recorder = Object.create(originalConsole) as Console;
+        recorder.error = (...values) => void logged.push(values);
+        consoleOverride.removeConsoleEventListener(originalConsole);
+        consoleOverride.addConsoleEventListener(recorder);
         served = Bun.serve({
             ...PLAIN_FAILURE_ANSWERS,
             port: ANY_FREE_PORT,
@@ -68,7 +72,8 @@ if (hasFeature("bun")) describe("requests the site server cannot answer", () => 
     });
 
     afterEach(() => {
-        console.error = printError;
+        consoleOverride.removeConsoleEventListener(recorder);
+        consoleOverride.addConsoleEventListener(originalConsole);
         void served.stop(CLOSE_CONNECTIONS);
         rmSync(folder, {recursive: true, force: true});
     });
