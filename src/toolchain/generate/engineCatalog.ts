@@ -30,6 +30,7 @@ import * as gameSettings from "../../engine/gameSettings";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as leaderboards from "../../engine/leaderboards";
+import * as leaderboardsMenu from "../../engine/leaderboards/menu";
 import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
@@ -145,6 +146,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
+    {entryPoint: "engine/leaderboards/menu", exports: leaderboardsMenu},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/particles", exports: particles},
@@ -222,6 +224,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
+    {entryPoint: "engine/leaderboards/menu", exports: leaderboardsMenu},
     {entryPoint: "engine/network", exports: network},
     {entryPoint: "engine/coop", exports: coop},
     {entryPoint: "engine/coop/menu", exports: coopMenu},
@@ -508,7 +511,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.LAST_INPUT_DEVICE_SYSTEMS,
-        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY, leaderboardsMenu.NAME_MENU_FIELD_SCHEMA_ENTRY],
         broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf, input.ShownHintValues],
     },
     {
@@ -545,6 +548,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: leaderboards.LEADERBOARD_SYSTEMS,
         broughtBy: [leaderboards.LEADERBOARD_SETTINGS_SCHEMA_ENTRY],
         broughtByCode: [leaderboards.Leaderboards, leaderboards.leaderboardsOf],
+    },
+    {
+        systems: leaderboardsMenu.NAME_MENU_SYSTEMS,
+        broughtBy: [leaderboardsMenu.NAME_MENU_FIELD_SCHEMA_ENTRY],
     },
     {
         systems: tasks.TASK_SYSTEMS,
