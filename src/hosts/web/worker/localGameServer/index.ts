@@ -1,0 +1,1 @@
+export {installLocalGameServer} from "../../pageLocalGameServer";

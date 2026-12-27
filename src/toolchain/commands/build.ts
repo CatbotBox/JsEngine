@@ -17,6 +17,7 @@ import {
 import type {BundleFeatureResult, TargetFeatureReport} from "../build/featureReport";
 import {checkTerminalBuild} from "../build/terminalBuild";
 import {buildWebSite, regenerateCheckedProjects} from "../build/webBuild";
+import {buildGameServers} from "../build/gameServerBuild";
 import {buildWindowSite} from "../launch/windowLaunch";
 import {projectFolderOf} from "../project";
 import {repoRelative} from "../repoPaths";
@@ -71,6 +72,7 @@ async function finishFeatureCheck(target: RunTarget, jsonReport: boolean, build:
 
 async function builtWindowFeatures(project: string | undefined): Promise<TargetFeatureReport> {
     const built = await buildWindowSite(project);
+    await buildGameServers(project);
     console.log(`bundled ${repoRelative(built.mainProcess)}`);
     return built.features;
 }

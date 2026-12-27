@@ -224,11 +224,11 @@ describe("CoopMenuSystem", () => {
     });
 
     test("without a server to start, hosting is denied and the note says why", () => {
-        const reasons = [new Player(), new Player(launcherThatStarts("no bun here"))].map(player => {
+        const reasons = [new Player(), new Player(launcherThatStarts("No bun here."))].map(player => {
             player.open();
             return [player.disabled("HOST"), player.disabled("VERSUS"), player.tapPad(GamepadButton.West), player.text("HostNote")];
         });
-        expect(reasons).toEqual(["this build cannot run a server", "no bun here"].map(reason => [true, true, [MenuCue.Denied], `HOST is unavailable here: ${reason}`]));
+        expect(reasons).toEqual(["This build can't run a server. Host from the desktop or terminal version.", "No bun here."].map(reason => [true, true, [MenuCue.Denied], `HOST is off. ${reason}`]));
     });
 
     test("a host button hosts in its own mode, by its input too", () => {

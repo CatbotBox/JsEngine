@@ -392,7 +392,7 @@ async function checkTitleAndValidation(client: MenuClient): Promise<void> {
     const keyHint = TANKS_HINTS.coopJoin.keys;
     expect(panelFits(client) && client.text().includes(keyHint), `the co-op screen fits 80x24 with its keyboard hint ("${keyHint}")`);
     expect(client.text().includes(" HOST CO-OP ") && client.text().includes(" HOST VERSUS ") && client.hostButtonsDisabled()
-        && client.text().includes("HOST is unavailable here: this build cannot run a"),
+        && client.text().includes("HOST is off. This build can't run a"),
     "without a local server both HOST buttons are disabled and the screen says why");
     await client.typeAndJoin("gamebox:abc");
     await client.step(SETTLE_FRAMES);

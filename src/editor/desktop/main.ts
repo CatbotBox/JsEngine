@@ -3,11 +3,15 @@ import type {Details, GPUFeatureStatus} from "electron";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
 import {readFile, writeFile} from "fs/promises";
 import {tmpdir} from "os";
-import {join} from "path";
+import {join, resolve} from "path";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, respondToSaveData} from "../../hosts/desktop";
 import {isDesktopSaveDataPath} from "../../engine/saveData";
 import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
 import {MS_PER_SECOND} from "../../engine/math/units";
+import {gameServerOfFlags} from "./gameServerFiles";
+import type {GameServerFiles} from "./gameServerFiles";
+import {GameServerOutput, startGameServerProcess, stopGameServerWithItsPage} from "./gameServerProcess";
+import {isGameServerRoute, respondToGameServer} from "./gameServerRoute";
 import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen, restoredGameWindowPlacement, toggleFullscreenOnShortcut} from "./gameWindowHost";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
 import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../project/projectServerApi";
@@ -27,10 +31,13 @@ import {positionedSmokeStepsOf, runPositionedSmokeSteps} from "./positionedSmoke
 import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
 import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
 import {webGpuSwitchesFor} from "./webGpuSwitches";
+import {WindowGameServer} from "./windowGameServer";
 import {pageStartedByItsWindow} from "./windowStartedPage";
 
 const SCHEME = "app";
 const HOST = "bundle";
+const PAGE_ORIGIN = `${SCHEME}://${HOST}`;
+const GAME_SERVER_NAME = "Game server";
 const SMOKE_SETTLE_MS = 3000;
 const SMOKE_TITLE_TIMEOUT_MS = 120_000;
 const SMOKE_TITLE_POLL_MS = 250;
@@ -103,6 +110,7 @@ export interface PackagedLaunch {
     readonly page: string;
     readonly title: string;
     readonly iconFile: string;
+    readonly gameServer?: GameServerFiles;
 }
 
 interface PreventableEvent {
@@ -118,6 +126,17 @@ const flagValue = (name: string): string | undefined => {
 function packagedLaunch(): PackagedLaunch | undefined {
     const path = join(app.getAppPath(), "launch.json");
     return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as PackagedLaunch : undefined;
+}
+
+function gameServerOrNone(): WindowGameServer | undefined {
+    const files = launch?.gameServer ?? gameServerOfFlags(flagValue);
+    if (files === undefined) return undefined;
+    const inApp = (path: string): string => resolve(app.getAppPath(), path);
+    const output = launch === undefined ? GameServerOutput.Shown : GameServerOutput.Dropped;
+    return new WindowGameServer({
+        dataDirectory: inApp(files.dataDirectory),
+        startProcess: () => startGameServerProcess({script: inApp(files.script), name: GAME_SERVER_NAME, output}),
+    });
 }
 
 const distDirectory = flagValue("dist") ?? join(app.getAppPath(), "web");
@@ -139,6 +158,7 @@ const goneChildProcesses: Details[] = [];
 const rendererConsole: string[] = [];
 const smokeCrashDumps = join(tmpdir(), SMOKE_CRASH_DUMPS_FOLDER);
 let crashDumpsBeforeSmoke: ReadonlySet<string> = new Set();
+const gameServer = gameServerOrNone();
 let mainWindow: BrowserWindow | undefined;
 let pendingSmokeFailure: SmokeFailure | undefined;
 
@@ -208,6 +228,7 @@ async function respond(request: Request): Promise<Response> {
     if (url.pathname === WINDOW_ZOOM_PATH) return await respondToWindowZoom(request);
     if (url.pathname === DESKTOP_FULLSCREEN_PATH) return await respondToFullscreen(request, mainWindow, !smoke);
     if (isDesktopSaveDataPath(url.pathname)) return await respondToSaveData(request, join(app.getPath("userData"), SAVES_FOLDER));
+    if (isGameServerRoute(url.pathname)) return await respondToGameServer(request, gameServer);
     if (projectServer.handles(url)) return await projectServer.handle(request);
     const path = distFileFor(distDirectory, url.pathname);
     if (path === undefined) return new Response("Not found", {status: HTTP_NOT_FOUND, headers: ISOLATION_HEADERS});
@@ -411,6 +432,7 @@ async function openWindow(): Promise<void> {
     if (launch === undefined) handleZoomShortcuts(window);
     toggleFullscreenOnShortcut(window);
     quitGracefullyOnClose(window);
+    if (gameServer !== undefined) stopGameServerWithItsPage(gameServer, window);
     if (placement !== undefined) rememberGameWindowPlacement(window, app.getPath("userData"));
     confirmLeavingUnsavedPages(window);
     if (launch !== undefined) window.on("page-title-updated", (event: PreventableEvent) => event.preventDefault());
@@ -423,7 +445,7 @@ async function openWindow(): Promise<void> {
     if (editorSharing !== undefined) giveOwnerKey(window);
     if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
-    await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${pageStartedByItsWindow(page)}`);
+    await window.loadURL(remotePage ?? `${PAGE_ORIGIN}/${pageStartedByItsWindow(page)}`);
     await pressPlay(window);
     showGameWindow(window, placement);
     if (smoke) await smokeTest(window, pageErrors);
@@ -431,7 +453,7 @@ async function openWindow(): Promise<void> {
 
 function giveOwnerKey(window: BrowserWindow): void {
     window.webContents.on("dom-ready", () => {
-        if (window.webContents.getURL().startsWith(`${SCHEME}://${HOST}/`)) void window.webContents.executeJavaScript(ownerKeyScript(projectServer.ownerKey));
+        if (window.webContents.getURL().startsWith(`${PAGE_ORIGIN}/`)) void window.webContents.executeJavaScript(ownerKeyScript(projectServer.ownerKey));
     });
 }
 
@@ -475,6 +497,11 @@ async function openWindowSharing(): Promise<void> {
 
 app.on("window-all-closed", () => app.quit());
 app.on("will-quit", () => projectServer.close());
+app.on("will-quit", event => {
+    if (gameServer?.isRunning !== true) return;
+    event.preventDefault();
+    void gameServer.stop().then(() => app.quit());
+});
 void app.whenReady().then(openWindowSharing).catch((error: unknown) => {
     if (!smoke) throw error;
     failSmoke({error: error instanceof Error ? error.message : String(error)});

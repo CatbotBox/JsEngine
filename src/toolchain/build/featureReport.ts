@@ -2,21 +2,21 @@ import {missingFeaturesText} from "../../editor/project/projectServerApi";
 import type {BundleFeatureResultOf, FeatureProblem, TargetFeatureReportOf} from "../../editor/project/projectServerApi";
 import {CliError} from "../cliArguments";
 import {TARGET_FEATURES} from "../targets";
-import type {RunTarget} from "../targets";
+import type {CheckedTarget} from "../targets";
 
-export type BundleFeatureResult = BundleFeatureResultOf<RunTarget>;
-export type TargetFeatureReport = TargetFeatureReportOf<RunTarget>;
+export type BundleFeatureResult = BundleFeatureResultOf<CheckedTarget>;
+export type TargetFeatureReport = TargetFeatureReportOf<CheckedTarget>;
 
 export const FEATURE_PROBLEM_FIX = "guard the code with the matching JSENGINE_HAS_* constant, move a runtime check into optionalFeature(), or stop importing the module";
 
 const CHAIN_SEPARATOR = " -> ";
 const MAX_PROBLEMS_SHOWN_PER_BUNDLE = 10;
 
-export function targetFeatureReport(target: RunTarget, bundles: readonly BundleFeatureResult[], errors: readonly string[] = []): TargetFeatureReport {
+export function targetFeatureReport(target: CheckedTarget, bundles: readonly BundleFeatureResult[], errors: readonly string[] = []): TargetFeatureReport {
     return {ok: errors.length === 0 && bundles.every(bundle => bundle.problems.length === 0), target, bundles, errors};
 }
 
-export function featureProblemLine(target: RunTarget, problem: FeatureProblem): string {
+export function featureProblemLine(target: CheckedTarget, problem: FeatureProblem): string {
     const importers = problem.chain.slice(0, -1);
     const via = importers.length === 0 ? "" : `, via ${importers.join(CHAIN_SEPARATOR)}`;
     return `${target} lacks ${missingFeaturesText(problem.missing)}: ${problem.file}:${problem.line} uses ${problem.symbol}${via}`;

@@ -3,8 +3,9 @@ import {packager} from "@electron/packager";
 import {copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join} from "path";
 import {deflateRawSync} from "zlib";
-import type {PackagedLaunch} from "../../editor/desktop";
+import type {GameServerFiles, PackagedLaunch} from "../../editor/desktop";
 import {fileSafeNameOf} from "../../engine/platform";
+import {builtGameServerOf} from "../build/gameServerBuild";
 import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess, projectIconFilePath} from "../build/windowBuild";
 import {readProjectManifest} from "../project";
 import {projectSlug, slugOf} from "../projectLayout";
@@ -21,7 +22,9 @@ export interface WindowPackageOptions {
 const STAGING = join(WINDOW_DIST, "app");
 const STAGED_SITE_FOLDER = "web";
 const STAGED_WINDOW_ICON_FILE = "icon.png";
+const STAGED_GAME_SERVER_FILE = "game-server.js";
 const SOURCE_MAP_EXTENSION = ".map";
+const MACOS_LOCAL_NETWORK_TEXT = "NSLocalNetworkUsageDescription";
 const PLATFORM = process.platform;
 const ARCH = process.arch;
 const WORD_SEPARATORS = / +/g;
@@ -90,12 +93,19 @@ async function hardenExecutable(packagedDirectory: string, product: Product): Pr
     });
 }
 
-async function stageApp(project: string, page: string, product: Product): Promise<void> {
+async function stageApp({project, page}: WindowPackageOptions, product: Product, gameServerOrNone: GameServerFiles | undefined): Promise<void> {
     const site = builtProjectSite(WEB_DIST, project);
     rmSync(STAGING, {recursive: true, force: true});
     mkdirSync(STAGING, {recursive: true});
     await bundleMainProcess(STAGING);
-    const launch: PackagedLaunch = {page, title: product.title, iconFile: STAGED_WINDOW_ICON_FILE};
+    const stagedSite = join(STAGED_SITE_FOLDER, projectSlug(project));
+    if (gameServerOrNone !== undefined) copyFileSync(gameServerOrNone.script, join(STAGING, STAGED_GAME_SERVER_FILE));
+    const launch: PackagedLaunch = {
+        page,
+        title: product.title,
+        iconFile: STAGED_WINDOW_ICON_FILE,
+        ...(gameServerOrNone === undefined ? {} : {gameServer: {script: STAGED_GAME_SERVER_FILE, dataDirectory: stagedSite}}),
+    };
     writeFileSync(join(STAGING, "launch.json"), JSON.stringify(launch));
     writeFileSync(join(STAGING, "package.json"), JSON.stringify({
         name: product.slug,
@@ -105,7 +115,7 @@ async function stageApp(project: string, page: string, product: Product): Promis
         main: "main.js",
     }, null, 2));
     copyFileSync(projectIconFilePath(project, APP_ICON_PNG_FILE), join(STAGING, STAGED_WINDOW_ICON_FILE));
-    cpSync(site, join(STAGING, STAGED_SITE_FOLDER, projectSlug(project)), {recursive: true, filter: source => !source.endsWith(SOURCE_MAP_EXTENSION)});
+    cpSync(site, join(STAGING, stagedSite), {recursive: true, filter: source => !source.endsWith(SOURCE_MAP_EXTENSION)});
 }
 
 function zipRelease(packagedDirectory: string, product: Product): string {
@@ -122,8 +132,8 @@ export function checkWindowPackageInputs(project: string): void {
 
 export async function packageWindow(options: WindowPackageOptions): Promise<void> {
     const product = productFor(options.project);
-    const icon = iconPath(options.project);
-    await stageApp(options.project, options.page, product);
+    const icon = iconPath(options.project), gameServerOrNone = builtGameServerOf(options.project);
+    await stageApp(options, product, gameServerOrNone);
     const [output] = await packager({
         dir: STAGING,
         out: RELEASE_DIRECTORY,
@@ -139,6 +149,7 @@ export async function packageWindow(options: WindowPackageOptions): Promise<void
             InternalName: product.executableName,
             OriginalFilename: `${product.executableName}.exe`,
         },
+        ...(gameServerOrNone === undefined ? {} : {extendInfo: {[MACOS_LOCAL_NETWORK_TEXT]: `${product.title} plays with friends on your network.`}}),
         electronVersion: readJson<{version: string}>(join(REPO_ROOT, "node_modules", "electron", "package.json")).version,
         asar: true,
         prune: false,
