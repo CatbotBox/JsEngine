@@ -244,9 +244,9 @@ describe("the network room", () => {
     test("a message that fits in no frame, or can't be written, is sent to nobody", () => {
         const {room, game} = gameRoom();
         const ana = new Peer(room).join("Ana");
-        let nested: unknown[] = [];
-        for (let depth = 0; depth < NESTED_TOO_DEEP; depth++) nested = [nested];
-        expect([room.broadcast({step: 1, deep: "x".repeat(300_000)}), room.send(1, {step: 1, deep: nested}), ana.closed]).toEqual([false, false, false]);
+        const endless: {toJSON(): unknown} = {toJSON: () => [endless.toJSON()]};
+        expect(() => JSON.stringify(endless)).toThrow(RangeError);
+        expect([room.broadcast({step: 1, deep: "x".repeat(300_000)}), room.send(1, {step: 1, deep: endless}), ana.closed]).toEqual([false, false, false]);
         game.greeting = "x".repeat(300_000);
         expect(new Peer(room).join("Ben").refusal()).toEqual([true, GREETING_TOO_LARGE]);
         expect(ana.names()).toEqual(["Ana"]);
