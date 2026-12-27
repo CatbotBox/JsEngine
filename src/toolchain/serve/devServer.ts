@@ -1,15 +1,17 @@
 import {existsSync} from "fs";
-import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
+import {distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {createProjectServer, keptOthersWrites, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, ownerSiteResponder, ProjectSharingControl, shareAndPrint} from "../../editor/desktop";
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
+import {builtSiteResponder} from "./builtSiteResponder";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
 import {keptOwnerKey} from "./keptOwnerKey";
 import {servingProjectSessions} from "./projectSessionServing";
+import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
 import {errorText} from "../../engine/debugging/errorText";
 
 export const ServedReach = {
@@ -31,24 +33,15 @@ export interface DevServerOptions {
 }
 
 const DEFAULT_PORT = 8080;
-const HTTP_NOT_FOUND = 404;
-const HTTP_FOUND = 302;
 const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
-const PATH_SEPARATOR = "/";
 const PAGE_BASE = "http://localhost/";
 
 function browserOpenCommand(url: string): string[] {
     if (process.platform === "win32") return ["rundll32", "url.dll,FileProtocolHandler", url];
     if (process.platform === "darwin") return ["open", url];
     return ["xdg-open", url];
-}
-
-function folderPageLocation(dist: string, url: URL): string | undefined {
-    if (url.pathname.endsWith(PATH_SEPARATOR)) return undefined;
-    const folder = url.pathname + PATH_SEPARATOR;
-    return distFileFor(dist, folder) === undefined ? undefined : folder + url.search;
 }
 
 function sitePageFile(dist: string, page: string): string | undefined {
@@ -74,16 +67,10 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES, ownerKey: keptOwnerKey(), othersWrites: keptOthersWrites(), nestedProjectOrNone: options.nestedProjectOrNone});
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
-    const respondToSite = async (request: Request): Promise<Response> => {
-        const url = new URL(request.url);
-        if (devEvents !== undefined && url.pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
-        const path = distFileFor(dist, url.pathname);
-        if (path === undefined) {
-            const folderPage = folderPageLocation(dist, url);
-            if (folderPage !== undefined) return new Response(null, {status: HTTP_FOUND, headers: {...headers, Location: folderPage}});
-            return new Response("Not found", {status: HTTP_NOT_FOUND, headers});
-        }
-        return new Response(Bun.file(path), {headers: {...headers, "Content-Type": contentTypeOf(path)}});
+    const respondToBuiltSite = builtSiteResponder(dist, headers);
+    const respondToSite: SiteResponder = async request => {
+        if (devEvents !== undefined && new URL(request.url).pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
+        return await respondToBuiltSite(request);
     };
     const editorPageFile = options.open === undefined ? undefined : sitePageFile(dist, options.open);
     const isEditorPage = (pathname: string): boolean => editorPageFile !== undefined && distFileFor(dist, pathname) === editorPageFile;
@@ -91,7 +78,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const {fetch, websocket} = servingProjectSessions(projectServer, respond);
     const serveOn = (hostname: string): boolean => {
         try {
-            Bun.serve({port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch, websocket});
+            Bun.serve({...PLAIN_FAILURE_ANSWERS, port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: answeringReadableAddresses(fetch), websocket});
             return true;
         } catch (error) {
             console.warn(`could not listen on ${hostname} port ${port}: ${errorText(error)}`);
