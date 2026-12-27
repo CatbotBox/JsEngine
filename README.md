@@ -155,6 +155,8 @@ bun run editor --project src/editor/app --nested-project demo/2d
 `bun run web:deploy` builds the samples (2D, 3D and Swarm) with Tanks and Marble into `dist/web-prod` and uploads them
 to Cloudflare Pages (the first run opens a browser to log in). `bun run web:serve --prod` serves the same build on this computer, and `--lan` serves it to phones and other devices on
 the network.
+It also keeps online scores for Marble, Swarm and Tanks. [Serve games to friends](docs/guides/serve-to-friends.md) explains
+that, and how to let people in over the internet.
 `jsengine build --target web --prod --project demo/<name>` rebuilds one game's folder and leaves the others in place.
 
 - Project name defaults to `jsengine` (`wrangler.toml`); pass `--project-name=<name>` to change it.
