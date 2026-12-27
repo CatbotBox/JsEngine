@@ -13,6 +13,7 @@ export const PlateStyle = {
     Badge: "badge",
     Caption: "caption",
     Focus: "focus",
+    Mark: "mark",
 } as const;
 
 export type PlateStyle = typeof PlateStyle[keyof typeof PlateStyle];
@@ -38,6 +39,7 @@ const PLATE_LOOKS: Readonly<Record<PlateStyle, PlateLook>> = {
     badge: {growX: 1, growRows: 0.2, chamfer: 0.6, frame: 0.12, accent: 0.14, topRgb: Color.hex("#1d242c"), bottomRgb: Color.hex("#0e1217"), accentShare: 0.06, opacity: 1, edgeOpacity: 1, shadow: 0.5, rivets: false},
     caption: {growX: 1, growRows: 0.1, chamfer: 0.6, frame: 0, accent: 0.13, topRgb: Color.hex("#0a0d11"), bottomRgb: Color.hex("#0a0d11"), accentShare: 0, opacity: 0.6, edgeOpacity: 0.7, shadow: 0, rivets: false},
     focus: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: Color.hex("#2c3c4a"), bottomRgb: Color.hex("#1a2732"), accentShare: 0.4, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
+    mark: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: Color.hex("#151b22"), bottomRgb: Color.hex("#0e1318"), accentShare: 0.12, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
 };
 
 const UNITS_PER_ROW = 2;

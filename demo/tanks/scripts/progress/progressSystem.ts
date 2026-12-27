@@ -9,7 +9,7 @@ import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {isSoloTable, sendSoloScore, SoloRunWatch} from "./onlineScores";
-import {earnStageStars, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
+import {earnStageStars, forgetRunResults, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {clearedStageStarsOf} from "./stageStars";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
@@ -44,14 +44,12 @@ export class TanksProgressSystem extends System {
         this._soloRun.follow(this.world, state);
         if (!playsCampaign(this.world) || state.phase === TanksPhase.Title) {
             this._sawPlay = false;
-            progress.newRecord = undefined;
-            progress.unlockedThisRun.length = 0;
+            forgetRunResults(progress);
             return;
         }
         if (isPlayPhase(state.phase) && !this._sawPlay) {
             this._sawPlay = true;
-            progress.newRecord = undefined;
-            progress.unlockedThisRun.length = 0;
+            forgetRunResults(progress);
         }
         if (!state.survival && isSolo(this.world)) this.followStage(state);
         if (!isRunOver(state.phase) || !this._sawPlay) return;

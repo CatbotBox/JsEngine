@@ -21,6 +21,8 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
 import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
+import {openTanksNameMenu} from "../menu/nameMenu";
+import {OnlineResult} from "./onlineResult";
 import {TextMemo} from "../../hud/uiTexts";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
@@ -30,6 +32,7 @@ const NO_HIGHLIGHT = "";
 
 export class TanksResultsMenuSystem extends System {
     private readonly _menu = new GameMenu(this, TanksMenuButton);
+    private readonly _online = new OnlineResult(this._menu);
     private readonly _noteText = new TextMemo();
     private readonly _highlightText = new TextMemo();
     private _actions!: ProjectInputActions;
@@ -61,6 +64,8 @@ export class TanksResultsMenuSystem extends System {
         }
         if (phase !== this._shownPhase) this.open(phase);
         this.refreshTexts(phase === TanksPhase.Victory);
+        this._online.follow(this.world);
+        if (this._online.nameMenuTakesInput(this.world)) return;
         if (this.world.resources.get(Input).actionPressed(this._actions.menuBack)) {
             if (this._menu.backsOutThrough(TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
@@ -71,7 +76,8 @@ export class TanksResultsMenuSystem extends System {
     }
 
     private open(phase: TanksPhase): void {
-        this._menu.open(requirePrefab(this.world.resources.get(TanksConfig).menu.resultsPrefab, RESULTS_PREFAB_FIELD, TANKS_CONFIG_FILE));
+        this._menu.open(requirePrefab(this.world.resources.get(TanksConfig).menu.resultsPrefab, RESULTS_PREFAB_FIELD, TANKS_CONFIG_FILE), TanksMenuAction.Retry);
+        this._online.reset();
         this._noteText.forget();
         this._highlightText.forget();
         this._shownPhase = phase;
@@ -86,6 +92,7 @@ export class TanksResultsMenuSystem extends System {
         const requests = runRequestsOf(this.world);
         if (action === TanksMenuAction.Retry) this.retry(requests);
         else if (action === TanksMenuAction.QuitToTitle) this.quitToTitle(requests);
+        else if (action === TanksMenuAction.EnterName) openTanksNameMenu(this.world);
     }
 
     private retry(requests: TanksRunRequests): void {

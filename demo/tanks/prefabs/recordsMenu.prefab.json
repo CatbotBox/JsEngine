@@ -44,7 +44,12 @@
           "border": "double",
           "borderColor": "#40c0ff"
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "TanksOfferedLayout": {
+          "gap": 1,
+          "windowGap": 0.5,
+          "windowPaddingY": 0.35
+        }
       }
     },
     {
@@ -66,12 +71,89 @@
       }
     },
     {
+      "id": 17,
+      "name": "recordsChoice",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "align": "center"
+        },
+        "TanksOfferedLayout": {
+          "windowGap": 0.5
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "recordsTabs",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        },
+        "TanksRecordsTabs": {}
+      }
+    },
+    {
+      "id": 19,
+      "name": "recordsDeviceTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "ShowDeviceRecords",
+          "cue": "Move"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "recordsOnlineTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "ShowOnlineRecords",
+          "cue": "Move"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
+        }
+      }
+    },
+    {
       "id": 4,
       "name": "recordsDifficulty",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 2
+          "entity": 17
         },
         "UiText": {
           "text": "",
@@ -92,6 +174,13 @@
         "UiLayout": {
           "direction": "row",
           "gap": 3
+        },
+        "TanksRecordsPart": {},
+        "TanksOfferedLayout": {
+          "gap": 3,
+          "windowGap": 3,
+          "height": 12,
+          "windowHeight": 12.6
         }
       }
     },
@@ -186,6 +275,80 @@
       }
     },
     {
+      "id": 21,
+      "name": "onlineRecords",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {},
+        "TanksOfferedLayout": {
+          "height": 12,
+          "windowHeight": 12.6
+        },
+        "TanksRecordsPart": {
+          "shownFor": "OnlineList"
+        },
+        "TanksOnlineRows": {}
+      }
+    },
+    {
+      "id": 22,
+      "name": "onlineMessage",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksOfferedLayout": {
+          "gap": 1,
+          "windowGap": 0.5,
+          "height": 12,
+          "windowHeight": 12.6
+        },
+        "TanksRecordsPart": {
+          "shownFor": "OnlineMessage"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "onlineMessageStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "TanksOnlineStatus": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "onlineMessageUnsent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksOnlineUnsent": {}
+      }
+    },
+    {
       "id": 11,
       "name": "recordsNote",
       "enabled": true,
@@ -232,6 +395,10 @@
         "TanksMenuButton": {
           "action": "CloseRecords",
           "cue": "Back"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
         }
       }
     },
@@ -250,6 +417,10 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "Stats"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
         }
       }
     },
@@ -269,6 +440,10 @@
         "TanksMenuButton": {
           "action": "RecordsTable",
           "cue": "Move"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
         }
       }
     },
@@ -287,6 +462,36 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "ResetProgress"
+        },
+        "TanksRecordsPart": {},
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "recordsEnterName",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "EnterName"
+        },
+        "TanksRecordsPart": {
+          "shownFor": "Online"
+        },
+        "UiHitTest": {
+          "touchReachX": 1.5,
+          "touchReachY": 0.75
         }
       }
     }

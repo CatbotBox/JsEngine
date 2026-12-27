@@ -1,148 +1,35 @@
-import {App} from "../../../src/engine/core";
-import type {DebugWorld} from "../../../src/engine/core";
 import {isBoardId, leaderboardsOf, LeaderboardSettings} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NetworkClient, NetworkClientState, NetworkServer} from "../../../src/engine/network";
-import type {PlatformSite} from "../../../src/engine/platform/platform";
-import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
+import {SaveData} from "../../../src/engine/saveData";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
-import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
-import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksDriver} from "../../support/tanks/tanksDriver";
-import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
+import {KILLS, MAX_WAIT_FRAMES, NORMAL, PLAYER, SITE_FOLDER, startTanks} from "../../support/tanks/onlineTanks";
+import type {SentPost, TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
-import {TerminalScreen} from "../../support/terminalScreen";
-import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
-import {NO_PLAYER} from "../../../demo/tanks/scripts/components";
-import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
+import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/config";
 import {FIRST_STAGE, runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
-import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import {soloLeaderboardOf} from "../../../demo/tanks/scripts/progress/onlineScores";
-import {highScoresOf, RecordTable, TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
+import {RecordTable} from "../../../demo/tanks/scripts/progress/progress";
 import {survivalArenaAt, waveNumberOf} from "../../../demo/tanks/scripts/survival/survivalWaves";
 
 const NETWORK_SEED = 20261227;
 const FRAMES_PER_SECOND = 60;
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
-const TERMINAL_SIZE = {columns: 80, rows: 24};
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
-const SETTLE_FRAMES = 5;
 const TITLE_FRAMES = 5 * FRAMES_PER_SECOND;
-const MAX_WAIT_FRAMES = 10 * FRAMES_PER_SECOND;
-const SITE_FOLDER = "https://games.example/play/tanks/";
 const SCORES = "https://games.example/play/__online/tanks/scores";
 const CAMPAIGN_NORMAL = `${SCORES}/campaign/NORMAL`;
 const SURVIVAL_NORMAL = `${SCORES}/survival/NORMAL`;
-const PLAYER = "ADA";
-const NORMAL = "NORMAL";
 const FIRST_SCORE = 4321;
 const LOWER_SCORE = 1200;
 const NO_SCORE = 0;
-const KILLS = 12;
-const BOT_KILLS_TO_END = 99;
 const LATE_STAGE = 2;
 const LATE_WAVE = 3;
-const NO_LIVES = 0;
 const ONE_STAGE = 1;
 const ONLINE_DOCUMENT = "onlineScores";
 
 recordConsole();
-
-interface SentPost {
-    readonly url: string;
-    readonly body: unknown;
-}
-
-class TanksGame {
-    public constructor(public readonly world: DebugWorld, public readonly driver: TanksDriver, public readonly site: ScriptedSite, public readonly store: MemorySaveDataStore) {
-    }
-
-    public get state(): TanksState {
-        return this.driver.state;
-    }
-
-    public get posts(): SentPost[] {
-        return this.site.requests.filter(({method}) => method === "POST").map(({url, body}) => ({url, body}));
-    }
-
-    public localScores(table: RecordTable): number[] {
-        return highScoreTableOf(highScoresOf(this.world.resources.get(TanksProgress), table), NORMAL).map(({score}) => score);
-    }
-
-    public async settle(): Promise<void> {
-        await this.driver.step(SETTLE_FRAMES);
-        await leaderboardsOf(this.world).settled();
-    }
-
-    public playing(): Promise<boolean> {
-        return this.driver.runUntil(() => this.state.phase === TanksPhase.Playing && this.driver.tanks().some(({player}) => player !== NO_PLAYER), MAX_WAIT_FRAMES);
-    }
-
-    public async play(run: TanksRun, stage: number = FIRST_STAGE): Promise<boolean> {
-        const requests = runRequestsOf(this.world);
-        this.world.resources.get(TanksRunOptions).run = run;
-        requests.start = true;
-        requests.startStage = stage;
-        const started = await this.playing();
-        await this.settle();
-        return started;
-    }
-
-    public async retry(): Promise<boolean> {
-        runRequestsOf(this.world).retry = true;
-        await this.driver.step();
-        const started = await this.playing();
-        await this.settle();
-        return started;
-    }
-
-    public async lose(score: number): Promise<boolean> {
-        this.state.score = score;
-        this.state.kills = KILLS;
-        if (this.state.survival) this.state.lives = NO_LIVES;
-        else this.driver.setBotKills(BOT_KILLS_TO_END);
-        const over = await this.driver.runUntil(() => this.state.phase === TanksPhase.GameOver, MAX_WAIT_FRAMES);
-        await this.settle();
-        return over;
-    }
-
-    public async winLastStage(): Promise<boolean> {
-        this.driver.setPlayerKills(this.driver.config.stages[this.state.stage].killsToWin);
-        const won = await this.driver.runUntil(() => this.state.phase === TanksPhase.Victory, MAX_WAIT_FRAMES);
-        await this.settle();
-        return won;
-    }
-
-    public async onTitle(): Promise<boolean> {
-        const back = await this.driver.runUntil(() => this.state.phase === TanksPhase.Title && this.driver.activeScene() === TITLE_SCENE_FILE, MAX_WAIT_FRAMES);
-        await this.settle();
-        return back;
-    }
-
-    public quitToTitle(): Promise<boolean> {
-        runRequestsOf(this.world).returnToTitle = true;
-        return this.onTitle();
-    }
-}
-
-function nothingElse(): void {
-}
-
-async function startTanks(site: PlatformSite | undefined, network?: MemoryNetwork, afterStep: () => void = nothingElse): Promise<TanksGame> {
-    const terminal = new MemoryTerminal(TERMINAL_SIZE), store = tipsSeenStore();
-    const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files, site})}).createDebugWorld();
-    await insertSaveData(world, store);
-    if (network !== undefined) world.resources.insert(new NetworkClient(network.clientTransport, network.now));
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
-    const driver = new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows), afterStep);
-    const game = new TanksGame(world, driver, site instanceof ScriptedSite ? site : new ScriptedSite(SITE_FOLDER), store);
-    await game.settle();
-    if (site !== undefined) leaderboardsOf(world).rename(PLAYER);
-    await game.settle();
-    return game;
-}
 
 function sent(game: TanksGame, ...expected: readonly SentPost[]): boolean {
     return JSON.stringify(game.posts) === JSON.stringify(expected);
@@ -214,9 +101,13 @@ async function checkSurvival(game: TanksGame): Promise<void> {
 async function checkCoopRuns(): Promise<void> {
     log("--- runs in a session are not sent, nor is one whose connection was lost");
     const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: NETWORK_CONDITIONS}), server = await startTanksServer(network, ServerMode.Coop);
-    const game = await startTanks(new ScriptedSite(SITE_FOLDER), network, () => {
-        network.advance(FRAME_MS);
-        server.world.step(FRAME_MS);
+    const game = await startTanks({
+        site: new ScriptedSite(SITE_FOLDER),
+        network,
+        afterStep: () => {
+            network.advance(FRAME_MS);
+            server.world.step(FRAME_MS);
+        },
     });
     const client = game.world.resources.get(NetworkClient), serverState = server.world.resources.get(TanksState);
     client.connect(server.url);
@@ -238,7 +129,7 @@ async function checkCoopRuns(): Promise<void> {
 
 async function checkWithoutSite(): Promise<void> {
     log("--- without a site nothing changes");
-    const game = await startTanks(undefined);
+    const game = await startTanks({});
     expect(await game.play(TanksRun.Campaign) && await game.lose(FIRST_SCORE), "a run ends");
     await game.world.resources.get(SaveData).flush();
     expect(game.localScores(RecordTable.Solo).join() === String(FIRST_SCORE) && !leaderboardsOf(game.world).offered && ![...game.store.texts.keys()].includes(ONLINE_DOCUMENT),
@@ -247,7 +138,7 @@ async function checkWithoutSite(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    const game = await startTanks(new ScriptedSite(SITE_FOLDER));
+    const game = await startTanks({site: new ScriptedSite(SITE_FOLDER)});
     await checkBoards(game);
     await checkCampaign(game);
     await checkUnfinishedRuns(game);

@@ -304,7 +304,17 @@
       "stage": "string",
       "kills": "string",
       "date": "string",
-      "wave": "string"
+      "wave": "string",
+      "name": "string"
+    },
+    "OnlineRecordsConfig": {
+      "rowPrefab": "asset<prefab>?",
+      "campaignTableButton": "string",
+      "buttonFormat": "string",
+      "unsentFormat": "string",
+      "ownRowFillRgb": "rgb",
+      "chosenTabRgb": "rgb",
+      "chosenTabFillRgb": "rgb"
     },
     "RecordsConfig": {
       "tableSize": "integer",
@@ -328,7 +338,8 @@
       "newSurvivalRecordFormat": "string",
       "coopSurvivalDifficultyFormat": "string",
       "coopSurvivalTableButton": "string",
-      "newCoopSurvivalRecordFormat": "string"
+      "newCoopSurvivalRecordFormat": "string",
+      "online": "OnlineRecordsConfig"
     },
     "StatsLabels": {
       "tanksDestroyed": "string",
@@ -426,7 +437,8 @@
       "resetConfirmPrefab": "asset<prefab>?",
       "tipsPrefab": "asset<prefab>?",
       "settingsPrefab": "asset<prefab>?",
-      "controlsPrefab": "asset<prefab>?"
+      "controlsPrefab": "asset<prefab>?",
+      "nameMenuPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -1824,7 +1836,8 @@
         "stage": "STAGE",
         "kills": "KILLS",
         "date": "DATE",
-        "wave": "WAVE"
+        "wave": "WAVE",
+        "name": "NAME"
       },
       "rankFormat": "{rank}.",
       "stageFormat": "{stage}/{stages}",
@@ -1852,7 +1865,18 @@
       "newSurvivalRecordFormat": "SURVIVAL RECORD #{rank} {difficulty}",
       "coopSurvivalDifficultyFormat": "CO-OP SURVIVAL  < {difficulty} >",
       "coopSurvivalTableButton": " CO-OP SURVIVAL ",
-      "newCoopSurvivalRecordFormat": "CO-OP SURVIVAL #{rank} {difficulty}"
+      "newCoopSurvivalRecordFormat": "CO-OP SURVIVAL #{rank} {difficulty}",
+      "online": {
+        "rowPrefab": {
+          "path": "prefabs/onlineRecordRow.prefab.json"
+        },
+        "campaignTableButton": " CAMPAIGN ",
+        "buttonFormat": " {text} ",
+        "unsentFormat": "{notSent}: {score}",
+        "ownRowFillRgb": "#3a3214",
+        "chosenTabRgb": "#40c0ff",
+        "chosenTabFillRgb": "#17303f"
+      }
     },
     "stats": {
       "labels": {
@@ -1916,6 +1940,9 @@
       },
       "controlsPrefab": {
         "path": "prefabs/controlsMenu.prefab.json"
+      },
+      "nameMenuPrefab": {
+        "path": "prefabs/nameMenu.prefab.json"
       }
     },
     "attract": {
