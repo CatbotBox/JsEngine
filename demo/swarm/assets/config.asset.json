@@ -582,6 +582,7 @@
       "firstAugment": "HintText",
       "secondAugment": "HintText",
       "thirdAugment": "HintText",
+      "pickAugment": "HintText",
       "reroll": "HintText",
       "skip": "HintText",
       "restart": "HintText",
@@ -2195,7 +2196,7 @@
           "no rerolls left   [{skip}] skip for +{skipBombs} bomb"
         ],
         "promptLines": [
-          "press {firstAugment}, {secondAugment} or {thirdAugment}"
+          "{pickAugment} {firstAugment}, {secondAugment} or {thirdAugment}"
         ],
         "layout": {
           "rowColumns": 116,
@@ -2539,6 +2540,11 @@
           "keys": "3",
           "pad": "EAST",
           "touch": "3"
+        },
+        "pickAugment": {
+          "keys": "click a card or press",
+          "pad": "press",
+          "touch": "tap a card or press"
         },
         "reroll": {
           "keys": "R/4",

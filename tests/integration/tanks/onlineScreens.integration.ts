@@ -15,12 +15,13 @@ import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponent
 import {titleMenuOf} from "../../../demo/tanks/scripts/ui/title/titleMenu";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {isInUiTree, PLAYER_NAME, shownEntities, shownTexts, siteThatKeepsScores} from "../../support/onlineScores";
-import {centerOf, menuButtonOf, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
+import {menuButtonOf} from "../../support/tanks/menuPointer";
 import {KILLS, MAX_WAIT_FRAMES, startTanks, TERMINAL_LAYOUT} from "../../support/tanks/onlineTanks";
 import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {fitsScreen, overflowText, panelArea, panelShown, partsOutside} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
+import {centerOf, pressPointer, releasePointer} from "../../support/uiPointer";
 
 const NETWORK_SEED = 20261228;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};

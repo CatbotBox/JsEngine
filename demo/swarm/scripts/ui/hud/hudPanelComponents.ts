@@ -15,6 +15,10 @@ export class SwarmAugmentChoice extends Component {
     public third: Entity = NULL_ENTITY;
 }
 
+export function augmentCardsIn({first, second, third}: Readonly<SwarmAugmentChoice>): readonly Entity[] {
+    return [first, second, third];
+}
+
 export class SwarmAugmentCard extends Component {
     public static readonly category = SWARM_CATEGORY;
 
