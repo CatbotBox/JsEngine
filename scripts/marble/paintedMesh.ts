@@ -1,8 +1,10 @@
+import {CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
+import type {HexColorText} from "../../src/engine/rendering";
 import type {Point3} from "./meshWriter";
 import {dot, normalOf, unit} from "./vectors";
 
 export interface Paint {
-    readonly color: string;
+    readonly color: HexColorText;
     readonly glow?: number;
     readonly gloss?: number;
     readonly shininess?: number;
@@ -15,10 +17,7 @@ export interface PaintedCorner {
 
 const DECIMALS = 3;
 const COLOR_DECIMALS = 3;
-const HEX_RADIX = 16;
-const CHANNEL_MAX = 255;
-const CHANNEL_STARTS = [1, 3, 5] as const;
-const CHANNEL_DIGITS = 2;
+const CHANNEL_SHIFTS = [RED_SHIFT, GREEN_SHIFT, 0] as const;
 const NO_GLOW = 0;
 const NO_GLOSS = 0;
 const DEFAULT_SHININESS = 24;
@@ -27,8 +26,9 @@ const Y = 1;
 const Z = 2;
 const WORLD_SCALE: Point3 = [1, 1, 1];
 
-function scaledRgb(color: string, share: number): string {
-    return CHANNEL_STARTS.map(start => Number((Number.parseInt(color.slice(start, start + CHANNEL_DIGITS), HEX_RADIX) / CHANNEL_MAX * share).toFixed(COLOR_DECIMALS))).join(" ");
+function scaledRgb(color: HexColorText, share: number): string {
+    const rgb = Color.hex(color);
+    return CHANNEL_SHIFTS.map(shift => Number(((rgb >> shift & CHANNEL_MASK) / CHANNEL_MAX * share).toFixed(COLOR_DECIMALS))).join(" ");
 }
 
 function indexIn(lines: Map<string, number>, line: string): number {

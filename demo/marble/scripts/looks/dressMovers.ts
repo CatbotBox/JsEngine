@@ -1,4 +1,4 @@
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {MovingPlatform, PlatformAxis} from "../components";
 import {BeltRibsPart, FollowingPart, LampPart, SweepArcPart} from "./lookComponents";
 import {PartAssembler} from "./partAssembler";
@@ -67,7 +67,7 @@ function spawnGuide({world, meshes, sized, at, scale: [halfX, halfY, halfZ]}: Pi
 
 export function dressSweeperPart(piece: Piece): void {
     const {world, meshes, looks, mesh, at, scale: [halfX, , halfZ]} = piece;
-    mesh.color = WHITE_RGB;
+    mesh.color = Color.WHITE;
     if (halfX === halfZ) {
         mesh.mesh = meshes.hub;
         spawnVisual(world, "sweeperLamp", {mesh: meshes.lamp, at: raised(at, SWEEPER.lampAboveUnits), color: looks.sweeper.lampColor, part: new LampPart()});

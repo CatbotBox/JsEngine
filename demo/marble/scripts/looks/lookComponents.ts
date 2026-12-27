@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {Color} from "@jsengine/engine/rendering";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 
 export class PiecePart extends Component {
@@ -16,7 +17,7 @@ export class JewelPart extends PiecePart {
 
 export class HaloPart extends PiecePart {
     public placed = false;
-    public floorColor = 0;
+    public floorColor = Color.BLACK;
 }
 
 export class BumperCapPart extends PiecePart {
@@ -86,7 +87,7 @@ export class FlagPart extends Component {
 export class Ripple extends Component {
     public remainingMs: number;
 
-    public constructor(public lifetimeMs: number = 1, public fromUnits: number = 0, public toUnits: number = 0, public color: number = 0, public fadeColor: number = 0) {
+    public constructor(public lifetimeMs: number = 1, public fromUnits: number = 0, public toUnits: number = 0, public color: Color = Color.BLACK, public fadeColor: Color = Color.BLACK) {
         super();
         this.remainingMs = lifetimeMs;
     }

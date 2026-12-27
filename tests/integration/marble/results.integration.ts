@@ -5,7 +5,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
 import {Key} from "../../../src/engine/input";
 import {MS_PER_SECOND} from "../../../src/engine/math";
-import {resolveTextColorRgb, WHITE_RGB} from "../../../src/engine/rendering";
+import {Color, resolveTextColorRgb} from "../../../src/engine/rendering";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {formatHudText, UiImage, UiText} from "../../../src/engine/ui";
 import {MarbleMedal, MarbleRecord, MarbleState} from "../../../demo/marble/generated/config";
@@ -38,7 +38,7 @@ const BEST_DELTA_WORDS = "on your best";
 
 interface ShownEmblem {
     readonly image: SpriteImage | undefined;
-    readonly tint: number;
+    readonly tint: Color;
     readonly shown: boolean;
 }
 
@@ -55,10 +55,10 @@ function emblemOf(world: DebugWorld): ShownEmblem | undefined {
     return found;
 }
 
-function bestLineColor(world: DebugWorld): number {
-    let color = Number.NaN;
+function bestLineColor(world: DebugWorld): Color {
+    let color = Number.NaN as Color;
     new EntityQuery(world, [ResultText, UiText]).stream({read: {line: ResultText, label: UiText}}).consume(row => {
-        if (row.line.line === ResultLine.Best) color = row.label.foreground as number;
+        if (row.line.line === ResultLine.Best) color = resolveTextColorRgb(row.label.foreground, Color.BLACK);
     });
     return color;
 }
@@ -98,7 +98,7 @@ function waitForSecondJingle({driver}: MarbleSession): void {
 
 function checkEmblem(session: MarbleSession, medal: MarbleMedal): void {
     const config = session.driver.config, emblem = emblemOf(session.world);
-    expect(session.driver.state.medal === medal && emblem !== undefined && emblem.shown && emblem.image !== undefined && emblem.image === config.medalEmblems[medal] && emblem.tint === resolveTextColorRgb(config.medalColors[medal], WHITE_RGB),
+    expect(session.driver.state.medal === medal && emblem !== undefined && emblem.shown && emblem.image !== undefined && emblem.image === config.medalEmblems[medal] && emblem.tint === resolveTextColorRgb(config.medalColors[medal], Color.WHITE),
         `the results show the ${medal} emblem in its colour`);
     expect(session.screen().includes(formatHudText(config.results.medalText, {medal: config.medalNames[medal]})), `the results name the ${medal} medal beside it`);
     checkPanelFits(session, medal);
@@ -141,7 +141,7 @@ async function checkResults(): Promise<void> {
     waitForSecondJingle(session);
     checkEmblem(session, MarbleMedal.Bronze);
     const behind = formatHudText(config.results.bestDeltaText, {delta: formatHudText(race.behindText, {time: secondsText(slowerMs - bestMs)})});
-    expect(session.screen().includes(behind) && bestLineColor(world) === (race.behindColor as number), `the results show "${behind}" in the behind colour`);
+    expect(session.screen().includes(behind) && bestLineColor(world) === resolveTextColorRgb(race.behindColor, Color.BLACK), `the results show "${behind}" in the behind colour`);
     expect(playedSince(session, firstJingles).newBest === NO_PLAYS, "a slower run plays no new best jingle");
 
     log("--- a faster run is ahead of the best and plays both jingles in turn");
@@ -156,7 +156,7 @@ async function checkResults(): Promise<void> {
     expect(late.medal === ONE_PLAY && late.newBest === ONE_PLAY, "the new best jingle follows once");
     checkEmblem(session, MarbleMedal.Gold);
     const ahead = formatHudText(config.results.bestDeltaText, {delta: formatHudText(race.aheadText, {time: secondsText(bestMs - fasterMs)})});
-    expect(session.screen().includes(ahead) && bestLineColor(world) === (race.aheadColor as number), `the results show "${ahead}" in the ahead colour`);
+    expect(session.screen().includes(ahead) && bestLineColor(world) === resolveTextColorRgb(race.aheadColor, Color.BLACK), `the results show "${ahead}" in the ahead colour`);
 
     log("--- leaving the results early drops the second jingle");
     const beforeLeaving = jinglePlays(session);

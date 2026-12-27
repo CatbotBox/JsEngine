@@ -4,6 +4,7 @@ import {ease, Ease, lerpPackedRgb} from "@jsengine/engine/animation";
 import {Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, TranslationAfterPhysicsSystem} from "@jsengine/engine/physics";
+import type {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
@@ -22,7 +23,7 @@ const GHOST_PREFAB_FIELD = "MarbleConfig.respawnDrop.ghostPrefab";
 const LANDED_MS = 0;
 const NO_DROP_UNITS = 0;
 const WHOLE = 1;
-const NO_COLOR = -1;
+const NO_COLOR = -1 as Color;
 const HIDDEN = false;
 const WITH_DISABLED = {includeDisabled: true} as const;
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -50,7 +51,7 @@ export class MarbleLookSystem extends System {
     private ghostShown = HIDDEN;
     private hiddenMarble: Entity = NULL_ENTITY;
     private hiddenMesh: Mesh | undefined;
-    private restColor = NO_COLOR;
+    private restColor: Color = NO_COLOR;
     private fade!: FallFade;
     private dropping = false;
 

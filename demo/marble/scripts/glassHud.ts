@@ -1,7 +1,7 @@
 import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {UI_LOOKS, UiImage, uiLookOf, UiText} from "@jsengine/engine/ui";
@@ -39,8 +39,8 @@ export class MarbleGlassHudSystem extends System {
     private readonly _values = new HudValues();
     private _hud: Entity = NULL_ENTITY;
     private _pill: Entity = NULL_ENTITY;
-    private _medalTint = WHITE_RGB;
-    private _gemTint = WHITE_RGB;
+    private _medalTint = Color.WHITE;
+    private _gemTint = Color.WHITE;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -72,7 +72,7 @@ export class MarbleGlassHudSystem extends System {
         }
         this._values.read(this.world);
         this._medalTint = medalTintOf(resources.get(MarbleConfig), style, this._values.targetMedal);
-        this._gemTint = this._values.gemsFound ? WHITE_RGB : style.emptyIconTint;
+        this._gemTint = this._values.gemsFound ? Color.WHITE : style.emptyIconTint;
         this._labels.stream(TEXT_ROWS, WITH_DISABLED).consume(this.writeLabel);
         this._iconsToToggle.length = 0;
         this._icons.stream(ICON_ROWS, WITH_DISABLED_ENTITIES).consume(this.writeIcon);

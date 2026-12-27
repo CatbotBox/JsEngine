@@ -2,6 +2,8 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
+import {hexColorText} from "../../../src/engine/rendering";
+import type {Color} from "../../../src/engine/rendering";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalScale, Parent} from "../../../src/engine/translation";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
@@ -79,7 +81,6 @@ const FIRST_WORLD = 0;
 const SECOND_WORLD = 1;
 const ONE_COLOR = 1;
 const NONE = 0;
-const HEX_RADIX = 16;
 
 interface GateSample {
     readonly open: boolean;
@@ -125,15 +126,15 @@ function armOf(world: DebugWorld, name: string): ArmSample | undefined {
 }
 
 interface BoardColors {
-    readonly floors: Set<number>;
-    readonly walls: Set<number>;
-    readonly gates: Set<number>;
-    readonly backdropTints: Set<number>;
+    readonly floors: Set<Color>;
+    readonly walls: Set<Color>;
+    readonly gates: Set<Color>;
+    readonly backdropTints: Set<Color>;
     readonly backdropMeshes: number;
 }
 
 function boardColorsOf(world: DebugWorld): BoardColors {
-    const floors = new Set<number>(), walls = new Set<number>(), gates = new Set<number>(), backdropTints = new Set<number>();
+    const floors = new Set<Color>(), walls = new Set<Color>(), gates = new Set<Color>(), backdropTints = new Set<Color>();
     let backdropMeshes = NONE;
     new EntityQuery(world, [PlainFloor, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => void floors.add(row.mesh.color));
     new EntityQuery(world, [Wall, RenderMesh], [SwitchGate]).stream({read: {mesh: RenderMesh}}).consume(row => void walls.add(row.mesh.color));
@@ -145,11 +146,11 @@ function boardColorsOf(world: DebugWorld): BoardColors {
     return {floors, walls, gates, backdropTints, backdropMeshes};
 }
 
-function hexOf(colors: ReadonlySet<number>): string {
-    return [...colors].map(color => `#${color.toString(HEX_RADIX)}`).join(", ");
+function hexOf(colors: ReadonlySet<Color>): string {
+    return [...colors].map(color => hexColorText(color)).join(", ");
 }
 
-function onlyColor(colors: ReadonlySet<number>, color: number): boolean {
+function onlyColor(colors: ReadonlySet<Color>, color: Color): boolean {
     return colors.size === ONE_COLOR && colors.has(color);
 }
 

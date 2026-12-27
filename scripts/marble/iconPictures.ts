@@ -3,14 +3,14 @@ import type {Point, Rgb} from "./pictureCanvas";
 import {circle, convex, grown, lightOn, roundedBox, star, stroke} from "./pictureShapes";
 
 const CENTRE: Point = [0.5, 0.5];
-const OUTLINE_COLOR = rgb(0x1c2236);
-const WHITE = rgb(0xffffff);
+const OUTLINE_COLOR = rgb("#1c2236");
+const WHITE = rgb("#ffffff");
 
 const MEDAL_RADIUS = 0.46;
 const MEDAL_RIM = 0.09;
-const MEDAL_RIM_COLOR = rgb(0xe2e2e2);
-const MEDAL_FIELD_COLOR = rgb(0x9c9c9c);
-const MEDAL_SHADE = rgb(0x4a4a4a);
+const MEDAL_RIM_COLOR = rgb("#e2e2e2");
+const MEDAL_FIELD_COLOR = rgb("#9c9c9c");
+const MEDAL_SHADE = rgb("#4a4a4a");
 const STAR_OUTER = 0.31;
 const STAR_INNER = 0.14;
 
@@ -24,10 +24,10 @@ const BOTTOM_EDGE = 1;
 const EMPTY_RING = 0.06;
 const EMPTY_RADIUS = 0.38;
 
-const GEM_TOP = rgb(0xffb8f0);
-const GEM_LIGHT = rgb(0xff86e2);
-const GEM_MIDDLE = rgb(0xff4fd8);
-const GEM_DARK = rgb(0xb8259a);
+const GEM_TOP = rgb("#ffb8f0");
+const GEM_LIGHT = rgb("#ff86e2");
+const GEM_MIDDLE = rgb("#ff4fd8");
+const GEM_DARK = rgb("#b8259a");
 const GEM_OUTLINE = 0.05;
 const CROWN_LEFT: Point = [0.27, 0.2];
 const CROWN_RIGHT: Point = [0.73, 0.2];

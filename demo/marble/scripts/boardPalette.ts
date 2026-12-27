@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
+import {activeRenderBackend, Color} from "@jsengine/engine/rendering";
 import {AmbientLight, DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {Backdrop, PlainFloor, UNPAINTED_LEVEL_SET, Wall} from "./components";
 import {levelSetOf} from "./levelSets";
@@ -28,7 +28,7 @@ export class BoardPaletteSystem extends System {
     private levelSet = UNPAINTED_LEVEL_SET;
     private palette!: LevelSetPalette;
     private look: LevelSetLook | undefined;
-    private paintColor = BLACK_RGB;
+    private paintColor = Color.BLACK;
     private boardStale = false;
     private looksShown = false;
 
