@@ -722,7 +722,11 @@ async function main(): Promise<void> {
     const comboShown = await session.runUntil(() => server.state.bestCombo > NO_COMBO && session.clients.every(client => client.state.bestCombo === server.state.bestCombo));
     expect(comboShown, `the team's best combo reaches both players (server ${server.state.bestCombo}, ${session.clients.map(client => client.state.bestCombo).join(" and ")})`);
 
-    expect(session.clients.every(client => client.screen.text().includes(NETWORK_STATS_PREFIX)), "both players' HUDs show the network stats line");
+    const showsNetworkStats = (client: CoopClient): boolean => client.screen.text().includes(NETWORK_STATS_PREFIX);
+    expect(!session.clients.some(showsNetworkStats), "no player's HUD shows network numbers by default");
+    for (const client of session.clients) client.world.resources.get(SwarmConfig).showFps = true;
+    expect(await session.runUntil(() => session.clients.every(showsNetworkStats)), "with the frame rate shown, both players' HUDs show the network numbers too");
+    for (const client of session.clients) client.world.resources.get(SwarmConfig).showFps = false;
 
     server.state.rerolls = ONE_REROLL;
     offerAugments(server.world, server.state);
