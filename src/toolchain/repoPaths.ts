@@ -10,6 +10,7 @@ export const EDITOR_PROJECTS_DIST = join(REPO_ROOT, "dist", "editor-projects");
 export const RELEASE_DIRECTORY = join(REPO_ROOT, "release");
 export const ONLINE_DATA_FOLDER = join(REPO_ROOT, ".jsengine", "online");
 
+const MATCH_SERVERS_SUFFIX = "-match-servers";
 const BACKSLASHES = /\\/g;
 
 export function slashed(path: string): string {
@@ -22,4 +23,8 @@ export function repoRelative(path: string): string {
 
 export function webDistOf(prod: boolean): string {
     return prod ? WEB_PROD_DIST : WEB_DIST;
+}
+
+export function matchServersFolderOf(siteFolder: string): string {
+    return resolve(siteFolder) + MATCH_SERVERS_SUFFIX;
 }

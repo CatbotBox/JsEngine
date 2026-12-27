@@ -3,6 +3,7 @@ import {dirname, extname, join, posix, relative} from "path";
 import {gzipSync} from "zlib";
 import {nodePlatform} from "../../hosts/terminal";
 import {QUERY_OR_FRAGMENT} from "../../hosts/desktop";
+import {gzipPartPath} from "../../hosts/server";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {targetSettingsOf} from "../../engine/project/projectTargets";
@@ -112,7 +113,6 @@ const NO_CHUNKS: BundleChunks = {withEntry: [], onDemand: []};
 const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
 const PAGE_RESOURCE_REFERENCE = /<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g;
 const EXTERNAL_REFERENCE = /^[a-z]+:|^\/\//i;
-const GZIP_PART_SUFFIX = ".gz.part";
 
 const KB = 1024;
 const MB = 1024 * 1024;
@@ -171,10 +171,6 @@ function formatSize(bytes: number): string {
 
 function guard(problems: readonly string[], message: string): void {
     if (problems.length > 0) throw new CliError(message, problems);
-}
-
-function gzipPartPath(target: string, part: number): string {
-    return `${target}${GZIP_PART_SUFFIX}${part}`;
 }
 
 function copyInto(fromDirectory: string, names: readonly string[], toDirectory: string): void {
