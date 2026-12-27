@@ -12,7 +12,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
-import {boxPopupAnchor, boxSafeArea, movePopupTo, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, boxSafeArea, edgesCoveringPopup, movePopupTo, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -76,13 +76,13 @@ export class UiPopupSidePlacementSystem extends System {
         const popupNode = tree.indexOf(entity);
         if (popupNode === NOT_IN_TREE) return false;
         const popupScale = tree.scaleOf(popupNode);
-        const safeArea = boxSafeArea(this._safeArea, this._covered, this._screenWidth / popupScale, this._screenHeight / popupScale);
-        if (atPoint) return movePopupTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, safeArea, this._position));
+        const safeArea = boxSafeArea(this._safeArea, edgesCoveringPopup(tree, popupNode, this._covered), this._screenWidth / popupScale, this._screenHeight / popupScale);
+        if (atPoint) return movePopupTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, safeArea, this._position), safeArea);
         if (!this.boxAnchor(popup.anchor, popupScale)) return false;
         const contentTop = this.contentTopInsetOf(entity);
         this._anchor.top -= contentTop;
         this._anchor.bottom -= contentTop;
-        return movePopupTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, safeArea, this._position));
+        return movePopupTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, safeArea, this._position), safeArea);
     }
 
     private contentTopInsetOf(entity: Entity): number {

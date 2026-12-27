@@ -9,7 +9,7 @@ import {untrackedComponentOf} from "../../scene/sceneHierarchy";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
-import {boxPopupAnchor, boxSafeArea, isClippedAway, movePopupTo, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, boxSafeArea, edgesCoveringPopup, isClippedAway, movePopupTo, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
@@ -88,8 +88,8 @@ export class UiPopupPlacementSystem extends System {
             changed = true;
         }
         const width = popup.matchAnchorWidth ? Math.max(rect.width, anchorWidth) : rect.width;
-        const safeArea = boxSafeArea(this._safeArea, this._covered, this._screenWidth / popupScale, this._screenHeight / popupScale);
+        const safeArea = boxSafeArea(this._safeArea, edgesCoveringPopup(tree, popupNode, this._covered), this._screenWidth / popupScale, this._screenHeight / popupScale);
         const position = placePopup(popup.placement, anchor, width, rect.height, safeArea, this._position);
-        return movePopupTo(offset, position) || changed;
+        return movePopupTo(offset, position, safeArea) || changed;
     }
 }

@@ -5,7 +5,6 @@ import {UiNodeComponent} from "../node/uiNodeComponent";
 import {UiOffset} from "../node/uiOffset";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
-import {UiWholeScreen} from "../node/uiWholeScreen";
 
 export type UiPopupPlacement = "below" | "above" | "point" | "rightOf";
 
@@ -16,7 +15,7 @@ export const UI_POPUP_SIDE_PLACEMENTS: Readonly<Record<"point" | "rightOf", UiPo
 export const UI_POPUP_SORT_ORDER = 1_000_000;
 
 export class UiPopup extends UiNodeComponent {
-    static override readonly requires = [UiOffset, UiSize, UiFocusScope, UiSortOrder, UiWholeScreen];
+    static override readonly requires = [UiOffset, UiSize, UiFocusScope, UiSortOrder];
 
     public anchor: Entity = NULL_ENTITY;
     public placement: UiPopupPlacement = UI_POPUP_PLACEMENTS.below;

@@ -1,8 +1,10 @@
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
 import type {CoveredScreenEdges} from "../../rendering/coveredScreenEdges";
 import {UI_POPUP_PLACEMENTS} from "./uiPopup";
 import type {UiPopupPlacement} from "./uiPopup";
 import type {UiOffset} from "../node/uiOffset";
 import type {UiRect} from "../node/uiRect";
+import type {UiTreeIndex} from "../node/uiTreeIndex";
 
 const PREFERS_AFTER = true;
 const NO_EXTENT = 0;
@@ -34,6 +36,11 @@ export function boxPopupAnchor(anchor: UiPopupAnchorBox, rect: Readonly<UiRect>,
     anchor.bottom = (rect.y + rect.height) * toPopupUnits;
 }
 
+export function edgesCoveringPopup(tree: UiTreeIndex, popupNode: number, covered: CoveredScreenEdges): CoveredScreenEdges {
+    if (covered === NO_COVERED_SCREEN_EDGES) return covered;
+    return tree.rootCoversWholeScreen[tree.roots.indexOf(popupNode)] ? NO_COVERED_SCREEN_EDGES : covered;
+}
+
 export function boxSafeArea(area: UiPopupAnchorBox, covered: CoveredScreenEdges, screenWidth: number, screenHeight: number): UiPopupAnchorBox {
     area.left = covered.left * screenWidth;
     area.top = covered.top * screenHeight;
@@ -42,10 +49,11 @@ export function boxSafeArea(area: UiPopupAnchorBox, covered: CoveredScreenEdges,
     return area;
 }
 
-export function movePopupTo(offset: UiOffset, position: Readonly<UiPopupPosition>): boolean {
-    if (offset.x === position.x && offset.y === position.y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
-    offset.x = position.x;
-    offset.y = position.y;
+export function movePopupTo(offset: UiOffset, position: Readonly<UiPopupPosition>, area: Readonly<UiPopupAnchorBox>): boolean {
+    const x = position.x - area.left, y = position.y - area.top;
+    if (offset.x === x && offset.y === y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
+    offset.x = x;
+    offset.y = y;
     offset.anchorX = OFFSET_ANCHOR;
     offset.anchorY = OFFSET_ANCHOR;
     return true;
