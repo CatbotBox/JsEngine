@@ -1,13 +1,13 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {hintValuesFor, lastInputDeviceOf} from "@jsengine/engine/input";
-import {leaderboardsOf} from "@jsengine/engine/leaderboards";
 import {formatHudLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmPhase} from "../../../generated/config";
 import type {SwarmState} from "../../../generated/config";
 import {controlHintsOf} from "../../input/controls/reboundHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
+import {sentRunRevisionOf} from "../../progress/onlineScores";
 import {swarmProgressOf} from "../../progress/progress";
 import {drawsInCells, screenSpaceOf, screenWidthPxOf} from "../look/uiSpace";
 import {SwarmTitleAction} from "../title/titleComponents";
@@ -107,7 +107,7 @@ export class HudBanner {
         if (banner !== "title" && banner !== "gameOver") return;
         watch.see(swarmProgressOf(world).revision);
         watch.see(highScoreModeNow(world));
-        watch.see(leaderboardsOf(world).revision);
+        watch.see(sentRunRevisionOf(world));
         if (banner !== "title" || frame.options === undefined) return;
         const menu = titleMenuOf(world), space = screenSpaceOf(world);
         for (const value of [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(world), space.columns, space.rows]) watch.see(value);

@@ -9,6 +9,7 @@ import {swarmProgressOf} from "./progress";
 
 const SOLO_GROUP = "solo";
 const NOTHING_SENT: ScoreResult = {lineText: "", needsName: false};
+const NOTHING_SENT_REVISION = -1;
 
 export function soloLeaderboardOf(difficulty: string): LeaderboardKey {
     return {group: SOLO_GROUP, board: difficulty};
@@ -23,6 +24,10 @@ export function sendSoloScore(world: World, difficulty: string, {score, wave}: H
 export function sentRunResultOf(world: World): ScoreResult {
     const board = swarmProgressOf(world).sentBoard;
     return board === undefined ? NOTHING_SENT : scoreResultOf(world, board);
+}
+
+export function sentRunRevisionOf(world: World): number {
+    return swarmProgressOf(world).sentBoard === undefined ? NOTHING_SENT_REVISION : leaderboardsOf(world).revision;
 }
 
 function playsWithChangedSettings(world: World, state: SwarmState): boolean {
