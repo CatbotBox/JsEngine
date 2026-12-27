@@ -109,7 +109,7 @@ describe("the reader's colours", () => {
     test("every text can be read on what is behind it", () => {
         for (const [theme, colours] of Object.entries(readerColours())) {
             for (const [behind, texts] of TEXTS_BY_BACKGROUND) {
-                const unreadable = texts.filter(text => contrast(colours[text].slice(1), colours[behind].slice(1)) < LEAST_CONTRAST);
+                const unreadable = texts.filter(text => contrast(colours[text], colours[behind]) < LEAST_CONTRAST);
                 expect({theme, behind, unreadable}).toEqual({theme, behind, unreadable: []});
             }
         }

@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../src/engine/testing/harnes
 import {System} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 import {Input, Key, PointerButton, PointerKind} from "../../src/engine/input";
-import {ScreenSize} from "../../src/engine/rendering";
+import {Color, ScreenSize} from "../../src/engine/rendering";
 import {LocalPosition} from "../../src/engine/translation";
 import {UiFocus, UiScroll, UiState, UiText} from "../../src/engine/ui";
 import {InlineText} from "../../docs/scripts/flow/inlineText";
@@ -36,7 +36,7 @@ const JUST_BELOW = 1.4;
 const THROW_BALL = "throwBall";
 const SHEEP = 40;
 const TAB_PRESSES = 40;
-const PLAYER_RGB = 0x66ccff;
+const PLAYER_RGB = Color.hex("#66ccff");
 const RGB_BITS = 0xffffff;
 const MARK_ROOM_PX = 10;
 const RING_ROOM_PX = 9;
@@ -66,7 +66,7 @@ function playerOf(run: WorldRun): {readonly x: number, readonly y: number} {
     return {x, y};
 }
 
-function drawnBox(run: WorldRun, place: ScreenBox, colour: number): ScreenBox {
+function drawnBox(run: WorldRun, place: ScreenBox, colour: Color): ScreenBox {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     for (let y = Math.ceil(place.top); y < Math.floor(place.bottom); y++) {
         for (let x = Math.ceil(place.left); x < Math.floor(place.right); x++) {

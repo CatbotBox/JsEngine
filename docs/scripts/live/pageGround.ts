@@ -2,7 +2,7 @@ import {EntityQuery} from "@jsengine/engine/core";
 import type {Component, Entity, World} from "@jsengine/engine/core";
 import {HALF, Vec, Vec3} from "@jsengine/engine/math";
 import {Camera, DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "@jsengine/engine/rendering";
-import type {TextColor} from "@jsengine/engine/rendering";
+import type {Color, TextColor} from "@jsengine/engine/rendering";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import type {NodeSize} from "../look/uiNodes";
 import type {TextArea} from "../shell/shellLayout";
@@ -27,7 +27,7 @@ export interface GroundLook {
 }
 
 interface RenderSettings {
-    backgroundColor: number;
+    backgroundColor: Color;
     pixelsPerScreenUnitX: number;
     fitWidthUnits: number;
     fitHeightUnits: number;
@@ -60,7 +60,7 @@ export class PageGround {
     private readonly _obstacles: Entity[] = [];
     private readonly _cameraAt = Vec3.alloc();
     private _quietPlace: Entity | undefined;
-    private _ownColour: number | undefined;
+    private _ownColour: Color | undefined;
     private _unitsPerColumn = 0;
     private _unitsPerRow = 0;
 
