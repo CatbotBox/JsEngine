@@ -1,0 +1,185 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "onlineRecord",
+      "enabled": false,
+      "components": {
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "onlineRecordGap",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1
+        },
+        "OnlineRecordCell": {
+          "column": "Gap"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "onlineRecordGapDots",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "...",
+          "foreground": "#6f7ca0",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "onlineRecordRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingRight": 2,
+          "gap": 2,
+          "align": "center"
+        },
+        "UiBox": {
+          "cornerRadius": 0.5
+        },
+        "OnlineRecordBar": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "onlineRecordPlace",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "OnlineRecordCell": {
+          "column": "Place"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "onlineRecordName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "OnlineRecordCell": {
+          "column": "Name"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "onlineRecordTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "OnlineRecordCell": {
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "onlineRecordFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "OnlineRecordCell": {
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "onlineRecordGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "OnlineRecordCell": {
+          "column": "Gems"
+        }
+      }
+    }
+  ]
+}

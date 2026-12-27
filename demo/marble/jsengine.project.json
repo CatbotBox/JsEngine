@@ -53,6 +53,10 @@
     {
       "type": "PhysicsSettings",
       "path": "assets/physics.asset.json"
+    },
+    {
+      "type": "LeaderboardSettings",
+      "path": "assets/leaderboards.asset.json"
     }
   ],
   "schemas": {

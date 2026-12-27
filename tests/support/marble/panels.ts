@@ -13,10 +13,23 @@ export interface PanelArea {
     readonly height: number;
 }
 
+export interface ScreenUnits {
+    readonly columns: number;
+    readonly rows: number;
+}
+
+export interface Overflow {
+    readonly name: string;
+    readonly columns: number;
+    readonly rows: number;
+}
+
 type Rgb = readonly [number, number, number];
 
 const NO_AREA: PanelArea = {x: Number.NaN, y: Number.NaN, width: Number.NaN, height: Number.NaN};
 const NO_PIXELS = 0;
+const SCREEN_START = 0;
+const OVERFLOW_TOLERANCE_UNITS = 0.01;
 const RED = 0;
 const GREEN = 1;
 const BLUE = 2;
@@ -24,6 +37,7 @@ const PANEL_CHANNEL_LIMIT = 8;
 const PANEL_COLOR_LIMIT: Rgb = [PANEL_CHANNEL_LIMIT, PANEL_CHANNEL_LIMIT, PANEL_CHANNEL_LIMIT];
 const FULLY_OPAQUE = 1;
 const NO_BORDER = "none";
+const WITH_ENTITIES = {includeEntity: true} as const;
 const WITH_DISABLED = {includeEntity: true, includeDisabled: true} as const;
 
 export function panelArea(world: DebugWorld, name: string): PanelArea {
@@ -49,6 +63,26 @@ export function panelEntity(world: DebugWorld, name: string): Entity | undefined
 export function panelShown(world: DebugWorld, name: string): boolean {
     const entity = panelEntity(world, name);
     return entity !== undefined && world.resources.get(UiTreeIndex).indexOf(entity) !== NOT_IN_TREE;
+}
+
+export function partsOutside(world: DebugWorld, panelName: string, screen: ScreenUnits): Overflow[] {
+    const tree = world.resources.get(UiTreeIndex), panel = panelEntity(world, panelName), outside: Overflow[] = [];
+    if (panel === undefined) return [{name: panelName, columns: Number.NaN, rows: Number.NaN}];
+    const panelNode = tree.indexOf(panel), frame = panelArea(world, panelName);
+    const right = Math.min(screen.columns, frame.x + frame.width), bottom = Math.min(screen.rows, frame.y + frame.height);
+    const left = Math.max(SCREEN_START, frame.x), top = Math.max(SCREEN_START, frame.y);
+    new EntityQuery(world, [UiRect]).stream({read: {rect: UiRect}}, WITH_ENTITIES).consume(({entity, rect}) => {
+        const node = tree.indexOf(entity);
+        if (node === NOT_IN_TREE || node < panelNode || node >= tree.subtreeEnd[panelNode]) return;
+        const scale = tree.scaleOf(node);
+        const columns = Math.max(left - rect.x * scale, (rect.x + rect.width) * scale - right), rows = Math.max(top - rect.y * scale, (rect.y + rect.height) * scale - bottom);
+        if (columns > OVERFLOW_TOLERANCE_UNITS || rows > OVERFLOW_TOLERANCE_UNITS) outside.push({name: world.entityManager.nameOf(entity) ?? "unnamed", columns, rows});
+    });
+    return outside;
+}
+
+export function overflowText(outside: readonly Overflow[]): string {
+    return outside.map(part => `${part.name} by ${part.columns.toFixed(1)} columns, ${part.rows.toFixed(1)} rows`).join("; ");
 }
 
 export function glazed(world: DebugWorld, name: string): boolean {

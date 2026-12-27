@@ -33,6 +33,9 @@ export const MarbleMenuAction = {
     CloseLevels: "closeLevels",
     OpenEnding: "openEnding",
     CloseEnding: "closeEnding",
+    ShowDeviceRecords: "showDeviceRecords",
+    ShowOnlineRecords: "showOnlineRecords",
+    EnterName: "enterName",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -50,6 +53,7 @@ export const ResultLine = {
     Rank: "rank",
     Cleared: "cleared",
     BestTotal: "bestTotal",
+    Online: "online",
 } as const;
 
 export type ResultLine = typeof ResultLine[keyof typeof ResultLine];
@@ -71,6 +75,24 @@ export const RecordColumn = {
 } as const;
 
 export type RecordColumn = typeof RecordColumn[keyof typeof RecordColumn];
+
+export const RecordsView = {
+    Device: "device",
+    Online: "online",
+} as const;
+
+export type RecordsView = typeof RecordsView[keyof typeof RecordsView];
+
+export const OnlineRecordColumn = {
+    Gap: "gap",
+    Place: "place",
+    Name: "name",
+    Time: "time",
+    Falls: "falls",
+    Gems: "gems",
+} as const;
+
+export type OnlineRecordColumn = typeof OnlineRecordColumn[keyof typeof OnlineRecordColumn];
 
 export const StatsLine = {
     PlayTime: "playTime",
@@ -96,6 +118,7 @@ export const MarathonLine = {
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",
+    Online: "online",
 } as const;
 
 export type MarathonLine = typeof MarathonLine[keyof typeof MarathonLine];
@@ -213,6 +236,45 @@ export class RecordCell extends Component {
 
     public place: Int = 0;
     public column: RecordColumn = RecordColumn.Time;
+}
+
+export class RecordsTab extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public view: RecordsView = RecordsView.Device;
+    public shown = false;
+}
+
+export class RecordsTabRow extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class RecordsViewPart extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public view: RecordsView = RecordsView.Device;
+}
+
+export class OnlineRecordsTable extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class OnlineRecordBar extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class OnlineRecordCell extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public column: OnlineRecordColumn = OnlineRecordColumn.Place;
+}
+
+export class OnlineRecordsStatus extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class UnsentRecordText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
 }
 
 export class StatsValue extends Component {

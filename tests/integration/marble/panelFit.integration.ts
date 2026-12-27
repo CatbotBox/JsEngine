@@ -1,17 +1,14 @@
 import {Key} from "../../../src/engine/input";
-import {EntityQuery} from "../../../src/engine/core";
-import {NOT_IN_TREE, UiRect, UiScreenFit, UiTreeIndex} from "../../../src/engine/ui";
+import {UiScreenFit} from "../../../src/engine/ui";
 import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {panelArea, panelEntity, panelShown} from "../../support/marble/panels";
+import {overflowText, panelShown, partsOutside} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, record, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
 const SMALLEST_SCREEN = {columns: 80, rows: 28};
 const SMALLEST_FITTED_SCALE = 1;
-const SCREEN_START = 0;
-const TOLERANCE_UNITS = 0.01;
 const MAX_OPENING_FRAMES = 60;
 const LAYOUT_FRAMES = 5;
 const LEVEL_COUNT = 24;
@@ -25,36 +22,13 @@ const CLEARED_MS = 30000;
 const FALLS = 12;
 const GEMS = 3;
 const THIRD_PLACE = 2;
-const WITH_ENTITIES = {includeEntity: true} as const;
-
-interface Overflow {
-    readonly name: string;
-    readonly columns: number;
-    readonly rows: number;
-}
-
-function outsideParts(session: MarbleSession, panelName: string): Overflow[] {
-    const {world} = session, tree = world.resources.get(UiTreeIndex), panel = panelEntity(world, panelName), outside: Overflow[] = [];
-    if (panel === undefined) return [{name: panelName, columns: Number.NaN, rows: Number.NaN}];
-    const panelNode = tree.indexOf(panel), frame = panelArea(world, panelName);
-    const right = Math.min(SMALLEST_SCREEN.columns, frame.x + frame.width), bottom = Math.min(SMALLEST_SCREEN.rows, frame.y + frame.height);
-    const left = Math.max(SCREEN_START, frame.x), top = Math.max(SCREEN_START, frame.y);
-    new EntityQuery(world, [UiRect]).stream({read: {rect: UiRect}}, WITH_ENTITIES).consume(({entity, rect}) => {
-        const node = tree.indexOf(entity);
-        if (node === NOT_IN_TREE || node < panelNode || node >= tree.subtreeEnd[panelNode]) return;
-        const scale = tree.scaleOf(node);
-        const columns = Math.max(left - rect.x * scale, (rect.x + rect.width) * scale - right), rows = Math.max(top - rect.y * scale, (rect.y + rect.height) * scale - bottom);
-        if (columns > TOLERANCE_UNITS || rows > TOLERANCE_UNITS) outside.push({name: world.entityManager.nameOf(entity) ?? "unnamed", columns, rows});
-    });
-    return outside;
-}
 
 function expectFits(session: MarbleSession, panelName: string): void {
     const {driver, world} = session;
     for (let frame = 0; frame < MAX_OPENING_FRAMES && !panelShown(world, panelName); frame++) driver.step();
     driver.step(LAYOUT_FRAMES);
-    const outside = outsideParts(session, panelName).map(part => `${part.name} by ${part.columns.toFixed(1)} columns, ${part.rows.toFixed(1)} rows`);
-    expect(panelShown(world, panelName) && outside.length === 0, `${panelName} keeps every part inside itself and ${SMALLEST_SCREEN.columns}x${SMALLEST_SCREEN.rows} (${outside.join("; ")})`);
+    const outside = partsOutside(world, panelName, SMALLEST_SCREEN);
+    expect(panelShown(world, panelName) && outside.length === 0, `${panelName} keeps every part inside itself and ${SMALLEST_SCREEN.columns}x${SMALLEST_SCREEN.rows} (${overflowText(outside)})`);
 }
 
 function open(session: MarbleSession, action: MarbleMenuAction): void {
