@@ -154,6 +154,17 @@ describe("project manifest drafts", () => {
         expect(isManifestDraftDirty(withServer, draftOf(withServer))).toBe(false);
     });
 
+    test("editing the render targets keeps the web target's installable setting the window does not show", () => {
+        const notInstallable = JSON.stringify({name: "Tool", targets: {web: {backend: "gpu", installable: false}, window: {}, terminal: {}}}, null, 2);
+        expect(isManifestDraftDirty(notInstallable, draftOf(notInstallable))).toBe(false);
+        const withPixels = edited(notInstallable, draft => ({...draft, targets: {...draft.targets, web: {declared: true, backend: "pixels", pixelScale: "2"}}}));
+        expect(parsed(withPixels).targets).toEqual({web: {backend: "pixels", pixelScale: 2, installable: false}, window: {}, terminal: {}});
+        const everyTargetPlain = edited(notInstallable, draft => ({...draft, targets: {web: UNSET, window: UNSET, terminal: UNSET}}));
+        expect(parsed(everyTargetPlain).targets).toEqual({web: {installable: false}, window: {}, terminal: {}});
+        const withoutWeb = edited(notInstallable, draft => ({...draft, targets: {...draft.targets, web: {...UNSET, declared: false}}}));
+        expect(parsed(withoutWeb).targets).toEqual({window: {}, terminal: {}});
+    });
+
     test("exclude and keep lists are trimmed, drop blank rows, and disappear when emptied while other keys stay", () => {
         const listed = edited(CRLF_MANIFEST, draft => ({...draft, systemsExclude: [" DebugSystem ", ""], keep: ["Enemy", "  "]}));
         expect(parsed(listed).systems).toEqual({exclude: ["DebugSystem"]});

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {declaredTargets, PROJECT_TARGETS, serverPortOf, targetRenderDefaults} from "./projectTargets";
+import {declaredTargets, isWebInstallable, PROJECT_TARGETS, serverPortOf, targetRenderDefaults} from "./projectTargets";
 import type {ProjectTargets} from "./projectTargets";
 
 describe("project targets", () => {
@@ -10,6 +10,10 @@ describe("project targets", () => {
 
     test("the server port defaults to 7777, and 0 means any free port", () => {
         expect([serverPortOf({}), serverPortOf({port: 0})]).toEqual([7777, 0]);
+    });
+
+    test("a web page can be installed unless its manifest says otherwise", () => {
+        expect([undefined, {}, {web: {}}, {web: {installable: true}}, {web: {installable: false}}].map(isWebInstallable)).toEqual([true, true, true, true, false]);
     });
 
     test("a target's own settings win, and the others keep the backend their launches default to", () => {

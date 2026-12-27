@@ -12,6 +12,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
     ".css": "text/css; charset=utf-8",
     ".map": "application/json; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".obj": "text/plain; charset=utf-8",
     ".mtl": "text/plain; charset=utf-8",
     ".png": "image/png",

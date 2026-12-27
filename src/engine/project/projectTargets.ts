@@ -9,6 +9,10 @@ export interface ProjectTargetSettings {
     readonly pixelScale?: number;
 }
 
+export interface WebTargetSettings extends ProjectTargetSettings {
+    readonly installable?: boolean;
+}
+
 export type ServerTarget = "server";
 
 export interface ServerTargetSettings {
@@ -16,6 +20,7 @@ export interface ServerTargetSettings {
 }
 
 export type ProjectTargets = Readonly<Partial<Record<ProjectTarget, ProjectTargetSettings>>> & {
+    readonly web?: WebTargetSettings;
     readonly server?: ServerTargetSettings;
 };
 
@@ -27,6 +32,9 @@ export interface TargetRenderDefaults {
 export const TARGETS_MANIFEST_KEY = "targets";
 export const TARGET_BACKEND_KEY = "backend";
 export const TARGET_PIXEL_SCALE_KEY = "pixelScale";
+export const TARGET_INSTALLABLE_KEY = "installable";
+export const INSTALLABLE_TARGET: ProjectTarget = "web";
+export const DEFAULT_WEB_INSTALLABLE = true;
 export const PROJECT_TARGETS: readonly ProjectTarget[] = ["web", "window", "terminal"];
 export const SERVER_TARGET: ServerTarget = "server";
 export const SERVER_PORT_KEY = "port";
@@ -81,6 +89,10 @@ export function declaredTargets(targets: ProjectTargets | undefined): ProjectTar
 
 export function targetSettingsOf(targets: ProjectTargets | undefined, target: ProjectTarget): ProjectTargetSettings {
     return targets?.[target] ?? NO_SETTINGS;
+}
+
+export function isWebInstallable(targets: ProjectTargets | undefined): boolean {
+    return targets?.web?.installable ?? DEFAULT_WEB_INSTALLABLE;
 }
 
 export function targetRenderDefaults(targets: ProjectTargets | undefined, target: ProjectTarget): TargetRenderDefaults {
