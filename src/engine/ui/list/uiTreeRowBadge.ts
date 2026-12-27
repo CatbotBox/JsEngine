@@ -1,4 +1,5 @@
 import type {Entity, World} from "../../core";
+import type {Color} from "../../rendering/color";
 import type {SpriteImage} from "../../rendering/2d/spriteImage";
 import type {TextColor} from "../../rendering/textColor";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
@@ -12,7 +13,7 @@ import type {UiTreeKey, UiTreeView} from "./uiTreeView";
 
 export interface UiTreeRowBadgePicture {
     readonly image: SpriteImage;
-    readonly tint: number;
+    readonly tint: Color;
     readonly width: number;
     readonly height: number;
 }

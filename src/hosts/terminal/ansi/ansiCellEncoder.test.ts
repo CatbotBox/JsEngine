@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {ScreenBuffer} from "../../../backends/cells/screenBuffer";
 import type {CellBackgroundStyle} from "../../../backends/cells/cellFrame";
+import {Color} from "../../../engine/rendering/color";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {AnsiCellEncoder} from "./ansiCellEncoder";
@@ -34,7 +35,7 @@ function split(buffer: ScreenBuffer, ...halves: [top: (number | null)[], bottom:
     buffer.mergeRgbSplitLayer(top.depth, top.color, bottom.depth, bottom.color);
 }
 
-const RED = 0xFF0000, GREEN = 0x00FF00, BLUE = 0x0000FF, BLACK = 0x000000;
+const RED = Color.hex("#ff0000"), GREEN = Color.hex("#00ff00"), BLUE = Color.hex("#0000ff"), BLACK = Color.hex("#000000");
 
 describe("AnsiCellEncoder half-block cells", () => {
     const CASES: [proves: string, top: (number | null)[], bottom: (number | null)[], encoded: string][] = [
@@ -76,7 +77,7 @@ describe("AnsiCellEncoder background style", () => {
         const first = makeBuffer({glyph: 0x20, foreground: TextColor.BLACK, background: TextColor.BLACK}, 1);
         const second = makeBuffer({glyph: 0x2E, foreground: TextColor.DEFAULT, background: TextColor.rgb(1, 2, 3)}, 1);
         expect(encoder.encodeRows(first.toCellFrame())).toEqual(["\x1b[40m\x1b[30m " + RESET]);
-        expect(encoder.encodeRows(second.toCellFrame())).toEqual([BG(0x010203) + "." + RESET]);
+        expect(encoder.encodeRows(second.toCellFrame())).toEqual([BG(Color.hex("#010203")) + "." + RESET]);
     });
 });
 
@@ -110,7 +111,7 @@ describe("AnsiCellEncoder text cells", () => {
         expect(glyphText(0x0a)).toBe("�");
         expect(glyphText(0x7f)).toBe("�");
         expect(glyphText(0x9b)).toBe("�");
-        expect(glyphText(0x110000)).toBe("�");
+        expect(glyphText(Color.hex("#110000"))).toBe("�");
         expect(glyphText(0x1F600)).toBe("😀");
         expect(glyphText(0xA0)).toBe(" ");
     });

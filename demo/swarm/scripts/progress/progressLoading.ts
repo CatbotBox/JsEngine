@@ -32,7 +32,9 @@ export function loadSwarmProgress(world: World): void {
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = saveData.load(HIGH_SCORES_DOCUMENT);
     progress.stats = saveData.load(STATS_DOCUMENT);
-    progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
+    const tips = saveData.load(TIPS_DOCUMENT);
+    progress.seenTips = tips.seen;
+    progress.hiddenTips = tips.hidden;
     useGameSettings(world, config, requirePrefab(config.menu.settingsPrefab, SETTINGS_PREFAB_FIELD, SWARM_CONFIG_FILE));
     loadSwarmControls(world);
     const options = world.resources.tryGet(SwarmRunOptions);

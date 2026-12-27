@@ -1,10 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
+import {hexColorText} from "../../../engine/rendering/hexColor";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {CellKind, copyCellFrame, NO_COLOR} from "../cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "../cellFrame";
 import {CanvasCellPresenter, DEFAULT_CANVAS_CELL_FONT} from "./canvasCellPresenter";
 import {GLYPH_ATLAS_CAPACITY_GLYPHS, GLYPH_ATLAS_SLOT_COLUMNS, GLYPH_ATLAS_SLOT_ROWS} from "./canvasGlyphAtlas";
-import {cssColor, paletteRgb, THEME_BACKGROUND_RGB, THEME_FOREGROUND_RGB} from "./canvasCellColors";
+import {paletteRgb, THEME_BACKGROUND_RGB, THEME_FOREGROUND_RGB} from "./canvasCellColors";
 import type {CanvasCellContext, CanvasGlyphAtlasCanvas, CanvasGlyphContext, CanvasTextMetrics} from "./canvasCellSurface";
 
 const GLYPH_WIDTH_CSS_PX = 9;
@@ -18,10 +20,10 @@ const DOUBLE_DENSITY = 2;
 const COLUMNS = 8;
 const ROWS = 2;
 
-const RED = 0xFF0000;
-const GREEN = 0x00FF00;
-const BLUE = 0x0000FF;
-const PALETTE_BLUE_RGB = 0x0000EE;
+const RED = Color.hex("#ff0000");
+const GREEN = Color.hex("#00ff00");
+const BLUE = Color.hex("#0000ff");
+const PALETTE_BLUE_RGB = Color.hex("#0000ee");
 const SPACE = 0x20;
 const DOT = ".".codePointAt(0)!;
 const UPPER_HALF_BLOCK = "▀";
@@ -178,7 +180,7 @@ function blankFrame(width: number, height: number, backgroundStyle: CellBackgrou
     };
 }
 
-function setRgb(frame: CellFrame, column: number, row: number, rgb: number): void {
+function setRgb(frame: CellFrame, column: number, row: number, rgb: Color): void {
     const index = row * frame.width + column;
     frame.kind[index] = CellKind.Rgb;
     frame.rgb[index] = rgb;
@@ -203,8 +205,8 @@ function setText(frame: CellFrame, column: number, row: number, text: string,
     }
 }
 
-function fill(x: number, y: number, width: number, height: number, rgb: number): Fill {
-    return {op: "fill", x, y, width, height, color: cssColor(rgb)};
+function fill(x: number, y: number, width: number, height: number, rgb: Color): Fill {
+    return {op: "fill", x, y, width, height, color: hexColorText(rgb)};
 }
 
 function clearsCanvas(target: Fixture): Fill {
@@ -270,8 +272,8 @@ describe("CanvasCellPresenter backgrounds", () => {
         target.presenter.present(frame);
         expect(target.screen.fills()).toEqual([clearsCanvas(target), fill(0, 0, 2 * CELL_WIDTH, CELL_HEIGHT, PALETTE_BLUE_RGB)]);
         expect(shownGlyphs(target.screen)).toEqual([
-            {x: 0, y: 0, text: ".", color: cssColor(paletteRgb(2))},
-            {x: CELL_WIDTH, y: 0, text: ".", color: cssColor(paletteRgb(2))},
+            {x: 0, y: 0, text: ".", color: hexColorText(paletteRgb(2))},
+            {x: CELL_WIDTH, y: 0, text: ".", color: hexColorText(paletteRgb(2))},
         ]);
     });
 });
@@ -284,8 +286,8 @@ describe("CanvasCellPresenter half blocks", () => {
         setSplit(frame, 1, 0, RED, BLUE);
         [UPPER_HALF_BLOCK, LOWER_HALF_BLOCK, FULL_BLOCK].forEach((glyph, index) => setText(frame, 2 + index, 0, glyph, TextColor.rgb(0, 255, 0), TextColor.rgb(0, 0, 255)));
         target.presenter.present(frame);
-        const top = (column: number, columns: number, rgb: number) => fill(column * CELL_WIDTH, 0, columns * CELL_WIDTH, HALF_HEIGHT, rgb);
-        const bottom = (column: number, columns: number, rgb: number) => fill(column * CELL_WIDTH, HALF_HEIGHT, columns * CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, rgb);
+        const top = (column: number, columns: number, rgb: Color) => fill(column * CELL_WIDTH, 0, columns * CELL_WIDTH, HALF_HEIGHT, rgb);
+        const bottom = (column: number, columns: number, rgb: Color) => fill(column * CELL_WIDTH, HALF_HEIGHT, columns * CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, rgb);
         expect(target.screen.fills()).toEqual([
             clearsCanvas(target),
             top(0, 2, RED), bottom(0, 2, BLUE),
@@ -318,15 +320,15 @@ describe("CanvasCellPresenter colours", () => {
         const target = fixture();
         const frame = blankFrame(2, 1);
         setText(frame, 0, 0, "a");
-        setText(frame, 1, 0, "b", TextColor.BRIGHT_RED, TextColor.rgb(0x12, 0x34, 0x56));
+        setText(frame, 1, 0, "b", TextColor.BRIGHT_RED, TextColor.hex("#123456"));
         target.presenter.present(frame);
         expect(target.screen.fills().slice(1)).toEqual([
             fill(0, 0, CELL_WIDTH, CELL_HEIGHT, THEME_BACKGROUND_RGB),
-            fill(CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, 0x123456),
+            fill(CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, Color.hex("#123456")),
         ]);
         expect(shownGlyphs(target.screen)).toEqual([
-            {x: 0, y: 0, text: "a", color: cssColor(THEME_FOREGROUND_RGB)},
-            {x: CELL_WIDTH, y: 0, text: "b", color: cssColor(0xFF0000)},
+            {x: 0, y: 0, text: "a", color: hexColorText(THEME_FOREGROUND_RGB)},
+            {x: CELL_WIDTH, y: 0, text: "b", color: hexColorText(Color.hex("#ff0000"))},
         ]);
     });
 });
@@ -340,16 +342,16 @@ describe("CanvasCellPresenter glyph atlas", () => {
         setText(frame, 3, 0, " ", TextColor.RED);
         target.presenter.present(frame);
         expect(target.atlas.rasterized()).toEqual([
-            {op: "rasterize", text: "a", color: cssColor(paletteRgb(1))},
-            {op: "rasterize", text: "a", color: cssColor(paletteRgb(2))},
+            {op: "rasterize", text: "a", color: hexColorText(paletteRgb(1))},
+            {op: "rasterize", text: "a", color: hexColorText(paletteRgb(2))},
         ]);
         const draws = target.screen.glyphs();
         expect(draws.length).toBe(3);
         expect([draws[1].sourceX, draws[1].sourceY]).toEqual([draws[0].sourceX, draws[0].sourceY]);
         expect(shownGlyphs(target.screen)).toEqual([
-            {x: 0, y: 0, text: "a", color: cssColor(paletteRgb(1))},
-            {x: CELL_WIDTH, y: 0, text: "a", color: cssColor(paletteRgb(1))},
-            {x: 2 * CELL_WIDTH, y: 0, text: "a", color: cssColor(paletteRgb(2))},
+            {x: 0, y: 0, text: "a", color: hexColorText(paletteRgb(1))},
+            {x: CELL_WIDTH, y: 0, text: "a", color: hexColorText(paletteRgb(1))},
+            {x: 2 * CELL_WIDTH, y: 0, text: "a", color: hexColorText(paletteRgb(2))},
         ]);
 
         forgetOperations(target);
@@ -357,7 +359,7 @@ describe("CanvasCellPresenter glyph atlas", () => {
         setText(moved, 3, 0, "a", TextColor.GREEN);
         target.presenter.present(moved);
         expect(target.atlas.rasterized()).toEqual([]);
-        expect(shownGlyphs(target.screen)).toEqual([{x: 3 * CELL_WIDTH, y: 0, text: "a", color: cssColor(paletteRgb(2))}]);
+        expect(shownGlyphs(target.screen)).toEqual([{x: 3 * CELL_WIDTH, y: 0, text: "a", color: hexColorText(paletteRgb(2))}]);
     });
 
     test("a control character draws the replacement character and a space draws no glyph", () => {
@@ -366,7 +368,7 @@ describe("CanvasCellPresenter glyph atlas", () => {
         setText(frame, 0, 0, String.fromCodePoint(BELL) + " ");
         target.presenter.present(frame);
         expect(shownGlyphs(target.screen)).toEqual([
-            {x: 0, y: 0, text: REPLACEMENT_CHARACTER, color: cssColor(THEME_FOREGROUND_RGB)},
+            {x: 0, y: 0, text: REPLACEMENT_CHARACTER, color: hexColorText(THEME_FOREGROUND_RGB)},
         ]);
     });
 
@@ -435,7 +437,7 @@ describe("CanvasCellPresenter repaints", () => {
             fill(CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, PALETTE_BLUE_RGB),
             fill(2 * CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, BLUE),
         ]);
-        expect(shownGlyphs(target.screen)).toEqual([{x: CELL_WIDTH, y: 0, text: "c", color: cssColor(paletteRgb(3))}]);
+        expect(shownGlyphs(target.screen)).toEqual([{x: CELL_WIDTH, y: 0, text: "c", color: hexColorText(paletteRgb(3))}]);
     });
 
     test("fields a cell's kind does not use are ignored", () => {
@@ -480,8 +482,8 @@ describe("CanvasCellPresenter repaints", () => {
         ]);
         expect(target.atlas.rasterized().map(glyph => glyph.text)).toEqual(["a", "b"]);
         expect(shownGlyphs(target.screen)).toEqual([
-            {x: 0, y: 0, text: "a", color: cssColor(paletteRgb(3))},
-            {x: cellWidth, y: 0, text: "b", color: cssColor(paletteRgb(3))},
+            {x: 0, y: 0, text: "a", color: hexColorText(paletteRgb(3))},
+            {x: cellWidth, y: 0, text: "b", color: hexColorText(paletteRgb(3))},
         ]);
     });
 });

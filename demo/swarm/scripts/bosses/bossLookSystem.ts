@@ -1,9 +1,9 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {SphereCollider} from "@jsengine/engine/physics";
+import type {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
-import type {Rgb} from "@jsengine/engine/scene";
 import {Boss, BossPhase, Juggernaut, JuggernautAction} from "./bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
 import {SwarmConfig, SwarmState} from "../../generated/config";
@@ -78,13 +78,13 @@ export class BossLookSystem extends System {
         return undefined;
     }
 
-    private restTintOf(boss: Boss): Rgb {
+    private restTintOf(boss: Boss): Color {
         if (boss.enraged) return this._config.twinLancers.enragedTint;
         const stats = bossStatsOf(this._config, boss.kind);
         return boss.phase === BossPhase.Second ? stats.phaseTwoTint : stats.tint;
     }
 
-    private flashTintOf(juggernaut: Readonly<Juggernaut> | undefined): Rgb | undefined {
+    private flashTintOf(juggernaut: Readonly<Juggernaut> | undefined): Color | undefined {
         if (juggernaut === undefined) return undefined;
         if (juggernaut.action === JuggernautAction.Telegraphing) return this._config.juggernaut.telegraphTint;
         if (juggernaut.action === JuggernautAction.Recovering) return this._config.juggernaut.weakPointTint;

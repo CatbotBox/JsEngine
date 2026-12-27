@@ -4,7 +4,7 @@ import {RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../../src/backends/pixels/pixelFrame";
 import {NOT_IN_TREE, UiBox, UiRect, UiTreeIndex} from "../../../src/engine/ui";
 import {UiBoxPaint} from "../../../src/engine/ui/boxPaint";
-import {BLACK_RGB, CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, resolveTextColorRgb} from "../../../src/engine/rendering";
+import {CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT, resolveTextColorRgb} from "../../../src/engine/rendering";
 
 export interface PanelArea {
     readonly x: number;
@@ -96,7 +96,7 @@ export function glassColorLimit(world: DebugWorld, name: string): Rgb {
     const entity = panelEntity(world, name);
     const paint = entity === undefined ? undefined : world.entityManager.getComponent<UiBoxPaint>(entity, UiBoxPaint);
     if (paint === undefined) return PANEL_COLOR_LIMIT;
-    const seenThrough = CHANNEL_MAX * (FULLY_OPAQUE - paint.fillOpacity), fill = resolveTextColorRgb(paint.fillColor, BLACK_RGB);
+    const seenThrough = CHANNEL_MAX * (FULLY_OPAQUE - paint.fillOpacity), fill = resolveTextColorRgb(paint.fillColor, Color.BLACK);
     const limitOf = (channel: number): number => Math.ceil(channel * paint.fillOpacity + seenThrough) + PANEL_CHANNEL_LIMIT;
     return [limitOf((fill >> RED_SHIFT) & CHANNEL_MASK), limitOf((fill >> GREEN_SHIFT) & CHANNEL_MASK), limitOf(fill & CHANNEL_MASK)];
 }

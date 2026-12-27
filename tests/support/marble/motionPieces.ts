@@ -1,5 +1,6 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
+import type {Color} from "../../../src/engine/rendering";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition} from "../../../src/engine/translation";
 import {ConveyorArrow, JumpLandingMark, JumpSpring} from "../../../demo/marble/scripts/pieceComponents";
@@ -15,8 +16,8 @@ export function landingMarkOf(world: DebugWorld): Waypoint | undefined {
     return found;
 }
 
-export function springColorsOf(world: DebugWorld): readonly number[] {
-    const colors: number[] = [];
+export function springColorsOf(world: DebugWorld): readonly Color[] {
+    const colors: Color[] = [];
     new EntityQuery(world, [JumpSpring, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => void colors.push(row.mesh.color));
     return colors;
 }

@@ -1,4 +1,5 @@
 import type {ColumnSpan} from "../../engine/core";
+import type {Color} from "../../engine/rendering/color";
 import type {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import type {Mesh} from "../../engine/rendering/3d/mesh";
 import type {FaceCulling} from "../../engine/rendering/3d/faceCulling";
@@ -19,7 +20,7 @@ export interface MeshSpanSource<S> {
 }
 
 export type MeshRunVisitor = (
-    mesh: Mesh, level: number, culling: FaceCulling, color: number, surfaceShader: string, params: ArrayLike<number>,
+    mesh: Mesh, level: number, culling: FaceCulling, color: Color, surfaceShader: string, params: ArrayLike<number>,
     matrices: Float32Array, startRow: number, endRow: number,
 ) => void;
 

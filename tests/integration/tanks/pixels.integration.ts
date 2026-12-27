@@ -1,7 +1,7 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
-import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
+import {CHANNEL_MASK, Color, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryPixelPresenter, PixelRenderSettings, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../../src/backends/pixels";
@@ -30,15 +30,15 @@ const SETTLE_FRAMES = 5;
 const MAX_SCENE_FRAMES = 2 * FRAMES_PER_SECOND;
 const STAGE_INTRO_FRAMES = 150;
 const GPU_FRAMES = 10;
-const BACKGROUND_RGB = 0x000000;
+const BACKGROUND_RGB = Color.hex("#000000");
 const HALF = 0.5;
 const ONE_MORE_PIXEL_PER_UNIT = 1;
 const MIN_TITLE_PANEL_SHARE = 0.2;
 const MIN_PAUSE_PANEL_GROWTH_SHARE = 0.2;
 const MIN_HUD_PANEL_SHARE = 0.4;
 const NONE = 0;
-const DARKEST_PANEL_RGB = 0x0c1015;
-const LIGHTEST_PANEL_RGB = 0x2e3740;
+const DARKEST_PANEL_RGB = Color.hex("#0c1015");
+const LIGHTEST_PANEL_RGB = Color.hex("#2e3740");
 const MIN_PANEL_BLUENESS = 7;
 const MIN_TINT_BRIGHTNESS = 96;
 const MIN_TINT_SATURATION = 24;
@@ -63,31 +63,31 @@ function areaOf(rect: PixelRect): number {
     return (rect.right - rect.left) * (rect.bottom - rect.top);
 }
 
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
+function rgbAt(frame: PixelFrame, x: number, y: number): Color {
     const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
+    return Color.rgb(frame.rgba[i], frame.rgba[i + 1], frame.rgba[i + 2]);
 }
 
-function pixelsMatching(frame: PixelFrame, rect: PixelRect, matches: (rgb: number) => boolean): number {
+function pixelsMatching(frame: PixelFrame, rect: PixelRect, matches: (rgb: Color) => boolean): number {
     let count = 0;
     for (let y = rect.top; y < rect.bottom; y++) for (let x = rect.left; x < rect.right; x++) if (matches(rgbAt(frame, x, y))) count++;
     return count;
 }
 
-function pixelsOf(frame: PixelFrame, rect: PixelRect, rgb: number): number {
+function pixelsOf(frame: PixelFrame, rect: PixelRect, rgb: Color): number {
     return pixelsMatching(frame, rect, candidate => candidate === rgb);
 }
 
-function channelsOf(rgb: number): readonly [red: number, green: number, blue: number] {
+function channelsOf(rgb: Color): readonly [red: number, green: number, blue: number] {
     return [(rgb >> RED_SHIFT) & CHANNEL_MASK, (rgb >> GREEN_SHIFT) & CHANNEL_MASK, rgb & CHANNEL_MASK];
 }
 
-function isPanelShade(rgb: number): boolean {
+function isPanelShade(rgb: Color): boolean {
     const shade = channelsOf(rgb), darkest = channelsOf(DARKEST_PANEL_RGB), lightest = channelsOf(LIGHTEST_PANEL_RGB), [red, , blue] = shade;
     return shade.every((channel, i) => channel >= darkest[i] && channel <= lightest[i]) && blue - red >= MIN_PANEL_BLUENESS;
 }
 
-function isShadeOf(rgb: number, tint: number): boolean {
+function isShadeOf(rgb: Color, tint: Color): boolean {
     const shade = channelsOf(rgb), full = channelsOf(tint), brightest = Math.max(...shade);
     if (brightest < MIN_TINT_BRIGHTNESS || brightest - Math.min(...shade) < MIN_TINT_SATURATION) return false;
     const product = shade.reduce((sum, channel, i) => sum + channel * full[i], NONE);

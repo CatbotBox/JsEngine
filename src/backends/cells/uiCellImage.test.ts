@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EntityManager} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiOffset} from "../../engine/ui";
 import type {UiImage} from "../../engine/ui";
@@ -15,9 +16,9 @@ const COLUMNS = 12;
 const ROWS = 6;
 const IMAGE_X = 2;
 const IMAGE_Y = 1;
-const WHITE = 0xFCFCFC;
-const HALF_WHITE = 0x7C7C7C;
-const HALF_OPAQUE_TINT = {tint: 0x00FFCC, opacity: 0.5};
+const WHITE = Color.hex("#fcfcfc");
+const HALF_WHITE = Color.hex("#7c7c7c");
+const HALF_OPAQUE_TINT = {tint: Color.hex("#00ffcc"), opacity: 0.5};
 const HALF_BLOCKS = true;
 const AVERAGED = false;
 const TOP_LEFT = offsetBy(IMAGE_X, IMAGE_Y);
@@ -41,7 +42,7 @@ function halvesAt(frame: CellFrame, x: number, y: number): readonly number[] {
     return [NO_COLOR, NO_COLOR];
 }
 
-function picture(frame: CellFrame, rgb: number, halfRgbOrNone: number = NO_COLOR): string[] {
+function picture(frame: CellFrame, rgb: Color, halfRgbOrNone: Color = NO_COLOR): string[] {
     const symbols = new Map([[`${NO_COLOR},${NO_COLOR}`, "."], [`${halfRgbOrNone},${halfRgbOrNone}`, halfRgbOrNone === NO_COLOR ? "." : "+"], [`${rgb},${rgb}`, "#"], [`${rgb},${NO_COLOR}`, "▀"], [`${NO_COLOR},${rgb}`, "▄"]]);
     const rows = Array.from({length: ROWS}, (_, y) => Array.from({length: COLUMNS}, (_, x) => symbols.get(String(halvesAt(frame, x, y))) ?? "?").join(""));
     return rows.map(row => row.replace(/\.+$/, ""));
@@ -62,8 +63,8 @@ describe("UiCellPassSystem images", () => {
     });
 
     test("half opacity blends the tinted image half over the background", () => {
-        expect(picture(renderCross(HALF_BLOCKS, HALF_OPAQUE_TINT), 0x008064)).toEqual(["", "..▄#▄", "...▀", "", "", ""]);
-        expect(picture(renderCross(AVERAGED, HALF_OPAQUE_TINT), 0x008064, 0x004030)).toEqual(["", "..+#+", "...+", "", "", ""]);
+        expect(picture(renderCross(HALF_BLOCKS, HALF_OPAQUE_TINT), Color.hex("#008064"))).toEqual(["", "..▄#▄", "...▀", "", "", ""]);
+        expect(picture(renderCross(AVERAGED, HALF_OPAQUE_TINT), Color.hex("#008064"), Color.hex("#004030"))).toEqual(["", "..+#+", "...+", "", "", ""]);
     });
 
     test("a clipping parent cuts the image at its edges, down to a half row", () => {

@@ -1,5 +1,6 @@
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
-import type {BlueprintCatalogFunction} from "../blueprintCatalog";
+import type {BlueprintCatalogFunction, BlueprintCatalogParameter} from "../blueprintCatalog";
+import {COLOR} from "../blueprintEngineNames";
 import {CALL_RESULT_PIN, FUNCTION_SETTING, SCRIPT_CALL_NODE_TYPE} from "../blueprintInteropNames";
 import {atomic} from "../blueprintNodeDefinition";
 import type {NodeLabel, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
@@ -14,16 +15,25 @@ const KEY_SEPARATOR = "#";
 const SKIPPED_ARGUMENT = "undefined";
 const NOT_FOUND = -1;
 
+export function packedColorText(context: StatementContext, packed: string): string {
+    return `${context.value(COLOR)}.packedRgb(${packed})`;
+}
+
 function scriptCallPins(callable: BlueprintCatalogFunction): BlueprintPin[] {
     const parameters = callable.parameters.map(parameter => parameter.optional ? optionalInput(parameter.name, parameter.type) : dataInput(parameter.name, parameter.type));
     const result = callable.result === undefined ? [] : [dataOutput(CALL_RESULT_PIN, callable.result)];
     return [execInput(), ...parameters, execOutput(), ...result];
 }
 
+function argumentText(context: StatementContext, {name, takesColor}: BlueprintCatalogParameter): string {
+    const text = context.input(name).text;
+    return takesColor === true ? packedColorText(context, text) : text;
+}
+
 function scriptArguments(context: StatementContext, callable: BlueprintCatalogFunction): string[] {
     const lastGiven = callable.parameters.findLastIndex(parameter => context.isGiven(parameter.name));
     const passed = callable.parameters.filter((_, index) => index <= lastGiven);
-    const values = passed.map(parameter => context.isGiven(parameter.name) ? context.input(parameter.name).text : SKIPPED_ARGUMENT);
+    const values = passed.map(parameter => context.isGiven(parameter.name) ? argumentText(context, parameter) : SKIPPED_ARGUMENT);
     return callable.takesWorld ? [context.world, ...values] : values;
 }
 

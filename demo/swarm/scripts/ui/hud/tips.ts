@@ -9,21 +9,15 @@ import {formatHudLines, UiText} from "@jsengine/engine/ui";
 import {Enemy} from "../../enemies/enemyComponents";
 import {FIRST_SHIP_MODEL, Ship} from "../../player/shipComponents";
 import {SwarmHud} from "./hudComponents";
+import {SwarmTip, tipDisplayOf} from "./tipDisplay";
+import type {SwarmTipDisplay} from "./tipDisplay";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import type {ControlHints, TipConfig, TipsConfig} from "../../../generated/config";
 import {isPlayPhase} from "../../session";
-import {markTipsSeen, swarmProgressOf} from "../../progress/progress";
+import {isTipUnseen, markTipsSeen, swarmProgressOf} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
 import {shipLoadoutOf} from "../../augments/shipLoadouts";
 import {controlHintsOf} from "../../input/controls/reboundHints";
-
-const SwarmTip = {
-    Move: "move",
-    Bomb: "bomb",
-    Augment: "augment",
-} as const;
-
-type SwarmTip = typeof SwarmTip[keyof typeof SwarmTip];
 
 const NO_TIME_LEFT_MS = 0;
 const NO_BOMBS = 0;
@@ -52,10 +46,9 @@ export class SwarmTipsSystem extends System {
     private _huds = this.createEntityQuery([SwarmHud]);
     private _ships = this.createEntityQuery([Ship, LocalPosition]);
     private _enemies = this.createEntityQuery([Enemy, LocalPosition]);
-    private readonly _shownThisRun = new Set<SwarmTip>();
     private _tip: Entity = NULL_ENTITY;
     private _tipText: Entity = NULL_ENTITY;
-    private _current: SwarmTip | undefined;
+    private _display!: SwarmTipDisplay;
     private _remainingMs = NO_TIME_LEFT_MS;
     private _shownDevice: InputDevice | undefined;
     private _shownHints: ControlHints | undefined;
@@ -82,6 +75,7 @@ export class SwarmTipsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(SwarmState);
         this.requireResourceForUpdate(SwarmConfig);
+        this._display = tipDisplayOf(this.world);
     }
 
     onUpdate(): void {
@@ -89,36 +83,54 @@ export class SwarmTipsSystem extends System {
         if (tip !== this._tip) {
             this._tip = tip;
             this._tipText = hud?.tipText ?? NULL_ENTITY;
-            this._current = undefined;
+            this._display.wanted = undefined;
         }
         const state = this.world.resources.get(SwarmState), playing = isPlayPhase(state.phase);
         if (playing) this._sawPlay = true;
         else if (this._sawPlay) {
             this._sawPlay = false;
-            this._shownThisRun.clear();
-            markTipsSeen(this.world);
+            this.endRun();
         }
-        if (!playing || swarmProgressOf(this.world).seenTips || this._tip === NULL_ENTITY) {
+        if (!playing || this._tip === NULL_ENTITY) {
             this.hide();
             return;
         }
         const tips = this.world.resources.get(SwarmConfig).hud.tips;
-        const next = this.dueTip(state, tips);
-        if (next !== undefined) this.show(next, tips);
-        if (this._current === undefined) return;
+        const display = this._display, next = this.dueTip(state, tips);
+        if (next !== undefined && next !== display.wanted) this.show(next, tips);
+        const wanted = display.wanted;
+        if (wanted === undefined) return;
+        if (!display.shownThisRun.has(wanted)) {
+            if (next === undefined) {
+                this.hide();
+                return;
+            }
+            this._remainingMs = tipConfigOf(tips, wanted).shownMs;
+        }
         this._remainingMs -= this.world.time.deltaTimeMs;
         if (this._remainingMs <= NO_TIME_LEFT_MS) {
             this.hide();
             return;
         }
-        if (lastInputDeviceOf(this.world) !== this._shownDevice || controlHintsOf(this.world) !== this._shownHints) this.write(this._current, tips);
+        if (lastInputDeviceOf(this.world) !== this._shownDevice || controlHintsOf(this.world) !== this._shownHints) this.write(wanted, tips);
+    }
+
+    private endRun(): void {
+        const {shownThisRun, hiddenThisRun} = this._display, hiddenBefore = swarmProgressOf(this.world).hiddenTips;
+        const hidden = [...hiddenBefore, ...hiddenThisRun].filter(tip => !(shownThisRun as ReadonlySet<string>).has(tip));
+        markTipsSeen(this.world, new Set(hidden));
+        this._display.forgetRun();
     }
 
     private dueTip(state: SwarmState, tips: TipsConfig): SwarmTip | undefined {
-        if (state.phase === SwarmPhase.Choosing) return this._shownThisRun.has(SwarmTip.Augment) ? undefined : SwarmTip.Augment;
-        if (!this._shownThisRun.has(SwarmTip.Move)) return SwarmTip.Move;
-        if (this._shownThisRun.has(SwarmTip.Bomb) || state.bombs <= NO_BOMBS) return undefined;
+        if (state.phase === SwarmPhase.Choosing) return this.isUnseen(SwarmTip.Augment) ? SwarmTip.Augment : undefined;
+        if (this.isUnseen(SwarmTip.Move)) return SwarmTip.Move;
+        if (!this.isUnseen(SwarmTip.Bomb) || state.bombs <= NO_BOMBS) return undefined;
         return this.enemiesNearLocalShip() >= tips.bombNearbyEnemies ? SwarmTip.Bomb : undefined;
+    }
+
+    private isUnseen(tip: SwarmTip): boolean {
+        return !this._display.shownThisRun.has(tip) && isTipUnseen(this.world, tip);
     }
 
     private enemiesNearLocalShip(): number {
@@ -144,9 +156,7 @@ export class SwarmTipsSystem extends System {
     }
 
     private show(tip: SwarmTip, tips: TipsConfig): void {
-        this._shownThisRun.add(tip);
-        this._current = tip;
-        this._remainingMs = tipConfigOf(tips, tip).shownMs;
+        this._display.want(tip);
         this.write(tip, tips);
         commandBufferOf(this.world).setEnabledState(this._tip, SHOWN);
     }
@@ -162,8 +172,8 @@ export class SwarmTipsSystem extends System {
     }
 
     private hide(): void {
-        if (this._current === undefined) return;
-        this._current = undefined;
+        if (this._display.wanted === undefined) return;
+        this._display.wanted = undefined;
         if (this._tip !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(this._tip, HIDDEN);
     }
 }

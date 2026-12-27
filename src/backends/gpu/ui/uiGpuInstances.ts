@@ -1,4 +1,5 @@
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {Color} from "../../../engine/rendering/color";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import type {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 
 export const UI_GPU_FILL = 0;
@@ -57,7 +58,7 @@ const NO_TEXTURE_SIZE = 0;
 const NO_OPACITY = 0;
 const FULL_OPACITY = 1;
 
-export function uiGpuColorOf(rgb: number, alpha: number): number {
+export function uiGpuColorOf(rgb: Color, alpha: number): number {
     return ((rgb >> RED_SHIFT) & CHANNEL_MASK)
         | (((rgb >> GREEN_SHIFT) & CHANNEL_MASK) << COLOR_GREEN_SHIFT)
         | ((rgb & CHANNEL_MASK) << COLOR_BLUE_SHIFT)
@@ -125,7 +126,7 @@ export class UiGpuInstances {
     }
 
     public pushWorldView(left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, textureSize: number): void {
-        this.push(uiGpuKindAndEdgesOf(UI_GPU_WORLD_VIEW, UI_GPU_NO_EDGES), left, top, right, bottom, clip, uiGpuColorOf(WHITE_RGB, CHANNEL_MAX), NO_THICKNESS_PX, NO_RADIUS_PX, NO_RADIUS_PX, NO_ATLAS_ORIGIN, textureSize);
+        this.push(uiGpuKindAndEdgesOf(UI_GPU_WORLD_VIEW, UI_GPU_NO_EDGES), left, top, right, bottom, clip, uiGpuColorOf(Color.WHITE, CHANNEL_MAX), NO_THICKNESS_PX, NO_RADIUS_PX, NO_RADIUS_PX, NO_ATLAS_ORIGIN, textureSize);
     }
 
     public pushLine(

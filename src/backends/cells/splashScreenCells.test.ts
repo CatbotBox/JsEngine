@@ -6,7 +6,8 @@ import {DEFAULT_SPLASH_DURATION_MS} from "../../engine/project/projectSplash";
 import {showProjectSplash} from "../../engine/project/splashScreen";
 import {ENGINE_CREDIT_TEXT} from "../../engine/project/splashScreenContent";
 import {startGame} from "../../engine/project/startGame";
-import {GREEN_SHIFT, RED_SHIFT, SIX_BITS_PER_CHANNEL_MASK} from "../../engine/rendering/packedRgb";
+import {Color} from "../../engine/rendering/color";
+import {SIX_BITS_PER_CHANNEL_MASK} from "../../engine/rendering/packedRgb";
 import type {CellFrame} from "./cellFrame";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
@@ -21,9 +22,8 @@ function rowTexts(frame: CellFrame): string[] {
     return Array.from({length: frame.height}, (_, y) => Array.from({length: frame.width}, (_, x) => String.fromCodePoint(frame.glyph[y * frame.width + x])).join(""));
 }
 
-function packedMarkColor(symbol: string): number {
-    const [red, green, blue] = ENGINE_MARK_COLORS[symbol];
-    return ((red << RED_SHIFT) | (green << GREEN_SHIFT) | blue) & SIX_BITS_PER_CHANNEL_MASK;
+function packedMarkColor(symbol: string): Color {
+    return Color.packedRgb(ENGINE_MARK_COLORS[symbol] & SIX_BITS_PER_CHANNEL_MASK);
 }
 
 describe("the splash screen on the cells backend", () => {

@@ -1,6 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
-import type {Int, Rgb} from "@jsengine/engine/scene";
+import {Color} from "@jsengine/engine/rendering";
+import type {Int} from "@jsengine/engine/scene";
 
 export const TANKS_CATEGORY = "Tanks";
 export const NETWORK_POSITION_STEP_UNITS = 1 / 32;
@@ -20,7 +21,7 @@ export const NO_POWER_UP = 0;
 export const POWER_UP_OVER = 0;
 export const NO_PICKUP = 0;
 
-const WALL_GREY: Rgb = 0x6a6a80;
+const WALL_GREY: Color = Color.hex("#6a6a80");
 const ONE_HIT_POINT = 1;
 
 export class Tank extends Component {
@@ -135,7 +136,7 @@ export class TankRound extends Component {
 export class StaticBlock extends Component {
     public static readonly category = TANKS_CATEGORY;
 
-    public rgb: Rgb = WALL_GREY;
+    public rgb: Color = WALL_GREY;
 }
 
 export class OfflineEntity extends Component {

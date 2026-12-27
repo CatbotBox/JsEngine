@@ -3,7 +3,7 @@ import type {RandomSource} from "../math/randomSource";
 import {Vec} from "../math/types/vec";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {FULL_TURN_RAD, HALF, MS_PER_SECOND} from "../math/units";
-import {WHITE_RGB} from "../rendering/packedRgb";
+import {Color} from "../rendering/color";
 import {ParticleAim} from "./particleAim";
 import type {ParticleForces, ParticleLayer, ParticleRange, ParticleStart} from "./particleEffect";
 
@@ -41,7 +41,7 @@ export interface ParticleReports {
 export interface ParticleBirth extends ParticleSpot {
     readonly count: number;
     readonly mostAlive: number;
-    readonly color: number | undefined;
+    readonly color: Color | undefined;
     readonly direction: ReadonlyVec3 | undefined;
 }
 
@@ -52,7 +52,7 @@ export class DrawnParticle {
     public life = 0;
     public scale = 0;
     public angle = 0;
-    public color = WHITE_RGB;
+    public color = Color.WHITE;
     public opacity = 0;
     public clip = ONLY_CLIP;
 }
@@ -124,7 +124,8 @@ export class ParticleCrowd {
         out.life = life;
         out.scale = values[at + SCALE] * (layer.scaleOverLife?.evaluate(life) ?? 1);
         out.angle = values[at + ANGLE] - values[at + SPIN] * secondsBack;
-        out.color = endColor === undefined ? values[at + COLOR] : lerpPackedRgb(values[at + COLOR], endColor.color, life * endColor.fraction);
+        const color = values[at + COLOR] as Color;
+        out.color = endColor === undefined ? color : lerpPackedRgb(color, endColor.color, life * endColor.fraction);
         out.opacity = layer.opacity * (layer.opacityOverLife?.evaluate(life) ?? 1);
         out.clip = values[at + CLIP];
         return out.scale > 0 && out.opacity > 0;
@@ -164,7 +165,7 @@ export class ParticleCrowd {
         values[at + SCALE] = pickIn(random, layer.scale);
         values[at + ANGLE] = turn === undefined ? UNTURNED : pickIn(random, turn.angleRad) + (turn.alongFlight && start !== undefined ? Math.atan2(way.y, way.x) : UNTURNED);
         values[at + SPIN] = turn === undefined ? STILL : pickIn(random, turn.spinRadiansPerSecond);
-        values[at + COLOR] = colors.length > 0 ? colors[Math.floor(random.next() * colors.length)] : birth.color ?? WHITE_RGB;
+        values[at + COLOR] = colors.length > 0 ? colors[Math.floor(random.next() * colors.length)] : birth.color ?? Color.WHITE;
         values[at + FLOOR] = forces?.landsBelowUnits === undefined ? NEVER_LANDS : this.fallenUnits(at, forces.gravityUnitsPerSecondSquared) + forces.landsBelowUnits;
         values[at + CLIP] = clips > 1 ? Math.floor(random.next() * clips) : ONLY_CLIP;
     }

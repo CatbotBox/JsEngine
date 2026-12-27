@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {TextColor} from "../../engine/rendering/textColor";
@@ -18,9 +19,9 @@ const NARROW_ADVANCE_PER_EM = 0.3;
 const FONT_SIZE_ROWS = 0.75;
 const HEADING_FAMILY = "Fake Title";
 const WIDE_ADVANCE_PER_EM = 0.9;
-const YELLOW = resolveTextColorRgb(TextColor.YELLOW, 0);
-const RED = resolveTextColorRgb(TextColor.RED, 0);
-const BLUE = resolveTextColorRgb(TextColor.BLUE, 0);
+const YELLOW = resolveTextColorRgb(TextColor.YELLOW, Color.BLACK);
+const RED = resolveTextColorRgb(TextColor.RED, Color.BLACK);
+const BLUE = resolveTextColorRgb(TextColor.BLUE, Color.BLACK);
 
 function richTextScene(): PixelScene {
     return new PixelScene({systems: [...UI_INPUT_SYSTEMS, ...UI_RICH_TEXT_SYSTEMS]});
@@ -60,7 +61,7 @@ describe("rich text on the pixels backend", () => {
         const text = scene.entityManager.createEntity("text", [Object.assign(new UiRichText(), {spans}), fixedWidth(TEXT_COLUMNS), scaled(TWICE)]);
         scene.settle();
         expect(rectOf(scene.entityManager, text)).toEqual([0, 0, TEXT_COLUMNS, 2]);
-        const x = 3 * TWICE, hoverRgb = resolveTextColorRgb(theme.hoveredLinkBackground, 0);
+        const x = 3 * TWICE, hoverRgb = resolveTextColorRgb(theme.hoveredLinkBackground, Color.BLACK);
         expect(boundsOf(scene.frame(), hoverRgb).pixels).toBe(0);
         stepWith(scene.world, [pointerAt("pointerMove", x, 1)]);
         const hovered = boundsOf(scene.frame(), hoverRgb);

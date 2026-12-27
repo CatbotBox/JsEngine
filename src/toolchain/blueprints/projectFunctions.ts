@@ -6,7 +6,7 @@ import type {CacheableFileExtraction, ProjectSources} from "../generate/projectS
 import {GENERATED_FOLDER} from "../projectLayout";
 import type {BlueprintCatalogFunction, BlueprintCatalogParameter, BlueprintImport} from "./blueprintCatalog";
 import {CALL_RESULT_PIN, CALL_RESERVED_PINS} from "./blueprintInteropNames";
-import {pinTypeOf} from "./projectFunctionTypes";
+import {isEngineColor, pinTypeOf} from "./projectFunctionTypes";
 
 interface CallableExport {
     readonly name: string;
@@ -47,8 +47,9 @@ function parameterOf(sources: ProjectSources, parameter: ts.Symbol): BlueprintCa
     const checker = sources.checker;
     const optional = checker.isOptionalParameter(declaration);
     const declared = checker.getTypeOfSymbolAtLocation(parameter, declaration);
-    const type = pinTypeOf(sources, optional ? checker.getNonNullableType(declared) : declared, "parameter");
-    return type === undefined ? undefined : {name: parameter.name, type, optional};
+    const given = optional ? checker.getNonNullableType(declared) : declared;
+    const type = pinTypeOf(sources, given, "parameter");
+    return type === undefined ? undefined : {name: parameter.name, type, optional, ...(isEngineColor(sources, given) ? {takesColor: true} : {})};
 }
 
 function callableOf(sources: ProjectSources, name: string, symbol: ts.Symbol): CallableExport | undefined {

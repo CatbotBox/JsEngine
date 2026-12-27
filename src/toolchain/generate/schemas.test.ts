@@ -63,10 +63,10 @@ import type {Entity} from "@jsengine/engine/core";
 import {Vec2, Vec3, Vec4} from "@jsengine/engine/math";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {TextColor} from "@jsengine/engine/rendering";
+import {Color, TextColor} from "@jsengine/engine/rendering";
 import type {ShaderSource} from "@jsengine/engine/rendering";
 import type {SpriteAnimation} from "@jsengine/engine/animation";
-import type {Int, PrefabAsset, Quat, Rgb, TextLines} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset, Quat, TextLines} from "@jsengine/engine/scene";
 
 export type Health = Int;
 export type Speed = number;
@@ -91,7 +91,8 @@ export class Mapping extends Component {
     public nullableCount: number | null = null;
     public count: Int = 0;
     public nullableInt: Int | undefined = undefined;
-    public color: Rgb = 0;
+    public color: Color = Color.BLACK;
+    public inferredColor = Color.WHITE;
     public lines: TextLines = [];
     public textColor: TextColor = TextColor.DEFAULT;
     public inferredTextColor = TextColor.DEFAULT;
@@ -333,7 +334,7 @@ const LOOKALIKE_FIXTURE: ProjectFiles = {
 import {Component} from "@jsengine/engine/core";
 
 export type Int = number;
-export type Rgb = number;
+export type Color = number;
 export type TextLines = string;
 
 export class PrefabAsset {
@@ -342,7 +343,7 @@ export class PrefabAsset {
 
 export class Lookalikes extends Component {
     public count: Int = 0;
-    public color: Rgb = 0;
+    public color: Color = 0;
     public lines: TextLines = "";
     public prefab = new PrefabAsset();
 }
@@ -407,6 +408,7 @@ describe("schemas generator type mapping", () => {
             `{key: "count", kind: "integer"},`,
             `{key: "nullableInt", kind: "integer", nullable: true},`,
             `{key: "color", kind: "rgb"},`,
+            `{key: "inferredColor", kind: "rgb"},`,
             `{key: "lines", kind: "textLines"},`,
             `{key: "textColor", kind: "textColor"},`,
             `{key: "inferredTextColor", kind: "textColor"},`,
@@ -444,7 +446,7 @@ describe("schemas generator type mapping", () => {
         const result = generateFixture(LOOKALIKE_FIXTURE);
         expect(registrationBlock(result.source, "Lookalikes").split("\n").slice(1, 5)).toEqual([
             `{key: "count", kind: "number", typeName: "Int"},`,
-            `{key: "color", kind: "number", typeName: "Rgb"},`,
+            `{key: "color", kind: "number", typeName: "Color"},`,
             `{key: "lines", kind: "string", nullable: false, typeName: "TextLines"},`,
             `{key: "prefab", kind: "struct", typeName: "PrefabAsset", create: () => new PrefabAsset(), fields: [`,
         ]);

@@ -2,11 +2,12 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {EntityManager} from "../../engine/core";
 import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import {scaled} from "../../engine/testing/uiTestRig";
+import {Color} from "../../engine/rendering/color";
 import {createClippedCross, crossImage, offsetBy, pictureOf} from "../../engine/testing/uiWidgetScenes";
 import {boundsOf, rgbAt, tileMarksOf} from "./testing/pixelFrames";
 import {PixelScene} from "./testing/pixelScene";
 
-const WHITE = 0xFFFFFF;
+const WHITE = Color.hex("#ffffff");
 const TOP_LEFT = offsetBy(2, 1);
 const CROSS_LIT_PIXELS = 5;
 
@@ -28,9 +29,9 @@ describe("UiPixelPassSystem images", () => {
     });
 
     test("half opacity blends the tinted image half over the background, in tiles marked drawn", () => {
-        const scene = render(em => em.createEntity("cross", [pictureOf(crossImage(), {tint: 0x00FFCC, opacity: 0.5}), TOP_LEFT]));
-        expect(boundsOf(scene.frame(), 0x008066)).toEqual({left: 16, top: 16, right: 40, bottom: 40, pixels: CROSS_LIT_PIXELS * 64});
-        expect(tileMarksOf(scene.framebuffer, 0).unmarkedDrawnPixels).toBe(0);
+        const scene = render(em => em.createEntity("cross", [pictureOf(crossImage(), {tint: Color.hex("#00ffcc"), opacity: 0.5}), TOP_LEFT]));
+        expect(boundsOf(scene.frame(), Color.hex("#008066"))).toEqual({left: 16, top: 16, right: 40, bottom: 40, pixels: CROSS_LIT_PIXELS * 64});
+        expect(tileMarksOf(scene.framebuffer, Color.BLACK).unmarkedDrawnPixels).toBe(0);
     });
 
     test("an image with more pixels per unit covers the same pixels as the plain one", () => {

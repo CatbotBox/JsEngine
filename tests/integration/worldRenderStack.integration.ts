@@ -2,7 +2,7 @@
 import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builtinDecoders";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
-import {Camera, RenderBounds, TextColor, TextSprite, WHITE_RGB} from "../../src/engine/rendering";
+import {Camera, Color, RenderBounds, TextColor, TextSprite} from "../../src/engine/rendering";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "../../src/engine/translation";
 import {CELLS_UI_PASSES, installCellsBackend} from "../../src/backends/cells";
 import {CELLS_WORLD_TEXT_PASSES} from "../../src/backends/cells/2d/textSpriteCellPassSystem";
@@ -90,13 +90,13 @@ expect(deltaBytes > 0, `scene change produced output (${deltaBytes} bytes)`);
 tick();
 const lenUnlit = output.length;
 buffer.createEntity("sun", [
-    new DirectionalLight(WHITE_RGB, 0.8),
+    new DirectionalLight(Color.WHITE, 0.8),
     new LocalToWorld(),
     new LocalPosition(),
     new LocalRotation(...Vec.toArray(Quaternions.eulerToQuat(Vec3.alloc(0.6, -0.5, 0))) as [number, number, number, number]),
 ]);
-buffer.createEntity("lamp", [new PointLight(12, 0xFF8040, 1), new LocalToWorld(), new LocalPosition(3, 2, 4)]);
-buffer.createEntity("ambient", [new AmbientLight(WHITE_RGB, 0.15)]);
+buffer.createEntity("lamp", [new PointLight(12, Color.hex("#ff8040"), 1), new LocalToWorld(), new LocalPosition(3, 2, 4)]);
+buffer.createEntity("ambient", [new AmbientLight(Color.WHITE, 0.15)]);
 tickTimes(ADDED_ENTITY_SETTLE_TICKS);
 const litDelta = output.length - lenUnlit;
 expect(litDelta > 0, `adding lights changed the frame (${litDelta} bytes)`);

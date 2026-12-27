@@ -27,8 +27,8 @@
       "pad": "NORTH starts a server on port {port} that friends on your network can join",
       "touch": "{host} starts a server on port {port} that friends on your network can join"
     },
-    "hostUnavailable": "HOST is unavailable here: {reason}",
-    "noLocalServer": "this build cannot run a server; host from the terminal game, or run the swarm server",
+    "hostUnavailable": "HOST is off. {reason}",
+    "noLocalServer": "This build can't run a server. Host from the desktop or terminal version.",
     "startingServer": "starting a server on port {port}...",
     "connecting": "connecting to {address}..."
   }

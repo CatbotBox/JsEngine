@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {ClientGhosts, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictionTick} from "@jsengine/engine/network";
-import {WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -38,7 +38,7 @@ const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}, 
 const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition}, write: {look: CrateLook, sprite: Sprite}};
 const SHELL_ROWS = {read: {shell: Shell}, write: {sprite: Sprite}};
 
-function shown(sprite: Sprite, image: SpriteImage | undefined, tint: number, opacity: number): typeof Unchanged | undefined {
+function shown(sprite: Sprite, image: SpriteImage | undefined, tint: Color, opacity: number): typeof Unchanged | undefined {
     if (sprite.image === image && sprite.tint === tint && sprite.opacity === opacity) return Unchanged;
     sprite.image = image;
     sprite.tint = tint;
@@ -91,15 +91,15 @@ export class LookSystem extends System {
     }
 
     private showTank(tank: Readonly<Tank>, look: Readonly<TankLook>, sprite: Sprite, shownTick: number, ownerId: number): typeof Unchanged | undefined {
-        if (this._art !== undefined) return shown(sprite, this._fine.tank(this._art, this._config, tank, look, ownerId, activePowerUpOf(this._config, tank, shownTick)), WHITE_RGB, this.tankOpacityOf(tank, look, shownTick));
+        if (this._art !== undefined) return shown(sprite, this._fine.tank(this._art, this._config, tank, look, ownerId, activePowerUpOf(this._config, tank, shownTick)), Color.WHITE, this.tankOpacityOf(tank, look, shownTick));
         const direction = directionIndexOf(tank.heading), images = this._images, config = this._config, kind = tankKindAt(config, tank.kind);
-        if (look.flashRemainingMs > NO_TIME) return shown(sprite, images.flash(kind.shape, direction), WHITE_RGB, SHOWN);
-        if (!isAlive(tank)) return shown(sprite, images.wreck(kind.shape, direction), WHITE_RGB, SHOWN);
+        if (look.flashRemainingMs > NO_TIME) return shown(sprite, images.flash(kind.shape, direction), Color.WHITE, SHOWN);
+        if (!isAlive(tank)) return shown(sprite, images.wreck(kind.shape, direction), Color.WHITE, SHOWN);
         const damage = Math.max(NO_DAMAGE, kind.hitPoints - tank.hitPoints);
         const treadPhase = Math.floor(look.treadTravelUnits / config.look.treadLinkUnits) % TREAD_PHASES;
         const image = images.facing(kind.shape, direction, tankTintOf(config, tank.playerNumber, tank.botStyle), damage, this.retractedBarrelPixels(look), treadPhase);
         const powerUp = activePowerUpOf(config, tank, shownTick);
-        return shown(sprite, powerUp === undefined ? image : this.outlineOf(image, powerUp.tint), WHITE_RGB, this.tankOpacityOf(tank, look, shownTick));
+        return shown(sprite, powerUp === undefined ? image : this.outlineOf(image, powerUp.tint), Color.WHITE, this.tankOpacityOf(tank, look, shownTick));
     }
 
     private tankOpacityOf(tank: Readonly<Tank>, look: Readonly<TankLook>, shownTick: number): number {
@@ -108,7 +108,7 @@ export class LookSystem extends System {
         return Math.floor(protectionLeftMs / feel.blinkPeriodMs) % BLINK_PHASES === DIM_PHASE ? feel.blinkOpacity : SHOWN;
     }
 
-    private outlineOf(image: SpriteImage, rgb: number): SpriteImage {
+    private outlineOf(image: SpriteImage, rgb: Color): SpriteImage {
         let byRgb = this._outlines.get(image);
         if (byRgb === undefined) {
             byRgb = new Map();
@@ -129,12 +129,12 @@ export class LookSystem extends System {
     }
 
     private showCrate(hitPoints: number, look: CrateLook, sprite: Sprite, x: number, y: number): typeof Unchanged | undefined {
-        if (this._art !== undefined) return shown(sprite, this._fine.crate(this._art, this._config, hitPoints, look, x, y, this.wobbleOffsetOf(look)), WHITE_RGB, SHOWN);
+        if (this._art !== undefined) return shown(sprite, this._fine.crate(this._art, this._config, hitPoints, look, x, y, this.wobbleOffsetOf(look)), Color.WHITE, SHOWN);
         const current = sprite.image;
         if (current === undefined) return Unchanged;
         const images = this._crateImages, rest = images.restOf(current), flashing = look.flashRemainingMs > NO_TIME;
         const face = flashing ? images.flashOf(rest) : rest, offset = this.wobbleOffsetOf(look);
-        return shown(sprite, offset === NO_OFFSET ? face : images.shiftedOf(face, offset), flashing ? WHITE_RGB : this.crateTintOf(hitPoints), SHOWN);
+        return shown(sprite, offset === NO_OFFSET ? face : images.shiftedOf(face, offset), flashing ? Color.WHITE : this.crateTintOf(hitPoints), SHOWN);
     }
 
     private wobbleOffsetOf(look: Readonly<CrateLook>): number {
@@ -144,7 +144,7 @@ export class LookSystem extends System {
         return step % WOBBLE_SIDES === FIRST_WOBBLE_SIDE ? wobble.offsetPixels : -wobble.offsetPixels;
     }
 
-    private crateTintOf(hitPoints: number): number {
+    private crateTintOf(hitPoints: number): Color {
         const tints = this._config.crate.tintsByHitPoints;
         if (tints.length === NO_TINTS) return this._config.botTint;
         return tints[Math.min(tints.length, Math.max(ONE_HIT_POINT, hitPoints)) - ONE_HIT_POINT];

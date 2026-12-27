@@ -1,3 +1,4 @@
+import type {Color} from "../../../engine/rendering/color";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import {DepthOrder} from "../../pixels/2d/depthOrder";
 import {VEC4_FLOATS} from "../gpuLightPacking";
@@ -55,7 +56,7 @@ export class GpuSpriteInstances {
     }
 
     public add(
-        entry: GpuSpriteAtlasEntry, xPx: number, yPx: number, widthPx: number, heightPx: number, depth: number, tint: number, opacity: number, fade: number,
+        entry: GpuSpriteAtlasEntry, xPx: number, yPx: number, widthPx: number, heightPx: number, depth: number, tint: Color, opacity: number, fade: number,
     ): void {
         if (this._count === this.capacity) this.grow();
         const instance = this._count++;

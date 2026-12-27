@@ -22,7 +22,8 @@ import {
     ShapedLights,
 } from "./shapedLights";
 import {roughnessOfShininess} from "./shapedLightMath";
-import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../packedRgb";
+import {Color} from "../../color";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../packedRgb";
 
 const NEGLIGIBLE_SPECULAR = 0.005;
 const NO_SPECULAR_CUTOFF = 2;
@@ -110,7 +111,7 @@ export class VertexLighting {
         }
     }
 
-    public shade(viewMesh: ViewSpaceMesh, tint: number): VertexShading {
+    public shade(viewMesh: ViewSpaceMesh, tint: Color): VertexShading {
         const vertCount = viewMesh.vertCount;
         const floatCount = vertCount * 3;
         const shading = this.shading;
@@ -225,7 +226,7 @@ export class VertexLighting {
         return shading;
     }
 
-    private fillMaterialParameters(viewMesh: ViewSpaceMesh, tint: number): void {
+    private fillMaterialParameters(viewMesh: ViewSpaceMesh, tint: Color): void {
         const materials = viewMesh.mesh?.materials;
         const materialCount = materials === undefined ? 1 : materials.length;
         if (this.materialAlbedo.length < materialCount * 3) {
@@ -243,7 +244,7 @@ export class VertexLighting {
             const material = materials?.[i];
             const specularColor = material?.specularColor ?? 0;
             const shininess = material?.shininess ?? 0;
-            writeTintedRgb(this.materialAlbedo, j, material?.diffuseColor ?? WHITE_RGB, tintR, tintG, tintB);
+            writeTintedRgb(this.materialAlbedo, j, material?.diffuseColor ?? Color.WHITE, tintR, tintG, tintB);
             writeTintedRgb(this.materialSpecular, j, specularColor, tintR, tintG, tintB);
             writeTintedRgb(this.materialEmissive, j, material?.emissiveColor ?? 0, tintR, tintG, tintB);
             this.materialShininess[i] = shininess;

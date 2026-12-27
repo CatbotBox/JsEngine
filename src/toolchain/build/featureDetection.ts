@@ -9,14 +9,14 @@ import {isInside, projectCompilerOptions} from "../generate/projectSources";
 import {AMBIENT_TYPE_PACKAGES, FEATURE_CONSTANTS_DECLARATION, TYPE_ROOTS} from "../projectPackage";
 import {REPO_ROOT, repoRelative, slashed, SOURCE_ROOT} from "../repoPaths";
 import {featureConstantValues, TARGET_FEATURES} from "../targets";
-import type {RunTarget} from "../targets";
+import type {CheckedTarget} from "../targets";
 import type {BundleInputs} from "./bundleMetafile";
 import {foldedValue} from "./featureConstantFolding";
 import type {BundleFeatureResult} from "./featureReport";
 
 export interface FeatureCheckBundle extends BundleInputs {
     readonly name: string;
-    readonly target: RunTarget;
+    readonly target: CheckedTarget;
 }
 
 type FeatureNeed = MissingFeatures;
@@ -167,7 +167,7 @@ class FeatureDetector {
     private readonly usesByModule = new Map<string, readonly FeatureUse[]>();
     private readonly declarationFeaturesBySymbol = new Map<ts.Symbol, DeclarationFeatures>();
     private readonly memberNeedBySymbol = new Map<ts.Symbol, FeatureNeed>();
-    private readonly foldingByTarget = new Map<RunTarget, TargetFolding>();
+    private readonly foldingByTarget = new Map<CheckedTarget, TargetFolding>();
 
     public constructor(modules: readonly string[]) {
         const options: ts.CompilerOptions = {...projectCompilerOptions(), allowJs: true, types: [...AMBIENT_TYPE_PACKAGES], typeRoots: [...TYPE_ROOTS]};
@@ -203,7 +203,7 @@ class FeatureDetector {
         return {bundle: bundle.name, target: bundle.target, modules: modules.length, problems: problems.sort(compareProblems)};
     }
 
-    private isLive(guards: readonly FoldGuard[], target: RunTarget): boolean {
+    private isLive(guards: readonly FoldGuard[], target: CheckedTarget): boolean {
         if (guards.length === 0) return true;
         const folding = this.foldingFor(target);
         return guards.every(guard => {
@@ -213,7 +213,7 @@ class FeatureDetector {
         });
     }
 
-    private foldingFor(target: RunTarget): TargetFolding {
+    private foldingFor(target: CheckedTarget): TargetFolding {
         const existing = this.foldingByTarget.get(target);
         if (existing !== undefined) return existing;
         const folding: TargetFolding = {values: featureConstantValues(target), folded: new Map()};

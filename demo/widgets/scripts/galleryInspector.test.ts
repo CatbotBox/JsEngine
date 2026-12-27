@@ -3,7 +3,7 @@ import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, inputMapOf, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent, InputMap} from "@jsengine/engine/input";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
+import {Camera, Color, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {
     KEYBOARD_FOCUS,
@@ -32,7 +32,7 @@ const SCREEN_HEIGHT = 20;
 const SETTLE_STEPS = 3;
 const X_AXIS = 0;
 const NOT_YET_CHANGED = "last change: none";
-const TINT = 0xFF8800;
+const TINT = Color.hex("#ff8800");
 
 function tap(key: Key): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];

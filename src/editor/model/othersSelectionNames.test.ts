@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntityBounds, EditorVec3} from "../editorProtocol";
+import {Color} from "../../engine/rendering/color";
 import type {CollabMember} from "../project/collabProtocol";
 import {FAKE_SCREEN_HEIGHT, FAKE_SCREEN_WIDTH, FakeSceneWorld} from "./fakeSceneWorld";
 import {othersSelectionNamesOf} from "./othersSelectionNames";
@@ -13,13 +14,13 @@ const DOOR = 1 as Entity;
 const LAMP = 2 as Entity;
 const UNSCALED = 1;
 const DOUBLED = 2;
-const BEN_COLOR = 0xF76B15;
-const CLEO_COLOR = 0x30A46C;
+const BEN_COLOR = Color.hex("#f76b15");
+const CLEO_COLOR = Color.hex("#30a46c");
 const BEN = member(2, "Ben", BEN_COLOR);
 const CLEO = member(3, "Cleo", CLEO_COLOR);
 const BEHIND_THE_CAMERA = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1];
 
-function member(id: number, name: string, color: number): CollabMember {
+function member(id: number, name: string, color: Color): CollabMember {
     return {id, name, color, role: "editor", presence: {activeScene: null, selection: [], unsavedFiles: []}};
 }
 

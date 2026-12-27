@@ -5,6 +5,7 @@ import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {
+    Color,
     activeRenderBackend,
     ASCII_PIXEL_FONT,
     Camera,
@@ -31,8 +32,8 @@ const START: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const RESIZED: PixelPresenterSize = {widthPx: 800, heightPx: 480};
 const PIXELS_PER_SCREEN_UNIT_X = 8;
 const PIXELS_PER_SCREEN_UNIT_Y = 16;
-const BACKGROUND_RGB = 0x000000;
-const HUD_CROSS_RGB = 0x00FFCC;
+const BACKGROUND_RGB = Color.hex("#000000");
+const HUD_CROSS_RGB = Color.hex("#00ffcc");
 const HUD_GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const HELP_CYAN_RGB = resolveTextColorRgb(TextColor.CYAN, BACKGROUND_RGB);
 const PIXELS_PER_SPACE = 1000;
@@ -51,7 +52,7 @@ const SCENE_FPS_TEXT = "FPS: 0";
 
 const {errors} = recordConsole();
 
-function glyphMatches(frame: PixelFrame, character: string, left: number, top: number, litRgb: number, unlitRgb: number | undefined): boolean {
+function glyphMatches(frame: PixelFrame, character: string, left: number, top: number, litRgb: Color, unlitRgb: Color | undefined): boolean {
     const codePoint = character.codePointAt(0)!;
     for (let row = 0; row < PIXELS_PER_SCREEN_UNIT_Y; row++) {
         const bits = ASCII_PIXEL_FONT.glyphRowBits(codePoint, row);

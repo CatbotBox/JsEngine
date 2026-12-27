@@ -10,6 +10,8 @@ import type {OptionSpec} from "./cliArguments";
 
 export type Target = "web" | "window" | "terminal" | "editor";
 export type RunTarget = ProjectTarget | ServerTarget;
+export const HOSTED_SERVER_TARGET = "hosted server";
+export type CheckedTarget = RunTarget | typeof HOSTED_SERVER_TARGET;
 export type HostTarget = "web" | "window";
 export type EditTarget = HostTarget | "terminal";
 
@@ -47,19 +49,20 @@ const TARGET_BACKENDS: Readonly<Record<Target, TargetBackends>> = {
 
 const BROWSER_FEATURES: readonly PlatformFeature[] = ["dom", "workers", "sharedMemory", "gpu", "audio"];
 
-export const TARGET_FEATURES: Readonly<Record<RunTarget, readonly PlatformFeature[]>> = {
+export const TARGET_FEATURES: Readonly<Record<CheckedTarget, readonly PlatformFeature[]>> = {
     web: BROWSER_FEATURES,
     window: BROWSER_FEATURES,
     terminal: ["node", "workers", "sharedMemory"],
     server: ["node", "bun"],
+    [HOSTED_SERVER_TARGET]: ["node", "sharedMemory"],
 };
 
-export function featureConstantValues(target: RunTarget): ReadonlyMap<string, boolean> {
+export function featureConstantValues(target: CheckedTarget): ReadonlyMap<string, boolean> {
     const provided = TARGET_FEATURES[target];
     return new Map(PLATFORM_FEATURES.map(feature => [PLATFORM_FEATURE_CONSTANTS[feature], provided.includes(feature)]));
 }
 
-export function featureDefines(target: RunTarget): Record<string, string> {
+export function featureDefines(target: CheckedTarget): Record<string, string> {
     const features = Object.fromEntries([...featureConstantValues(target)].map(([name, value]) => [name, JSON.stringify(value)]));
     return {...features, [BLUEPRINT_TRACE_DEFINE]: JSON.stringify(BLUEPRINT_TRACE_IN_GAMES)};
 }

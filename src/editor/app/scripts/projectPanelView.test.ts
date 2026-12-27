@@ -5,7 +5,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import {insertRenderBackendMarker, TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
 import {UiBox, UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTooltip, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
 import {UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
@@ -33,7 +33,7 @@ const FILES = {
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const DRAG_STEPS = 4;
 const CHANGED_BADGE_HEX = "#ff0000";
-const CHANGED_BADGE_RGB = 0xff0000;
+const CHANGED_BADGE_RGB = Color.hex("#ff0000");
 const HERO_IMAGE = "art/hero.ppm";
 const MAIN_SCENE = "scenes/main.scene.json";
 const OTHER_SCENE = "scenes/other.scene.json";
@@ -138,7 +138,7 @@ describe("the editor app's Project panel", () => {
         await app.settle();
         await app.settle();
         expect(heroSprite()).toBeDefined();
-        expect(badges().every(badge => badge?.pictureOrNone?.image === heroSprite() && badge?.pictureOrNone?.tint === WHITE_RGB)).toBe(true);
+        expect(badges().every(badge => badge?.pictureOrNone?.image === heroSprite() && badge?.pictureOrNone?.tint === Color.WHITE)).toBe(true);
     });
 
     test("in the cells look a changed file type keeps its text and takes the colour as the badge's background", async () => {
@@ -182,7 +182,7 @@ describe("the editor app's Project panel", () => {
         await app.settle();
         await app.settle();
         expect(heroSprite()).toBeDefined();
-        expect([image("README.md").image, image("README.md").tint]).toEqual([heroSprite(), WHITE_RGB]);
+        expect([image("README.md").image, image("README.md").tint]).toEqual([heroSprite(), Color.WHITE]);
     });
 
     test("a folder tree click opens the folder; a double-clicked folder cell opens it too, and images get thumbnails", async () => {

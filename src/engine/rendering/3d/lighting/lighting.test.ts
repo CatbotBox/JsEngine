@@ -7,6 +7,7 @@ import {LocalPosition} from "../../../translation/localPosition";
 import {LocalRotation} from "../../../translation/localRotation";
 import {LocalScale} from "../../../translation/localScale";
 import {Quaternions} from "../../../math/quaternions";
+import {Color} from "../../color";
 import {Vec} from "../../../math/types/vec";
 import {DirectionalLight} from "./directionalLight";
 import {PointLight} from "./pointLight";
@@ -65,8 +66,8 @@ const MANY_LIGHTS = 20;
 
 describe("light components", () => {
     test("colours are masked to 24 bits, and intensity, ranges and sizes cannot go negative", () => {
-        const sun = new DirectionalLight(0x1FF8040, -3);
-        expect([sun.color, sun.intensity]).toEqual([0xFF8040, 0]);
+        const sun = new DirectionalLight(0x1FF8040 as Color, -3);
+        expect([sun.color, sun.intensity]).toEqual([Color.hex("#ff8040"), 0]);
         expect([new PointLight(-1).range, new SphereAreaLight(5, -1).radius]).toEqual([0, 0]);
         const tube = new TubeAreaLight(5, -2, -1), rect = new RectAreaLight(5, -2, -1);
         expect([tube.length, tube.radius, rect.width, rect.height]).toEqual([0, 0, 0, 0]);
@@ -83,19 +84,19 @@ describe("light components", () => {
         expect([new DirectionalLight(), new PointLight(), new SpotLight(), new SphereAreaLight(), new TubeAreaLight(), new RectAreaLight()].map(light => light.castsShadows))
             .toEqual([true, false, false, false, false, false]);
         const ambient = new AmbientLight();
-        expect([ambient.color, ...rounded([ambient.intensity])]).toEqual([0xFFFFFF, 0.2]);
+        expect([ambient.color, ...rounded([ambient.intensity])]).toEqual([Color.hex("#ffffff"), 0.2]);
     });
 
     test("a light writes its colour as 0..1 scaled by its intensity; a hemisphere light its sky, which is its colour, and its ground", () => {
         const out = new Float32Array(9);
-        new PointLight(5, 0xFF8000, 0.5).writeScaledRgb(out, 3);
-        const hemisphere = new HemisphereLight(0x1FF0000, 0x10000FF, 0.5);
-        expect([hemisphere.skyColor, hemisphere.color, hemisphere.groundColor]).toEqual([0xFF0000, 0xFF0000, 0x0000FF]);
+        new PointLight(5, Color.hex("#ff8000"), 0.5).writeScaledRgb(out, 3);
+        const hemisphere = new HemisphereLight(0x1FF0000 as Color, 0x10000FF as Color, 0.5);
+        expect([hemisphere.skyColor, hemisphere.color, hemisphere.groundColor]).toEqual([Color.hex("#ff0000"), Color.hex("#ff0000"), Color.hex("#0000ff")]);
         hemisphere.writeScaledGroundRgb(out, 6);
         expect([rgbAt(out, 0), rgbAt(out, 1), rgbAt(out, 2)]).toEqual([[0, 0, 0], [0.5, 0.251, 0], [0, 0, 0.5]]);
-        hemisphere.skyColor = 0x00FF00;
+        hemisphere.skyColor = Color.hex("#00ff00");
         hemisphere.writeScaledRgb(out, 0);
-        expect([hemisphere.color, rgbAt(out, 0)]).toEqual([0x00FF00, [0, 0.5, 0]]);
+        expect([hemisphere.color, rgbAt(out, 0)]).toEqual([Color.hex("#00ff00"), [0, 0.5, 0]]);
     });
 });
 
@@ -121,8 +122,8 @@ describe("SceneLightsGatherSystem", () => {
 
     test("a directional light shines along its entity's +Z, normalized despite scale; a point light carries position, scaled colour and range", () => {
         const {em, tick, lights} = makeWorld();
-        em.createEntity("sun", [new LocalToWorld(), new LocalPosition(), new LocalScale(3, 3, 3), rotationAbout(0, 1, 0, QUARTER_TURN), new DirectionalLight(0x00FF00, 2)]);
-        em.createEntity("lamp", [new LocalToWorld(), new LocalPosition(1, 2, 3), new PointLight(7, 0x0000FF, 0.5)]);
+        em.createEntity("sun", [new LocalToWorld(), new LocalPosition(), new LocalScale(3, 3, 3), rotationAbout(0, 1, 0, QUARTER_TURN), new DirectionalLight(Color.hex("#00ff00"), 2)]);
+        em.createEntity("lamp", [new LocalToWorld(), new LocalPosition(1, 2, 3), new PointLight(7, Color.hex("#0000ff"), 0.5)]);
         tick();
         const scene = lights();
         expect([rgbAt(scene.direction, 0), rgbAt(scene.color, 0)]).toEqual([[1, 0, 0], [0, 2, 0]]);
@@ -131,8 +132,8 @@ describe("SceneLightsGatherSystem", () => {
 
     test("ambient lights accumulate and count as lighting without taking a slot", () => {
         const {em, tick, lights} = makeWorld();
-        em.createEntity("a", [new AmbientLight(0xFFFFFF, 0.25)]);
-        em.createEntity("b", [new AmbientLight(0xFF0000, 0.5)]);
+        em.createEntity("a", [new AmbientLight(Color.hex("#ffffff"), 0.25)]);
+        em.createEntity("b", [new AmbientLight(Color.hex("#ff0000"), 0.5)]);
         tick();
         expect([lights().count, lights().hasAnyLight, rgbAt(lights().ambient, 0)]).toEqual([0, true, [0.75, 0.25, 0.25]]);
     });
@@ -149,7 +150,7 @@ describe("SceneLightsGatherSystem", () => {
 
     test("a spot light carries its position, its +Z as direction and its cone cosines; an inner cone wider than the outer one is clipped to it", () => {
         const {em, tick, lights} = makeWorld();
-        em.createEntity("spot", [new LocalToWorld(), new LocalPosition(1, 2, 3), rotationAbout(0, 1, 0, QUARTER_TURN), new SpotLight(SPOT_RANGE, INNER_CONE, OUTER_CONE, 0xFF0000, 2)]);
+        em.createEntity("spot", [new LocalToWorld(), new LocalPosition(1, 2, 3), rotationAbout(0, 1, 0, QUARTER_TURN), new SpotLight(SPOT_RANGE, INNER_CONE, OUTER_CONE, Color.hex("#ff0000"), 2)]);
         em.createEntity("wide", [new LocalToWorld(), new LocalPosition(), new SpotLight(WIDE_SPOT_RANGE, OUTER_CONE * 2, OUTER_CONE)]);
         tick();
         const scene = lights(), ranges = Array.from(scene.range.subarray(0, scene.count));
@@ -176,8 +177,8 @@ describe("SceneLightsGatherSystem", () => {
 
     test("a hemisphere light takes no slot: its mean joins the ambient, its gradient follows the entity's up axis, and both go when it does", () => {
         const {em, tick, lights} = makeWorld();
-        em.createEntity("ambient", [new AmbientLight(0xFFFFFF, 0.1)]);
-        const sky = em.createEntity("sky", [new LocalToWorld(), new LocalPosition(), rotationAbout(1, 0, 0, QUARTER_TURN), new HemisphereLight(0xFF0000, 0x0000FF, 1)]);
+        em.createEntity("ambient", [new AmbientLight(Color.hex("#ffffff"), 0.1)]);
+        const sky = em.createEntity("sky", [new LocalToWorld(), new LocalPosition(), rotationAbout(1, 0, 0, QUARTER_TURN), new HemisphereLight(Color.hex("#ff0000"), Color.hex("#0000ff"), 1)]);
         tick();
         const scene = lights();
         expect([scene.count, scene.hasAnyLight, scene.hasHemisphere, rgbAt(scene.ambient, 0)]).toEqual([0, true, true, [0.6, 0.1, 0.6]]);

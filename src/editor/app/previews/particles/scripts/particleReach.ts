@@ -3,6 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import {Vec3} from "@jsengine/engine/math";
 import {emitFrom, ParticleEmitter, Particles} from "@jsengine/engine/particles";
 import type {ParticleEffect, ParticleLayer} from "@jsengine/engine/particles";
+import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Vector3} from "../../../../model/editorCameraMath";
 import {flows} from "../../../../model/emitterPlayback";
@@ -41,7 +42,7 @@ function halfSizeOf({mesh, image, frames}: ParticleLayer): number {
 export function particleReachOf(world: World, effect: ParticleEffect): ParticleReach {
     const particles = new Particles(world), emitter = Object.assign(new ParticleEmitter(), {effect});
     const min: [number, number, number] = [0, 0, 0], max: [number, number, number] = [0, 0, 0];
-    const drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: 0, opacity: 0, clip: 0};
+    const drawn = {x: 0, y: 0, z: 0, life: 0, scale: 0, angle: 0, color: Color.BLACK, opacity: 0, clip: 0};
     const include = (axis: number, at: number, halfSize: number): void => {
         min[axis] = Math.min(min[axis], at - halfSize);
         max[axis] = Math.max(max[axis], at + halfSize);

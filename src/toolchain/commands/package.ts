@@ -1,5 +1,6 @@
 import {EXIT_SUCCESS, parseOptions, usageError} from "../cliArguments";
 import {requireTargetFeatures} from "../build/featureReport";
+import {buildGameServers} from "../build/gameServerBuild";
 import {buildWebSite} from "../build/webBuild";
 import {checkWindowPackageInputs, packageWindow} from "../package/windowPackage";
 import {declaredTargetDefaults, projectFolderOf} from "../project";
@@ -26,7 +27,10 @@ export async function packageCommand(args: readonly string[]): Promise<CommandRe
     const defaults = declaredTargetDefaults(folder, PACKAGED_TARGET);
     const page = projectPagePath(folder, backendFor(PACKAGED_TARGET, options.value("backend"), defaults.backend), defaults.pixelScale);
     checkWindowPackageInputs(folder);
-    if (!options.flag("no-build")) requireTargetFeatures(await buildWebSite({prod: false, target: PACKAGED_TARGET, project: folder, regenerate: true}));
+    if (!options.flag("no-build")) {
+        requireTargetFeatures(await buildWebSite({prod: false, target: PACKAGED_TARGET, project: folder, regenerate: true}));
+        await buildGameServers(folder);
+    }
     await packageWindow({project: folder, page, zip: !options.flag("no-zip")});
     return EXIT_SUCCESS;
 }

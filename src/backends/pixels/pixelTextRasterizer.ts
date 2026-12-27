@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import {TRANSPARENT_GLYPH} from "../../engine/rendering/textCellRow";
 import type {BlittableText} from "../../engine/rendering/textCellRow";
 import {TextColor} from "../../engine/rendering/textColor";
@@ -7,7 +8,7 @@ import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
 import type {PixelFont} from "../../engine/rendering/text/pixelFont";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 
-const NO_BACKGROUND = -1;
+const NO_BACKGROUND = -1 as Color;
 
 export class PixelTextRasterizer {
     public constructor(private readonly font: PixelFont = ASCII_PIXEL_FONT) {
@@ -47,7 +48,7 @@ export class PixelTextRasterizer {
 
     private drawGlyph(
         framebuffer: PixelFramebuffer, codePoint: number, boxXPx: number, boxYPx: number, depth: number,
-        foregroundRgb: number, backgroundRgb: number,
+        foregroundRgb: Color, backgroundRgb: Color,
     ): void {
         const unitWidthPx = framebuffer.pixelsPerScreenUnitX, unitHeightPx = framebuffer.pixelsPerScreenUnitY;
         const widthPx = framebuffer.widthPx;
@@ -71,10 +72,10 @@ export class PixelTextRasterizer {
     }
 }
 
-function foregroundRgbOf(color: TextColor): number {
+function foregroundRgbOf(color: TextColor): Color {
     return resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB);
 }
 
-function backgroundRgbOf(color: TextColor): number {
+function backgroundRgbOf(color: TextColor): Color {
     return TextColor.isDefault(color) ? NO_BACKGROUND : resolveTextColorRgb(color, DEFAULT_TEXT_BACKGROUND_RGB);
 }

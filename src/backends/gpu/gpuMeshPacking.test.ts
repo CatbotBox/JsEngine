@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {Vec} from "../../engine/math/types/vec";
+import {Color} from "../../engine/rendering/color";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
 import {Material} from "../../engine/rendering/3d/material";
@@ -20,7 +21,7 @@ function twoMaterialStrip(): Mesh {
         builder.uvs.push(Vec.alloc2(i * U_PER_VERTEX, STRIP_V));
     }
     builder.triangles.push(Vec.alloc3(0, 1, 2), Vec.alloc3(3, 4, 5), Vec.alloc3(2, 1, 0), Vec.alloc3(5, 4, 3));
-    builder.materials.push(new Material("red", 0xFF0000), new Material("blue", 0x0000FF));
+    builder.materials.push(new Material("red", Color.hex("#ff0000")), new Material("blue", Color.hex("#0000ff")));
     builder.vertexMaterial.push(RED_MATERIAL, RED_MATERIAL, RED_MATERIAL, BLUE_MATERIAL, BLUE_MATERIAL, BLUE_MATERIAL);
     return new Mesh(builder);
 }

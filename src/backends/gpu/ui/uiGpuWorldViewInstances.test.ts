@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {Color} from "../../../engine/rendering/color";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
-import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import {TextColor} from "../../../engine/rendering/textColor";
 import type {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
@@ -43,7 +43,7 @@ function instancesOf(view: Pick<Framed, "painting">, clipUnits: readonly [number
 describe("UiGpuInstanceBuilder world views", () => {
     test("a world view with a frame is one opaque instance over the frame's extent times its pixel scale from the view's corner, clipped to what shows of it, sampling a texture of the bitmap's size", () => {
         const view = framed(bitmapWorldViewFrame(40, 32, 2)), [instance, ...others] = instancesOf(view);
-        expect([others, instance.kind, instance.rect, instance.clip, instance.textureSize, decodedRgbOf(instance.color), instance.color.a]).toEqual([[], UI_GPU_WORLD_VIEW, FRAME_EDGES, FRAME_EDGES, {x: 80, y: 64}, WHITE_RGB, 1]);
+        expect([others, instance.kind, instance.rect, instance.clip, instance.textureSize, decodedRgbOf(instance.color), instance.color.a]).toEqual([[], UI_GPU_WORLD_VIEW, FRAME_EDGES, FRAME_EDGES, {x: 80, y: 64}, Color.WHITE, 1]);
         expect([view.source.shown, view.source.framesShown]).toEqual([VIEW_PX, 1]);
         const scaled = framed(bitmapWorldViewFrame(40, 32), DOUBLED), [stretched] = instancesOf(scaled);
         expect([stretched.rect, stretched.textureSize, scaled.source.shown]).toEqual([VIEW_EDGES, {x: 40, y: 32}, {width: 40, height: 32}]);
@@ -63,13 +63,13 @@ describe("UiGpuInstanceBuilder world views", () => {
     });
 
     test("each world view starts a batch with its view and frame as the texture, keeps its place in the draw list, and what is drawn after it stays after it", () => {
-        const first = framed(bitmapWorldViewFrame(40, 32)), second = framed(first.source.frame), image = SpriteImage.solid(2, 2, 0x336699), builder = gpuWorldViewBuilder();
+        const first = framed(bitmapWorldViewFrame(40, 32)), second = framed(first.source.frame), image = SpriteImage.solid(2, 2, Color.hex("#336699")), builder = gpuWorldViewBuilder();
         const kinds = builtInstances(drawListOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
-            list.image(0, 0, image, WHITE_RGB, 1);
+            list.image(0, 0, image, Color.WHITE, 1);
             paintView(list, first);
             list.fillRect(2, 1, 4, 1, TextColor.RED);
-            list.image(2, 1, image, WHITE_RGB, 1);
+            list.image(2, 1, image, Color.WHITE, 1);
             paintView(list, second);
         }), builder).map(({kind}) => kind);
         expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_IMAGE, UI_GPU_WORLD_VIEW, UI_GPU_FILL, UI_GPU_IMAGE, UI_GPU_WORLD_VIEW]);

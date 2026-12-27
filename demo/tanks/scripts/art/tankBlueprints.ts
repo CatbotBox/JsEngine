@@ -1,6 +1,7 @@
 import {box, disc, inPixels, line, PIXEL_UNITS, polygon} from "./artKit";
 import type {ArtPart, ArtStripes} from "./artParts";
 import type {ArtPoint} from "./artShapes";
+import {Color} from "@jsengine/engine/rendering";
 import {TankModel} from "../../generated/config";
 
 export interface TankBlueprint {
@@ -13,15 +14,15 @@ export interface TankBlueprint {
 
 export const LINK_UNITS = 0.6;
 
-const TRACK_RGB = 0x5d646e;
-const STEEL_RGB = 0xa9b4be;
-const BRIGHT_STEEL_RGB = 0xdde5eb;
-const DARK_STEEL_RGB = 0x666f7a;
-const DARK_RGB = 0x1d2126;
-const GLASS_RGB = 0xa8ecff;
-const LAMP_RGB = 0xfff2b8;
-const LENS_RGB = 0xff4a3c;
-const EXHAUST_RGB = 0xff9a3c;
+const TRACK_RGB = Color.hex("#5d646e");
+const STEEL_RGB = Color.hex("#a9b4be");
+const BRIGHT_STEEL_RGB = Color.hex("#dde5eb");
+const DARK_STEEL_RGB = Color.hex("#666f7a");
+const DARK_RGB = Color.hex("#1d2126");
+const GLASS_RGB = Color.hex("#a8ecff");
+const LAMP_RGB = Color.hex("#fff2b8");
+const LENS_RGB = Color.hex("#ff4a3c");
+const EXHAUST_RGB = Color.hex("#ff9a3c");
 const HULL_TONE = 0.66;
 const SEAM_TONE = 0.46;
 const FENDER_TONE = 0.86;

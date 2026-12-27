@@ -95,6 +95,10 @@ const TOOLCHAIN_ROOT = path.join(SRC, "toolchain");
 const BUNDLER_CALL = "await Bun.build(";
 const BUNDLER_CALLERS = ["src/toolchain/build/bundleMetafile.ts", "src/toolchain/build/windowBuild.ts"];
 const TOP_LEVEL_STATEMENT_ALLOWLIST: readonly string[] = [];
+const COLOR_SOURCE_ROOTS = [SRC, DEMO, ...["docs", "scripts", "bench", "tests"].map(folder => path.join(ROOT, folder))];
+const PACKED_HEX_NUMBER = /\b0x[0-9a-f]{6}\b/i;
+const COLOR_TYPE = /^(Text)?Color$/;
+const COLOR_NAME = /(colou?r|rgb|tint)s?$/i;
 const LINE_BREAK = /\r?\n/;
 const GENERATED_FOLDER = "generated";
 const GENERATED_HOSTED_PROJECTS = /^generated\/projects[./]/;
@@ -268,6 +272,32 @@ function topLevelStatementsOtherThanDeclarations(file: string): string[] {
     return statementsOtherThanDeclarations(file, source, source.statements);
 }
 
+function isColorName(name: TypeScript.Node, source: TypeScript.SourceFile): boolean {
+    return COLOR_NAME.test(name.getText(source));
+}
+
+function isColorOf(value: TypeScript.Node, source: TypeScript.SourceFile): boolean {
+    const parent = value.parent;
+    if (ts.isAsExpression(parent) && COLOR_TYPE.test(parent.type.getText(source))) return true;
+    if (ts.isParenthesizedExpression(parent) || ts.isConditionalExpression(parent) || ts.isArrayLiteralExpression(parent) || ts.isAsExpression(parent)) return isColorOf(parent, source);
+    if (ts.isCallExpression(parent)) return ts.isPropertyAccessExpression(parent.expression) && COLOR_TYPE.test(parent.expression.expression.getText(source));
+    if (ts.isVariableDeclaration(parent) || ts.isPropertyDeclaration(parent) || ts.isPropertyAssignment(parent) || ts.isParameter(parent)) return isColorName(parent.name, source);
+    return ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && isColorName(parent.left, source);
+}
+
+function colorsWrittenAsNumbers(file: string, text: string): string[] {
+    if (!PACKED_HEX_NUMBER.test(text)) return [];
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true), found: string[] = [];
+    const visit = (node: TypeScript.Node): void => {
+        if (ts.isNumericLiteral(node) && PACKED_HEX_NUMBER.test(node.getText(source)) && isColorOf(node, source)) {
+            found.push(`${fromRoot(file)}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}: ${node.getText(source)}`);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+}
+
 function generatedGameMains(demo: string): string[] {
     const folder = path.join(DEMO, demo, DEMO_GENERATED_FOLDER);
     if (!fs.existsSync(folder)) return [];
@@ -397,6 +427,14 @@ describe("source rules", () => {
         const sourceFiles = SIDE_EFFECT_FREE_ROOTS.flatMap(typeScriptFilesUnder).filter(file => !file.endsWith(TEST_SUFFIX));
         const found = sourceFiles.flatMap(topLevelStatementsOtherThanDeclarations);
         expect(found.filter(entry => !TOP_LEVEL_STATEMENT_ALLOWLIST.some(allowed => entry.startsWith(allowed)))).toEqual([]);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("colours are written \"#rrggbb\", which editors show with a colour picker, not 0xRRGGBB", () => {
+        const written = ["Color.packedRgb(0x112233);", "TextColor.packedRgb(lit ? 0x112233 : 0x445566);", "const shotRgb = 0x112233;", "paint({tint: 0x112233});", "sprite.tint = 0x112233;", "const sky = 0x112233 as Color;"];
+        expect(written.map(text => colorsWrittenAsNumbers("sample.ts", text).length)).toEqual([1, 2, 1, 1, 1, 1]);
+        const others = ["const RGB_MASK = 0xFFFFFF;", "Color.packedRgb(word & 0xFFFFFF);", "const texel = 0xFF << 24 | 0x112233;", "const LAST_CODE_POINT = 0x10FFFF;"];
+        expect(others.flatMap(text => colorsWrittenAsNumbers("sample.ts", text))).toEqual([]);
+        expect(COLOR_SOURCE_ROOTS.flatMap(typeScriptFilesUnder).flatMap(file => colorsWrittenAsNumbers(file, sourceText(file)))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("project code is bundled only through bundleProjectCode, so that no build runs it", () => {

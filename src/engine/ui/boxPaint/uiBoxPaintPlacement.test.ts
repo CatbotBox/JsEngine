@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {Color} from "../../rendering/color";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {NO_UI_STATE} from "../node/uiState";
@@ -9,7 +10,7 @@ import {UiBoxPaintPainter} from "./uiBoxPaintPainter";
 import {placeUiBoxPaint, UI_BOX_PAINT_BOTTOM_EDGE} from "./uiBoxPaintPlacement";
 import type {UiBoxPaintSink} from "./uiBoxPaintPlacement";
 
-const FILL_RGB = 0x203040, LINE_RGB = 0x4fa3f7;
+const FILL_RGB = Color.hex("#203040"), LINE_RGB = Color.hex("#4fa3f7");
 const WIDTH_UNITS = 10, HEIGHT_UNITS = 3;
 const UNIT_WIDTH_PX = 8;
 const AREA = new SnappedUiRect().set(16, 16, 16 + WIDTH_UNITS * UNIT_WIDTH_PX, 16 + HEIGHT_UNITS * 2 * UNIT_WIDTH_PX);

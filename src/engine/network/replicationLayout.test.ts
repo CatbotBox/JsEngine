@@ -4,6 +4,7 @@ import {Component, NULL_ENTITY} from "../core";
 import type {Entity} from "../core";
 import {ComponentType} from "../core/componentType";
 import {Vec2, Vec3, Vec4} from "../math/types/vec";
+import {Color} from "../rendering/color";
 import {TextColor} from "../rendering/textColor";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -43,7 +44,7 @@ class Everything extends Component {
     public readonly offset = Vec2.alloc();
     public readonly position = Vec3.alloc();
     public readonly rotation = Vec4.alloc(0, 0, 0, 1);
-    public tint = 0;
+    public tint = Color.BLACK;
     public ink: TextColor = TextColor.DEFAULT;
     public label = "";
     public lines: string[] = [];

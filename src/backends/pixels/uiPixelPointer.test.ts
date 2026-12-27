@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity, EntityManager} from "../../engine/core";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {UI_INPUT_SYSTEMS, UiLayout, UiState} from "../../engine/ui";
@@ -11,7 +12,7 @@ import {PixelScene} from "./testing/pixelScene";
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const PROBES_PX = Array.from({length: 113}, (_, step) => 8 + step / 2);
 const PROBE_ACROSS_PX = 30;
-const RED_RGB = resolveTextColorRgb(TextColor.RED, 0);
+const RED_RGB = resolveTextColorRgb(TextColor.RED, Color.BLACK);
 const CLIPPED = true;
 
 function hoveredColumns(createBox: (entityManager: EntityManager, root: Entity) => Entity): number[] {

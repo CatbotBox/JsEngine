@@ -1,4 +1,5 @@
 import type {World} from "../../engine/core";
+import type {Color} from "../../engine/rendering/color";
 import {glyphSizeKey} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
@@ -26,7 +27,7 @@ export function placeUiGlyphs(list: UiDrawList, command: number, unitWidthPx: nu
     else fontPainter.placeGlyphs(list, command, unitWidthPx, unitHeightPx, clip, rgb, sink);
 }
 
-function placeCellGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, cellGlyphs: GlyphSource, rgb: number, sink: UiGlyphSink): void {
+function placeCellGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, cellGlyphs: GlyphSource, rgb: Color, sink: UiGlyphSink): void {
     const base = command * UI_DRAW_FLOATS, geometry = list.geometry, glyphs = list.glyphs;
     const leftPx = snappedUiEdge(geometry[base + UI_DRAW_X], unitWidthPx);
     const topPx = snappedUiEdge(geometry[base + UI_DRAW_Y], unitHeightPx), bottomPx = topPx + unitHeightPx;

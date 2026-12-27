@@ -1,4 +1,5 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
+import {Color} from "@jsengine/engine/rendering";
 import type {Entity} from "@jsengine/engine/core";
 import {GALLERY_CATEGORY} from "./components";
 
@@ -30,5 +31,5 @@ export class GallerySample extends Component {
     public z = 0;
     public visible = true;
     public layer = 0;
-    public tint = 0;
+    public tint = Color.BLACK;
 }

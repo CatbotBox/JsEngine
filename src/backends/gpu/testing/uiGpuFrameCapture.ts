@@ -1,4 +1,5 @@
 import type {World} from "../../../engine/core";
+import type {Color} from "../../../engine/rendering/color";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
@@ -62,7 +63,7 @@ export function uiGpuBuilderForPixelsWorld(encoders: readonly UiGpuPainterEncode
 export interface UiGpuFrameCapture {
     readonly widthPx: number;
     readonly heightPx: number;
-    readonly backgroundRgb: number;
+    readonly backgroundRgb: Color;
     readonly expected: Uint8Array;
     readonly instances: UiGpuInstanceWords;
     readonly atlas: UiGpuAtlasTexels;

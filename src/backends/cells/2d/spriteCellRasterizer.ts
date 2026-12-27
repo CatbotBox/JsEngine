@@ -1,6 +1,7 @@
 import {ScreenBuffer} from "../screenBuffer";
 import {NO_COLOR} from "../cellFrame";
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../../../engine/rendering/packedRgb";
+import {Color} from "../../../engine/rendering/color";
+import {CHANNEL_MASK, CHANNEL_MAX, clampToByte, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 
 const HALF_ROWS_PER_CELL = 2;
 const RGBA_BYTES_LOG2 = 2;
@@ -8,7 +9,7 @@ const RGBA_BYTES_LOG2 = 2;
 export interface SpriteCellRasterizerConfig {
     maxDepthFade: number;
     colorQuantMask: number;
-    backgroundColor: number;
+    backgroundColor: Color;
     halfBlock: boolean;
 }
 
@@ -34,13 +35,13 @@ export interface SpriteHalfRowClip {
 
 const UNCLIPPED: SpriteHalfRowClip = {left: -Infinity, topHalfRow: -Infinity, right: Infinity, bottomHalfRow: Infinity};
 
-function averagedRgb(topCovered: boolean, topRgb: number, bottomCovered: boolean, bottomRgb: number, backgroundRgb: number, quantMask: number): number {
+function averagedRgb(topCovered: boolean, topRgb: Color, bottomCovered: boolean, bottomRgb: Color, backgroundRgb: Color, quantMask: number): Color {
     const a = topCovered ? topRgb : backgroundRgb;
     const b = bottomCovered ? bottomRgb : backgroundRgb;
     const r = (((a >> RED_SHIFT) & CHANNEL_MASK) + ((b >> RED_SHIFT) & CHANNEL_MASK)) >> 1;
     const g = (((a >> GREEN_SHIFT) & CHANNEL_MASK) + ((b >> GREEN_SHIFT) & CHANNEL_MASK)) >> 1;
     const bl = ((a & CHANNEL_MASK) + (b & CHANNEL_MASK)) >> 1;
-    return ((r << RED_SHIFT) | (g << GREEN_SHIFT) | bl) & quantMask;
+    return (((r << RED_SHIFT) | (g << GREEN_SHIFT) | bl) & quantMask) as Color;
 }
 
 export class SpriteCellRasterizer {
@@ -73,7 +74,7 @@ export class SpriteCellRasterizer {
         this.depthBottom.fill(Number.POSITIVE_INFINITY, 0, cellCount);
     }
 
-    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: number = WHITE_RGB, opacity: number = 1, clip: SpriteHalfRowClip = UNCLIPPED): void {
+    public blitSprite(image: BlittableSpriteImage, dstX: number, dstHalfRowY: number, depth: number, tint: Color = Color.WHITE, opacity: number = 1, clip: SpriteHalfRowClip = UNCLIPPED): void {
         const {width, height, config} = this;
         if (width === 0 || height === 0) return;
         const {sizeX, sizeY, rgba} = image;
@@ -86,7 +87,7 @@ export class SpriteCellRasterizer {
         else if (fade > 1) fade = 1;
         const quantMask = config.colorQuantMask;
         const tintR = ((tint >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX, tintG = ((tint >> GREEN_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX, tintB = (tint & CHANNEL_MASK) / CHANNEL_MAX;
-        const tinted = tint !== WHITE_RGB;
+        const tinted = tint !== Color.WHITE;
 
         const colStart = Math.max(dstX < 0 ? -dstX : 0, clip.left - dstX);
         const colEnd = Math.min(sizeX, width - dstX, clip.right - dstX);
@@ -157,7 +158,7 @@ export class SpriteCellRasterizer {
                 continue;
             }
             resolveDepth[i] = dTop < dBottom ? dTop : dBottom;
-            resolveColor[i] = averagedRgb(topCovered, colorTop[i], bottomCovered, colorBottom[i], bg, quantMask);
+            resolveColor[i] = averagedRgb(topCovered, colorTop[i] as Color, bottomCovered, colorBottom[i] as Color, bg, quantMask);
         }
         this.screenBuffer.mergeRgbLayer(resolveDepth, resolveColor);
     }
@@ -174,8 +175,8 @@ export class SpriteCellRasterizer {
                 const bottomCovered = dBottom < Number.POSITIVE_INFINITY;
                 if (!topCovered && !bottomCovered) continue;
                 const depth = dTop < dBottom ? dTop : dBottom;
-                if (config.halfBlock) screenBuffer.setRgbSplit(x, y, depth, topCovered ? colorTop[i] : NO_COLOR, bottomCovered ? colorBottom[i] : NO_COLOR);
-                else screenBuffer.setRgb(x, y, depth, averagedRgb(topCovered, colorTop[i], bottomCovered, colorBottom[i], config.backgroundColor, config.colorQuantMask));
+                if (config.halfBlock) screenBuffer.setRgbSplit(x, y, depth, topCovered ? colorTop[i] as Color : NO_COLOR, bottomCovered ? colorBottom[i] as Color : NO_COLOR);
+                else screenBuffer.setRgb(x, y, depth, averagedRgb(topCovered, colorTop[i] as Color, bottomCovered, colorBottom[i] as Color, config.backgroundColor, config.colorQuantMask));
                 depthTop[i] = Number.POSITIVE_INFINITY;
                 depthBottom[i] = Number.POSITIVE_INFINITY;
             }

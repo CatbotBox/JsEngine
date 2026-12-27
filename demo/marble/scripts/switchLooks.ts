@@ -1,7 +1,7 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {BLACK_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalScale, Parent} from "@jsengine/engine/translation";
 import {channelMeshOr, switchChannelOf} from "./gates";
@@ -14,8 +14,8 @@ const EVEN = 2;
 const ODD = 1;
 const BUTTON_ROWS = {read: {parent: Parent, button: SwitchButton}, write: {scale: LocalScale, mesh: RenderMesh}};
 
-export function switchLitColor(config: MarbleConfig, {channel, pressed, openMs, remainingMs}: Readonly<Pick<FloorSwitch, "channel" | "pressed" | "openMs" | "remainingMs">>): number {
-    const tuning = config.switches, lit = switchChannelOf(config, channel)?.color ?? BLACK_RGB;
+export function switchLitColor(config: MarbleConfig, {channel, pressed, openMs, remainingMs}: Readonly<Pick<FloorSwitch, "channel" | "pressed" | "openMs" | "remainingMs">>): Color {
+    const tuning = config.switches, lit = switchChannelOf(config, channel)?.color ?? Color.BLACK;
     if (!pressed || openMs === LATCHING_SWITCH_MS) return lit;
     return remainingMs < tuning.warningMs && Math.floor(remainingMs / tuning.blinkPeriodMs) % EVEN === ODD ? tuning.pressedColor : lit;
 }
@@ -44,7 +44,7 @@ export class SwitchLookSystem extends System {
         this.buttons.stream(BUTTON_ROWS).consume(this.paint);
     }
 
-    private colorOf(floorSwitch: FloorSwitch): number {
+    private colorOf(floorSwitch: FloorSwitch): Color {
         const latched = floorSwitch.pressed && floorSwitch.openMs === LATCHING_SWITCH_MS;
         return latched ? this._config.switches.pressedColor : switchLitColor(this._config, floorSwitch);
     }

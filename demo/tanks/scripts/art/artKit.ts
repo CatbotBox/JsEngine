@@ -1,4 +1,5 @@
 import type {Random} from "@jsengine/engine/math";
+import type {Color} from "@jsengine/engine/rendering";
 import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import type {ArtPart} from "./artParts";
 import type {ArtPoint} from "./artShapes";
@@ -27,7 +28,7 @@ export function polygon(points: readonly ArtPoint[], round: number, style: PartS
     return {...style, shape: {kind: "polygon", points, round}};
 }
 
-export function stain(x: number, y: number, radius: number, rgb: number, opacity: number): ArtPart {
+export function stain(x: number, y: number, radius: number, rgb: Color, opacity: number): ArtPart {
     return disc(x, y, radius * 0.85, {rgb, opacity: opacity * STAIN_SHARE});
 }
 
@@ -40,7 +41,7 @@ export function blob(random: Random, x: number, y: number, radius: number, corne
     return polygon(points, 0, style);
 }
 
-export function crackFrom(random: Random, x: number, y: number, steps: number, stepUnits: number, rgb: number): readonly ArtPart[] {
+export function crackFrom(random: Random, x: number, y: number, steps: number, stepUnits: number, rgb: Color): readonly ArtPart[] {
     const parts: ArtPart[] = [];
     let angle = random.next() * FULL_TURN_RAD, from: ArtPoint = [x, y];
     for (let step = 0; step < steps; step++) {
@@ -52,7 +53,7 @@ export function crackFrom(random: Random, x: number, y: number, steps: number, s
     return parts;
 }
 
-export function crater(random: Random, x: number, y: number, radius: number, rgb: number): readonly ArtPart[] {
+export function crater(random: Random, x: number, y: number, radius: number, rgb: Color): readonly ArtPart[] {
     return [blob(random, x, y, radius * 1.25, 8, 0.12, {rgb, tone: 1.2}), blob(random, x, y, radius * 0.85, 8, 0.12, {rgb, tone: 0.66, relief: -0.25})];
 }
 

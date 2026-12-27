@@ -1,3 +1,4 @@
+import type {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 
 export const CellKind = {
@@ -9,7 +10,7 @@ export const CellKind = {
 
 export type CellKind = typeof CellKind[keyof typeof CellKind];
 
-export const NO_COLOR = -1;
+export const NO_COLOR = -1 as Color;
 
 const MAX_CODE_POINT = 0x10FFFF;
 

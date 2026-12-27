@@ -1,6 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import type {EntityQuery, World} from "@jsengine/engine/core";
-import {resolveTextColorRgb, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import {UiImage} from "@jsengine/engine/ui";
 import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/config";
 import {MARBLE_CATEGORY} from "./components";
@@ -16,7 +16,7 @@ const WITH_DISABLED = {includeDisabled: true} as const;
 type Tint = UiImage["tint"];
 
 export function medalTintOf(config: MarbleConfig, style: MarbleUiStyle, medal: MarbleMedal): Tint {
-    return medal === MarbleMedal.None ? style.emptyIconTint : resolveTextColorRgb(config.medalColors[medal], WHITE_RGB);
+    return medal === MarbleMedal.None ? style.emptyIconTint : resolveTextColorRgb(config.medalColors[medal], Color.WHITE);
 }
 
 export function medalPictureNameOf(medal: MarbleMedal): PictureName {

@@ -1,5 +1,5 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiImage, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
@@ -46,7 +46,7 @@ export class HudVitalsView {
         const lifeTint = resolveTextColorRgb(text.onLastLife ? colors.danger : colors.accent, DEFAULT_TEXT_FOREGROUND_RGB);
         paintLabel(world, vitals.livesCount, text.onLastLife ? colors.danger : colors.text);
         this.showSupply(world, formats, vitals.livesCount, vitals.livesIcons, formats.lifeIcon, Number(values.lives), lifeTint);
-        this.showSupply(world, formats, vitals.bombsCount, vitals.bombsIcons, formats.bombIcon, Number(values.bombs), WHITE_RGB);
+        this.showSupply(world, formats, vitals.bombsCount, vitals.bombsIcons, formats.bombIcon, Number(values.bombs), Color.WHITE);
         writeUiText(world, vitals.magazine, textWhen(shown.magazine, formats.magazineFormat));
         writeUiText(world, vitals.lastLife, textWhen(shown.lastLife, formats.lastLifeText));
         const run = formatHudText(shown.customRun ? formats.customRunFormat : formats.runFormat, values);
@@ -55,7 +55,7 @@ export class HudVitalsView {
         writeUiText(world, vitals.augments, text.tagLineWithin(text.columns - footer.length - FOOTER_GAP_COLUMNS));
     }
 
-    private showSupply(world: World, formats: HudVitals, count: Entity, icons: Entity, icon: SpriteImage | undefined, amount: number, tint: number): void {
+    private showSupply(world: World, formats: HudVitals, count: Entity, icons: Entity, icon: SpriteImage | undefined, amount: number, tint: Color): void {
         const counted = icon === undefined || amount > formats.maxIcons;
         writeUiText(world, count, counted ? formatHudText(formats.countFormat, {count: amount}) : NO_TEXT);
         const image = world.entityManager.getComponent<UiImage>(icons, UiImage);

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {Color} from "../../engine/rendering/color";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import type {UiLines} from "../../engine/ui/lines/uiLines";
@@ -11,7 +12,7 @@ import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const LINES_UNITS: ShownSize = {width: 20, height: 10};
-const RED = resolveTextColorRgb(TextColor.RED, 0), GREEN = resolveTextColorRgb(TextColor.GREEN, 0);
+const RED = resolveTextColorRgb(TextColor.RED, Color.BLACK), GREEN = resolveTextColorRgb(TextColor.GREEN, Color.BLACK);
 
 function render(draw: (lines: UiLines) => void, panelUnits: ShownSize = LINES_UNITS): {scene: PixelScene, lines: UiLines} {
     const scene = new PixelScene({size: {widthPx: 240, heightPx: 192}, passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES]});
@@ -37,7 +38,7 @@ describe("UiLines on the pixels backend", () => {
     test("is clipped by its node's clip rect and marks what it drew for the gpu overlay", () => {
         const {scene} = render(lines => lines.line(0, 3, 19, 3, TextColor.RED), {width: 6, height: 10});
         expect(boundsOf(scene.frame(), RED)).toEqual({left: 0, top: 48, right: 48, bottom: 49, pixels: 48});
-        expect(tileMarksOf(scene.framebuffer, 0).unmarkedDrawnPixels).toBe(0);
+        expect(tileMarksOf(scene.framebuffer, Color.BLACK).unmarkedDrawnPixels).toBe(0);
     });
 
     test("unchanged lines present no new frame, and redrawn lines present one with the new line", () => {

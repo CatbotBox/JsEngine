@@ -3,7 +3,7 @@ import type {ColumnSpan, SystemCtor} from "@jsengine/engine/core";
 import {ease, Ease, lerpPackedRgb} from "@jsengine/engine/animation";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Vec} from "@jsengine/engine/math";
-import {BLACK_RGB} from "@jsengine/engine/rendering";
+import {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {CheckpointMarker} from "./components";
@@ -19,7 +19,7 @@ const MARKER_ROWS = {read: {localToWorld: LocalToWorld}, write: {mesh: RenderMes
 
 type MarkerSpan = ColumnSpan<"localToWorld" | "mesh">;
 
-function litColorOf(config: MarbleConfig, state: MarbleState, flashing: boolean): number {
+function litColorOf(config: MarbleConfig, state: MarbleState, flashing: boolean): Color {
     const flash: PadFlash = config.checkpointFlash;
     if (!flashing || state.padFlashRemainingMs <= SETTLED_MS) return config.checkpointLitColor;
     return lerpPackedRgb(flash.flashColor, config.checkpointLitColor, ease(Ease.QuadOut, WHOLE - state.padFlashRemainingMs / flash.flashMs));
@@ -29,8 +29,8 @@ export class CheckpointMarkerSystem extends System {
     private readonly markers = this.createEntityQuery([CheckpointMarker, LocalToWorld, RenderMesh]);
     private _checkpointX = SETTLED_MS;
     private _checkpointZ = SETTLED_MS;
-    private _litColor = BLACK_RGB;
-    private _idleColor = BLACK_RGB;
+    private _litColor = Color.BLACK;
+    private _idleColor = Color.BLACK;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;

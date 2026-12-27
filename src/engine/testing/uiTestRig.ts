@@ -6,6 +6,7 @@ import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {keyForCharacter} from "../input/key";
 import type {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
+import type {TextColor} from "../rendering/textColor";
 import {Camera} from "../rendering/camera";
 import {ScreenSize} from "../rendering/screenSize";
 import {Children} from "../translation/children";
@@ -40,7 +41,7 @@ export interface UiTestWorld {
 export interface DrawnText {
     readonly x: number;
     readonly y: number;
-    readonly color: number;
+    readonly color: TextColor;
     readonly text: string;
 }
 
@@ -177,7 +178,7 @@ export function drawnCommandsOf(list: UiDrawList): DrawnCommand[] {
             y: geometry[base + UI_DRAW_Y],
             width: geometry[base + UI_DRAW_WIDTH],
             height: geometry[base + UI_DRAW_HEIGHT],
-            color: list.colors[command],
+            color: list.colors[command] as TextColor,
             clip: [UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_TOP, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_BOTTOM].map(side => geometry[base + side]),
             text: String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command])),
         };

@@ -1,9 +1,9 @@
-import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WHITE_RGB} from "@jsengine/engine/rendering";
+import {Color, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 
 const LOGO_BLOCK = "█";
 const PIXEL_ROWS_PER_LINE = SCREEN_UNIT_HEIGHT_PER_WIDTH;
-const BLOCK_PALETTE: Readonly<Record<string, number>> = {[LOGO_BLOCK]: WHITE_RGB};
+const BLOCK_PALETTE: Readonly<Record<string, Color>> = {[LOGO_BLOCK]: Color.WHITE};
 
 function logoImageOf(lines: readonly string[]): SpriteImage {
     const rows = lines.flatMap(line => Array.from({length: PIXEL_ROWS_PER_LINE}, () => line));

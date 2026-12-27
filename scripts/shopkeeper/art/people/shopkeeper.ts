@@ -7,12 +7,12 @@ import {drawHead} from "./face";
 import {ArmPlace, Mood, STANDING} from "./pose";
 import type {PersonClip, Pose} from "./pose";
 
-const SKIN = shaded(0xfcdcb8, 0xf0c09a, 0xc88c6c);
-const SHIRT = shaded(0xfcf6e6, 0xe8dcc4, 0xb8a48c);
-const APRON = shaded(0x5ca468, 0x3f7a4a, 0x285434);
-const BEARD = shaded(0xffffff, 0xdcdce0, 0xa4a4b0);
-const BOW_TIE = flat(0xb03c2e);
-const GLASSES = flat(0xc8963c);
+const SKIN = shaded("#fcdcb8", "#f0c09a", "#c88c6c");
+const SHIRT = shaded("#fcf6e6", "#e8dcc4", "#b8a48c");
+const APRON = shaded("#5ca468", "#3f7a4a", "#285434");
+const BEARD = shaded("#ffffff", "#dcdce0", "#a4a4b0");
+const BOW_TIE = flat("#b03c2e");
+const GLASSES = flat("#c8963c");
 const SMALL_MOUTH = ["mmm"];
 const GAPING_MOUTH = ["mmm", "mmm", " m "];
 const HEAD_TOP = 5;
@@ -26,7 +26,7 @@ export const SHOPKEEPER: PersonArt = {
         canvas.layer(layer => layer.polygon([[lean - 5, 20 + bob], [lean + 5, 20 + bob], [lean + 7, 34], [lean - 7, 34]], APRON));
         drawArms(canvas, pose, ArmPlace.BehindBody, ARMS);
         drawArms(canvas, pose, ArmPlace.BeforeBody, ARMS);
-        drawHead(canvas, left, top, pose.mood, {skin: SKIN, brow: BEARD, cheek: flat(0xec9c84)});
+        drawHead(canvas, left, top, pose.mood, {skin: SKIN, brow: BEARD, cheek: flat("#ec9c84")});
         canvas.detail(layer => layer.stamp(["  g  gggg  g", "ggg  g g   g", "  g  g g  g ", "   gg   gg  "], left + 2, top + 4, {g: GLASSES}));
         canvas.layer(layer => layer.stamp(["bbb", "bbbb", "bbbb", "bbb", "bbb"], left - 1, top + 3, {b: BEARD}));
         canvas.layer(layer => layer.stamp([
@@ -39,7 +39,7 @@ export const SHOPKEEPER: PersonArt = {
             "    bbbbb    ",
         ], left, top + 8, {b: BEARD}));
         const mouth = pose.mood === Mood.Sad ? GAPING_MOUTH : SMALL_MOUTH;
-        canvas.detail(layer => layer.stamp(mouth, left + 6, top + 10, {m: flat(0x7a2c30)}).put(left + 3, top + 1, flat(0xfff0d8)).put(left + 4, top + 1, flat(0xfff0d8)));
+        canvas.detail(layer => layer.stamp(mouth, left + 6, top + 10, {m: flat("#7a2c30")}).put(left + 3, top + 1, flat("#fff0d8")).put(left + 4, top + 1, flat("#fff0d8")));
         canvas.detail(layer => layer.stamp(["r  r", "rrrr", "r  r"], left + 5, top + 15, {r: BOW_TIE}));
     },
 };

@@ -3,7 +3,7 @@ import {EntityQuery} from "../../src/engine/core";
 import type {Component, ComponentCtor, Entity} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {BoxCollider, CapsuleCollider, PhysicsBody, SphereCollider} from "../../src/engine/physics";
-import {Camera, ScreenSize} from "../../src/engine/rendering";
+import {Camera, Color, ScreenSize} from "../../src/engine/rendering";
 import {RenderMesh} from "../../src/engine/rendering/3d";
 import {LocalPosition} from "../../src/engine/translation";
 import {UiText} from "../../src/engine/ui";
@@ -43,8 +43,8 @@ const LEAST_SHEEP_IN_A_QUARTER = 3;
 const TICKS_ROLLING = 120;
 const TICKS_FALLING = 60;
 const TICKS_AFTER_DROP = 90;
-const FREE_COLOR = 0x8f7fd6;
-const PRESSED_COLOR = 0x35d0a5;
+const FREE_COLOR = Color.hex("#8f7fd6");
+const PRESSED_COLOR = Color.hex("#35d0a5");
 const HALF = 0.5;
 const RUN_TIMEOUT_MS = 60_000;
 
@@ -105,7 +105,7 @@ function changeBodies(run: AnyExampleRun, change: Partial<PhysicsBody>): void {
     for (const entity of entitiesWith(run, FallsAgain, PhysicsBody)) Object.assign(run.world.entityManager.getComponent<PhysicsBody>(entity, PhysicsBody)!, change);
 }
 
-function platesOf(run: AnyExampleRun): readonly {readonly bodies: number, readonly color: number}[] {
+function platesOf(run: AnyExampleRun): readonly {readonly bodies: number, readonly color: Color}[] {
     const {entityManager} = run.world;
     return entitiesWith(run, Plate).map(entity => ({
         bodies: entityManager.getComponent<Plate>(entity, Plate)!.bodiesOnIt,

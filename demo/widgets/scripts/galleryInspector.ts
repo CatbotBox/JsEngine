@@ -1,11 +1,12 @@
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {GallerySystem} from "./gallerySystem";
 import {Input} from "@jsengine/engine/input";
-import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
+import {formattedNumber, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
 import type {UiVectorFieldView} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components";
 import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDockLayout";
 import {projectInputActionsOf} from "../generated/inputActions";
+import {hexColorText} from "@jsengine/engine/rendering";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {GalleryDockSystem} from "./galleryDock";
 
