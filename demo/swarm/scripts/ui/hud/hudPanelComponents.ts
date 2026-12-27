@@ -18,6 +18,7 @@ export class SwarmAugmentChoice extends Component {
 export class SwarmAugmentCard extends Component {
     public static readonly category = SWARM_CATEGORY;
 
+    public head: Entity = NULL_ENTITY;
     public key: Entity = NULL_ENTITY;
     public name: Entity = NULL_ENTITY;
     public owned: Entity = NULL_ENTITY;
