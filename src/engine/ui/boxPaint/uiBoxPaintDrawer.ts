@@ -71,7 +71,7 @@ export class UiBoxPaintDrawer implements UiContentDrawer {
         this._paints[node] = paint;
         this._boxes[node] = box;
         const area = nodeAreaAt(this._areas, node).copyFrom(rect);
-        if (paint.hairlineEdges === UI_HAIRLINE_EDGES.none) area.fillAcross(filledScreenEdges(index.reachedScreenEdges[node], box));
+        if (paint.hairlineEdges === UI_HAIRLINE_EDGES.none) area.growToScreenEdges(filledScreenEdges(index.reachedScreenEdges[node], box));
     }
 
     private painterAt(node: number): UiBoxPaintPainter {

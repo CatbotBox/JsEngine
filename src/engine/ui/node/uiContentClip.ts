@@ -1,7 +1,8 @@
+import {AXIS_X, AXIS_Y} from "../layout/flexAxis";
 import type {UiContentBox} from "./uiContentBox";
 import type {UiDrawList} from "./uiDrawList";
 import type {UiRect} from "./uiRect";
-import {fillsAcrossX, fillsAcrossY} from "./uiScreenEdges";
+import {filledExtentOn, filledStartOn} from "./uiScreenEdges";
 
 export class UiNodeArea {
     public x = 0;
@@ -25,15 +26,11 @@ export class UiNodeArea {
         return this;
     }
 
-    public fillAcross(filledEdges: number): void {
-        if (fillsAcrossX(filledEdges)) {
-            this.x = this.clipLeft;
-            this.width = this.clipRight - this.clipLeft;
-        }
-        if (fillsAcrossY(filledEdges)) {
-            this.y = this.clipTop;
-            this.height = this.clipBottom - this.clipTop;
-        }
+    public growToScreenEdges(filledEdges: number): void {
+        this.width = filledExtentOn(AXIS_X, filledEdges, this.x, this.width, this.clipLeft, this.clipRight);
+        this.height = filledExtentOn(AXIS_Y, filledEdges, this.y, this.height, this.clipTop, this.clipBottom);
+        this.x = filledStartOn(AXIS_X, filledEdges, this.x, this.clipLeft);
+        this.y = filledStartOn(AXIS_Y, filledEdges, this.y, this.clipTop);
     }
 }
 

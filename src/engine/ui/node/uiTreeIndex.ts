@@ -121,8 +121,8 @@ export class UiTreeIndex extends Resource {
         return index;
     }
 
-    public reachScreenEdges(root: number, reachedEdges: number): void {
-        this._reachedScreenEdges[root] = reachedEdges;
+    public reachScreenEdges(node: number, reachedEdges: number): void {
+        this._reachedScreenEdges[node] = reachedEdges;
     }
 
     public scaleSubtree(node: number, scale: number): void {

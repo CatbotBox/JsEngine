@@ -23,6 +23,7 @@ import {UiOffset} from "./uiOffset";
 import {UiRect} from "./uiRect";
 import {UiScreenFit} from "./uiScreenFit";
 import {UiScreenFitSystem} from "./uiScreenFitSystem";
+import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiTreeIndex} from "./uiTreeIndex";
 import {UiWholeScreen} from "./uiWholeScreen";
@@ -43,6 +44,7 @@ const RIGHT_SIDE: CoveredScreenEdges = {...NO_COVERED_SCREEN_EDGES, right: LEFT 
 const DOUBLE_SCALE = 2;
 const PANEL_WIDTH = 6;
 const PANEL_HEIGHT = 4;
+const BAR_HEIGHT = 2;
 const WIDER_THAN_SAFE = SAFE_WIDTH + 1;
 const TALLER_THAN_SAFE = SAFE_HEIGHT + 1;
 const START = 0;
@@ -304,12 +306,11 @@ describe("drawing roots on a screen with covered edges", () => {
         coverScreenEdges(world, ALL_SIDES);
     });
 
-    test("the background of a root that fills the screen is one fill reaching the screen's edges, and its children's are not extended", () => {
-        const page = entityManager.createEntity("page", [new UiLayout(), painted()]);
-        attachChildren(entityManager, page, [entityManager.createEntity("child", [painted(), fixedSize(PANEL_WIDTH, PANEL_HEIGHT)])]);
-        expect(drawn(UI_DRAW_FILL)).toEqual([[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT], [LEFT, TOP, PANEL_WIDTH, PANEL_HEIGHT]]);
+    test("the background of a root that fills the screen is one fill reaching the screen's edges", () => {
+        entityManager.createEntity("page", [new UiLayout(), painted()]);
+        expect(drawn(UI_DRAW_FILL)).toEqual([[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]]);
         coverScreenEdges(world, NO_COVERED_SCREEN_EDGES);
-        expect(drawn(UI_DRAW_FILL)).toEqual([[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT], [0, 0, PANEL_WIDTH, PANEL_HEIGHT]]);
+        expect(drawn(UI_DRAW_FILL)).toEqual([[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]]);
     });
 
     test("a background reaches the screen's edges only on the axis its root fills", () => {
@@ -334,6 +335,109 @@ describe("drawing roots on a screen with covered edges", () => {
     test("a root with UiWholeScreen draws over the whole screen, border included", () => {
         entityManager.createEntity("frame", [new UiLayout(), painted({border: "single"}), new UiWholeScreen()]);
         expect([drawn(UI_DRAW_FILL), drawn(UI_DRAW_BORDER)]).toEqual([[[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]], [[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]]]);
+    });
+});
+
+describe("drawing nodes inside a root on a screen with covered edges", () => {
+    let world: World;
+    let entityManager: EntityManager;
+
+    function drawn(kind: number = UI_DRAW_FILL): Quad[] {
+        world.step();
+        return drawnCommandsOf(world.resources.get(UiDrawList)).filter(command => command.kind === kind).map(({x, y, width, height}): Quad => [x, y, width, height]);
+    }
+
+    function node(...components: readonly Component[]): Entity {
+        return entityManager.createEntity("node", components);
+    }
+
+    function rootOf(children: readonly Entity[], ...components: readonly Component[]): void {
+        attachChildren(entityManager, node(Object.assign(new UiLayout(), {align: "stretch"}), ...components), children);
+    }
+
+    function bar(...components: readonly Component[]): Entity {
+        return node(painted(), sized("fit", "fixed", {height: BAR_HEIGHT}), ...components);
+    }
+
+    beforeEach(() => {
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem, UiDrawListSystem, UiBoxPaintSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
+        insertRenderBackendMarker(world, "gpu");
+        coverScreenEdges(world, ALL_SIDES);
+    });
+
+    test("bars across a header reach the screen's sides, and only their backgrounds do", () => {
+        const texts = [node(labelled("text")), node(labelled("text"))], bars = [bar(clickable(), new UiLayout()), bar(clickable(), new UiLayout())];
+        bars.forEach((each, index) => attachChildren(entityManager, each, [texts[index]]));
+        rootOf(bars, sized("fill", "fit"), anchored(START, START));
+        expect(drawn()).toEqual([[0, TOP, SCREEN_WIDTH, BAR_HEIGHT], [0, TOP + BAR_HEIGHT, SCREEN_WIDTH, BAR_HEIGHT]]);
+        expect(bars.map(each => rectOf(entityManager, each))).toEqual([[LEFT, TOP, SAFE_WIDTH, BAR_HEIGHT], [LEFT, TOP + BAR_HEIGHT, SAFE_WIDTH, BAR_HEIGHT]]);
+        expect(texts.map(each => rectOf(entityManager, each)[0])).toEqual([LEFT, LEFT]);
+        const clicks = [LEFT - 1, LEFT].map(x => {
+            stepWith(world, clickAt(x, TOP));
+            return namedEvents(world, CLICKS).length;
+        });
+        expect(clicks).toEqual([0, 1]);
+    });
+
+    test("a background continues past the edges its node touches and past no other", () => {
+        const corners: readonly (readonly [UiOffset, Quad])[] = [
+            [anchored(START, CENTER), [0, TOP + (SAFE_HEIGHT - PANEL_HEIGHT) * CENTER, LEFT + PANEL_WIDTH, PANEL_HEIGHT]],
+            [anchored(CENTER, START), [LEFT + (SAFE_WIDTH - PANEL_WIDTH) * CENTER, 0, PANEL_WIDTH, TOP + PANEL_HEIGHT]],
+            [anchored(END, END), [SAFE_END_X - PANEL_WIDTH, SAFE_END_Y - PANEL_HEIGHT, PANEL_WIDTH + RIGHT, PANEL_HEIGHT + BOTTOM]],
+            [anchored(CENTER, CENTER), [LEFT + (SAFE_WIDTH - PANEL_WIDTH) * CENTER, TOP + (SAFE_HEIGHT - PANEL_HEIGHT) * CENTER, PANEL_WIDTH, PANEL_HEIGHT]],
+            [anchored(START, START, INWARD, INWARD), [LEFT + INWARD, TOP + INWARD, PANEL_WIDTH, PANEL_HEIGHT]],
+        ];
+        rootOf(corners.map(([offset]) => node(painted(), fixedSize(PANEL_WIDTH, PANEL_HEIGHT), offset)));
+        expect(drawn()).toEqual(corners.map(([, quad]) => quad));
+    });
+
+    test("a node of its own scale continues past the edge in its own units", () => {
+        rootOf([bar(scaled(DOUBLE_SCALE))]);
+        expect(drawn()).toEqual([[0, 0, SCREEN_WIDTH / DOUBLE_SCALE, (TOP + BAR_HEIGHT) / DOUBLE_SCALE]]);
+    });
+
+    for (const [name, clipping] of [["a scroll area", new UiScroll()], ["a node that clips", Object.assign(new UiLayout(), {clip: true})]] as const) {
+        test(`nothing inside ${name} continues past the edge`, () => {
+            const area = node(clipping, sized("fill", "fill"));
+            attachChildren(entityManager, area, [bar()]);
+            rootOf([area]);
+            expect(drawn()).toEqual([[LEFT, TOP, SAFE_WIDTH, BAR_HEIGHT]]);
+        });
+    }
+
+    test("a bordered or rounded node stays inside the safe part, and so does a see-through fill with a hairline", () => {
+        const fill = {fillColor: TextColor.BLUE, fillOpacity: HALF_OPACITY};
+        rootOf([
+            node(painted({border: "single"}), sized("fit", "fixed", {height: BAR_HEIGHT})), node(painted({cornerRadius: CORNER_RADIUS}), sized("fit", "fixed", {height: BAR_HEIGHT})),
+            node(new UiBox(), boxPaintOf(fill), sized("fit", "fixed", {height: BAR_HEIGHT})),
+            node(new UiBox(), boxPaintOf({...fill, hairlineEdges: "all", hairlineColor: TextColor.WHITE}), sized("fit", "fixed", {height: BAR_HEIGHT})),
+        ], sized("fill", "fit"));
+        const row = (index: number): Quad => [LEFT, TOP + index * BAR_HEIGHT, SAFE_WIDTH, BAR_HEIGHT];
+        expect([drawn(UI_DRAW_FILL), drawn(UI_DRAW_PAINTER)]).toEqual([[row(0), row(1)], [[0, TOP + 2 * BAR_HEIGHT, SCREEN_WIDTH, BAR_HEIGHT], row(3)]]);
+    });
+
+    test("a root that is smaller than the screen or covers all of it changes nothing for the nodes inside it", () => {
+        rootOf([bar()], fixedSize(SAFE_WIDTH, PANEL_HEIGHT), anchored(START, START));
+        rootOf([bar()], new UiWholeScreen());
+        expect(drawn()).toEqual([[LEFT, TOP, SAFE_WIDTH, BAR_HEIGHT], [0, 0, SCREEN_WIDTH, BAR_HEIGHT]]);
+    });
+
+    test("an empty node at the edge draws nothing over it", () => {
+        rootOf([node(painted(), fixedSize(0, PANEL_HEIGHT), anchored(START, START))]);
+        expect(drawn().filter(([, , width]) => width > 0)).toEqual([]);
+    });
+
+    test("uncovering the edges leaves nothing behind", () => {
+        rootOf([bar(), bar()]);
+        const covered = drawn(), index = world.resources.get(UiTreeIndex);
+        const reached = [...index.reachedScreenEdges.subarray(0, index.count)];
+        coverScreenEdges(world, NO_COVERED_SCREEN_EDGES);
+        expect(drawn()).toEqual([[0, 0, SCREEN_WIDTH, BAR_HEIGHT], [0, BAR_HEIGHT, SCREEN_WIDTH, BAR_HEIGHT]]);
+        expect([...index.reachedScreenEdges.subarray(0, index.count)]).toEqual([0, 0, 0]);
+        coverScreenEdges(world, ALL_SIDES);
+        expect(drawn()).toEqual(covered);
+        expect([...index.reachedScreenEdges.subarray(0, index.count)]).toEqual(reached);
+        expect(covered).toEqual([[0, 0, SCREEN_WIDTH, TOP + BAR_HEIGHT], [0, TOP + BAR_HEIGHT, SCREEN_WIDTH, BAR_HEIGHT]]);
     });
 });
 

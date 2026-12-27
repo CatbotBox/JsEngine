@@ -31,6 +31,7 @@ import {UiRootSettingsWatch} from "./uiRootSettingsWatch";
 import {rootScreenInsets, safeHeightOf, safeWidthOf} from "./uiSafeArea";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiSceneRootOrderWatch} from "./uiSceneRootOrderWatch";
+import {reachScreenEdges} from "./uiScreenEdges";
 import {UiScroll} from "./uiScroll";
 import {COLUMN_METRICS} from "../text/textMetrics";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
@@ -221,7 +222,7 @@ export class UiLayoutSystem extends System {
         for (let i = 0; i < roots.length; i++) {
             const scale = scales[i];
             const insets = rootScreenInsets(index, i, covered, screenWidth, screenHeight);
-            index.reachScreenEdges(roots[i], this._flexLayout.relayout(tree, roots[i], screenWidth / scale, screenHeight / scale, insets));
+            reachScreenEdges(index, this._flexLayout, roots[i], this._flexLayout.relayout(tree, roots[i], screenWidth / scale, screenHeight / scale, insets));
         }
     }
 

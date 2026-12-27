@@ -1,6 +1,7 @@
 import {System} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {TextColor} from "../../rendering/textColor";
+import {AXIS_X, AXIS_Y} from "../layout/flexAxis";
 import type {FlexContainerStyle} from "../layout/flexStyle";
 import {UiBox, uiBoxBackground, uiBoxBorderColor} from "./uiBox";
 import {UiContentBox} from "./uiContentBox";
@@ -12,7 +13,7 @@ import {UiLayout} from "./uiLayout";
 import {uiTextMetricsOf} from "./uiLayoutHooks";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y, UiRect} from "./uiRect";
-import {filledScreenEdges, fillsAcrossX, fillsAcrossY} from "./uiScreenEdges";
+import {filledExtentOn, filledScreenEdges, filledStartOn} from "./uiScreenEdges";
 import {UiScroll} from "./uiScroll";
 import {emitScrollbars} from "./uiScrollbarDraw";
 import {NO_UI_STATE, UiState} from "./uiState";
@@ -167,8 +168,9 @@ export class UiDrawListSystem extends System {
         if (box !== undefined) {
             const background = uiBoxBackground(box, stateBits);
             if (!TextColor.isDefault(background)) {
-                const filledEdges = filledScreenEdges(reachedEdges, box), acrossX = fillsAcrossX(filledEdges), acrossY = fillsAcrossY(filledEdges);
-                list.fillRect(acrossX ? clipLeft : x, acrossY ? clipTop : y, acrossX ? clipRight - clipLeft : width, acrossY ? clipBottom - clipTop : height, background, box.cornerRadius);
+                const filledEdges = filledScreenEdges(reachedEdges, box);
+                const filledWidth = filledExtentOn(AXIS_X, filledEdges, x, width, clipLeft, clipRight), filledHeight = filledExtentOn(AXIS_Y, filledEdges, y, height, clipTop, clipBottom);
+                list.fillRect(filledStartOn(AXIS_X, filledEdges, x, clipLeft), filledStartOn(AXIS_Y, filledEdges, y, clipTop), filledWidth, filledHeight, background, box.cornerRadius);
             }
             if (box.border !== "none") list.border(x, y, width, height, box.border, uiBoxBorderColor(box, stateBits), box.cornerRadius);
         }

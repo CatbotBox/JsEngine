@@ -1,7 +1,7 @@
 import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf, grownAxisArrays, grownColumn, grownFlags, remapAxisArrays, remapColumn, remapFlags} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexIncoming} from "./flexIncoming";
-import {anchoredStartBetweenInsets, FLEX_REACHES_NO_SCREEN_EDGES, insetEndOn, insetStartOn, isInsetOn, NO_SCREEN_INSETS, screenEdgesOn} from "./flexScreenInsets";
+import {anchoredStartBetweenInsets, endScreenEdgeOn, FLEX_REACHES_NO_SCREEN_EDGES, insetEndOn, insetStartOn, isInsetOn, NO_SCREEN_INSETS, screenEdgesOn, startScreenEdgeOn} from "./flexScreenInsets";
 import type {FlexScreenInsets} from "./flexScreenInsets";
 import {FlexScrollbars} from "./flexScrollbars";
 import {adornmentColumnsOf, borderInsetOf} from "./flexStyle";
@@ -54,7 +54,8 @@ const NOT_FROZEN = 0;
 const FROZEN = 1;
 const INSET_SIDES_PER_AXIS = 2;
 const OVERFLOW_EPSILON_UNITS = 1e-6;
-const SAME_EXTENT_EPSILON_UNITS = 1e-6;
+const SAME_PLACE_EPSILON_UNITS = 1e-6;
+const NO_EXTENT_UNITS = 0;
 const IGNORE_OVERFLOW = false;
 const RESERVE_ON_OVERFLOW = true;
 const SCREEN_SLOTS = 1;
@@ -195,6 +196,10 @@ function contentSizeOn(textExtent: TextExtent | undefined, adornmentColumns: num
 
 function wrappedLineCount(text: FlexTextContent, widthUnits: number, metrics: UiTextMetrics): number {
     return text.formatted?.lineCountAt(widthUnits, metrics) ?? wrapTextLines(text.text, widthUnits, metrics).length;
+}
+
+function isSamePlace(units: number, otherUnits: number): boolean {
+    return Math.abs(units - otherUnits) <= SAME_PLACE_EPSILON_UNITS;
 }
 
 function alignedStart(align: UiAlign, freeSpace: number): number {
@@ -353,6 +358,18 @@ export class FlexLayout {
         return reachedEdges;
     }
 
+    public touchedScreenEdges(root: number, node: number, rootUnitsPerUnit: number, edgesOfRoot: number): number {
+        let touchedEdges = FLEX_REACHES_NO_SCREEN_EDGES;
+        if (this._extent[AXIS_X][node] <= NO_EXTENT_UNITS || this._extent[AXIS_Y][node] <= NO_EXTENT_UNITS) return touchedEdges;
+        for (const axis of AXES) {
+            const position = this._position[axis], extent = this._extent[axis], clipStart = this._clipStart[axis], clipEnd = this._clipEnd[axis];
+            const start = position[node] * rootUnitsPerUnit, end = start + extent[node] * rootUnitsPerUnit;
+            if (isSamePlace(start, position[root]) && isSamePlace(clipStart[node] * rootUnitsPerUnit, clipStart[root])) touchedEdges |= startScreenEdgeOn(axis);
+            if (isSamePlace(end, position[root] + extent[root]) && isSamePlace(clipEnd[node] * rootUnitsPerUnit, clipEnd[root])) touchedEdges |= endScreenEdgeOn(axis);
+        }
+        return touchedEdges & edgesOfRoot;
+    }
+
     private measureChanged(tree: FlexLayoutTree, rootIndex: number, end: number): void {
         const subtreeEnd = tree.subtreeEnd, changes = this._changes, subtree = this._subtree;
         for (let node = end - 1; node >= rootIndex; node--) {
@@ -499,7 +516,7 @@ export class FlexLayout {
     private fillsScreenOn(tree: FlexLayoutTree, screen: number, root: number, axis: Axis): boolean {
         const size = tree.sizes[root];
         if (size === undefined) return tree.offsets[root] === undefined;
-        return modeOn(size, axis) === "fill" && Math.abs(this._extent[axis][root] - this._extent[axis][screen]) <= SAME_EXTENT_EPSILON_UNITS;
+        return modeOn(size, axis) === "fill" && isSamePlace(this._extent[axis][root], this._extent[axis][screen]);
     }
 
     private anchorBetweenInsets(tree: FlexLayoutTree, screen: number, root: number, axis: Axis, insets: FlexScreenInsets): void {

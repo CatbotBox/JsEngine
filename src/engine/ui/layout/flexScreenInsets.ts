@@ -18,11 +18,21 @@ const WHOLE_INSET = 1;
 export const NO_SCREEN_INSETS: FlexScreenInsets = {left: NO_INSET_UNITS, top: NO_INSET_UNITS, right: NO_INSET_UNITS, bottom: NO_INSET_UNITS};
 
 export const FLEX_REACHES_NO_SCREEN_EDGES = 0;
-export const FLEX_REACHES_SCREEN_EDGES_X = 1;
-export const FLEX_REACHES_SCREEN_EDGES_Y = 2;
+export const FLEX_REACHES_LEFT_SCREEN_EDGE = 1;
+export const FLEX_REACHES_RIGHT_SCREEN_EDGE = 2;
+export const FLEX_REACHES_TOP_SCREEN_EDGE = 4;
+export const FLEX_REACHES_BOTTOM_SCREEN_EDGE = 8;
+
+export function startScreenEdgeOn(axis: Axis): number {
+    return axis === AXIS_X ? FLEX_REACHES_LEFT_SCREEN_EDGE : FLEX_REACHES_TOP_SCREEN_EDGE;
+}
+
+export function endScreenEdgeOn(axis: Axis): number {
+    return axis === AXIS_X ? FLEX_REACHES_RIGHT_SCREEN_EDGE : FLEX_REACHES_BOTTOM_SCREEN_EDGE;
+}
 
 export function screenEdgesOn(axis: Axis): number {
-    return axis === AXIS_X ? FLEX_REACHES_SCREEN_EDGES_X : FLEX_REACHES_SCREEN_EDGES_Y;
+    return startScreenEdgeOn(axis) | endScreenEdgeOn(axis);
 }
 
 export function insetStartOn(insets: FlexScreenInsets, axis: Axis): number {

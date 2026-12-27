@@ -15,6 +15,7 @@ import {UiLayoutTree, WATCHED_NODE_COMPONENTS} from "../ui/node/uiLayoutTree";
 import {UiRect} from "../ui/node/uiRect";
 import {rootScreenInsets, safeHeightOf, safeWidthOf} from "../ui/node/uiSafeArea";
 import {UiScaleSnapping} from "../ui/node/uiScaleSnapping";
+import {reachScreenEdges} from "../ui/node/uiScreenEdges";
 import {UiScroll} from "../ui/node/uiScroll";
 import {UiScrollLayoutSystem} from "../ui/node/uiScrollLayoutSystem";
 import {NOT_IN_TREE, UiTreeIndex} from "../ui/node/uiTreeIndex";
@@ -120,7 +121,7 @@ export class UiFullLayoutCheckSystem extends System {
         for (let i = 0; i < index.roots.length; i++) {
             const scale = index.rootScales[i];
             const insets = rootScreenInsets(index, i, covered, screenWidth, screenHeight);
-            index.reachScreenEdges(index.roots[i], layout.layout(flexTree, index.roots[i], screenWidth / scale, screenHeight / scale, insets));
+            reachScreenEdges(index, layout, index.roots[i], layout.layout(flexTree, index.roots[i], screenWidth / scale, screenHeight / scale, insets));
         }
         const mismatches: string[] = [];
         this.compareIndex(index, mismatches);
