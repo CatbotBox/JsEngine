@@ -1,5 +1,6 @@
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
+import type {SiteAnswer} from "../online/siteRequests";
 import type {PlatformSite} from "../platform/platform";
 import {saveDataOf} from "../saveData/saveData";
 import type {SaveData} from "../saveData/saveData";
@@ -8,7 +9,6 @@ import type {LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
 import {leaderboardPageFrom, onlineOfferFrom} from "./onlineProtocol";
 import type {LeaderboardPage, ScoreDetails} from "./onlineProtocol";
 import {OnlineSite, SITE_REQUEST_TIMEOUT_MS} from "./onlineSite";
-import type {SiteAnswer} from "./onlineSite";
 import {isSamePlayer, playerNameOf} from "./playerName";
 import {boardTextOf, fittingScore, NO_PLAYER_NAME, UnsentScores} from "./unsentScores";
 import type {DeclaredBoard, UnsentScore} from "./unsentScores";

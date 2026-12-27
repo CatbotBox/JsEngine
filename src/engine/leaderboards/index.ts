@@ -15,12 +15,11 @@ export {LEADERBOARD_SYSTEMS} from "./leaderboardSystems";
 export {ordinalText, playerNameText, scoreLineText, scoreResultOf} from "./leaderboardTexts";
 export type {ScoreResult} from "./leaderboardTexts";
 export {REFRESH_REST_MS, RestedRefresh} from "./restedRefresh";
+export {JSON_CONTENT_TYPE, ONLINE_FOLDER} from "../online/onlineAddress";
 export {
-    JSON_CONTENT_TYPE,
     leaderboardPageFrom,
     leaderboardPath,
     MAX_SCORE_BODY_BYTES,
-    ONLINE_FOLDER,
     ONLINE_FORMAT,
     ONLINE_VERSION,
     onlineOfferFrom,
