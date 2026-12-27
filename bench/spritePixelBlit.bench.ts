@@ -1,5 +1,6 @@
 import {createHash} from "crypto";
 import {Mulberry32Random} from "../src/engine/math/randomSource";
+import {Color} from "../src/engine/rendering";
 import {SpriteImage} from "../src/engine/rendering/2d/spriteImage";
 import {PixelFramebuffer} from "../src/backends/pixels/pixelFramebuffer";
 import {SpritePixelRasterizer, spritePixelsToPx} from "../src/backends/pixels/2d/spritePixelRasterizer";
@@ -7,7 +8,7 @@ import type {SpritePixelRasterizerConfig, SpritePixelSource} from "../src/backen
 import {formatMs, median} from "./_harness";
 
 const FRAMEBUFFER_SIZE = {widthPx: 1280, heightPx: 720};
-const BACKGROUND_RGB = 0x101018;
+const BACKGROUND_RGB = Color.hex("#101018");
 const PX_PER_SPRITE_PIXEL = 8;
 const SPRITE_COUNTS = [1000, 10000, 50000];
 const SAMPLES = 15;
@@ -21,15 +22,15 @@ const PATTERN_EVERY = 4;
 const HASH_PREVIEW_CHARS = 12;
 const DEPTH_FADE: SpritePixelRasterizerConfig = {maxDepthFade: 40};
 
-const SOLID = SpriteImage.solid(1, 1, 0xFFFFFF);
-const PATTERN = SpriteImage.fromPattern(["rgr", "g.g", "rgr"], {r: 0xFF4040, g: 0x40FF40});
+const SOLID = SpriteImage.solid(1, 1, Color.hex("#ffffff"));
+const PATTERN = SpriteImage.fromPattern(["rgr", "g.g", "rgr"], {r: Color.hex("#ff4040"), g: Color.hex("#40ff40")});
 
 interface SpriteDraw {
     readonly image: SpritePixelSource;
     readonly xPx: number;
     readonly yPx: number;
     readonly depth: number;
-    readonly tint: number;
+    readonly tint: Color;
     readonly opacity: number;
 }
 
@@ -40,7 +41,7 @@ function spriteDraws(count: number): SpriteDraw[] {
         xPx: Math.floor(random.next() * FRAMEBUFFER_SIZE.widthPx) - PX_PER_SPRITE_PIXEL,
         yPx: Math.floor(random.next() * FRAMEBUFFER_SIZE.heightPx) - PX_PER_SPRITE_PIXEL,
         depth: random.next() * MAX_DEPTH,
-        tint: Math.floor(random.next() * RGB_RANGE),
+        tint: Color.packedRgb(Math.floor(random.next() * RGB_RANGE)),
         opacity: i % TRANSLUCENT_EVERY === 0 ? HALF_OPACITY : 1,
     }));
 }

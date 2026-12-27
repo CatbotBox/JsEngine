@@ -1,5 +1,6 @@
 import type {DebugWorld, Entity} from "../../src/engine/core";
 import type {StartedGame} from "../../src/engine/project/startGameTypes";
+import type {Color} from "../../src/engine/rendering";
 import {RenderPasses} from "../../src/engine/rendering/renderPasses";
 import type {RenderPassKind} from "../../src/engine/rendering/renderPasses";
 import {GREEN_SHIFT, RED_SHIFT, resolveTextColorRgb, TextColor} from "../../src/engine/rendering";
@@ -39,7 +40,7 @@ interface BackendRun<Frame> {
     start(world: DebugWorld, project: DemoProject): Promise<StartedGame>;
     same(a: Frame, b: Frame): boolean;
     drawnArea(frame: Frame): number;
-    outlined(frame: Frame, node: EditorUiNode, borderRgb: number): boolean;
+    outlined(frame: Frame, node: EditorUiNode, borderRgb: Color): boolean;
 }
 
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 960, heightPx: 540};
@@ -123,7 +124,7 @@ function middleColumns(left: number, right: number): [number, number] {
     return [Math.ceil(left + width * MIDDLE_START), Math.floor(left + width * MIDDLE_END)];
 }
 
-function pixelOutlined(frame: PixelFrame, node: EditorUiNode, borderRgb: number): boolean {
+function pixelOutlined(frame: PixelFrame, node: EditorUiNode, borderRgb: Color): boolean {
     const unitWidthPx = frame.pixelsPerScreenUnitX, unitHeightPx = frame.pixelsPerScreenUnitY;
     const top = Math.round(node.rect.y * unitHeightPx), rowBottom = Math.round((node.rect.y + node.rootScale) * unitHeightPx);
     const [from, to] = middleColumns(Math.round(node.rect.x * unitWidthPx), Math.round((node.rect.x + node.rect.width) * unitWidthPx));
