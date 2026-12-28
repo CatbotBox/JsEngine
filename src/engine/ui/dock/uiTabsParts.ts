@@ -1,6 +1,7 @@
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {NotSaved} from "../../scene/notSaved";
 import {Parent} from "../../translation/parent";
 import {lineWidthUnits} from "../text/textColumns";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -81,7 +82,7 @@ export function tabsStripComponents(tabs: Entity, theme: Readonly<UiTabsTheme>):
     size.width = FILL_WEIGHT;
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
-    return [tabsPart(tabs, NO_ROW_INDEX, UI_TABS_PART_ROLES.strip), layout, box, scroll, size, focusable, new Parent(tabs)];
+    return [tabsPart(tabs, NO_ROW_INDEX, UI_TABS_PART_ROLES.strip), layout, box, scroll, size, focusable, new Parent(tabs), new NotSaved()];
 }
 
 export function tabsTitleComponents(look: TabsTitleLook, tabs: Entity, strip: Entity, index: number, label: string): Component[] {

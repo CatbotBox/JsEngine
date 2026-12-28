@@ -1,5 +1,6 @@
 import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Entity, World} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {UiContentBox} from "../node/uiContentBox";
@@ -76,7 +77,7 @@ export function beginTreeRename(world: World, view: Entity, key: UiTreeKey): boo
     rename.key = key;
     const name = (entityManager.nameOf(view) ?? UNNAMED_TREE) + RENAME_NAME_SUFFIX;
     const buffer = commandBufferOf(world);
-    const components = [new Parent(view), renameField(source.labelOf(view, key)), renameBox(world), offset, renameSize(width, rowHeight), new UiFocusable(), rename];
+    const components = [new Parent(view), renameField(source.labelOf(view, key)), renameBox(world), offset, renameSize(width, rowHeight), new UiFocusable(), rename, new NotSaved()];
     state.renameField = buffer.createEntity(name, components);
     return true;
 }

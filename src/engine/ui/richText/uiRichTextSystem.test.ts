@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {entitiesByName, entityCounts, reloadedUiWorld} from "../../testing/reloadedUiWorld";
 import {attachChildren, clickAt, componentOf, createUiTestWorld, drawnCommandsOf, fixedSize, fixedWidth, pointerAt, rectOf, scaled, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {EntityQuery} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -30,6 +31,7 @@ const PARAGRAPH_WIDTH = 12;
 const VIEW_HEIGHT = 4;
 const PARAGRAPHS = 20;
 const TWICE = 2;
+const SYSTEMS = [UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_RICH_TEXT_SYSTEMS];
 const LINKED: readonly UiRichTextSpan[] = [{text: "see the "}, {text: "guide pages", link: "guide.md"}, {text: " now"}];
 
 describe("UiRichText", () => {
@@ -58,7 +60,7 @@ describe("UiRichText", () => {
     }
 
     beforeEach(() => {
-        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_RICH_TEXT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
+        ({world, entityManager} = createUiTestWorld(SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     function page(children: readonly Entity[], ...components: readonly Component[]): Entity {
@@ -156,5 +158,17 @@ describe("UiRichText", () => {
         world.step();
         const parts = new EntityQuery(world, [UiRect]).stream({optional: {rect: UiRect, text: UiText, state: UiRichTextState}}, {filterLastUpdated: stamp});
         expect([list.version, parts.hasAny()]).toEqual([version, false]);
+    });
+
+    test("after a reload each link is there once and can be chosen", () => {
+        page([richText(LINKED)], fixedWidth(PARAGRAPH_WIDTH));
+        settle();
+        const counts = entityCounts(world);
+        ({world, entityManager} = reloadedUiWorld(world, SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
+        settle();
+        expect(entityCounts(world)).toEqual(counts);
+        const [x, y] = rectOf(entityManager, linkOf(entitiesByName(world).get("text")![0]));
+        stepWith(world, clickAt(x, y));
+        expect(chosen()).toEqual(["text guide.md"]);
     });
 });

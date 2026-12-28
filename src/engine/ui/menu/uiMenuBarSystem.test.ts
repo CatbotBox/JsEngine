@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {entitiesByName, entityCounts, reloadedUiWorld} from "../../testing/reloadedUiWorld";
 import {ALT, centreOf, componentOf, createUiTestWorld, labelled, pointerAt, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
@@ -34,6 +35,7 @@ const TITLE_PADDING_Y = 0.25;
 const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
 const FILE = 0, EDIT = 1, VIEW = 2;
+const SYSTEMS = [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS];
 
 const MENUS: readonly UiMenuBarMenu[] = [
     {label: "File", items: [menuItem("file.new", "New"), UI_MENU_SEPARATOR, submenuItem("file.recent", "Recent", [menuItem("file.recent.a", "a.json")])]},
@@ -99,7 +101,7 @@ describe("UiMenuBarSystem", () => {
     }
 
     beforeEach(() => {
-        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
+        ({world, entityManager} = createUiTestWorld(SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         bar = entityManager.createEntity("bar", [Object.assign(new UiMenuBar(), {menus: MENUS}), Object.assign(new UiLayout(), {direction: "row"})]);
         editor = entityManager.createEntity("editor", [labelled("editor"), new UiInteractable(), new UiFocusable()]);
         spawnRoot(entityManager, [bar, editor]);
@@ -240,5 +242,17 @@ describe("UiMenuBarSystem", () => {
         click(title(FILE));
         settle(...tapKey(Key.F10));
         expect([openLabel(), focused()]).toEqual(["none", "editor"]);
+    });
+
+    test("after a reload the bar has each title once, no menu is left open, and a title opens its menu", () => {
+        const counts = entityCounts(world);
+        click(title(FILE));
+        ({world, entityManager} = reloadedUiWorld(world, SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
+        [bar] = entitiesByName(world).get("bar")!;
+        componentOf(entityManager, bar, UiMenuBar).menus = MENUS;
+        settle();
+        expect([entityCounts(world), openLabel()]).toEqual([counts, "none"]);
+        click(title(EDIT));
+        expect(openLabel()).toBe("Undo");
     });
 });

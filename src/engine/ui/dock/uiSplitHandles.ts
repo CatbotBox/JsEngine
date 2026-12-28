@@ -1,4 +1,5 @@
 import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import type {UiDirection} from "../layout/flexStyle";
@@ -39,7 +40,7 @@ export function splitHandleComponents(split: Entity, gap: number, place: SplitHa
     hitTest.mode = UI_HIT_TEST_MODES.never;
     interactable.click = false;
     interactable.disabled = disabled;
-    return [handle, offset, size, hitTest, interactable, new UiFocusable(), new Parent(split)];
+    return [handle, offset, size, hitTest, interactable, new UiFocusable(), new Parent(split), new NotSaved()];
 }
 
 export function splitHandlePlaces(axis: UiDirection, lengths: readonly number[], thickness: number, content: Readonly<UiContentBox>): SplitHandlePlace[] {

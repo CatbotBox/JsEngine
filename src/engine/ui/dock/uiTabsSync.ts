@@ -1,5 +1,5 @@
-import {commandBufferOf, NULL_ENTITY} from "../../core";
-import type {Entity, EntityCommandBuffer, EntityQuery, World} from "../../core";
+import {NULL_ENTITY} from "../../core";
+import type {Entity, EntityCommandBuffer, World} from "../../core";
 import {UiBox} from "../node/uiBox";
 import {UiLayout} from "../node/uiLayout";
 import {NO_ROW_INDEX} from "../list/uiRowIndex";
@@ -7,15 +7,12 @@ import type {UiTabsView} from "./uiTabs";
 import {destroyUiTabsParts, styleTabsStrip, styleTabsTitle, tabsStripComponents, tabsStripName, tabsTitleComponents, tabsTitleName} from "./uiTabsParts";
 import type {TabsTitleLook} from "./uiTabsParts";
 import {NO_TAB_TITLES, UiTabsState} from "./uiTabsState";
-import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
 import type {UiTabsTheme} from "./uiTabsTheme";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiText} from "../node/uiText";
 
 const COLUMN_DIRECTION = "column";
 const NO_GAP = 0;
-const PART_COMPONENTS = {read: {part: UiTabsPart}};
-const WITH_DISABLED_ENTITIES = {includeEntity: true, includeDisabled: true} as const;
 
 function restyleTitles(world: World, state: Readonly<UiTabsState>, look: TabsTitleLook, labels: readonly string[]): void {
     const entityManager = world.entityManager;
@@ -37,18 +34,7 @@ function rebuildTitles(world: World, entity: Entity, state: UiTabsState, look: T
     state.revealed = NO_ROW_INDEX;
 }
 
-export function takeBackUiTabsParts(parts: EntityQuery<(typeof UiTabsPart)[]>, tabs: Entity, state: UiTabsState): void {
-    const titles: Entity[] = [];
-    parts.stream(PART_COMPONENTS, WITH_DISABLED_ENTITIES).consume(({entity, part}) => {
-        if (part.tabs !== tabs) return;
-        if (part.role === UI_TABS_PART_ROLES.strip) state.strip = entity;
-        else titles[part.index] = entity;
-    });
-    state.titles = titles.filter(title => title !== undefined);
-}
-
-export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, theme: Readonly<UiTabsTheme>,
-    buffer: EntityCommandBuffer = commandBufferOf(world)): void {
+export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, theme: Readonly<UiTabsTheme>, buffer: EntityCommandBuffer): void {
     const entityManager = world.entityManager;
     const layout = entityManager.getComponent<UiLayout>(entity, UiLayout)!;
     layout.direction = COLUMN_DIRECTION;

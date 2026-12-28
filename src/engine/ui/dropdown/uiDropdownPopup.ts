@@ -1,5 +1,6 @@
 import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {borderInsetOf} from "../layout/flexStyle";
@@ -65,7 +66,7 @@ function popupRoot(anchor: Entity, anchorWidth: number, highlighted: number, cou
     scroll.verticalScrollEnabled = true;
     applyDropdownPopupLook(box, size, scroll, style, count);
     scroll.scrollY = revealedOptionScroll(TOP_SCROLL, highlighted, visibleOptionRows(style, count));
-    return [popup, box, new UiLayout(), size, scroll, new UiFocusable(), new Children(...rows)];
+    return [popup, box, new UiLayout(), size, scroll, new UiFocusable(), new Children(...rows), new NotSaved()];
 }
 
 export function openDropdownPopup(world: World, entity: Entity): void {

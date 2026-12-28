@@ -6,6 +6,7 @@ import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {ComponentSchema} from "./fieldSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import type {FieldEncodeContext} from "./fieldValueCodec";
+import {NotSaved} from "./notSaved";
 import {encodeSavedFields} from "./savedFields";
 import {FIRST_SCENE_ENTITY_ID, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "./sceneDocument";
@@ -141,8 +142,19 @@ function serializeResources(world: World, registry: ComponentSchemaRegistry, con
     return resources;
 }
 
+function isLeftOut(world: World, entity: Entity): boolean {
+    return world.entityManager.hasComponent(entity, NotSaved);
+}
+
+function isWithinLeftOut(world: World, entity: Entity): boolean {
+    for (let current: Entity | undefined = entity; current !== undefined; current = parentEntityOf(world, current)) {
+        if (isLeftOut(world, current)) return true;
+    }
+    return false;
+}
+
 export function serializeWorld(world: World, registry: ComponentSchemaRegistry, options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene {
-    const serialized = serializeRows(world, registry, sceneRowsInCreationOrder(world), options);
+    const serialized = serializeRows(world, registry, sceneRowsInCreationOrder(world).filter(row => !isWithinLeftOut(world, row.entity)), options);
     const document: SceneDocument = {format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: serialized.records};
     const resources = serializeResources(world, registry, serialized.context);
     if (resources !== undefined) document.resources = resources;
@@ -211,7 +223,7 @@ export function serializeEntityGroups(world: World, registry: ComponentSchemaReg
     allRows.forEach((row, index) => rowIndexOf.set(row.entity, index));
     const linkedChildren = linkedChildrenByParent(world, allRows);
     return groups.map(roots => {
-        const included = withLinkedDescendants(roots, linkedChildren, entity => rowIndexOf.has(entity));
+        const included = withLinkedDescendants(roots, linkedChildren, entity => rowIndexOf.has(entity) && !isLeftOut(world, entity));
         const rowIndices = [...included].map(entity => rowIndexOf.get(entity)!).sort((a, b) => a - b);
         return serializeIncluded(world, registry, roots, included, rowIndices.map(index => allRows[index]), options);
     });

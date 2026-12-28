@@ -1,4 +1,5 @@
 import type {Component, Entity} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBlocksGameInput} from "../input/uiBlocksGameInput";
@@ -29,7 +30,7 @@ export function pickerPopupComponents(anchor: Entity, width: number, theme: Read
     const box = Object.assign(new UiBox(), {background: theme.popupBackground, border: theme.popupBorder, borderColor: theme.popupBorderColor});
     const size = Object.assign(new UiSize(), {minWidth: width});
     const focusable = Object.assign(new UiFocusable(), {tabIndex: NOT_IN_TAB_ORDER});
-    return [popup, box, new UiLayout(), size, focusable, new UiBlocksGameInput(), new Children(...parts)];
+    return [popup, box, new UiLayout(), size, focusable, new UiBlocksGameInput(), new Children(...parts), new NotSaved()];
 }
 
 export function pickerSearchComponents(picker: Readonly<UiPicker>, theme: Readonly<UiPickerTheme>, root: Entity): Component[] {

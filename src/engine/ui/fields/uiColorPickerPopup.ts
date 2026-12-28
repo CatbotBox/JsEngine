@@ -2,6 +2,7 @@ import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
 import {Color} from "../../rendering/color";
 import {hexColorText} from "../../rendering/hexColor";
+import {NotSaved} from "../../scene/notSaved";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -133,7 +134,7 @@ function rootComponents(field: Entity, rgb: Color, mixed: boolean, theme: Readon
     layout.align = "start";
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
-    return [popup, picker, box, layout, focusable, new UiBlocksGameInput(), new Children(parts.row, parts.hex)];
+    return [popup, picker, box, layout, focusable, new UiBlocksGameInput(), new Children(parts.row, parts.hex), new NotSaved()];
 }
 
 export function openColorPicker(world: World, field: Entity): void {

@@ -1,5 +1,6 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "./componentCategories";
 import {componentSchema, resourceSchema, structFields} from "./componentSchemaBuilder";
+import {NotSaved} from "./notSaved";
 import {PREFAB_ASSET_TYPE} from "./prefabAssetType";
 import type {StructFieldType} from "./fieldSchema";
 import {PrefabInstance, PrefabInstanceEntity} from "./prefabInstance";
@@ -24,6 +25,11 @@ export const PREFAB_INSTANCE_SCHEMA_ENTRY: SchemaEntry = {
 export const SCENE_INSTANCE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(SceneInstance, SCENE_INSTANCE_COMPONENT_NAME).integer("sceneId").nullableString("path").category(ENGINE_COMPONENT_CATEGORIES.scene).build(),
+};
+
+export const NOT_SAVED_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(NotSaved, "NotSaved").implied().category(ENGINE_COMPONENT_CATEGORIES.scene).build(),
 };
 
 export const ACTIVE_SCENE_SCHEMA_ENTRY: SchemaEntry = {

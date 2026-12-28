@@ -29,6 +29,7 @@ import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {Parent} from "../translation/parent";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {MESH_ASSET_TYPE_NAME} from "./fieldSchema";
+import {NotSaved} from "./notSaved";
 import type {FieldSchema, FieldType} from "./fieldSchema";
 import {dataAssetDocumentText, newDataAssetDocument} from "./dataAssetDocument";
 import {dataAssetsOf} from "./dataAssets";
@@ -262,6 +263,16 @@ describe("scene serialization", () => {
         expect([report.danglingEntityRefs, report.droppedComponents]).toEqual([["entities[1].components.Parent.entity"], ["entities[0].components.Parent", "entities[1].components.Parent"]]);
         expect(entities.map(entity => world.entityManager.hasComponent(entity, Parent))).toEqual([false, false]);
         expect(positionOf(world, entities[0])).toEqual([1, 2, 3]);
+    });
+
+    test("an entity with NotSaved is left out with everything under it, unless it is itself the one asked for", () => {
+        const world = newWorld(), em = world.entityManager;
+        const shelf = em.createEntity("shelf"), popup = em.createEntity("popup", [new Parent(shelf), new NotSaved()]), row = em.createEntity("row", [new Parent(popup)]);
+        em.createEntity("book", [new Parent(shelf)]);
+        const book = {name: "book", components: {Parent: {entity: 1}}};
+        expect(serializeWorld(world, REGISTRY).document).toEqual(sceneOf({name: "shelf"}, book));
+        expect(serializeEntities(world, REGISTRY, [shelf]).entities.map(entity => em.nameOf(entity))).toEqual(["shelf", "book"]);
+        expect(serializeEntities(world, REGISTRY, [popup]).entities).toEqual([popup, row]);
     });
 
     test("unregistered component types are skipped and reported on save", () => {

@@ -35,7 +35,7 @@ import {UI_SCREEN_FIT_SCHEMA_ENTRY} from "../ui/node/uiScreenFitSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
 import type {SchemaEntry} from "./schemaEntries";
-import {ACTIVE_SCENE_SCHEMA_ENTRY, PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY, SCENE_INSTANCE_SCHEMA_ENTRY} from "./schemas";
+import {ACTIVE_SCENE_SCHEMA_ENTRY, NOT_SAVED_SCHEMA_ENTRY, PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY, SCENE_INSTANCE_SCHEMA_ENTRY} from "./schemas";
 import {NAMED_PIECE_SCHEMA_ENTRY} from "./spawnedPieceSchema";
 import * as audioSchemas from "../audio/schemas";
 
@@ -189,6 +189,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     SCENE_INSTANCE_SCHEMA_ENTRY,
     NAMED_PIECE_SCHEMA_ENTRY,
+    NOT_SAVED_SCHEMA_ENTRY,
     translationSchemas.LOCAL_TO_WORLD_SCHEMA_ENTRY,
     renderingSchemas.RENDER_BOUNDS_SCHEMA_ENTRY,
     translationSchemas.PARENT_TRANSFORM_SCHEMA_ENTRY,

@@ -3,6 +3,7 @@ import type {Component, Entity} from "../../core";
 import {Input} from "../../input/input";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
+import {NotSaved} from "../../scene/notSaved";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {UiEvents} from "../input/uiEvents";
@@ -48,7 +49,7 @@ function titleComponents(bar: Entity, index: number, label: string, theme: Reado
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
     focusable.focusOnClick = false;
-    return [title, text, box, layout, new UiInteractable(), focusable, new Parent(bar)];
+    return [title, text, box, layout, new UiInteractable(), focusable, new Parent(bar), new NotSaved()];
 }
 
 function sameLabels(a: readonly string[], b: readonly string[]): boolean {

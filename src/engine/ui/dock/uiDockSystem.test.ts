@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {entitiesByName, entityCounts, reloadedUiWorld} from "../../testing/reloadedUiWorld";
 import {centreOf, clickAt, componentOf, createUiTestWorld, drawnTextsOf, labelled, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
@@ -40,6 +41,7 @@ const SPLITTER = 1;
 const CELL_CENTRE = 0.5;
 const EDGE_ROWS_UP = 4;
 const PANELS = ["a", "b", "c"];
+const SYSTEMS = [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, UiDrawListSystem];
 
 function shape(node: DockNode | undefined): string {
     if (node === undefined) return "-";
@@ -139,8 +141,18 @@ describe("UiDock", () => {
         return {width: DEFAULT_DOCK_PANEL_MINIMUM_WIDTH, height: DEFAULT_DOCK_PANEL_MINIMUM_HEIGHT + UI_TAB_STRIP_ROWS};
     }
 
+    function reloadWith(layout: DockLayout): void {
+        ({world, entityManager} = reloadedUiWorld(world, SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
+        const named = entitiesByName(world);
+        [dock] = named.get("dock")!;
+        contents = new Map(PANELS.map(panel => [panel, named.get(`content ${panel}`)![0]]));
+        world.resources.getOrCreate(UiDockPanels).add(new Panels(() => dock, contents));
+        componentOf(entityManager, dock, UiDock).layout = layout;
+        settle();
+    }
+
     beforeEach(() => {
-        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
+        ({world, entityManager} = createUiTestWorld(SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         dock = entityManager.createEntity("dock", [Object.assign(new UiDock(), {layout: sampleLayout()})]);
         contents = new Map(PANELS.map(panel => [panel, entityManager.createEntity(`content ${panel}`, [
             labelled(`${panel} content`),
@@ -271,5 +283,20 @@ describe("UiDock", () => {
         frame(...clickTab("stack-3", 0, PointerButton.Middle));
         expect([componentOf(entityManager, dock, UiDock).maximized, shape(layout().root), drawnContents()]).toEqual([NO_MAXIMIZED_STACK, "[*a,b]", ["a content"]]);
         expect(fillsDock(nodeEntity("stack-2"))).toBe(true);
+    });
+
+    test("after a reload the dock has each split, tab strip, page and splitter once and every panel's content in its page", () => {
+        const counts = entityCounts(world), left = rectOf(nodeEntity("stack-2"));
+        reloadWith(sampleLayout());
+        expect([entityCounts(world), rectOf(nodeEntity("stack-2")), drawnContents()]).toEqual([counts, left, ["a content", "c content"]]);
+        settle(...clickTab("stack-2", 1));
+        expect(drawnContents()).toEqual(["b content", "c content"]);
+    });
+
+    test("a dock given another layout after a reload keeps the pages and nothing else of the old one", () => {
+        reloadWith(dockLayoutOf<string>(dockStack("stack-9", ["b", "c"])));
+        const parts = Object.entries(entityCounts(world)).filter(([name]) => name.startsWith("dock."));
+        expect(Object.fromEntries(parts)).toEqual({"dock.a": 1, "dock.b": 1, "dock.c": 1, "dock.preview": 1, "dock.stack-9": 1, "dock.stack-9.strip": 1, "dock.stack-9.tab": 2});
+        expect(drawnContents()).toEqual(["b content"]);
     });
 });

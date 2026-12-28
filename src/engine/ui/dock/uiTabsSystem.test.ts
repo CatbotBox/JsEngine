@@ -1,15 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {engineRegistry} from "../../testing/engineRegistry";
+import {reloadedUiWorld} from "../../testing/reloadedUiWorld";
 import {attachChildren, centreOf, clickAt, componentOf, createUiTestWorld, CTRL, drawnTextsOf, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
-import {carryWorldOver} from "../../testing/worldRoundTrip";
 import {EntityQuery} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {ScreenSize} from "../../rendering/screenSize";
+import type {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -36,6 +35,7 @@ const SCREEN_HEIGHT = 8;
 const NARROW_WIDTH = 16;
 const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
+const SYSTEMS = [...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem];
 
 describe("UiTabs", () => {
     let world: World;
@@ -88,24 +88,18 @@ describe("UiTabs", () => {
         settle();
     }
 
-    function startWorld(): void {
-        ({world, entityManager, screenSize} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-    }
-
     function reload(): void {
-        const before = world, pageNames = pages.map(page => entityManager.nameOf(page));
-        startWorld();
-        carryWorldOver(engineRegistry(), before, world);
-        screenSize = componentOf(entityManager, new EntityQuery(world, [ScreenSize]).getSingleton({}, {includeEntity: true}).entity, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        const pageNames = pages.map(page => entityManager.nameOf(page));
+        ({world, entityManager, screenSize} = reloadedUiWorld(world, SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         tabs = new EntityQuery(world, [UiTabs]).getSingleton({}, {includeEntity: true}).entity;
         pages = componentOf(entityManager, tabs, Children).children.filter(child => pageNames.includes(entityManager.nameOf(child)));
         settle();
         settle();
     }
 
-    beforeEach(startWorld);
+    beforeEach(() => {
+        ({world, entityManager, screenSize} = createUiTestWorld(SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
+    });
 
     test("a strip of padded titles sits above the pages and only the active page is shown", () => {
         createTabs(["One", "Two", "Three"], false);
