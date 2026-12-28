@@ -53,6 +53,7 @@ export function othersSelectionsOf(workspace: OthersSelectionsWorkspace): readon
 export class OthersSelections {
     private current: readonly OthersSelection[] = NOTHING_SELECTED;
     private currentEntities: readonly Entity[] = NO_ENTITIES;
+    private worldListed = true;
     private shownHere: boolean;
     private readonly sender = new LatestOnly();
 
@@ -79,19 +80,23 @@ export class OthersSelections {
     }
 
     public refresh(): void {
+        if (!this.worldListed) return;
         this.current = this.shownHere ? othersSelectionsOf(this.host.workspace) : NOTHING_SELECTED;
         const entities = this.current.map(selection => selection.entity), known = this.currentEntities;
         if (entities.length === known.length && entities.every((entity, index) => entity === known[index])) return;
         this.currentEntities = entities;
-        this.send();
+        this.sender.run(() => this.host.send(this.currentEntities));
+    }
+
+    public entitiesListed(): void {
+        if (this.worldListed) return;
+        this.worldListed = true;
+        this.refresh();
     }
 
     public worldReplaced(): void {
-        if (this.currentEntities.length > 0) this.send();
-    }
-
-    private send(): void {
-        const entities = this.currentEntities;
-        this.sender.run(() => this.host.send(entities));
+        this.worldListed = false;
+        this.current = NOTHING_SELECTED;
+        this.currentEntities = NO_ENTITIES;
     }
 }

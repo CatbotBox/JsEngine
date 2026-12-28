@@ -32,7 +32,7 @@ import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
 import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
 import {webGpuSwitchesFor} from "./webGpuSwitches";
 import {WindowGameServer} from "./windowGameServer";
-import {pageStartedByItsWindow} from "./windowStartedPage";
+import {startPageOnEveryLoad, pageStartedByItsWindow} from "./windowStartedPage";
 
 const SCHEME = "app";
 const HOST = "bundle";
@@ -445,8 +445,9 @@ async function openWindow(): Promise<void> {
     if (editorSharing !== undefined) giveOwnerKey(window);
     if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
+    const started = startPageOnEveryLoad(window.webContents, () => pressPlay(window));
     await window.loadURL(remotePage ?? `${PAGE_ORIGIN}/${pageStartedByItsWindow(page)}`);
-    await pressPlay(window);
+    await started;
     showGameWindow(window, placement);
     if (smoke) await smokeTest(window, pageErrors);
 }

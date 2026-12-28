@@ -67,6 +67,7 @@ export class EditorRefresh {
     private tweenPreviewing = false;
     private editsStarted = 0;
     private editsInFlight = 0;
+    private worldsReplaced = 0;
     private stopped = false;
     private timers: IntervalHandle[] = [];
     private known: KnownEntityList | undefined;
@@ -103,6 +104,10 @@ export class EditorRefresh {
         this.tweenPreviewing = previewing;
     }
 
+    public worldReplaced(): void {
+        this.worldsReplaced++;
+    }
+
     public selectionChanged(): void {
         this.detailsRefresh.trigger();
     }
@@ -130,14 +135,15 @@ export class EditorRefresh {
 
     private async refreshList(): Promise<void> {
         if (this.stopped) return;
-        const generation = this.editsStarted;
+        const generation = this.editsStarted, world = this.worldsReplaced;
         try {
             const answer = await this.target.client().request({op: "listEntityChanges", since: this.known?.listing ?? null});
+            if (world !== this.worldsReplaced) return;
             this.silenceReported = false;
             const {entities} = this.known = entityListAfter(this.known, answer);
             if (this.isCurrent(generation)) this.target.showListing({...answer, entities});
         } catch (error) {
-            this.fail(error);
+            this.fail(error, world);
         }
     }
 
@@ -173,7 +179,7 @@ export class EditorRefresh {
     private async refreshSelected(): Promise<void> {
         if (this.stopped) return;
         const selection = this.target.selection().slice(0, MAX_INSPECTED_ENTITIES);
-        const generation = this.editsStarted;
+        const generation = this.editsStarted, world = this.worldsReplaced;
         const primary = selection[selection.length - 1];
         const single = selection.length === 1 ? primary : undefined;
         const overridesRoot = single !== undefined ? this.target.instanceRootOf(single) : undefined;
@@ -183,18 +189,18 @@ export class EditorRefresh {
                 this.overridesOf(overridesRoot),
                 this.systemsOf(single),
             ]);
-            if (!this.isCurrent(generation) || !sameEntities(selection, this.target.selection().slice(0, MAX_INSPECTED_ENTITIES))) return;
+            if (world !== this.worldsReplaced || !this.isCurrent(generation) || !sameEntities(selection, this.target.selection().slice(0, MAX_INSPECTED_ENTITIES))) return;
             const missing = new Set(selection.filter((_, index) => found[index] === undefined));
             if (missing.size > 0) this.target.dropMissingFromSelection(missing);
             const details = found.filter((entry): entry is EditorEntityDetails => entry !== undefined);
             this.target.showSelectionDetails({details, overrides, overridesRoot, systems});
         } catch (error) {
-            this.fail(error);
+            this.fail(error, world);
         }
     }
 
-    private fail(error: unknown): void {
-        if (this.stopped) return;
+    private fail(error: unknown, world: number): void {
+        if (this.stopped || world !== this.worldsReplaced) return;
         if (error instanceof EditorClientClosedError) {
             this.stop();
             this.target.sessionClosed();

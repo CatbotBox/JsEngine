@@ -1,4 +1,5 @@
 import type {NetworkLinkSettings} from "../../engine/network";
+import {isNestedWithin, MAX_WRAPPED_JSON_NESTING} from "../../engine/network/receivedJson";
 import type {NetworkRoomColor, NetworkRoomMember, NetworkRoomMemberId} from "../../engine/network/room";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
@@ -259,6 +260,10 @@ function isString(value: unknown): value is string {
     return typeof value === "string";
 }
 
+function isDocumentText(value: unknown): value is string {
+    return typeof value === "string" && isNestedWithin(value, MAX_WRAPPED_JSON_NESTING);
+}
+
 function isNullableString(value: unknown): value is string | null {
     return value === null || typeof value === "string";
 }
@@ -305,7 +310,7 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
         case "removeComponent":
             return isCollabRecordId(value.target) && isString(value.typeName);
         case "instantiate":
-            return isString(value.documentText) && Array.isArray(value.recordIds) && value.recordIds.every(isCollabRecordId)
+            return isDocumentText(value.documentText) && Array.isArray(value.recordIds) && value.recordIds.every(isCollabRecordId)
                 && isNullableRecordId(value.parent) && isNullableRecordId(value.after) && isNullableString(value.prefabSourcePath);
         case "destroy":
             return isCollabRecordId(value.target);
@@ -321,9 +326,9 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
         case "removeResource":
             return isString(value.typeName);
         case "updatePrefab":
-            return isString(value.sourcePath) && isString(value.documentText) && isRecordIds(value.recordIds);
+            return isString(value.sourcePath) && isDocumentText(value.documentText) && isRecordIds(value.recordIds);
         case "revertPrefab":
-            return isCollabRecordId(value.target) && isNullableStrings(value.paths) && isString(value.documentText) && isRecordIds(value.recordIds);
+            return isCollabRecordId(value.target) && isNullableStrings(value.paths) && isDocumentText(value.documentText) && isRecordIds(value.recordIds);
         default:
             return false;
     }
