@@ -19,7 +19,7 @@
           "action": "Letter"
         },
         "UiScale": {
-          "scale": 1.4
+          "scale": 1.25
         },
         "UiSize": {
           "heightMode": "fixed",

@@ -53,10 +53,10 @@
           "cornerRadius": 1.5
         },
         "UiScale": {
-          "scale": 1.375
+          "scale": 1.25
         },
         "WindowLayout": {
-          "width": 54,
+          "width": 60,
           "gap": 1,
           "paddingX": 3,
           "paddingY": 1.25
@@ -170,7 +170,7 @@
           "line": "Total"
         },
         "UiScale": {
-          "scale": 1.375
+          "scale": 1.25
         }
       }
     },

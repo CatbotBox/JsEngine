@@ -1,10 +1,14 @@
 import {Key} from "../../../src/engine/input";
 import {UiScreenFit} from "../../../src/engine/ui";
 import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
+import {EVERY_SET} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {marbleProgressOf} from "../../../demo/marble/scripts/progress";
+import {UNKNOWN_RUN} from "../../../demo/marble/scripts/rankedRuns";
+import {shownTexts} from "../../support/onlineScores";
 import {PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
-import {overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {cutTexts, overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {PIXEL_SCREEN, progressStore, record, startPixelsMarble} from "../../support/marble/session";
@@ -17,12 +21,15 @@ const LAYOUT_FRAMES = 5;
 const LEVEL_COUNT = 24;
 const FIRST_LEVEL = 0;
 const LAST_LEVEL = LEVEL_COUNT - 1;
-const FIRST_SET = 0;
-const RUN_MS = 23400;
+const BUMPER_ALLEY_LEVEL = 5;
+const RUN_MS = 3_599_900;
 const EARLIER_BEST_MS = 31200;
+const MARATHON_MS = 21_599_900;
+const MARATHON_FALLS = 99_999;
+const MARATHON_GEMS = 72;
 const INTERSTITIAL_MS = 60000;
 const CLEARED_MS = 30000;
-const FALLS = 12;
+const FALLS = 9999;
 const GEMS = 3;
 const THIRD_PLACE = 2;
 
@@ -33,6 +40,12 @@ function expectFits(session: MarbleSession, panelName: string): void {
     waitForPanel(session, panelName);
     const outside = partsOutside(world, panelName, SMALLEST_SCREEN);
     expect(panelShown(world, panelName) && outside.length === 0, `${panelName} keeps every part inside itself and ${SMALLEST_SCREEN.columns}x${SMALLEST_SCREEN.rows} (${overflowText(outside)})`);
+    expectWholeTexts(session, panelName);
+}
+
+function expectWholeTexts({world}: MarbleSession, panelName: string): void {
+    const cut = cutTexts(world, panelName);
+    expect(cut.length === 0, `${panelName} shows every text whole (${cut.join("; ")})`);
 }
 
 function uncoveredOn(screen: ScreenUnits): PanelCheck {
@@ -40,6 +53,7 @@ function uncoveredOn(screen: ScreenUnits): PanelCheck {
         waitForPanel(session, panelName);
         const problems = problemsBesideCoveredEdges(session.world, panelName, screen);
         expect(problems.length === 0, `${panelName} stays clear of the covered edges (${problems})`);
+        expectWholeTexts(session, panelName);
     };
 }
 
@@ -97,12 +111,14 @@ async function checkLevelPanels(session: MarbleSession, check: PanelCheck): Prom
     check(session, "resultsPanel");
     state.phase = MarblePhase.Playing;
     driver.settleMenu();
-    Object.assign(marathon, {active: true, setIndex: FIRST_SET, levelsDone: 1, finishedMs: RUN_MS, finishedFalls: FALLS, finishedGems: GEMS, interstitialRemainingMs: INTERSTITIAL_MS, rank: THIRD_PLACE});
-    win(FIRST_LEVEL);
+    marbleProgressOf(world).data.marathonRuns = [{timeMs: MARATHON_MS, falls: MARATHON_FALLS, gems: MARATHON_GEMS, run: UNKNOWN_RUN, splitsMs: driver.config.levels.map(() => CLEARED_MS)}];
+    Object.assign(marathon, {active: true, setIndex: EVERY_SET, levelsDone: BUMPER_ALLEY_LEVEL, finishedMs: MARATHON_MS, finishedFalls: MARATHON_FALLS, finishedGems: MARATHON_GEMS, interstitialRemainingMs: INTERSTITIAL_MS, rank: THIRD_PLACE});
+    win(BUMPER_ALLEY_LEVEL);
     check(session, "marathonInterstitialPanel");
+    expect(shownTexts(world, "marathonBestSplit").length > 0, "it compares with the best marathon");
     state.phase = MarblePhase.Playing;
     driver.settleMenu();
-    marathon.levelsDone = driver.config.levelSets[FIRST_SET].levelCount;
+    marathon.levelsDone = LEVEL_COUNT;
     win(FIRST_LEVEL);
     check(session, "marathonResultsPanel");
 }

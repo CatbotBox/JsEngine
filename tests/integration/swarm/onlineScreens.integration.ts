@@ -12,7 +12,7 @@ import {recordHighScore} from "../../../demo/swarm/scripts/progress/progress";
 import {PLAYER_NAME, shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";
 import {connectTouchControls, holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
-import {overflowText, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {cutTexts, overflowText, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {GAME_OVER_PANEL, HIGH_SCORES_PANEL, HIGHEST_WAVE, LARGEST_SCORE, NAME_PANEL, siteWithWidestList, startOnlineTerminal, startOnlineWindow, WIDEST_NAME} from "../../support/swarm/onlineGame";
@@ -255,6 +255,11 @@ function expectFits(game: OnlineSwarm, panelName: string, what: string): void {
     expect(shownEntities(game.world, panelName).length === 1 && outside.length === 0, `${what} fits (${overflowText(outside)})`);
 }
 
+function expectWholeTexts(game: OnlineSwarm, panelName: string, what: string): void {
+    const cut = cutTexts(game.world, panelName);
+    expect(cut.length === 0, `${what} shows every text whole (${cut.join("; ")})`);
+}
+
 function fillLocalTable(game: OnlineSwarm): void {
     const {difficulties, hud: {highScores: {tableSize}}} = game.world.resources.get(SwarmConfig);
     for (let entry = 0; entry < tableSize; entry++) {
@@ -275,6 +280,7 @@ async function checkFit(game: OnlineSwarm, screen: string): Promise<void> {
     await game.tapOn("nameButton", PointerKind.Touch);
     expect(shownEntities(game.world, "nameMenuLetter").length > 0, "a finger gets letters");
     expectFits(game, NAME_PANEL, "the name dialog with letters");
+    expectWholeTexts(game, NAME_PANEL, "the name dialog with letters");
     await game.press(Key.Escape);
     await takePlayerName(game.world, WIDEST_NAME);
     await game.step();
@@ -294,6 +300,7 @@ async function checkFit(game: OnlineSwarm, screen: string): Promise<void> {
 async function expectUncovered(game: OnlineSwarm, panelName: string, what: string): Promise<void> {
     const problems = problemsBesideCoveredEdges(game.world, panelName, game.size);
     expect(problems === NO_PROBLEMS, `${what} stays clear of the covered edges (${problems})`);
+    expectWholeTexts(game, panelName, what);
     const wrong = await wrongButtonsUnderFinger(game.world, panelName, () => game.step(ONE_FRAME));
     expect(wrong.length === 0, `a finger presses the button it is on in ${what} (${wrong.join("; ")})`);
 }

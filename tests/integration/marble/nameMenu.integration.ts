@@ -6,7 +6,7 @@ import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {NOT_IN_TREE, UiFocus, UiRect, UiText, UiTextField, UiTreeIndex} from "../../../src/engine/ui";
 import {holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
-import {overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {cutTexts, overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import type {ScreenUnits} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
@@ -73,6 +73,11 @@ function expectFits({world}: MarbleSession, screen: ScreenUnits, device: string)
     expect(panelShown(world, PANEL) && outside.length === 0, `with ${device} every part stays inside the panel and ${screen.columns}x${screen.rows} (${overflowText(outside)})`);
 }
 
+function expectWholeTexts({world}: MarbleSession, device: string): void {
+    const cut = cutTexts(world, PANEL);
+    expect(cut.length === 0, `with ${device} every text is whole (${cut.join("; ")})`);
+}
+
 async function checkMenu(session: MarbleSession, screen: ScreenUnits): Promise<void> {
     const {driver, world} = session;
     expect(await driver.titleLoaded(), "the game opens on the title");
@@ -85,6 +90,7 @@ async function checkMenu(session: MarbleSession, screen: ScreenUnits): Promise<v
     driver.touchAt(CORNER_UNITS, CORNER_UNITS);
     openMenu(session);
     expectFits(session, screen, "touch");
+    expectWholeTexts(session, "touch");
     expect(shownButtons(world).length === screenChoices(world) + LETTER_KEYS, `touch gets all ${LETTER_KEYS} letter keys`);
     for (const wanted of ["M", "I", "A"]) {
         const {x, y} = shownButtons(world).find(({text}) => text === wanted)!;
@@ -124,6 +130,7 @@ async function checkCoveredPhone(phone: PhoneScreen): Promise<void> {
     driver.settleMenu();
     const problems = problemsBesideCoveredEdges(world, PANEL, screen);
     expect(typedName(world) === LONGEST_NAME && shownButtons(world).length === screenChoices(world) + LETTER_KEYS && problems.length === 0, `it stays clear of them with a name and all letters (${problems})`);
+    expectWholeTexts(session, phone.label);
     if (phone.hasTouchControls) holdTouchStick(world);
     const wrong = await wrongButtonsUnderFinger(world, PANEL, () => driver.step());
     expect(wrong.length === 0, `a finger presses the key it is on (${wrong.join("; ")})`);
