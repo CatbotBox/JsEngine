@@ -15,7 +15,7 @@ import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponent
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {shownEntities, shownTexts} from "../../support/onlineScores";
 import {TANKS_HINTS} from "../../support/tanks/controlHints";
-import {centerOf, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
+import {centerOf, pressPointer, releasePointer} from "../../support/uiPointer";
 import {MAX_WAIT_FRAMES, startTanks, TERMINAL_LAYOUT} from "../../support/tanks/onlineTanks";
 import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
