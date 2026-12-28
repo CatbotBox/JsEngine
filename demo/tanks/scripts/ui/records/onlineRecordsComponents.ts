@@ -21,6 +21,13 @@ export class TanksRecordsTabs extends Component {
     public static readonly category = TANKS_CATEGORY;
 }
 
+export class TanksTeamWidth extends Component {
+    public static readonly category = TANKS_CATEGORY;
+
+    public playerWidth = 0;
+    public teamWidth = 0;
+}
+
 export class TanksOnlineRows extends Component {
     public static readonly category = TANKS_CATEGORY;
 }

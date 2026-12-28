@@ -1,6 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {leaderboardSettingsOf, leaderboardsOf, scoreResultOf} from "@jsengine/engine/leaderboards";
+import {declaredGroupOf, LeaderboardPlayers, leaderboardSettingsOf, leaderboardsOf, scoreResultOf, teamResultOf} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey, ScoreResult} from "@jsengine/engine/leaderboards";
 import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
@@ -17,6 +17,10 @@ const LINE_BREAK = ".\n";
 
 export class TanksOnlineResultLine extends Component {
     public static readonly category = TANKS_CATEGORY;
+}
+
+function isTeamBoard(world: World, board: LeaderboardKey | undefined): boolean {
+    return board !== undefined && declaredGroupOf(leaderboardSettingsOf(world).groups, board)?.players === LeaderboardPlayers.Team;
 }
 
 export class OnlineResult {
@@ -43,16 +47,17 @@ export class OnlineResult {
         if (!this._menu.isSpawned || (revision === this._shownRevision && board === this._shownBoard)) return;
         this._shownRevision = revision;
         this._shownBoard = board;
-        const {lineText, needsName} = this.resultOf(world), nameButton = this._menu.buttonOf(TanksMenuAction.EnterName);
+        const {lineText, needsName} = this.resultOf(world), nameButton = this._menu.buttonOf(TanksMenuAction.EnterName), settings = leaderboardSettingsOf(world);
         this._menu.write(TanksOnlineResultLine, lineText.replace(SENTENCE_BREAK, LINE_BREAK));
         this._menu.show(TanksOnlineResultLine, lineText !== NO_TEXT);
-        writeUiText(world, nameButton, leaderboardSettingsOf(world).needsName);
+        writeUiText(world, nameButton, isTeamBoard(world, board) ? settings.teamNeedsName : settings.needsName);
         showUiNode(world, nameButton, needsName);
         if (!needsName && this._menu.focusedAction() === TanksMenuAction.EnterName) this._menu.focus(TanksMenuAction.Retry);
     }
 
     private resultOf(world: World): ScoreResult {
         const board = tanksProgressOf(world).runBoard;
-        return board === undefined ? NO_RESULT : scoreResultOf(world, board);
+        if (board === undefined) return NO_RESULT;
+        return isTeamBoard(world, board) ? teamResultOf(world, board) : scoreResultOf(world, board);
     }
 }

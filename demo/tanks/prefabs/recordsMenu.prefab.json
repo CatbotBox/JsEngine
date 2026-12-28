@@ -49,6 +49,10 @@
           "gap": 1,
           "windowGap": 0.5,
           "windowPaddingY": 0.35
+        },
+        "TanksTeamWidth": {
+          "playerWidth": 62,
+          "teamWidth": 78
         }
       }
     },

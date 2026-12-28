@@ -4,9 +4,9 @@ import type {LeaderboardGroup} from "./leaderboardSettings";
 
 export const MOST_TEAM_PLAYERS = 4;
 export const TEAM_NAME_SEPARATOR = ",";
+export const SHOWN_TEAM_SEPARATOR = `${TEAM_NAME_SEPARATOR} `;
 
 const FEWEST_TEAM_PLAYERS = 2;
-const SHOWN_SEPARATOR = `${TEAM_NAME_SEPARATOR} `;
 const KEY_EDGE = "";
 const FIRST_NAME = 0;
 
@@ -16,7 +16,7 @@ function joinedNames(texts: readonly string[]): string | undefined {
         const name = playerNameOf(text), key = name === undefined ? undefined : playerKeyOf(name);
         if (name !== undefined && key !== undefined && !nameByKey.has(key)) nameByKey.set(key, name);
     }
-    return nameByKey.size === 0 ? undefined : [...nameByKey.values()].slice(FIRST_NAME, MOST_TEAM_PLAYERS).join(SHOWN_SEPARATOR);
+    return nameByKey.size === 0 ? undefined : [...nameByKey.values()].slice(FIRST_NAME, MOST_TEAM_PLAYERS).join(SHOWN_TEAM_SEPARATOR);
 }
 
 export function teamNameOf(playerNames: readonly (string | undefined)[]): string | undefined {

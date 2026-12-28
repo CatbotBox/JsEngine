@@ -305,7 +305,8 @@
       "kills": "string",
       "date": "string",
       "wave": "string",
-      "name": "string"
+      "name": "string",
+      "team": "string"
     },
     "OnlineRecordsConfig": {
       "rowPrefab": "asset<prefab>?",
@@ -1854,7 +1855,8 @@
         "kills": "KILLS",
         "date": "DATE",
         "wave": "WAVE",
-        "name": "NAME"
+        "name": "NAME",
+        "team": "TEAM"
       },
       "rankFormat": "{rank}.",
       "stageFormat": "{stage}/{stages}",

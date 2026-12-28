@@ -49,6 +49,52 @@
           "HARD",
           "VETERAN"
         ]
+      },
+      {
+        "id": "coop",
+        "players": "Team",
+        "best": "Highest",
+        "min": 1,
+        "max": 7500000,
+        "details": [
+          {
+            "id": "stage",
+            "max": 8
+          },
+          {
+            "id": "kills",
+            "max": 30000
+          }
+        ],
+        "boards": [
+          "EASY",
+          "NORMAL",
+          "HARD",
+          "VETERAN"
+        ]
+      },
+      {
+        "id": "coop-survival",
+        "players": "Team",
+        "best": "Highest",
+        "min": 1,
+        "max": 50000000,
+        "details": [
+          {
+            "id": "wave",
+            "max": 1000
+          },
+          {
+            "id": "kills",
+            "max": 40000
+          }
+        ],
+        "boards": [
+          "EASY",
+          "NORMAL",
+          "HARD",
+          "VETERAN"
+        ]
       }
     ],
     "online": "ONLINE",
@@ -62,7 +108,7 @@
     "outsideList": "online: not in the best {count}",
     "needsName": "ENTER A NAME TO SHARE THIS SCORE",
     "teamPlace": "online best team: {place} of {count}",
-    "teamNeedsName": "ENTER A NAME TO BE ON THE TEAM LIST",
+    "teamNeedsName": "ENTER A NAME FOR YOUR NEXT MATCH",
     "playerName": "NAME: {name}",
     "noPlayerName": "ENTER A NAME",
     "nameHeading": "Y O U R   N A M E",

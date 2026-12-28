@@ -33,6 +33,7 @@ export {
 } from "./onlineProtocol";
 export type {LeaderboardPage, LeaderboardRow, OnlineOffer, ScoreAmounts, ScoreDetails, ScoreSubmission} from "./onlineProtocol";
 export {isSamePlayer, PLAYER_NAME_MAX_CHARACTERS, playerKeyOf, playerNameOf, typedPlayerName} from "../online/playerName";
+export {fittedTeamName} from "./fittedTeamName";
 export {reportTeamScore} from "./reportTeamScore";
 export {isInTeam, MOST_TEAM_PLAYERS, TEAM_NAME_SEPARATOR, teamKeyOf, teamNameFrom, teamNameOf} from "./teamName";
 export {LEADERBOARD_SETTINGS_SCHEMA_ENTRY, LEADERBOARD_SETTINGS_TYPE_NAME} from "./schemas";

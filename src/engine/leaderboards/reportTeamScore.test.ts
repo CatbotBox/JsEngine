@@ -16,7 +16,7 @@ interface MatchServer {
 }
 
 function serverWith(matchHost: PlatformMatchHost | undefined): World {
-    const world = new World({platform: Object.assign(new MemoryPlatform(), {matchHost})});
+    const world = new World({platform: new MemoryPlatform({matchHost})});
     world.resources.insert(testLeaderboardSettings());
     return world;
 }

@@ -12,7 +12,6 @@ import {difficultyAt} from "../../campaign";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {highScoreTableOf} from "../../progress/highScores";
 import type {HighScoreEntry} from "../../progress/highScores";
-import {otherModeOf} from "../../progress/onlineScores";
 import {highScoresOf, nextRecordTable, RecordTable, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
@@ -120,7 +119,7 @@ export class TanksRecordsMenuSystem extends System {
 
     private switchTable(): void {
         const menu = titleMenuOf(this.world);
-        menu.recordTable = this._online.isShown ? otherModeOf(menu.recordTable) : nextRecordTable(menu.recordTable);
+        menu.recordTable = this._online.isShown ? this._online.tableAfter(menu.recordTable) : nextRecordTable(menu.recordTable);
     }
 
     private refresh(): void {

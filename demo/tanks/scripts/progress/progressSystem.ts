@@ -7,16 +7,19 @@ import {waveNumberOf} from "../survival/survivalWaves";
 import {difficultyAt, stageAt} from "../campaign";
 import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
+import {TanksCrew} from "../online/onlineComponents";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
-import {isSoloTable, sendSoloScore, SoloRunWatch} from "./onlineScores";
+import {isInMatch, isSoloTable, loadTeamResult, sendSoloScore, SoloRunWatch} from "./onlineScores";
 import {earnStageStars, forgetRunResults, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {clearedStageStarsOf} from "./stageStars";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
 
 const FIRST_STAGE_NUMBER = 1;
+const FEWEST_TEAM_PLAYERS = 2;
 
 export class TanksProgressSystem extends System {
+    private _crews = this.createEntityQuery([TanksCrew]);
     private readonly _soloRun = new SoloRunWatch();
     private _sawPlay = false;
     private _starsCounted = false;
@@ -86,5 +89,10 @@ export class TanksProgressSystem extends System {
         saveRunOptions(this.world);
         recordHighScore(this.world, table, difficulty, entry, records.tableSize);
         if (this._soloRun.counts && isSoloTable(table)) sendSoloScore(this.world, table, difficulty, entry);
+        if (this.isInTeam()) loadTeamResult(this.world, table, difficulty);
+    }
+
+    private isInTeam(): boolean {
+        return isInMatch(this.world) && this._crews.entityCountIncludingDisabled() >= FEWEST_TEAM_PLAYERS;
     }
 }
