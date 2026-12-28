@@ -14,7 +14,7 @@ import {SaveData} from "../../../src/engine/saveData";
 import {TextColor} from "../../../src/engine/rendering";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {UiText} from "../../../src/engine/ui";
-import {ServerMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import {BOT_TEAM, TankRound} from "../../../demo/tanks/scripts/components";
 import {HostedMode, requestTeamRetry} from "../../../demo/tanks/scripts/online/teamRequests";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
@@ -28,8 +28,9 @@ import {KILLS, MAX_WAIT_FRAMES, NORMAL, PLAYER, startTanks, TERMINAL_LAYOUT} fro
 import type {TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
-import {PHONE_SCREENS} from "../../support/phoneScreens";
-import type {ScreenWindow} from "../../support/phoneScreens";
+import {expectClearOnPhone} from "../../support/phonePanels";
+import {PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen, ScreenWindow} from "../../support/phoneScreens";
 import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 
@@ -52,6 +53,7 @@ const RUN_SCORE = 4321;
 const TEAM_COUNT = 118;
 const OWN_PLACE = 34;
 const TOP_CAMPAIGN_SCORE = 7500000;
+const UNLOCKED_DIFFICULTY = "HARD";
 const TOP_SURVIVAL_SCORE = 50000000;
 const MOST_CAMPAIGN = {stage: 8, kills: 30000};
 const MOST_SURVIVAL = {wave: 1000, kills: 40000};
@@ -98,7 +100,7 @@ async function startMatch(serverMode: ServerMode): Promise<Match> {
     return {network, server, reports, state: server.world.resources.get(TanksState), players: []};
 }
 
-async function addPlayer(match: Match, playerName: string): Promise<MatchPlayer> {
+async function addPlayer(match: Match, playerName: string, window?: ScreenWindow): Promise<MatchPlayer> {
     const {network, server, players} = match, site = new SiteWithMatches(siteThatKeepsScores()), leads = players.length === NONE;
     const afterStep = (): void => {
         network.advance(FRAME_MS);
@@ -106,7 +108,7 @@ async function addPlayer(match: Match, playerName: string): Promise<MatchPlayer>
         for (const {world} of players.slice(ONE)) world.step(FRAME_MS);
     };
     const clientTransport = {connect: (_url: string, handlers: NetworkTransportHandlers) => network.clientTransport.connect(server.url, handlers)};
-    const game = await startTanks({site, network, clientTransport, playerName, afterStep: leads ? afterStep : undefined});
+    const game = await startTanks({site, network, clientTransport, playerName, window, afterStep: leads ? afterStep : undefined});
     players.push(game);
     return {game, site};
 }
@@ -342,6 +344,59 @@ async function checkFit(label: string, window: ScreenWindow | undefined): Promis
     game.world.stop();
 }
 
+async function endsOnPhone(match: Match, phase: TanksPhase): Promise<boolean> {
+    const [{world}] = match.players, {state} = match, survival = state.survival, {stages} = world.resources.get(TanksConfig);
+    Object.assign(state, survival ? {...MOST_SURVIVAL, score: TOP_SURVIVAL_SCORE, lives: NO_LIVES} : {stage: stages.length - ONE, kills: MOST_CAMPAIGN.kills, score: TOP_CAMPAIGN_SCORE, phase});
+    const over = await teamRunEnds(match, phase), progress = tanksProgressOf(world);
+    progress.unlockedThisRun.push(UNLOCKED_DIFFICULTY);
+    progress.revision++;
+    await match.players[NONE].settle();
+    return over;
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the longest teams stay clear of the covered edges of ${phone.label}`);
+    const clearIn = (game: TanksGame, panel: string, what: string): Promise<void> => expectClearOnPhone({world: game.world, panel, phone, screen: game.screenUnits(phone), rim: PLATE_RIM, step: () => game.driver.step()}, what);
+    const site = new SiteWithMatches(siteThatKeepsScores()), list = await openOnline(site, phone);
+    if (phone.hasTouchControls) list.driver.connectTouchControls();
+    for (const [table, survival] of [["co-op", false], ["survival", false], ["co-op survival", true]] as const) {
+        site.scores.list = fullTeams(survival);
+        await nextTable(list);
+        await clearIn(list, RECORDS_PANEL, `the online list for ${table}`);
+    }
+    site.scores.list = unreachable;
+    await list.choose(TanksMenuAction.ShowOnlineRecords);
+    await clearIn(list, RECORDS_PANEL, "the old online list");
+    await list.choose(TanksMenuAction.ShowDeviceRecords);
+    await clearIn(list, RECORDS_PANEL, "the co-op survival scores of this device");
+    list.world.stop();
+
+    for (const [mode, phases] of [[HostedMode.Coop, [TanksPhase.GameOver, TanksPhase.Victory]], [HostedMode.Survival, [TanksPhase.GameOver]]] as const) {
+        for (const phase of phases) {
+            const match = await startMatch(ServerMode.Versus), first = await addPlayer(match, NO_NAME, phone), {game} = first, {world} = game;
+            if (phone.hasTouchControls) game.driver.connectTouchControls();
+            await joinByQuickPlay(first, match, mode);
+            await joinByQuickPlay(await addPlayer(match, PLAYER), match, mode);
+            first.site.scores.list = fullTeams(mode === HostedMode.Survival);
+            expect(await endsOnPhone(match, phase) && shown(world, RESULT_BUTTON) !== NO_NAME, `the results of ${mode} ask for a name`);
+            await clearIn(game, RESULTS_PANEL, `the ${phase} of ${mode} with the name button`);
+            leaderboardsOf(world).rename(OWN_LONG_NAME);
+            leaderboardsOf(world).refresh(tanksProgressOf(world).runBoard!);
+            await game.settle();
+            expect(shown(world, RESULT_LINE).startsWith("online best team: 34th"), `then they say the team's place (${shown(world, RESULT_LINE)})`);
+            await clearIn(game, RESULTS_PANEL, `the ${phase} of ${mode} with the team's place`);
+            stop(match);
+        }
+    }
+
+    const hosted = await startMatch(ServerMode.Coop), {game} = await addPlayer(hosted, PLAYER, phone);
+    if (phone.hasTouchControls) game.driver.connectTouchControls();
+    game.world.resources.get(NetworkClient).connect(hosted.server.url);
+    expect(await game.playing() && await endsOnPhone(hosted, TanksPhase.Victory) && shown(game.world, RESULT_LINE) === NO_NAME && shown(game.world, RESULT_BUTTON) === NO_NAME, "a victory by address has neither");
+    await clearIn(game, RESULTS_PANEL, "the victory without an online line");
+    stop(hosted);
+}
+
 async function main(): Promise<void> {
     await checkServerReports();
     await checkSurvivalReport();
@@ -352,6 +407,7 @@ async function main(): Promise<void> {
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
     for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkPhone(phone);
     finishTest("tanks team scores integration test");
 }
 

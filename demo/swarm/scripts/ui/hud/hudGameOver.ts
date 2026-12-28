@@ -3,7 +3,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {formatHudLines, UiLayout, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
-import {drawsInCells, fittedScale, ownScaleOf} from "../look/uiSpace";
+import {drawnScaleWithin, drawsInCells, enclosingScaleOf, fittedScale, ownScaleOf, uiRootOf, uiSpaceOf, uncoveredRowsAbove} from "../look/uiSpace";
 import {fitLimitsOf, uprightFitOf} from "../look/uprightFit";
 import type {SwarmHud} from "./hudComponents";
 import {SwarmGameOverTexts} from "./hudPanelComponents";
@@ -31,6 +31,7 @@ const FIXED_BLOCKS = 4;
 const TOAST_ROWS_UNDER_PANEL = 0;
 const TOAST_ROWS_OVER_FOOTER = -1.5;
 const PANEL_ROWS_ABOVE_CENTRE = -1.5;
+const ROWS_LOST_TO_RAISING = Math.abs(PANEL_ROWS_ABOVE_CENTRE) * TOP_AND_BOTTOM;
 const CENTRED = 0;
 
 export class HudGameOver {
@@ -83,6 +84,11 @@ export class HudGameOver {
         this.moveTo(world, this._toasts, shown ? TOAST_ROWS_UNDER_PANEL : TOAST_ROWS_OVER_FOOTER);
     }
 
+    public raisedPanelRows(world: World): number {
+        const root = uiRootOf(world, this._root);
+        return uiSpaceOf(world, root).rows + uncoveredRowsAbove(world, root) * TOP_AND_BOTTOM - ROWS_LOST_TO_RAISING;
+    }
+
     private moveTo(world: World, node: Entity, rows: number): void {
         const offset = world.entityManager.getComponent<UiOffset>(node, UiOffset);
         if (offset !== undefined) offset.y = rows;
@@ -105,11 +111,12 @@ export class HudGameOver {
         const rows = (frame.rows - (inCells ? banner.clearHudRows * TOP_AND_BOTTOM : NO_ROWS)) / scale, columns = this.contentColumns(world, frame.columns / scale);
         const buttonRows = inCells ? UNSCALED : BUTTON_ROWS;
         const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + buttonRows + promptLines.length;
+        const raisedRows = inCells ? UNLIMITED : this.raisedPanelRows(world) / drawnScaleWithin(world, scale, enclosingScaleOf(world, this._root));
         let content!: GameOverContent;
         for (const layout of banner.layouts) {
             if (inCells && !Number.isInteger(layout.gapRows)) continue;
             content = gameOverContent(world, frame, layout, values, columns);
-            const roomRows = this.showsOnline(content) && !inCells ? rows - Math.abs(PANEL_ROWS_ABOVE_CENTRE) * TOP_AND_BOTTOM / scale : rows;
+            const roomRows = this.showsOnline(content) && !inCells ? rows - ROWS_LOST_TO_RAISING / scale : Math.min(rows, raisedRows);
             if (headingRows + this.contentRows(content, buttonRows) <= roomRows) return content;
         }
         return content;

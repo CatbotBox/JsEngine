@@ -1,13 +1,14 @@
-import {coopSessionOf, coopSettingsOf, CoopStage, MatchRefusal} from "../../../src/engine/coop";
+import {coopSessionOf, coopSettingsOf, CoopStage, endCoop, JOIN_ADDRESSES_DOCUMENT, MatchRefusal} from "../../../src/engine/coop";
 import {CoopMenuAction, CoopMenuButton, isCoopMenuOpen} from "../../../src/engine/coop/menu";
 import {MatchSite, NOT_OFFERED, refusal, SEAT, VERSION} from "../../../src/engine/coop/quickPlay/matchTestRig";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
 import {json} from "../../../src/engine/leaderboards/leaderboardTestRig";
-import {NetworkClient, NetworkClientState, NetworkServer} from "../../../src/engine/network";
+import {LocalGameServer, NetworkClient, NetworkClientState, NetworkServer} from "../../../src/engine/network";
 import type {NetworkTransportHandlers} from "../../../src/engine/network";
+import {saveDataOf} from "../../../src/engine/saveData";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
-import {UiFocus, UiHost, UiText} from "../../../src/engine/ui";
+import {formatHudText, UiFocus, UiHost, UiText} from "../../../src/engine/ui";
 import {ServerMode, TanksMode, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import {HostedMode} from "../../../demo/tanks/scripts/online/teamRequests";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -19,14 +20,16 @@ import {MAX_WAIT_FRAMES, startTanks, TERMINAL_LAYOUT} from "../../support/tanks/
 import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
-import {PHONE_SCREENS} from "../../support/phoneScreens";
-import type {ScreenWindow} from "../../support/phoneScreens";
+import {expectClearOnPhone} from "../../support/phonePanels";
+import {PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen, ScreenWindow} from "../../support/phoneScreens";
 import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 
 const NO_PROBLEMS = "";
 const NETWORK_SEED = 20261229;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
+const UNANSWERED_CONDITIONS = {...NETWORK_CONDITIONS, oneWayLatencyMs: 3600000};
 const FRAME_MS = 1000 / 60;
 const NONE = 0;
 const ONE = 1;
@@ -44,17 +47,28 @@ const PAUSE_PANEL = "pausePanel";
 const QUICK_COOP = "coopQuickCoopButton";
 const QUICK_VERSUS = "coopQuickVersusButton";
 const QUICK_NOTE = "coopQuickPlayNote";
+const JOIN_BUTTON = "coopJoinButton";
+const HOST_BUTTON = "coopHostCoopButton";
+const OK_BUTTON = "coopOkButton";
+const BUSY_TEXT = "coopBusyText";
+const NOTICE_MESSAGE = "coopNoticeMessage";
 const NOTICE_QUICK_PLAY = "coopNoticeQuickPlay";
 const INVITE_LINK = "pauseInviteLink";
 const INVITE_NOTE = "pauseInviteNote";
 const COPY_BUTTON = "pauseCopyInvite";
 const RESTART_BUTTON = "pauseRestartStage";
 const NEW_PARTS = ["coopQuickCoopButton", "coopQuickVersusButton", "coopQuickPlayNote", "coopQuickPlayHint"];
-const HOST_PARTS = ["coopHostCoopButton", "coopHostVersusButton", "coopHostNote", "coopJoinHint"];
+const HOST_PARTS = [HOST_BUTTON, "coopHostVersusButton", "coopHostNote", "coopJoinHint"];
 const PLATES: readonly string[] = ["plate", "focusPlate"];
 const PLATE_RIM: ScreenUnits = {columns: 1, rows: 1};
 const NO_RIM: ScreenUnits = {columns: 0, rows: 0};
 const LONGEST_REFUSAL = "WWWW ".repeat(TWO * TWO * TWO);
+const LONGEST_ADDRESS = "192.168.100.200:65535";
+const LONGEST_ADDRESSES: readonly string[] = [LONGEST_ADDRESS, "192.168.100.201:65535", "192.168.100.202:65535", "192.168.100.203:65535"];
+const LONGEST_PORT = 65535;
+const BAD_PORT_ADDRESS = "192.168.100.200:123456";
+const LONGEST_DETAIL = "nothing received for 10016 ms, above the 10000 ms timeout";
+const MAX_SILENT_FRAMES = 1200;
 
 const WINDOWS: readonly (readonly [label: string, size: ScreenWindow])[] = [
     ["1280x720", {widthPx: 1280, heightPx: 720}], ["1920x1080", {widthPx: 1920, heightPx: 1080}],
@@ -72,6 +86,7 @@ interface QuickGame {
     readonly game: TanksGame;
     readonly site: MatchSite;
     readonly server: TanksServer;
+    readonly network: MemoryNetwork;
     readonly sockets: readonly string[];
 }
 
@@ -97,7 +112,7 @@ async function startQuick({site = offeringSite(), serverMode = ServerMode.Coop, 
             },
         },
     });
-    return {game, site, server, sockets};
+    return {game, site, server, network, sockets};
 }
 
 function stop({game, server}: QuickGame): void {
@@ -407,6 +422,117 @@ async function checkFit(label: string, window: ScreenWindow | undefined): Promis
     stop(quick);
 }
 
+type ClearCheck = (panel: string, what: string) => Promise<void>;
+
+function clearOn(phone: PhoneScreen, game: TanksGame): ClearCheck {
+    if (phone.hasTouchControls) game.driver.connectTouchControls();
+    return (panel, what) => expectClearOnPhone({world: game.world, panel, phone, screen: game.screenUnits(phone), rim: PLATE_RIM, step: () => game.driver.step()}, what);
+}
+
+function noticeOf(world: DebugWorld): string | undefined {
+    return shown(world, NOTICE_MESSAGE)?.replaceAll(LINE_BREAK, " ");
+}
+
+async function openCoopOnPhone(game: TanksGame): Promise<void> {
+    saveDataOf(game.world).save(JOIN_ADDRESSES_DOCUMENT, {last: BAD_PORT_ADDRESS, recent: LONGEST_ADDRESSES});
+    await openCoop(game);
+    await tapOn(game, JOIN_BUTTON);
+    expect(shown(game.world, "coopProblem") !== undefined && shown(game.world, "coopRecent") !== undefined, "a finger on JOIN with a bad port shows what is wrong, below the recent addresses");
+}
+
+async function checkMatchOnPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the panels of a match stay clear of the covered edges of ${phone.label}`);
+    const quick = await startQuick({site: offeringSite(undefined, LONG_FOLDER), window: phone}), {game, site, network, server} = quick, {world, driver} = game, {invite} = driver.config.coop, {match} = coopSettingsOf(world);
+    const expectClear = clearOn(phone, game), noticed = (): boolean => noticeOf(world) !== undefined;
+    world.resources.get(TanksRunOptions).run = TanksRun.Survival;
+    await openCoopOnPhone(game);
+    await expectClear(COOP_PANEL, "the menu with QUICK SURVIVAL");
+    for (const reason of Object.values(MatchRefusal)) {
+        const release = site.hold();
+        await tapOn(game, QUICK_COOP);
+        expect(shown(world, BUSY_TEXT) === match.finding, "QUICK SURVIVAL looks for a match");
+        if (reason === MatchRefusal.Outdated) await expectClear(COOP_PANEL, "the search for a match");
+        release(refusal(reason));
+        await game.settle();
+        expect(noticeOf(world) === match[reason], `the answer is a notice (${noticeOf(world)})`);
+        await expectClear(COOP_PANEL, `the notice "${reason}"`);
+        await tapOn(game, OK_BUTTON);
+        await openCoop(game);
+    }
+    site.answer = seatFor(HostedMode.Survival, WIDE_CODE);
+    await tapOn(game, QUICK_COOP);
+    expect(await playMatch(quick), "a match runs");
+    let mayCopy = COPIED;
+    takeClipboard(world, () => Promise.resolve(mayCopy));
+    await game.press(Key.Escape);
+    await expectClear(PAUSE_PANEL, "the pause menu with the link");
+    await tapOn(game, COPY_BUTTON);
+    expect(shown(world, COPY_BUTTON) === invite.copiedButton, "a finger copies the link");
+    await expectClear(PAUSE_PANEL, "the pause menu with the copied link");
+    mayCopy = BLOCKED;
+    await tapOn(game, COPY_BUTTON);
+    expect(shown(world, INVITE_NOTE) === invite.refusedNote, "a page that may not copy says so");
+    await expectClear(PAUSE_PANEL, "the pause menu with a link that can't be copied");
+    network.disconnectSilently();
+    expect(await driver.runUntil(noticed, MAX_SILENT_FRAMES) && await game.onTitle() && noticeOf(world) === match.connectionLost, `a lost connection leads to the title (${noticeOf(world)})`);
+    await tapOn(game, NOTICE_MESSAGE);
+    await expectClear(COOP_PANEL, "the notice of a lost match");
+    await tapOn(game, NOTICE_QUICK_PLAY);
+    expect(await playMatch(quick), "the next match runs");
+    server.world.resources.get(NetworkServer).close();
+    expect(await driver.runUntil(noticed, MAX_WAIT_FRAMES) && await game.onTitle() && noticeOf(world) === match.endedInPlay, "so does a match that ends");
+    await tapOn(game, NOTICE_MESSAGE);
+    await expectClear(COOP_PANEL, "the notice of an ended match");
+    stop(quick);
+}
+
+async function checkAddressOnPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the panels of a game joined by address stay clear of the covered edges of ${phone.label}`);
+    const site = offeringSite();
+    site.offer = NOT_OFFERED;
+    const quick = await startQuick({site, window: phone}), {game, network, server} = quick, {world, driver} = game, settings = coopSettingsOf(world), expectClear = clearOn(phone, game);
+    await openCoopOnPhone(game);
+    expect(shownOf(world, NEW_PARTS).length === NONE, "a site without matches has no QUICK PLAY");
+    await expectClear(COOP_PANEL, "the menu for an address");
+    await game.press(Key.Escape);
+    saveDataOf(world).save(JOIN_ADDRESSES_DOCUMENT, {last: LONGEST_ADDRESS, recent: LONGEST_ADDRESSES});
+    await openCoop(game);
+    network.conditions = UNANSWERED_CONDITIONS;
+    await tapOn(game, JOIN_BUTTON);
+    expect(shown(world, BUSY_TEXT)?.replaceAll(LINE_BREAK, " ") === formatHudText(settings.connecting, {address: LONGEST_ADDRESS}), `the menu names the address it connects to (${shown(world, BUSY_TEXT)})`);
+    await expectClear(COOP_PANEL, "the connection to an address");
+    expect(await driver.runUntil(() => noticeOf(world) !== undefined, MAX_SILENT_FRAMES), "an address without an answer has a notice");
+    network.disconnectSilently();
+    network.conditions = NETWORK_CONDITIONS;
+    await tapOn(game, NOTICE_MESSAGE);
+    const values = {address: LONGEST_ADDRESS, port: LONGEST_PORT, detail: LONGEST_DETAIL};
+    const {joinFailedHeading, hostFailedHeading, disconnectedHeading} = settings, notices: readonly (readonly [heading: string, message: string])[] = [
+        [joinFailedHeading, settings.refused], [joinFailedHeading, settings.timedOut], [joinFailedHeading, settings.closedByHost], [joinFailedHeading, settings.versionMismatch], [joinFailedHeading, settings.failed],
+        [disconnectedHeading, settings.hostEnded], [disconnectedHeading, settings.connectionLost], [hostFailedHeading, settings.noLocalServer],
+    ];
+    for (const [heading, template] of notices) {
+        const message = formatHudText(template, values);
+        endCoop(world, {heading, message});
+        await game.settle();
+        expect(noticeOf(world) === message, `there is a notice "${message}"`);
+        await expectClear(COOP_PANEL, `the notice "${heading}: ${message}"`);
+    }
+    await tapOn(game, OK_BUTTON);
+    world.resources.insert(new LocalGameServer({unavailableReason: undefined, launch: () => new Promise(() => undefined), lanAddresses: () => LONGEST_ADDRESSES}, LONGEST_PORT));
+    await openCoopOnPhone(game);
+    await expectClear(COOP_PANEL, "the menu that can host");
+    await tapOn(game, HOST_BUTTON);
+    expect(shown(world, BUSY_TEXT) === formatHudText(settings.startingServer, values), `a server starts (${shown(world, BUSY_TEXT)})`);
+    await expectClear(COOP_PANEL, "the start of a server");
+    await game.press(Key.Escape, Key.Escape);
+    world.resources.get(NetworkClient).connect(server.url);
+    expect(await game.playing(), "a player joins by address");
+    await game.settle();
+    await game.press(Key.Escape);
+    await expectClear(PAUSE_PANEL, "the pause menu without a link");
+    stop(quick);
+}
+
 async function main(): Promise<void> {
     await checkNotOffered();
     await checkOffered();
@@ -420,6 +546,10 @@ async function main(): Promise<void> {
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
     for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) {
+        await checkMatchOnPhone(phone);
+        await checkAddressOnPhone(phone);
+    }
     finishTest("tanks quick play integration test");
 }
 

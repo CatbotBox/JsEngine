@@ -108,6 +108,7 @@ export class HudBanner {
         watch.see(swarmProgressOf(world).revision);
         watch.see(highScoreModeNow(world));
         watch.see(runResultRevisionOf(world));
+        if (banner === "gameOver") watch.see(this._gameOver.raisedPanelRows(world));
         if (banner !== "title" || frame.options === undefined) return;
         const menu = titleMenuOf(world), space = uncoveredSpaceOf(world);
         for (const value of [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(world), space.columns, space.rows]) watch.see(value);

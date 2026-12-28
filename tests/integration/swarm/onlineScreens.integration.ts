@@ -10,6 +10,7 @@ import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/gene
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore} from "../../../demo/swarm/scripts/progress/progress";
 import {PLAYER_NAME, shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";
+import {expectClearOnPhone} from "../../support/phonePanels";
 import {connectTouchControls, holdTouchStick, PHONE_SCREENS, releaseTouchStick, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
 import {cutTexts, overflowText, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
@@ -48,6 +49,8 @@ const TYPED_BY_THOSE_KEYS = "RTHO";
 const LETTER_ROWS = 4;
 const LONGEST_SHIP = "INTERCEPTOR";
 const BEST_COMBO = 999;
+const MANY_PICKS = 9;
+const LONGEST_HINT = "clear wave 10 or later without a bomb";
 const ONE_FRAME = 1;
 const NO_PROBLEMS = "";
 
@@ -344,6 +347,20 @@ async function checkPhone(phone: PhoneScreen): Promise<void> {
     world.stop();
 }
 
+async function checkPhoneWithoutSite(phone: PhoneScreen): Promise<void> {
+    log(`--- the longest game over without online scores on ${phone.label}`);
+    const game = await startOnlineWindow(undefined, phone), {world} = game, {augments, shipModels, difficulties} = world.resources.get(SwarmConfig);
+    for (const {unlock} of [...shipModels, ...difficulties]) if (unlock.hint !== NO_PROBLEMS) unlock.hint = LONGEST_HINT;
+    fillLocalTable(game);
+    if (phone.hasTouchControls) connectTouchControls(world);
+    expect(await game.play(), "a run starts");
+    Object.assign(game.driver.state, {augmentPicks: augments.list.map(() => MANY_PICKS), bestCombo: BEST_COMBO});
+    await game.loseWith(LARGEST_SCORE, HIGHEST_WAVE);
+    expect(!game.shows("nameButton") && !game.shows("gameOverOnline"), "game over has no online line");
+    await expectClearOnPhone({world, panel: GAME_OVER_PANEL, phone, screen: game.size, step: () => game.step(ONE_FRAME)}, "game over without an online line");
+    world.stop();
+}
+
 async function main(): Promise<void> {
     const siteWithoutScores = new ScriptedSite();
     siteWithoutScores.offer = text("", NOT_FOUND);
@@ -358,6 +375,7 @@ async function main(): Promise<void> {
     await checkFit(await startOnlineTerminal(siteWithWidestList(), SMALLEST_TERMINAL), "the smallest terminal");
     for (const window of WINDOWS) await checkFit(await startOnlineWindow(siteWithWidestList(), window), `${window.widthPx}x${window.heightPx} pixels`);
     for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkPhone(phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkPhoneWithoutSite(phone);
     finishSwarmTest("swarm online screens");
 }
 
