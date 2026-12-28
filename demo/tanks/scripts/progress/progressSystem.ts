@@ -8,7 +8,8 @@ import {difficultyAt, stageAt} from "../campaign";
 import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
-import {earnStageStars, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
+import {isSoloTable, sendSoloScore, SoloRunWatch} from "./onlineScores";
+import {earnStageStars, forgetRunResults, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {clearedStageStarsOf} from "./stageStars";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
@@ -16,6 +17,7 @@ import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./
 const FIRST_STAGE_NUMBER = 1;
 
 export class TanksProgressSystem extends System {
+    private readonly _soloRun = new SoloRunWatch();
     private _sawPlay = false;
     private _starsCounted = false;
 
@@ -39,16 +41,15 @@ export class TanksProgressSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(TanksState), progress = tanksProgressOf(this.world);
+        this._soloRun.follow(this.world, state);
         if (!playsCampaign(this.world) || state.phase === TanksPhase.Title) {
             this._sawPlay = false;
-            progress.newRecord = undefined;
-            progress.unlockedThisRun.length = 0;
+            forgetRunResults(progress);
             return;
         }
         if (isPlayPhase(state.phase) && !this._sawPlay) {
             this._sawPlay = true;
-            progress.newRecord = undefined;
-            progress.unlockedThisRun.length = 0;
+            forgetRunResults(progress);
         }
         if (!state.survival && isSolo(this.world)) this.followStage(state);
         if (!isRunOver(state.phase) || !this._sawPlay) return;
@@ -84,5 +85,6 @@ export class TanksProgressSystem extends System {
         const entry = {score: state.score, stage: reached, kills: state.kills, date: todayText(this.world)};
         saveRunOptions(this.world);
         recordHighScore(this.world, table, difficulty, entry, records.tableSize);
+        if (this._soloRun.counts && isSoloTable(table)) sendSoloScore(this.world, table, difficulty, entry);
     }
 }

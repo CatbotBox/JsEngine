@@ -31,6 +31,10 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   generate  [--project <dir>] [--check | --print | --report json]
   serve     [--prod] [--no-build] [--no-coi]    dev server for the sample projects, on this computer only (PORT moves it from 8080)
             [--lan]                             --prod only: listens on every interface, so phones and other devices on the network can open it
+            [--no-online]                       --prod only: without the online scores of the games that declare leaderboards, which
+                                                --prod keeps in .jsengine/online/scores.sqlite of this checkout and shows to every player
+            [--online]                          dev server only: with those online scores
+            [--online-data <folder>]            keeps the online scores in that folder instead (from the current folder)
   edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
@@ -85,6 +89,12 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             references to them; reparent keeps the world position and refuses cycles; --index places the entity
             among its siblings; edits inside a prefab instance update its overrides. Prints one line saying what
             changed (--json: one JSON document); --dry-run writes nothing
+  scores    list [<game>] | remove <name> [<game>/<group>/<board>] | clear <game>/<group>/<board>
+            [--online-data <folder>]
+            the online scores jsengine serve keeps, also while it runs: list prints each board with its scores
+            (place, name, score, details); remove deletes a player's scores, on one board or on all of them, with
+            names compared as the server does ("mia" is "Mia"; quotes around a name with spaces); clear empties
+            a board; both say how many scores went
   world     start [--backend cells|pixels] [--scene <file>] | status | stop
             entities | get <entity> [Type[.key[.path]]] [--all] | set <entity> <Type.key[.path]> <value>
             step [count] | play | pause | edit

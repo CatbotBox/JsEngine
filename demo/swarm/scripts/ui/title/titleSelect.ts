@@ -5,10 +5,13 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
+import {leaderboardsOf} from "@jsengine/engine/leaderboards";
 import {showUiNode} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
+import {SwarmHighScoresSystem} from "../highScores/highScoresMenu";
+import {isHighScoresOpen} from "../highScores/highScoresState";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
@@ -16,7 +19,7 @@ import {cycledOption} from "../../flow/runOptions";
 import {SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {saveRunOptions, swarmProgressOf} from "../../progress/progress";
-import {nextScoresPanel, showNextStatsPage, titleMenuOf, TitlePanel, toggledHowToPlay} from "./titleMenu";
+import {nextScoresPanel, showNextStatsPage, showsScores, titleMenuOf, TitlePanel, toggledHowToPlay} from "./titleMenu";
 import type {SwarmTitleMenu} from "./titleMenu";
 import {statsPageCount} from "./statsPanel";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
@@ -46,7 +49,7 @@ export class TitleSelectSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmSettingsMenuSystem];
+        return [SwarmSettingsMenuSystem, SwarmHighScoresSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -61,7 +64,7 @@ export class TitleSelectSystem extends System {
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world) || isConnectedClient(this.world)) return;
+        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this.menuOpen() || isConnectedClient(this.world)) return;
         const input = this.world.resources.get(Input), actions = this._actions, menu = titleMenuOf(this.world);
         this.keepFocus();
         const chosen = this._menu.run();
@@ -75,7 +78,7 @@ export class TitleSelectSystem extends System {
             cueMenu(this.world, MenuCue.Confirm);
         }
         if (input.actionPressed(actions.cycleHighScores)) {
-            menu.panel = nextScoresPanel(menu.panel);
+            this.showHighScores(menu);
             cueMenu(this.world, MenuCue.Move);
         }
         this.applyChoice(menu);
@@ -96,7 +99,7 @@ export class TitleSelectSystem extends System {
                 openCoopMenu(this.world);
                 return;
             case SwarmTitleAction.HighScores:
-                menu.panel = nextScoresPanel(menu.panel);
+                this.showHighScores(menu);
                 return;
             case SwarmTitleAction.Stats:
                 showNextStatsPage(menu, statsPageCount(this.world.resources.get(SwarmConfig)));
@@ -111,6 +114,19 @@ export class TitleSelectSystem extends System {
                 quitWhereOffered(this.world);
                 return;
         }
+    }
+
+    private menuOpen(): boolean {
+        return this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world) || isHighScoresOpen(this.world);
+    }
+
+    private showHighScores(menu: SwarmTitleMenu): void {
+        if (!leaderboardsOf(this.world).offered) {
+            menu.panel = nextScoresPanel(menu.panel);
+            return;
+        }
+        if (showsScores(menu.panel)) menu.panel = TitlePanel.None;
+        this.world.tryGetSystem(SwarmHighScoresSystem)?.openMenu(menu.difficulty);
     }
 
     private cycleShip(menu: SwarmTitleMenu, step: number): void {

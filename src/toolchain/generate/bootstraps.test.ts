@@ -15,6 +15,7 @@ import {MAINS_GENERATED_HEADER, MAINS_GENERATOR, mainsOf} from "./mains";
 import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText} from "./schemas";
 
+const EDITOR_GAME_SERVER = "editor/launch/gameServer";
 const LINE_BREAK = "\r\n";
 const OWN_ENTRY = "src/main.ts";
 const PNG_FILE = "art/hero.png";
@@ -186,12 +187,12 @@ describe("mains generator", () => {
     test("each backend gets an editor main that hands the editor the entry's startProject, its system lists with the project's own systems apart and its installer with every standard pass", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Edited"});
         const cells = linesOf(output, editorWorkerMainFile("cells"));
-        expectLine(cells, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedCellsSystems, project: generatedProjectSystems}, async (world, page) => {`);
+        expectLine(cells, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedCellsSystems, project: generatedProjectSystems, schemas: generatedSchemas}, async (world, page) => {`);
         expectLine(cells, `    const presenter = page.cellPresenter();`);
         expectLine(cells, `    installCellsBackend(world, presenter, CELLS_STANDARD_PASSES);`);
         expect(cells.some(line => line.includes("Pixels") || line.includes("Gpu"))).toBe(false);
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
-        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems, project: generatedProjectSystems}, async (world, page, gameView) => {`);
+        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems, project: generatedProjectSystems, schemas: generatedSchemas}, async (world, page, gameView) => {`);
         expectLine(gpu, `    const device = await requestGpuDevice(page, repeatedFrameSkipping);`);
         expectLine(gpu, `    const presenter = gameViewGpuPresenter(page, device, gameView);`);
         expectLine(gpu, `import {gpuCanvasPresenterFactory, installGpuBackend, repeatedFrameSkipping} from "@jsengine/backends/gpu";`);
@@ -224,7 +225,8 @@ describe("mains generator host features", () => {
     const NETWORK_INSTALL = {entryPoint: "hosts/terminal", name: "installNetworkClient"};
     const PAGE_MAINS = RENDER_BACKEND_KINDS.map(webPageMainFile);
     const GAME_WORKERS = RENDER_BACKEND_KINDS.map(webWorkerMainFile);
-    const ALL_WORKERS = [...GAME_WORKERS, ...RENDER_BACKEND_KINDS.map(editorWorkerMainFile)];
+    const EDITOR_WORKERS = RENDER_BACKEND_KINDS.map(editorWorkerMainFile);
+    const ALL_WORKERS = [...GAME_WORKERS, ...EDITOR_WORKERS];
     const CANVAS_WORKERS = ALL_WORKERS.filter(file => !file.includes("cells"));
     const HOST_COMMAND_LINES = [`import {installPageHostCommands} from "@jsengine/hosts/web/worker/hostCommands";`, "    installPageHostCommands(world, page);"];
     const UI_FONT_LINES = [`import {installDefaultUiFontText} from "@jsengine/engine/ui/font";`, "    installDefaultUiFontText(world);"];
@@ -375,24 +377,31 @@ describe("mains generator host features", () => {
         const terminal = linesOf(output, TERMINAL_MAIN_FILE);
         expectLine(terminal, `import {NetworkRoles} from "@jsengine/engine/core";`);
         expectLine(terminal, `import type {SchemaEntry} from "@jsengine/engine/scene";`);
-        expectLine(terminal, `import {lanIpv4Addresses, runTerminalGame} from "@jsengine/hosts/terminal";`);
+        expectLine(terminal, `import {runTerminalGame} from "@jsengine/hosts/terminal";`);
         expectLine(terminal, `const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [${otherBackendTypesEntryText(backendTypeNames())}];`);
         expect(mainsNaming(output, "installLocalGameServer")).toEqual({...inEach(GAME_WORKERS, [
             `import {installLocalGameServer} from "@jsengine/hosts/web/worker/localGameServer";`,
             `    await installLocalGameServer(world, {defaultPort: ${HOSTED_PORT}});`,
         ]), [TERMINAL_MAIN_FILE]: [
-            `import {installLocalGameServer} from "@jsengine/hosts/server";`,
+            `import {installLocalGameServer, lanIpv4Addresses} from "@jsengine/hosts/server";`,
             `    installLocalGameServer(world, {defaultPort: ${HOSTED_PORT}, lanAddresses: lanIpv4Addresses}, `
                 + "serverWorld => startProject(serverWorld, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));",
         ]});
+    });
+
+    test("LocalGameServer in a project with a server target hosts from the editor's Play too", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Hosted", targets: {server: {port: HOSTED_PORT}}}, codeNaming("network", "LocalGameServer"));
+        const install = `    installEditorGameServer(world, {defaultPort: ${HOSTED_PORT}});`;
+        expect(mainsNaming(output, "installEditorGameServer")).toEqual(inEach(EDITOR_WORKERS, [`import {installEditorGameServer} from "@jsengine/${EDITOR_GAME_SERVER}";`, install]));
+        expectInstalledAfterBackend(output, EDITOR_WORKERS, install);
     });
 
     test("a game that hosts also gets a server main for its window, told its folder by the window", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Hosted", targets: {server: {port: HOSTED_PORT}}}, codeNaming("network", "LocalGameServer"));
         expect(output.sources.map(source => source.file)).toEqual(MAINS_GENERATOR.files);
         const main = linesOf(output, HOSTED_SERVER_MAIN_FILE);
-        expectLine(main, `import {runHostedGameServer} from "@jsengine/hosts/server";`);
-        expectLine(main, `import {lanIpv4Addresses, nodePlatform} from "@jsengine/hosts/terminal";`);
+        expectLine(main, `import {lanIpv4Addresses, runHostedGameServer} from "@jsengine/hosts/server";`);
+        expectLine(main, `import {nodePlatform} from "@jsengine/hosts/terminal";`);
         expectLine(main, "runHostedGameServer(nodePlatform(), {lanAddresses: lanIpv4Addresses}, "
             + "(world, directory) => startProject(world, {directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));");
         expect(main.some(line => line.includes("__dirname"))).toBe(false);

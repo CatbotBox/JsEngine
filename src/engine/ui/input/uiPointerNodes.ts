@@ -41,6 +41,8 @@ const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
 const DEVICE_POSITION_EPSILON = 1e-6;
 const NO_SCALE = 0;
+const NO_REACH = 0;
+const TAKES_TOUCH = POINTER_NODE_DECLARES_CLICK | POINTER_NODE_ACCEPTS_PRESS;
 
 export interface PointerNodeComponents {
     readonly interactable: Readonly<UiInteractable> | undefined;
@@ -87,6 +89,7 @@ export class UiPointerNodes {
     private _hitRoot = NO_HIT;
     private _hitScrollbar = false;
     private readonly _scrollbars = new UiPointerScrollbars();
+    private readonly _touchReaches = new Map<number, Readonly<UiHitTest>>();
 
     public get flags(): Uint16Array {
         return this._flags;
@@ -104,9 +107,10 @@ export class UiPointerNodes {
         this.ensureCapacity(count);
         this._count = count;
         this._flags.fill(NO_POINTER_FLAGS, 0, count);
+        this._touchReaches.clear();
     }
 
-    public setNode(node: number, rect: Readonly<UiRect>, filledEdges: number, flags: number, scroll: Readonly<UiScroll> | undefined): void {
+    public setNode(node: number, rect: Readonly<UiRect>, filledEdges: number, flags: number, scroll: Readonly<UiScroll> | undefined, hitTest: Readonly<UiHitTest> | undefined): void {
         const rects = this._rects, base = node * UI_RECT_FLOATS;
         rects[base + UI_RECT_X] = filledStartOn(AXIS_X, filledEdges, rect.x, rect.clipLeft);
         rects[base + UI_RECT_Y] = filledStartOn(AXIS_Y, filledEdges, rect.y, rect.clipTop);
@@ -118,6 +122,7 @@ export class UiPointerNodes {
         rects[base + UI_RECT_CLIP_BOTTOM] = rect.clipBottom;
         this._flags[node] = flags;
         this._scrollbars.set(node, scroll);
+        if (hitTest !== undefined && (hitTest.touchReachX > NO_REACH || hitTest.touchReachY > NO_REACH)) this._touchReaches.set(node, hitTest);
     }
 
     public ignoreHitsWithinIgnoringNodes(tree: UiTreeIndex): void {
@@ -155,6 +160,23 @@ export class UiPointerNodes {
         return NO_HIT;
     }
 
+    public reachedByTouch(tree: UiTreeIndex, screenX: number, screenY: number, lowestSlot: number, hit: number): number {
+        if (this._touchReaches.size === 0 || this._hitScrollbar || this.takesTouch(tree, hit)) return hit;
+        const roots = tree.roots, subtreeEnd = tree.subtreeEnd, frontSlot = Math.max(lowestSlot, this._hitRoot);
+        let nearest = hit, nearestDistance = Number.POSITIVE_INFINITY;
+        for (let slot = frontSlot; slot < roots.length; slot++) {
+            for (const [node, reach] of this._touchReaches) {
+                if (node < roots[slot] || node >= subtreeEnd[roots[slot]] || !this.isReachable(node)) continue;
+                const distance = this.distanceWithinReach(node, reach, screenX / tree.scales[node], screenY / tree.scales[node]) * tree.scales[node];
+                if (distance >= nearestDistance) continue;
+                nearest = node;
+                nearestDistance = distance;
+                this._hitRoot = slot;
+            }
+        }
+        return nearest;
+    }
+
     public scrollbarAcceptor(scrollNode: number, declared: number): number {
         if (scrollNode === NO_HIT || (declared & POINTER_SCROLLBAR_ACCEPTS) === NO_POINTER_FLAGS) return NO_HIT;
         return (this._flags[scrollNode] & POINTER_NODE_DISABLED) === NO_POINTER_FLAGS ? scrollNode : NO_HIT;
@@ -169,6 +191,25 @@ export class UiPointerNodes {
             return (nodeFlags & POINTER_NODE_DISABLED) === NO_POINTER_FLAGS ? node : NO_HIT;
         }
         return NO_HIT;
+    }
+
+    private takesTouch(tree: UiTreeIndex, hit: number): boolean {
+        for (let node = hit; node !== NO_HIT && node !== NO_PARENT_INDEX; node = tree.parentIndex[node]) {
+            if ((this._flags[node] & TAKES_TOUCH) !== NO_POINTER_FLAGS) return true;
+        }
+        return false;
+    }
+
+    private isReachable(node: number): boolean {
+        return (this._flags[node] & POINTER_NODE_HITTABLE) !== NO_POINTER_FLAGS && (this._flags[node] & POINTER_NODE_DISABLED) === NO_POINTER_FLAGS;
+    }
+
+    private distanceWithinReach(node: number, {touchReachX, touchReachY}: Readonly<UiHitTest>, x: number, y: number): number {
+        const rects = this._rects, base = node * UI_RECT_FLOATS, left = rects[base + UI_RECT_X], top = rects[base + UI_RECT_Y];
+        const right = left + rects[base + UI_RECT_WIDTH], bottom = top + rects[base + UI_RECT_HEIGHT];
+        const reaches = x >= Math.max(left - touchReachX, rects[base + UI_RECT_CLIP_LEFT]) && x < Math.min(right + touchReachX, rects[base + UI_RECT_CLIP_RIGHT])
+            && y >= Math.max(top - touchReachY, rects[base + UI_RECT_CLIP_TOP]) && y < Math.min(bottom + touchReachY, rects[base + UI_RECT_CLIP_BOTTOM]);
+        return reaches ? Math.hypot(Math.max(left - x, x - right, NO_REACH), Math.max(top - y, y - bottom, NO_REACH)) : Number.POSITIVE_INFINITY;
     }
 
     private covers(node: number, deviceX: number, deviceY: number, unitX: number, unitY: number): boolean {

@@ -19,6 +19,7 @@ import * as renderingSchemas from "../rendering/schemas";
 import * as translationSchemas from "../translation/schemas";
 import * as coopMenuSchemas from "../coop/menu/coopMenuSchemas";
 import {SETTING_ROW_SCHEMA_ENTRY, SETTING_VALUE_SCHEMA_ENTRY} from "../gameSettings/settingSchemas";
+import * as nameMenuSchemas from "../leaderboards/menu/nameMenuSchemas";
 import * as uiSchemas from "../ui/schemas";
 import {UI_AUDIO_PREVIEW_SCHEMA_ENTRY} from "../ui/audio/uiAudioPreviewSchema";
 import {UI_CURVE_GRAPH_SCHEMA_ENTRY, UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY} from "../ui/curve/uiCurveGraphSchema";
@@ -162,6 +163,10 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     coopMenuSchemas.COOP_MENU_TEXT_SCHEMA_ENTRY,
     coopMenuSchemas.COOP_MENU_ADDRESS_SCHEMA_ENTRY,
     coopMenuSchemas.COOP_MENU_BUTTON_SCHEMA_ENTRY,
+    nameMenuSchemas.NAME_MENU_FIELD_SCHEMA_ENTRY,
+    nameMenuSchemas.NAME_MENU_TEXT_SCHEMA_ENTRY,
+    nameMenuSchemas.NAME_MENU_LETTERS_SCHEMA_ENTRY,
+    nameMenuSchemas.NAME_MENU_BUTTON_SCHEMA_ENTRY,
     UI_GRID_SCHEMA_ENTRY,
     UI_LINES_SCHEMA_ENTRY,
     UI_AUDIO_PREVIEW_SCHEMA_ENTRY,

@@ -5,6 +5,7 @@ import type * as Path from "path";
 import type {NetworkInterfaceInfo} from "os";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {CollabRole} from "../project/collabProtocol";
+import {HOSTED_GAME_ROUTE} from "../project/hostedGameApi";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, HTTP_FORBIDDEN, HTTP_UNAUTHORIZED} from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
 import {isSharingState, OWNER_KEY_HEADER, PROJECT_EVENT_SHARING_CHANGED, ShareReach, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
@@ -31,6 +32,8 @@ const EDITOR_PAGE_PATH = "/app/";
 const PAGE_PATH = "app/?backend=gpu";
 const PAGE_TEXT = "<!doctype html>\n<html>\n<head>\n    <title>Editor</title>\n</head>\n</html>\n";
 const PAGE_LOAD: Readonly<Record<string, string>> = {"Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none"};
+const HOSTED_PORT = 7790;
+const MAX_MESSAGE_BYTES = 1024;
 const WRONG_KEY = "not-the-key";
 const EVENTS_AFTER_START_STOP = 2;
 
@@ -173,6 +176,18 @@ describe("starting and stopping the sharing from the owner's page", () => {
             }
         }
         expect(control.runningOrNone?.projectId).toBe(projectId);
+    });
+
+    test("neither a page of another origin nor a visitor of the shared port hosts a game on this computer, the right key included", async () => {
+        const hosting = (site: string, headers: Readonly<Record<string, string>>): Request => new Request(new URL(`/__project/${HOSTED_GAME_ROUTE}`, site), {method: "POST", headers: {...withKey(), ...headers}, body: JSON.stringify({port: HOSTED_PORT, maxMessageBytes: MAX_MESSAGE_BYTES})});
+        const elsewhere = [hosting(OWN_ORIGIN, {origin: "http://elsewhere.example"}), hosting(OWN_ORIGIN, {"sec-fetch-site": "cross-site"}), hosting("http://my-computer:8080", {})];
+        for (const asker of elsewhere) expect((await ownerSite(asker)).status).toBe(HTTP_FORBIDDEN);
+        const [shared] = (await changed({action: "start", projectId})).runningOrNull!.pageUrls;
+        expect((await fetch(hosting(shared, {}))).status).toBe(HTTP_UNAUTHORIZED);
+        for (const role of [CollabRole.Editor, CollabRole.Guest]) {
+            const response = await fetch(hosting(shared, {[AUTHORIZATION_HEADER]: `${BEARER_SCHEME} ${await tokenOf(control.state(), role)}`}));
+            expect(await refusal(response)).toEqual([HTTP_FORBIDDEN, SHARED_PROJECT_ONLY]);
+        }
     });
 
     test("a request that says nothing useful is refused with what it can say, and an unknown project is not shared", async () => {

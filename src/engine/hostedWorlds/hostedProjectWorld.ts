@@ -29,6 +29,7 @@ function withoutQuitting(platform: Platform): Platform {
         confirmLeaving: NOT_PROVIDED,
         holdQuitUntil: NOT_PROVIDED,
         holdReloadUntil: NOT_PROVIDED,
+        site: NOT_PROVIDED,
     }) as Platform;
 }
 

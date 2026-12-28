@@ -1,6 +1,9 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {actionSteps} from "@jsengine/engine/input";
+import {leaderboardsOf, RestedRefresh} from "@jsengine/engine/leaderboards";
+import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
+import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {wrappedIndex} from "@jsengine/engine/math";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
@@ -11,7 +14,9 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {EVERY_SET, marathonGemCount, marathonLevelCount, marathonName, marathonRunsOf, marathonSets} from "./marathonCourses";
-import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading} from "./menuComponents";
+import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading, RecordsView} from "./menuComponents";
+import {levelBoard, marathonBoard, openMarbleNameMenu} from "./onlineRecords";
+import {OnlineRecordsView} from "./onlineRecordsView";
 import {marbleProgressOf} from "./progress";
 import type {RankedRun} from "./rankedRuns";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
@@ -31,11 +36,17 @@ export class MarbleRecordsSystem extends System {
     private readonly _cells = this.createEntityQuery([RecordCell, UiText]);
     private readonly _headings = this.createEntityQuery([RecordsHeading, UiText]);
     private readonly _menu = new GameMenu(this, MarbleMenuButton);
+    private readonly _online = new OnlineRecordsView(this._menu);
+    private readonly _nameMenu = new NameMenuWatch();
+    private readonly _loading = new RestedRefresh();
     private _actions!: ProjectInputActions;
     private _config!: MarbleConfig;
     private _page = NO_PAGE;
     private _shownPage = NO_PAGE;
     private _shownRevision = NO_PAGE;
+    private _shownOnlineRevision = NO_PAGE;
+    private _view: RecordsView = RecordsView.Device;
+    private _offered = false;
     private _runs: readonly RankedRun[] = NO_RUNS;
     private _gemTotal = NO_GEMS;
     private _heading = NO_TEXT;
@@ -61,15 +72,23 @@ export class MarbleRecordsSystem extends System {
             if (wanted) this.openAt(state.levelIndex);
             return;
         }
+        const nameMenu = this._nameMenu.phaseIn(this.world);
+        if (nameMenu === NameMenuPhase.Open) return;
+        if (nameMenu === NameMenuPhase.JustClosed) {
+            this.loadOnlineList();
+            this.refresh();
+            return;
+        }
         const chosen = this._menu.run(MarbleMenuAction.ClosePanel);
         if (!wanted || chosen === MarbleMenuAction.ClosePanel) {
             closeTitlePanel(state, TitlePanel.Records, this._menu);
             return;
         }
         if (!this._menu.isSpawned) return;
-        if (chosen === MarbleMenuAction.PreviousPage) this.turn(-ONE_PAGE);
-        else if (chosen === MarbleMenuAction.NextPage) this.turn(ONE_PAGE);
-        else this.turnBySteps(actionSteps(this.world, actions.navigateRight) - actionSteps(this.world, actions.navigateLeft));
+        this.followOffer();
+        if (chosen === undefined) this.turnBySteps(actionSteps(this.world, actions.navigateRight) - actionSteps(this.world, actions.navigateLeft));
+        else this.activate(chosen);
+        this._loading.update(this.world);
         this.refresh();
     }
 
@@ -77,6 +96,53 @@ export class MarbleRecordsSystem extends System {
         this._menu.openOver(requirePrefab(this._config.records.prefab, RECORDS_PREFAB_FIELD, MARBLE_CONFIG_FILE), MarbleMenuAction.ClosePanel);
         this._page = levelIndex;
         this._shownPage = NO_PAGE;
+        this._view = RecordsView.Device;
+        this._offered = false;
+        this._loading.cancel();
+    }
+
+    private followOffer(): void {
+        if (this._offered || !leaderboardsOf(this.world).offered) return;
+        this._offered = true;
+        this._online.offer(this.world);
+        this.showView(RecordsView.Device);
+    }
+
+    private activate(chosen: MarbleMenuAction): void {
+        switch (chosen) {
+            case MarbleMenuAction.PreviousPage:
+                this.turn(-ONE_PAGE);
+                return;
+            case MarbleMenuAction.NextPage:
+                this.turn(ONE_PAGE);
+                return;
+            case MarbleMenuAction.ShowDeviceRecords:
+                this.showView(RecordsView.Device);
+                return;
+            case MarbleMenuAction.ShowOnlineRecords:
+                this.showView(RecordsView.Online);
+                return;
+            case MarbleMenuAction.EnterName:
+                openMarbleNameMenu(this.world);
+                return;
+        }
+    }
+
+    private showView(view: RecordsView): void {
+        this._view = view;
+        this._online.show(this.world, view);
+        this.loadOnlineList();
+    }
+
+    private loadOnlineList(): void {
+        this._shownPage = NO_PAGE;
+        if (this._view === RecordsView.Online) this._loading.now(this.world, this.boardOfPage());
+        else this._loading.cancel();
+    }
+
+    private boardOfPage(): LeaderboardKey {
+        const config = this._config, level = config.levels[this._page];
+        return level === undefined ? marathonBoard(marathonSets(config)[this._page - config.levels.length]) : levelBoard(level);
     }
 
     private turnBySteps(steps: number): void {
@@ -87,16 +153,19 @@ export class MarbleRecordsSystem extends System {
 
     private turn(steps: number): void {
         this._page = wrappedIndex(this._page + steps, this._config.levels.length + marathonSets(this._config).length);
+        if (this._view === RecordsView.Online) this._loading.afterRest(this.boardOfPage());
     }
 
     private refresh(): void {
-        const revision = marbleProgressOf(this.world).revision;
-        if (this._shownPage === this._page && this._shownRevision === revision) return;
+        const revision = marbleProgressOf(this.world).revision, onlineRevision = leaderboardsOf(this.world).revision;
+        if (this._shownPage === this._page && this._shownRevision === revision && this._shownOnlineRevision === onlineRevision) return;
         this._shownPage = this._page;
         this._shownRevision = revision;
+        this._shownOnlineRevision = onlineRevision;
         this.choosePage();
         this._headings.stream(HEADING_ROWS).consume(this.showHeading);
         this._cells.stream(CELL_ROWS).consume(this.showCell);
+        if (this._offered) this._online.fill(this.world, this.boardOfPage(), this._gemTotal);
     }
 
     private choosePage(): void {

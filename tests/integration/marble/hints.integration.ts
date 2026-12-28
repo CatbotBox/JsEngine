@@ -6,7 +6,7 @@ import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
-import {panelArea} from "../../support/marble/panels";
+import {panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {Parent} from "@jsengine/engine/translation";
-import {UiDrawListSystem, UiFocus, UiImage, UiLayout, UiLayoutSystem, UiOffset, UiRect, UiScale} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiDrawListSystem, UiFocus, UiImage, UiLayout, UiLayoutSystem, UiOffset, UiRect, UiScale, UiTreeIndex} from "@jsengine/engine/ui";
 import {PlateStyle} from "../../art/plateArt";
 import {fineArtOf} from "../../art/tanksArt";
 import type {TanksArt} from "../../art/tanksArt";
@@ -82,8 +82,11 @@ export class UiPlatePlacementSystem extends System {
         if (host === NULL_ENTITY || !entities.exists(entity) || !entities.exists(host) || !entities.exists(focused)) return false;
         const button = entities.getComponent<UiRect>(focused, UiRect), panel = entities.getComponent<UiRect>(host, UiRect), offset = entities.getComponent<UiOffset>(entity, UiOffset);
         if (button === undefined || panel === undefined || offset === undefined) return false;
-        const moved = moveTo(offset, button.x + button.width * HALF - panel.x - panel.width * HALF, button.y + button.height * HALF - panel.y - panel.height * HALF);
-        const painted = paintPlate(this.world, entity, art.plate(PlateStyle.Focus, button.width, button.height, plates.of(host)!.accentRgb));
+        const tree = this.world.resources.get(UiTreeIndex), buttonNode = tree.indexOf(focused), panelNode = tree.indexOf(host);
+        if (buttonNode === NOT_IN_TREE || panelNode === NOT_IN_TREE) return false;
+        const scale = tree.scaleOf(buttonNode) / tree.scaleOf(panelNode);
+        const moved = moveTo(offset, (button.x + button.width * HALF) * scale - panel.x - panel.width * HALF, (button.y + button.height * HALF) * scale - panel.y - panel.height * HALF);
+        const painted = paintPlate(this.world, entity, art.plate(PlateStyle.Focus, button.width * scale, button.height * scale, plates.of(host)!.accentRgb));
         return moved || painted;
     }
 }

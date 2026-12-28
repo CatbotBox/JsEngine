@@ -1,5 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
+import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
@@ -46,6 +47,7 @@ export class TanksProgress extends Resource {
     public stats: LifetimeStats = noLifetimeStats();
     public newRecord: NewRecord | undefined = undefined;
     public readonly unlockedThisRun: string[] = [];
+    public runBoard: LeaderboardKey | undefined = undefined;
     public revision = 0;
 }
 
@@ -56,6 +58,12 @@ export function hasPlayedBefore(progress: TanksProgress): boolean {
 
 export function tanksProgressOf(world: World): TanksProgress {
     return world.resources.getOrCreate(TanksProgress);
+}
+
+export function forgetRunResults(progress: TanksProgress): void {
+    progress.newRecord = undefined;
+    progress.unlockedThisRun.length = 0;
+    progress.runBoard = undefined;
 }
 
 export function unlockDifficulty(world: World, name: string): boolean {

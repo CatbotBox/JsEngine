@@ -1,15 +1,18 @@
 import {Component, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {ComponentCtor, Entity} from "@jsengine/engine/core";
+import {NameMenuButton} from "@jsengine/engine/leaderboards/menu";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_LOOKS, UiButton, UiFocus, uiLookOf} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {enabledMenuButtonOf} from "@jsengine/engine/ui/gameMenu";
+import type {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {MarbleUiStyle} from "../generated/config";
 import {MARBLE_CATEGORY} from "./components";
 import {MarbleMenuButton} from "./menuComponents";
 
+const BUTTON_TYPES: readonly ComponentCtor<MenuButtonComponent>[] = [MarbleMenuButton, NameMenuButton];
 const ROW_OUTLINE_PX = 1;
 const NO_OPACITY = 0;
 const OPAQUE = 1;
@@ -48,8 +51,8 @@ export class MarbleMenuSelectionSystem extends System {
     }
 
     private selectedButton(): Entity {
-        const focus = this.world.resources.get(UiFocus);
-        return focus.focusVisible && enabledMenuButtonOf(this.world, focus.focused, MarbleMenuButton) !== undefined ? focus.focused : NULL_ENTITY;
+        const {focusVisible, focused} = this.world.resources.get(UiFocus);
+        return focusVisible && BUTTON_TYPES.some(type => enabledMenuButtonOf(this.world, focused, type) !== undefined) ? focused : NULL_ENTITY;
     }
 
     private buttonOf(entity: Entity): UiButton | undefined {

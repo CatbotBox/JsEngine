@@ -7,6 +7,7 @@ import {Input} from "@jsengine/engine/input";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
+import {isHighScoresOrNameOpen} from "../ui/highScores/highScoresState";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
@@ -48,7 +49,7 @@ export class SwarmControlSystem extends System {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.toggleHud) && !this._settingsMenus.hasEntity() && !this.cyclesTitleScores(input)) this.toggleHud();
+        if (input.actionPressed(this._actions.toggleHud) && !this._settingsMenus.hasEntity() && !isHighScoresOrNameOpen(this.world) && !this.cyclesTitleScores(input)) this.toggleHud();
     }
 
     private quits(input: Input): boolean {
@@ -62,7 +63,7 @@ export class SwarmControlSystem extends System {
 
     private confirmsQuit(input: Input, confirm: SwarmQuitConfirm): boolean {
         const state = this.world.resources.tryGet(SwarmState), config = this.world.resources.tryGet(SwarmConfig);
-        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world)) {
+        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this.menuOpen()) {
             disarmQuitConfirm(confirm);
             return false;
         }
@@ -79,11 +80,14 @@ export class SwarmControlSystem extends System {
     }
 
     private escapeOwnedByMenus(input: Input): boolean {
-        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world);
-        if (menuOpen && input.actionPressed(this._actions.menuBack)) return true;
+        if (this.menuOpen() && input.actionPressed(this._actions.menuBack)) return true;
         if (!input.actionPressed(this._actions.pause)) return false;
         const state = this.world.resources.tryGet(SwarmState);
         return this._pauseMenus.hasEntity() || (state !== undefined && isPlayPhase(state.phase));
+    }
+
+    private menuOpen(): boolean {
+        return this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world) || isHighScoresOrNameOpen(this.world);
     }
 
     private toggleHud(): void {

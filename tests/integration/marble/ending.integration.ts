@@ -17,7 +17,7 @@ import type {MarbleProgressData} from "../../../demo/marble/scripts/saveDocument
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {MARBLE_HINTS} from "../../support/marble/controlHints";
-import {fitsScreen, panelArea, panelShown} from "../../support/marble/panels";
+import {fitsScreen, panelArea, panelShown} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession, SavedLevel} from "../../support/marble/session";

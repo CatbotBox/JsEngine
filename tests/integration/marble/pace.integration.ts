@@ -10,7 +10,7 @@ import {loadMarbleLevel, loadMarbleTitle} from "../../../demo/marble/scripts/sce
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 
 const FIRST_LEVEL = 0;
 const ONE_GEM = 1;

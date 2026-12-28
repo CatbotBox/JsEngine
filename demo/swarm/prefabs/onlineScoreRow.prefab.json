@@ -1,0 +1,153 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "onlineScore",
+      "enabled": false,
+      "components": {
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "SwarmOnlineScoreRow": {
+          "gap": 2,
+          "bar": 4,
+          "place": 5,
+          "name": 6,
+          "score": 7,
+          "wave": 8
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "onlineScoreGap",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "onlineScoreGapDots",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "...",
+          "foreground": "#7f95b8",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "onlineScoreBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 2
+        },
+        "UiBox": {
+          "cornerRadius": 0.4
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "onlineScorePlace",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "onlineScoreName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "onlineScoreValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "onlineScoreWave",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    }
+  ]
+}

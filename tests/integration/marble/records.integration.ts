@@ -13,7 +13,7 @@ import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
 import type {RankedRun} from "../../../demo/marble/scripts/rankedRuns";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {FIRST_ROLL_ROUTE} from "../../support/marble/levelRoutes";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

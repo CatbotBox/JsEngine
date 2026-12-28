@@ -7,6 +7,7 @@ import {SwarmPhase} from "../../../generated/config";
 import type {SwarmState} from "../../../generated/config";
 import {controlHintsOf} from "../../input/controls/reboundHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
+import {sentRunRevisionOf} from "../../progress/onlineScores";
 import {swarmProgressOf} from "../../progress/progress";
 import {drawsInCells, uncoveredSpaceOf, uncoveredWidthPxOf} from "../look/uiSpace";
 import {SwarmTitleAction} from "../title/titleComponents";
@@ -106,6 +107,7 @@ export class HudBanner {
         if (banner !== "title" && banner !== "gameOver") return;
         watch.see(swarmProgressOf(world).revision);
         watch.see(highScoreModeNow(world));
+        watch.see(sentRunRevisionOf(world));
         if (banner !== "title" || frame.options === undefined) return;
         const menu = titleMenuOf(world), space = uncoveredSpaceOf(world);
         for (const value of [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(world), space.columns, space.rows]) watch.see(value);

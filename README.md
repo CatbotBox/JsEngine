@@ -66,6 +66,14 @@ bun run jsengine build --target web --project <dir>       # -> dist/web/<folder>
 bun run jsengine package --target window --project <dir>  # desktop app
 ```
 
+### Playing together
+
+A game with a `server` target can host co-op from its own menu, as `demo/tanks` and `demo/swarm` do. You can host in the
+terminal, in a desktop window, in a packaged game and in the editor's Play. A game on a web page can only join. The others
+type in the address that the host's game shows. The port opens when somebody presses HOST and closes when the host leaves,
+and the host's firewall has to let it through. It is `targets.server.port` in `jsengine.project.json`: 7790 in Tanks, 7777
+in Swarm. If you use the editor through an SSH tunnel, forward that port as well.
+
 ### Splash screen
 
 Set `"splash"` in `jsengine.project.json` to show a screen before the start scene. `true` shows the engine logo and
@@ -155,6 +163,8 @@ bun run editor --project src/editor/app --nested-project demo/2d
 `bun run web:deploy` builds the samples (2D, 3D and Swarm) with Tanks and Marble into `dist/web-prod` and uploads them
 to Cloudflare Pages (the first run opens a browser to log in). `bun run web:serve --prod` serves the same build on this computer, and `--lan` serves it to phones and other devices on
 the network.
+It also keeps online scores for Marble, Swarm and Tanks. [Serve games to friends](docs/guides/serve-to-friends.md) explains
+that, and how to let people in over the internet.
 `jsengine build --target web --prod --project demo/<name>` rebuilds one game's folder and leaves the others in place.
 
 A deployed game can be added to the home screen of an Android phone or an iPhone. [Games on a phone](docs/guides/phones.md) says how,

@@ -1,0 +1,40 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "LeaderboardSettings",
+  "fields": {
+    "groups": [
+      {
+        "id": "solo",
+        "best": "Highest",
+        "min": 1,
+        "max": 75000000,
+        "details": [
+          {
+            "id": "wave",
+            "max": 1000
+          }
+        ],
+        "boards": [
+          "NORMAL",
+          "HARD",
+          "EASY"
+        ]
+      }
+    ],
+    "online": "ONLINE",
+    "thisDevice": "THIS DEVICE",
+    "loading": "loading...",
+    "noScores": "no scores yet: be the first",
+    "unreachable": "online scores can't be reached.",
+    "notSent": "not sent yet",
+    "place": "online: {place} of {count}",
+    "bestPlace": "online: your best is {place} of {count}",
+    "outsideList": "online: outside the best {count}",
+    "needsName": "ENTER A NAME TO SHARE THIS SCORE",
+    "playerName": "NAME: {name}",
+    "noPlayerName": "ENTER A NAME",
+    "nameHeading": "Y O U R   N A M E",
+    "nameNote": "shown to everyone who plays here"
+  }
+}

@@ -12,6 +12,7 @@ export interface EditorChannel {
 export interface EditorClientOptions {
     readonly timeoutMs?: number;
     readonly now?: () => number;
+    readonly onRequest?: (request: EditorRequest) => void;
 }
 
 export const DEFAULT_EDITOR_REQUEST_TIMEOUT_MS = 10_000;
@@ -62,10 +63,12 @@ export class EditorClient {
     private readonly pending = new Map<number, PendingRequest>();
     private readonly timeoutMs: number;
     private readonly now: () => number;
+    private readonly onRequest: ((request: EditorRequest) => void) | undefined;
 
     public constructor(private readonly channel: EditorChannel, options: EditorClientOptions = {}) {
         this.timeoutMs = options.timeoutMs ?? DEFAULT_EDITOR_REQUEST_TIMEOUT_MS;
         this.now = options.now ?? (() => performance.now());
+        this.onRequest = options.onRequest;
         channel.addEventListener("message", event => this.receive(event.data));
     }
 
@@ -87,6 +90,7 @@ export class EditorClient {
         const op = request.op;
         if (this.closed) return Promise.reject(new EditorClientClosedError(op));
         if (!isReadOnlyOp(op)) this.changes++;
+        this.onRequest?.(request);
         const requestId = this.nextRequestId++;
         return new Promise<EditorResultOf<R>>((resolve, reject) => {
             const timer = setTimeout(() => {

@@ -1,4 +1,4 @@
-import type {FileSource, FrameScheduler, Platform} from "../../engine/platform/platform";
+import type {FileSource, FrameScheduler, Platform, PlatformSite} from "../../engine/platform/platform";
 import type {CellPresenter} from "../../backends/cells/cellPresenter";
 import {cellFrameBuffers, copyCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
@@ -100,7 +100,7 @@ export class PageConnection {
     private readonly triggersOrNone: FrameTriggers | undefined;
     private gpuDeviceLossHandler: GpuDeviceLossHandler = message => this.reportGpuDeviceLost(message);
 
-    private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource) {
+    private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource, site: PlatformSite | undefined) {
         this.surface = init.surface;
         this.canvas = init.canvas;
         this.query = init.query ?? NO_QUERY;
@@ -117,6 +117,7 @@ export class PageConnection {
             requestedRasterWorkers: () => requestedRasterWorkers,
             now,
             frameScheduler: scheduling.scheduler,
+            site,
             onExit: callback => {
                 const entry = () => callback();
                 this.exitCallbacks.add(entry);
@@ -139,14 +140,14 @@ export class PageConnection {
         };
     }
 
-    public static open(scope: WorldWorkerScope, files: FileSource): Promise<PageConnection> {
+    public static open(scope: WorldWorkerScope, files: FileSource, site?: PlatformSite): Promise<PageConnection> {
         return new Promise(resolve => {
             let connection: PageConnection | undefined;
             scope.addEventListener("message", event => {
                 const message = event.data;
                 if (!isPageToWorldMessage(message)) return;
                 if (connection !== undefined) connection.receive(message);
-                else if (message.type === "init") resolve(connection = new PageConnection(scope, message, files));
+                else if (message.type === "init") resolve(connection = new PageConnection(scope, message, files, site));
             });
         });
     }

@@ -56,6 +56,9 @@ your rights:
 - Scripts in `package.json` that you start yourself.
 - [Your own inspector controls](#changed-inspector-controls).
 
+While you play a game that can host co-op, its code can also open the game's port on your computer. The Console says when a port
+opens and when it closes, and **Stop** closes it.
+
 So read what others changed before you run it, for example with `git diff`.
 
 Editors can't start a build or a package on your computer, unless you share with `--share-builds`. They reach only the folder of the

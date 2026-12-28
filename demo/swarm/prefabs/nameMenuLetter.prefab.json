@@ -1,0 +1,29 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "nameMenuLetter",
+      "enabled": true,
+      "components": {
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0,
+          "paddingY": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "NameMenuButton": {
+          "action": "Letter"
+        }
+      }
+    }
+  ]
+}

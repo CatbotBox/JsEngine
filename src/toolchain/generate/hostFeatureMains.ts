@@ -3,6 +3,8 @@ import {canHostCoop, COOP_SYSTEMS, endCoop, hostCoop, hostedJoinAddressesOf, lea
 import {COOP_MENU_SYSTEMS} from "../../engine/coop/menu";
 import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
 import {GAMEPAD_SYSTEMS, TOUCH_CONTROL_SYSTEMS} from "../../engine/input";
+import {LEADERBOARD_SYSTEMS, leaderboardsOf, playerNameText, RestedRefresh, scoreLineText, scoreResultOf, shownLeaderboardOf} from "../../engine/leaderboards";
+import {NAME_MENU_SYSTEMS} from "../../engine/leaderboards/menu";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
 import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
@@ -23,6 +25,7 @@ export const HostFeatureCall = {
     AwaitedWithGameName: "awaitedWithGameName",
     WithServerStart: "withServerStart",
     AwaitedWithServerPort: "awaitedWithServerPort",
+    WithServerPort: "withServerPort",
     WithWorld: "withWorld",
 } as const;
 
@@ -47,10 +50,12 @@ export interface HostFeatureMain {
     readonly page?: ModuleExport;
     readonly pageDisplays?: Readonly<Partial<Record<RenderBackendKind, ModuleExport>>>;
     readonly worker?: ModuleExport;
+    readonly editorWorker?: ModuleExport;
     readonly workerBackends?: readonly RenderBackendKind[];
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
     readonly workerCall?: HostFeatureCall;
+    readonly editorWorkerCall?: HostFeatureCall;
     readonly inEditor?: HostFeatureInEditor;
 }
 
@@ -94,10 +99,11 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemLists: [COOP_SYSTEMS, COOP_MENU_SYSTEMS],
         broughtByCode: [LocalGameServer, canHostCoop, hostCoop, leaveCoop, endCoop, hostedJoinAddressesOf],
         worker: {entryPoint: "hosts/web/worker/localGameServer", name: "installLocalGameServer"},
+        editorWorker: {entryPoint: "editor/launch/gameServer", name: "installEditorGameServer"},
         terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
         call: HostFeatureCall.WithServerStart,
         workerCall: HostFeatureCall.AwaitedWithServerPort,
-        inEditor: HostFeatureInEditor.Skipped,
+        editorWorkerCall: HostFeatureCall.WithServerPort,
     },
     {
         name: "launch parameters",
@@ -117,8 +123,8 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "save data",
-        systemLists: [GAME_SETTINGS_SYSTEMS, COOP_SYSTEMS, COOP_MENU_SYSTEMS],
-        broughtByCode: [SaveData, saveDataOf, useGameSettings, changeSetting, resetGameSettings, savedJoinAddresses],
+        systemLists: [GAME_SETTINGS_SYSTEMS, COOP_SYSTEMS, COOP_MENU_SYSTEMS, LEADERBOARD_SYSTEMS, NAME_MENU_SYSTEMS],
+        broughtByCode: [SaveData, saveDataOf, useGameSettings, changeSetting, resetGameSettings, savedJoinAddresses, leaderboardsOf, RestedRefresh, scoreLineText, scoreResultOf, playerNameText, shownLeaderboardOf],
         worker: {entryPoint: "hosts/web/worker/saveData", name: "installSaveData"},
         terminal: {entryPoint: "hosts/terminal/saveData", name: "installSaveData"},
         call: HostFeatureCall.AwaitedWithGameName,

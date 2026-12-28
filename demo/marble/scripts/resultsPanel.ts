@@ -1,6 +1,9 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
+import {leaderboardsOf} from "@jsengine/engine/leaderboards";
+import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {Color, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
@@ -15,6 +18,9 @@ import {MarbleMenuAction, MarbleMenuButton, ResultEmblem, ResultLine, ResultText
 import {MarblePauseSystem} from "./pauseMenu";
 import {marathonRunning} from "./marathon";
 import {MedalPicture, MedalPictures} from "./medalPictures";
+import {arrangeOffered} from "./offeredLayout";
+import {levelBoard, openMarbleNameMenu} from "./onlineRecords";
+import {OnlineResult} from "./onlineResult";
 import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
 import {FIRST_PLACE} from "./rankedRuns";
@@ -77,6 +83,8 @@ export class MarbleResultsSystem extends System {
     private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
     private readonly _jingles = new ResultJingles();
     private readonly _menu = new GameMenu(this, MarbleMenuButton);
+    private readonly _online = new OnlineResult(this._menu);
+    private readonly _nameMenu = new NameMenuWatch();
     private readonly _lineTexts = new Map<ResultLine, string>();
     private _revealPending = false;
     private _actions!: ProjectInputActions;
@@ -118,7 +126,25 @@ export class MarbleResultsSystem extends System {
             return;
         }
         this._jingles.advance(this.world, config, this.world.time.deltaTimeMs);
-        this.runMenu(state);
+        const nameMenu = this._nameMenu.phaseIn(this.world), board = this.boardOf(state, config);
+        if (nameMenu === NameMenuPhase.Open) return;
+        this._online.follow(this.world, board);
+        if (nameMenu === NameMenuPhase.Closed) this.runMenu(state);
+        else if (!this._online.needsName(this.world, board)) this._menu.focus(this.primaryAction(state, config));
+    }
+
+    private boardOf(state: MarbleState, config: MarbleConfig): LeaderboardKey | undefined {
+        const level = config.levels[state.levelIndex];
+        return level === undefined ? undefined : levelBoard(level);
+    }
+
+    private makeOnlineRoom(state: MarbleState, config: MarbleConfig): void {
+        if (!leaderboardsOf(this.world).offered || !endingOffered(config, marbleProgressOf(this.world).data, state)) return;
+        for (const entity of this._menu.entities) arrangeOffered(this.world, entity);
+    }
+
+    private onlineLine(): Entity {
+        return this._menu.entities.find(entity => this.entityManager.getComponent<ResultText>(entity, ResultText)?.line === ResultLine.Online) ?? NULL_ENTITY;
     }
 
     private open(config: MarbleConfig): void {
@@ -149,6 +175,8 @@ export class MarbleResultsSystem extends System {
             const emptyEmblem = entityManager.hasComponent(entity, ResultEmblem) && config.medalEmblems[state.medal] === undefined;
             if (!emptyLine && !unofferedButton && !emptyEmblem) buffer.setEnabledState(entity, SHOWN);
         }
+        this.makeOnlineRoom(state, config);
+        this._online.reveal(this.world, this.onlineLine(), this.boardOf(state, config));
         this._revealPending = false;
         this._menu.focus(this.primaryAction(state, config));
     }
@@ -156,6 +184,7 @@ export class MarbleResultsSystem extends System {
     private offers(actionOrNone: MarbleMenuAction | undefined, state: MarbleState, config: MarbleConfig): boolean {
         const ending = endingOffered(config, marbleProgressOf(this.world).data, state);
         if (actionOrNone === MarbleMenuAction.OpenEnding) return ending;
+        if (actionOrNone === MarbleMenuAction.EnterName) return false;
         return actionOrNone !== MarbleMenuAction.NextLevel || !(ending || isLastLevel(config, state.levelIndex));
     }
 
@@ -220,6 +249,9 @@ export class MarbleResultsSystem extends System {
             case MarbleMenuAction.LevelSelect:
                 this.close();
                 loadMarbleTitle(this.world);
+                return;
+            case MarbleMenuAction.EnterName:
+                openMarbleNameMenu(this.world);
                 return;
         }
     }

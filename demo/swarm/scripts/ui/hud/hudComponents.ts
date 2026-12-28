@@ -28,7 +28,6 @@ export class SwarmHud extends Component {
     public tipText: Entity = NULL_ENTITY;
     public augmentChoice: Entity = NULL_ENTITY;
     public gameOver: Entity = NULL_ENTITY;
-    public gameOverMenu: Entity = NULL_ENTITY;
     public gameOverPrompt: Entity = NULL_ENTITY;
     public titlePanel: Entity = NULL_ENTITY;
     public titleLogo: Entity = NULL_ENTITY;

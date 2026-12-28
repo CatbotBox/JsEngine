@@ -2,8 +2,10 @@ import {registerBuiltinImageDecoders} from "../../engine/assets/image/builtinDec
 import {App, NetworkRoles} from "../../engine/core";
 import type {DebugWorld, RequestedQuitHandling, System, SystemCtor} from "../../engine/core";
 import {NetworkClient} from "../../engine/network/networkClient";
+import {NetworkSchemas} from "../../engine/network/networkSchemas";
 import {activeRenderBackend} from "../../engine/rendering/renderBackend";
 import {DataAssets} from "../../engine/scene/dataAssets";
+import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import {Input} from "../../engine/input";
 import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelPresenter";
 import {insertHostGlyphSource} from "../../hosts/web/canvasGlyphSource";
@@ -12,6 +14,9 @@ import {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../hosts/web/worldWorkerPlatform";
 import {GameViewBitmaps} from "./gameViewBitmaps";
 import type {GameViewScope} from "./gameViewBitmaps";
+import {HostedPlayersTransport} from "./hostedPlayersTransport";
+import type {HostedPlayersScope} from "./hostedPlayersTransport";
+import {startHostedServerWorld} from "./hostedServerWorld";
 import {NetworkSessionChannel} from "./networkSessionChannel";
 import type {NetworkSessionScope} from "./networkSessionChannel";
 import {SceneViewChannel} from "./sceneViewChannel";
@@ -22,6 +27,7 @@ import {attachEditorWorldService} from "../world/editorWorldService";
 import type {EditorServiceScope, EditorWorldService} from "../world/editorWorldService";
 import {answerPulses} from "../model/worldPulseMessages";
 import {ProjectFileSource} from "../project/projectFileSource";
+import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
@@ -30,13 +36,14 @@ import {markRunningSystem} from "./runningSystemMark";
 import {reportUncaughtErrors} from "./uncaughtErrors";
 import type {UncaughtErrorScope} from "./uncaughtErrors";
 
-type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope & GameViewScope & UncaughtErrorScope;
+type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope & GameViewScope & UncaughtErrorScope & HostedPlayersScope;
 type SystemList = readonly SystemCtor<System>[];
 
-export interface ProjectSystemLists {
+export interface ProjectLists {
     readonly shared: SystemList;
     readonly backend: SystemList;
     readonly project: SystemList;
+    readonly schemas: readonly SchemaEntry[];
 }
 
 export interface EditorBackend {
@@ -57,7 +64,7 @@ async function startProjectWorld(
     network: NetworkSessionChannel,
     gameView: GameViewBitmaps,
     startProject: StartProject,
-    systemLists: ProjectSystemLists,
+    projectLists: ProjectLists,
     installBackend: EditorBackendInstaller,
 ): Promise<void> {
     registerBuiltinImageDecoders();
@@ -67,8 +74,9 @@ async function startProjectWorld(
     markRunningSystem(world, scope);
     const installed = await installBackend(world, page, gameView);
     const joining = network.client;
+    world.resources.insert(new NetworkSchemas(createProjectSchemaRegistry({schemas: projectLists.schemas})));
     const networkClient = joining === undefined ? undefined : world.resources.insert(new NetworkClient(joining, () => world.platform.now()));
-    const backendSystems = systemLists.backend;
+    const backendSystems = projectLists.backend;
     await files.whenListed();
     page.connectInput(world.resources.getOrCreate(Input));
     insertHostGlyphSource(world);
@@ -89,8 +97,8 @@ async function startProjectWorld(
     const service = attachEditorWorldService(scope, world, game.registry, {
         preloadAssets,
         scenes: game.scenes,
-        gameplaySystems: [...backendSystems, ...systemLists.shared],
-        systemsRecreatedOnStop: systemLists.project,
+        gameplaySystems: [...backendSystems, ...projectLists.shared],
+        systemsRecreatedOnStop: projectLists.project,
         refetchFiles: paths => files.refetch(paths),
         onFirstFrame: () => page.reportReady(),
         ...(networkClient === undefined ? {networkServer: new EditorNetworkServer(world, network.server)} : {}),
@@ -108,16 +116,19 @@ async function startProjectWorld(
     });
 }
 
-export function runProjectEditorWorker(startProject: StartProject, systemLists: ProjectSystemLists, installBackend: EditorBackendInstaller): void {
+export function runProjectEditorWorker(startProject: StartProject, projectLists: ProjectLists, installBackend: EditorBackendInstaller): void {
     const scope = globalThis as unknown as ProjectEditorWorkerScope;
     const files = new ProjectFileSource(scope);
     const sceneView = new SceneViewChannel(scope);
     const network = new NetworkSessionChannel(scope);
+    const players = new HostedPlayersTransport(scope);
     const gameView = new GameViewBitmaps(scope);
     answerPulses(scope);
     void PageConnection.open(scope, files).then(async page => {
+        const servedPort = players.servedPortOrNone;
         try {
-            await startProjectWorld(scope, page, files, sceneView, network, gameView, startProject, systemLists, installBackend);
+            if (servedPort !== undefined) await startHostedServerWorld(scope, page, files, players, servedPort, startProject);
+            else await startProjectWorld(scope, page, files, sceneView, network, gameView, startProject, projectLists, installBackend);
         } catch (error) {
             console.error(error);
             page.fail(error);

@@ -11,6 +11,7 @@ import {playEffect} from "./effectSounds";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {finishMarathonLevel, marathonRunning, restartMarathon} from "./marathon";
+import {sendLevelResult} from "./onlineRecords";
 import {recordLevelResult} from "./progress";
 import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
@@ -121,6 +122,7 @@ export class MarbleFlowSystem extends System {
                 state.phase = MarblePhase.Won;
                 state.celebrationRemainingMs = config.goalCelebration.resultsDelayMs;
                 recordLevelResult(this.world, config, state);
+                sendLevelResult(this.world, config, state);
                 finishMarathonLevel(this.world, config, state);
                 showFinishSplit(this.world, state, config);
                 playEffect(this.world, config.sounds.goal);

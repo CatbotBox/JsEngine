@@ -514,7 +514,7 @@ export const UI_DOCK_THEME_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_HIT_TEST_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiHitTest, "UiHitTest").enum("mode", UI_HIT_TEST_MODES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiHitTest, "UiHitTest").enum("mode", UI_HIT_TEST_MODES).number("touchReachX").number("touchReachY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_INTERACTABLE_SCHEMA_ENTRY: SchemaEntry = {

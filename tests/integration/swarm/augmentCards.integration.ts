@@ -1,9 +1,9 @@
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {GamepadButton} from "../../../src/engine/input";
-import {coveredScreenEdgesOf} from "../../../src/engine/rendering";
+import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
+import {coveredScreenEdgesOf, TextColor} from "../../../src/engine/rendering";
 import type {UiRect} from "../../../src/engine/ui";
-import {UiText} from "../../../src/engine/ui";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {UiBox, uiBoxBorderColor, UiState, UiText} from "../../../src/engine/ui";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
 import type {AugmentConfig} from "../../../demo/swarm/generated/config";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "../../../demo/swarm/scripts/ui/hud/hudPanelComponents";
@@ -13,8 +13,10 @@ import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {
     DESKTOP, EDITOR_PANEL, LONG_PHONE, LONG_PHONE_COVERED_EDGES, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInTerminal, runInWindow, runWithCoveredEdges, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE,
 } from "../../support/swarm/sizedRuns";
+import type {SwarmDriver} from "../../support/swarm/driver";
 import type {SwarmRun} from "../../support/swarm/sizedRuns";
-import {CHOICE_KEYS, FIRST_CHOICE_NUMBER, ONE_PICK, SETTLE_FRAMES} from "../../support/swarm/testConstants";
+import {centerOf, movePointer, pressPointer, releasePointer} from "../../support/uiPointer";
+import {CHOICE_KEYS, FIRST_CHOICE, FIRST_CHOICE_NUMBER, ONE_PICK, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 
 const STANDARD_TERMINAL = {columns: 80, rows: 24};
 const WIDE_TERMINAL = {columns: 120, rows: 40};
@@ -23,6 +25,12 @@ const CHOICE_PAD_BUTTONS: readonly GamepadButton[] = [GamepadButton.West, Gamepa
 const OWNED_PICKS = 12;
 const ROUNDING_COLUMNS = 0.01;
 const WHOLE_SCREEN = 1;
+const SCREEN_EDGE = 0;
+const SCREEN_CORNER = {x: 0, y: 0};
+const NO_STATE = 0;
+const NO_PICKS = 0;
+const NOTHING_PICKED = "0,0,0";
+const LAST_CHOICE = 2;
 const WORD_BREAK = /\s+/;
 
 enum CardPlacement {
@@ -129,6 +137,79 @@ function checkPicks(run: SwarmRun): void {
     });
 }
 
+function borderColorsOf(world: DebugWorld): readonly TextColor[] {
+    const entities = world.entityManager;
+    return cardsOf(world).map(card => uiBoxBorderColor(entities.getComponent<UiBox>(card, UiBox)!, entities.getComponent<UiState>(card, UiState)?.bits ?? NO_STATE));
+}
+
+function highlightedCards(world: DebugWorld): readonly number[] {
+    const plain = world.entityManager.getComponent<UiBox>(cardsOf(world)[FIRST_CHOICE], UiBox)!.borderColor;
+    return borderColorsOf(world).flatMap((color, choice) => color === plain ? [] : [choice]);
+}
+
+function pointAtCorner(world: DebugWorld, driver: SwarmDriver): void {
+    movePointer(world, SCREEN_CORNER);
+    driver.step(SETTLE_FRAMES);
+}
+
+function isChoosing(state: SwarmState): boolean {
+    return state.phase === SwarmPhase.Choosing;
+}
+
+function checkPointerPicks(run: SwarmRun): void {
+    const {label, world, driver} = run, state = driver.state, choices = everyOffer(world)[0];
+    const picksNow = (): string => choices.map(augment => picksOf(state.augmentPicks, augment) - OWNED_PICKS).join();
+    const onlyPick = (choice: number): string => choices.map((_, other) => other === choice ? ONE_PICK : NO_PICKS).join();
+    for (const kind of [PointerKind.Mouse, PointerKind.Touch]) choices.forEach((_, choice) => {
+        offer(run, choices);
+        const point = centerOf(world, cardsOf(world)[choice]);
+        pressPointer(world, point, kind);
+        driver.step();
+        const heldPicks = picksNow();
+        releasePointer(world, point, kind);
+        driver.step();
+        expect(heldPicks === NOTHING_PICKED && picksNow() === onlyPick(choice) && state.phase === SwarmPhase.Playing,
+            `${label}: a ${kind} press and release on card ${choice + FIRST_CHOICE_NUMBER} picks it, on release (${heldPicks} then ${picksNow()})`);
+    });
+
+    for (const kind of [PointerKind.Mouse, PointerKind.Touch]) {
+        offer(run, choices);
+        const point = centerOf(world, cardsOf(world)[FIRST_CHOICE]);
+        state.phase = SwarmPhase.Playing;
+        driver.step(SETTLE_FRAMES);
+        pressPointer(world, point, kind);
+        driver.step(SETTLE_FRAMES);
+        offer(run, choices);
+        releasePointer(world, point, kind);
+        driver.step(SETTLE_FRAMES);
+        const heldPicks = picksNow(), stillChoosing = isChoosing(state);
+        pressPointer(world, point, kind);
+        releasePointer(world, point, kind);
+        driver.step();
+        expect(stillChoosing && heldPicks === NOTHING_PICKED && picksNow() === onlyPick(FIRST_CHOICE),
+            `${label}: a ${kind} press held since before the cards came picks nothing when it lifts, and the next one picks (${heldPicks} then ${picksNow()})`);
+    }
+}
+
+function checkHover(run: SwarmRun): void {
+    const {label, world, driver} = run, choices = everyOffer(world)[0];
+    driver.tap(Key.Z);
+    pointAtCorner(world, driver);
+    offer(run, choices);
+    const atRest = highlightedCards(world), hovered = choices.map((_, choice) => {
+        movePointer(world, centerOf(world, cardsOf(world)[choice]));
+        driver.step();
+        return highlightedCards(world).join();
+    });
+    expect(atRest.length === 0 && hovered.join("|") === choices.map((_, choice) => choice).join("|"), `${label}: the card under the mouse is highlighted, and only that one (${hovered.join("|")})`);
+    const lastPoint = centerOf(world, cardsOf(world)[LAST_CHOICE]);
+    pressPointer(world, lastPoint, PointerKind.Touch);
+    releasePointer(world, lastPoint, PointerKind.Touch);
+    driver.step();
+    offer(run, choices);
+    expect(highlightedCards(world).length === 0, `${label}: after a tap the next offer highlights no card where the finger was`);
+}
+
 async function runCards(): Promise<void> {
     log("--- Swarm augment cards");
     const editorPanel = await runInWindow(EDITOR_PANEL), {rowCardColumns, narrowRow, stackCardColumns} = editorPanel.world.resources.get(SwarmConfig).hud.augmentChoice;
@@ -136,6 +217,8 @@ async function runCards(): Promise<void> {
     const list = {placement: CardPlacement.List, cardColumns: stackCardColumns};
     checkCards(editorPanel, narrow);
     checkPicks(editorPanel);
+    checkPointerPicks(editorPanel);
+    checkHover(editorPanel);
     editorPanel.world.stop();
     const others: readonly (readonly [() => Promise<SwarmRun>, ExpectedCards])[] = [
         [() => runInWindow(SMALL_WINDOW), narrow], [() => runInWindow(DESKTOP), fullRow], [() => runInWindow(UPRIGHT_PHONE), list],
@@ -145,6 +228,8 @@ async function runCards(): Promise<void> {
     for (const [start, expected] of others) {
         const run = await start();
         checkCards(run, expected);
+        checkPointerPicks(run);
+        checkHover(run);
         run.world.stop();
     }
 }

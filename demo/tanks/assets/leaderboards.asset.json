@@ -1,0 +1,67 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "LeaderboardSettings",
+  "fields": {
+    "groups": [
+      {
+        "id": "campaign",
+        "best": "Highest",
+        "min": 1,
+        "max": 3000000,
+        "details": [
+          {
+            "id": "stage",
+            "max": 8
+          },
+          {
+            "id": "kills",
+            "max": 12000
+          }
+        ],
+        "boards": [
+          "EASY",
+          "NORMAL",
+          "HARD",
+          "VETERAN"
+        ]
+      },
+      {
+        "id": "survival",
+        "best": "Highest",
+        "min": 1,
+        "max": 20000000,
+        "details": [
+          {
+            "id": "wave",
+            "max": 1000
+          },
+          {
+            "id": "kills",
+            "max": 16000
+          }
+        ],
+        "boards": [
+          "EASY",
+          "NORMAL",
+          "HARD",
+          "VETERAN"
+        ]
+      }
+    ],
+    "online": "ONLINE",
+    "thisDevice": "THIS DEVICE",
+    "loading": "loading...",
+    "noScores": "no scores yet: be the first",
+    "unreachable": "can't reach online scores.",
+    "notSent": "not sent yet",
+    "place": "online: {place} of {count}",
+    "bestPlace": "online best: {place} of {count}",
+    "outsideList": "online: not in the best {count}",
+    "needsName": "ENTER A NAME TO SHARE THIS SCORE",
+    "playerName": "NAME: {name}",
+    "noPlayerName": "ENTER A NAME",
+    "nameHeading": "Y O U R   N A M E",
+    "nameNote": "shown to everyone who plays here"
+  }
+}

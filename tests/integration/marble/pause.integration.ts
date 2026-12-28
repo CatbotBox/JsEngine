@@ -5,7 +5,7 @@ import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComp
 import {FRAME_MS} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

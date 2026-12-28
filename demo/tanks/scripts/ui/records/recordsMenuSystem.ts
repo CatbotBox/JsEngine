@@ -12,6 +12,7 @@ import {difficultyAt} from "../../campaign";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {highScoreTableOf} from "../../progress/highScores";
 import type {HighScoreEntry} from "../../progress/highScores";
+import {otherModeOf} from "../../progress/onlineScores";
 import {highScoresOf, nextRecordTable, RecordTable, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
@@ -21,6 +22,7 @@ import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksRecordsColumn, TanksRecordsDifficulty} from "./recordsComponents";
 import {difficultyFormatOf, recordsColumnText, tableButtonOf} from "./recordsText";
+import {OnlineRecords} from "./onlineRecords";
 import {ResetConfirm} from "./resetConfirm";
 
 const RECORDS_PREFAB_FIELD = "TanksConfig.menu.recordsPrefab";
@@ -36,6 +38,7 @@ const COLUMN_ROWS = {read: {column: TanksRecordsColumn}, write: {label: UiText}}
 export class TanksRecordsMenuSystem extends System {
     private _columns = this.createEntityQuery([TanksRecordsColumn, UiText]);
     private readonly _menu = new GameMenu(this, TanksMenuButton);
+    private readonly _online = new OnlineRecords(this._menu);
     private readonly _resetConfirm = new ResetConfirm(this);
     private readonly _stats = new MenuPage(this, STATS_PAGE);
     private _actions!: ProjectInputActions;
@@ -78,13 +81,14 @@ export class TanksRecordsMenuSystem extends System {
         }
         if (this._stats.isOpen) this._stats.run();
         else if (this._resetConfirm.isOpen) this._resetConfirm.run();
-        else this.runRecords();
+        else if (!this._online.nameMenuTakesInput(this.world)) this.runRecords();
         if (this._menu.isOpen) this.refresh();
     }
 
     private open(): void {
         const prefab = requirePrefab(this.world.resources.get(TanksConfig).menu.recordsPrefab, RECORDS_PREFAB_FIELD, TANKS_CONFIG_FILE);
         this._menu.openOver(prefab, TanksMenuAction.CloseRecords);
+        this._online.reset();
         this._shownRevision = NO_REVISION;
     }
 
@@ -107,6 +111,7 @@ export class TanksRecordsMenuSystem extends System {
         }
         if (action === TanksMenuAction.ResetProgress) this._resetConfirm.open();
         if (action === TanksMenuAction.RecordsTable) this.switchTable();
+        this._online.choose(this.world, action);
         const step = input.actionPressed(this._actions.navigateLeft) ? PREVIOUS_DIFFICULTY : input.actionPressed(this._actions.navigateRight) ? NEXT_DIFFICULTY : SAME_DIFFICULTY;
         if (step === SAME_DIFFICULTY) return;
         cueMenu(this.world, MenuCue.Move);
@@ -115,12 +120,18 @@ export class TanksRecordsMenuSystem extends System {
 
     private switchTable(): void {
         const menu = titleMenuOf(this.world);
-        menu.recordTable = nextRecordTable(menu.recordTable);
+        menu.recordTable = this._online.isShown ? otherModeOf(menu.recordTable) : nextRecordTable(menu.recordTable);
     }
 
     private refresh(): void {
+        if (!this._menu.isSpawned) return;
+        this._online.update(this.world);
+        if (this._online.isShown) {
+            this._shownRevision = NO_REVISION;
+            return;
+        }
         const progress = tanksProgressOf(this.world), choice = titleMenuOf(this.world).difficulty, table = titleMenuOf(this.world).recordTable;
-        if (!this._menu.isSpawned || (progress.revision === this._shownRevision && choice === this._shownChoice && table === this._shownTable)) return;
+        if (progress.revision === this._shownRevision && choice === this._shownChoice && table === this._shownTable) return;
         this._shownRevision = progress.revision;
         this._shownChoice = choice;
         this._shownTable = table;

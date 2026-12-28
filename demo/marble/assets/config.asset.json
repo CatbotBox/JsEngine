@@ -271,7 +271,15 @@
     "MarbleRecords": {
       "prefab": "asset<prefab>",
       "topRunCount": "integer",
-      "texts": "RecordsTexts"
+      "texts": "RecordsTexts",
+      "online": "OnlineRecords"
+    },
+    "OnlineRecords": {
+      "rowPrefab": "asset<prefab>",
+      "placeText": "string",
+      "unsentText": "string",
+      "rowColor": "textColor",
+      "ownRowColor": "textColor"
     },
     "RecordsTexts": {
       "levelPageText": "string",
@@ -581,6 +589,7 @@
     "titleScenePath": "string",
     "pausePrefab": "asset<prefab>",
     "resultsPrefab": "asset<prefab>",
+    "nameMenuPrefab": "asset<prefab>",
     "medalNames": "MedalTexts",
     "medalColors": "MedalColors",
     "medalEmblems": "MedalEmblems",
@@ -1299,6 +1308,9 @@
     "resultsPrefab": {
       "path": "prefabs/results.prefab.json"
     },
+    "nameMenuPrefab": {
+      "path": "prefabs/nameMenu.prefab.json"
+    },
     "medalNames": {
       "none": "No medal",
       "bronze": "Bronze",
@@ -1558,6 +1570,15 @@
         "fallsText": "{falls}",
         "gemsText": "{gems}/{total}",
         "emptyText": "--"
+      },
+      "online": {
+        "rowPrefab": {
+          "path": "prefabs/onlineRecordRow.prefab.json"
+        },
+        "placeText": "{place}.",
+        "unsentText": "{notSent}: {time}",
+        "rowColor": "#eef2fb",
+        "ownRowColor": "#ffcf6b"
       }
     },
     "stats": {

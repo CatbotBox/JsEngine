@@ -1,0 +1,602 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "highScoresMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "SwarmHighScoresMenu": {
+          "deviceTab": 6,
+          "onlineTab": 7,
+          "difficulty": 9,
+          "mode": 10,
+          "soloOnly": 11,
+          "deviceTable": 13,
+          "onlineRows": 20,
+          "message": 21,
+          "messageStatus": 22,
+          "messageUnsent": 23,
+          "hint": 25,
+          "status": 26,
+          "name": 28
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "highScoresPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 0.8,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 60
+        },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiFocusScope": {},
+        "SwarmUiFit": {
+          "columns": 60,
+          "rows": 25,
+          "minScale": 0.75,
+          "maxScale": 1.5,
+          "fixedColumns": 60
+        },
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "highScoresTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "H I G H   S C O R E S",
+          "foreground": "#40e0ff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "highScoresChoices",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.45,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "highScoresTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "highScoresDeviceTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "THIS DEVICE",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "SwarmHighScoresButton": {
+          "action": "ShowDevice",
+          "cue": "Move"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "highScoresOnlineTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "ONLINE",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "SwarmHighScoresButton": {
+          "action": "ShowOnline",
+          "cue": "Move"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "highScoresPickers",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "highScoresDifficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "SwarmHighScoresButton": {
+          "action": "Difficulty",
+          "cue": "None"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "highScoresMode",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "SwarmHighScoresButton": {
+          "action": "Mode",
+          "cue": "None"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "highScoresSoloOnly",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "solo runs only",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "highScoresList",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 12
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "highScoresTable",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "highScoresTable.column1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "highScoresTable.column2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "highScoresTable.column3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "highScoresTable.column4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "highScoresTable.column5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "highScoresTable.column6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "onlineScores",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "highScoresMessage",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 12
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "highScoresMessageStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "highScoresMessageUnsent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "highScoresFooter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.45,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "highScoresHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "W S choose   A D change   ESC back",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "W S choose   A D change   ESC back",
+          "pad": "D-PAD choose and change   EAST back",
+          "touch": "tap < or > to change"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "highScoresStatus",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "highScoresButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "highScoresName",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "ENTER A NAME",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1,
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "SwarmHighScoresButton": {
+          "action": "EnterName"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "highScoresBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "BACK",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 2,
+          "paddingY": 0.2
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1,
+          "touchReachY": 0.6
+        },
+        "SwarmHighScoresButton": {
+          "action": "Close",
+          "cue": "Back"
+        }
+      }
+    }
+  ]
+}
