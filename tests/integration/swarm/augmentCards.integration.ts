@@ -80,10 +80,14 @@ function panelIsOnScreen(world: DebugWorld): boolean {
         && (x + width) * scale <= screen.columns * (WHOLE_SCREEN - right) + ROUNDING_COLUMNS && (y + height) * scale <= screen.rows * (WHOLE_SCREEN - bottom) + ROUNDING_COLUMNS;
 }
 
+function endsBefore(end: number, start: number): boolean {
+    return end <= start + ROUNDING_COLUMNS;
+}
+
 function placementOf(world: DebugWorld): CardPlacement | undefined {
     const [first, second, third] = cardsOf(world).map(card => rectOf(world, card));
-    if (first.y === second.y && second.y === third.y && first.x + first.width <= second.x && second.x + second.width <= third.x) return CardPlacement.SideBySide;
-    if (first.x === second.x && second.x === third.x && first.y + first.height <= second.y && second.y + second.height <= third.y) return CardPlacement.List;
+    if (first.y === second.y && second.y === third.y && endsBefore(first.x + first.width, second.x) && endsBefore(second.x + second.width, third.x)) return CardPlacement.SideBySide;
+    if (first.x === second.x && second.x === third.x && endsBefore(first.y + first.height, second.y) && endsBefore(second.y + second.height, third.y)) return CardPlacement.List;
     return undefined;
 }
 
