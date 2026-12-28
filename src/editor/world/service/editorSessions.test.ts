@@ -1,11 +1,14 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {commandBufferOf, Resource, System} from "../../../engine/core";
 import type {Entity, SystemCtor} from "../../../engine/core";
+import {coopSessionOf, CoopStage, takeCoopEnded} from "../../../engine/coop/coopSession";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {RenderingSystemGroup} from "../../../engine/rendering/renderingSystemGroup";
 import {resourceSchema, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import type {ComponentSchemaRegistry} from "../../../engine/scene";
 import type {EditorEvent} from "../../editorProtocol";
+import {importSnapshotRequest} from "../../model/hotReload";
+import {RELOAD_ENDED_SESSION_TEXT} from "../reloadedCoopSession";
 import {ask, byName, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, FRAME_INTERVAL_MS, framesPass, SETTLE_FRAMES, sleep, waitUntil} from "./editorServiceTestHarness";
 import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
 
@@ -322,6 +325,16 @@ describe("editor snapshots", () => {
         expect(byName(restored, "mover")?.entity).toBe(importedMover);
         expect(fieldsOf(await ask(target, {op: "getEntity", entity: importedMover}), "LocalPosition")).toEqual({xyz: [1, 1, 1]});
         expect(target.world.resources.get(Scoreboard).wave).toBe(SAVED_WAVE);
+    });
+
+    test("a co-op session a reload ends is told to the game once, and a game played alone is told nothing", async () => {
+        for (const stage of [CoopStage.Connected, CoopStage.Idle]) {
+            const source = editorWorld(), target = editorWorld();
+            coopSessionOf(source.world).stage = stage;
+            await ask(target, importSnapshotRequest(await ask(source, {op: "exportSnapshot"})));
+            const wasOnline = stage === CoopStage.Connected;
+            expect([coopSessionOf(target.world).notice?.message, takeCoopEnded(target.world), takeCoopEnded(target.world)]).toEqual([wasOnline ? RELOAD_ENDED_SESSION_TEXT : undefined, wasOnline, false]);
+        }
     });
 
     test("importing reports schema changes and skips unknown types instead of failing", async () => {

@@ -241,6 +241,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.editSnapshotText, isString)
                 && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
                 && isAbsentOr(value.gameplayTicks, isWholeNumber)
+                && isAbsentOr(value.inCoopSession, isBoolean)
                 && isAbsentOr(value.unlistedResources, isUnlistedResources)
                 && isAbsentOr(value.recordIds, isRecordIdList)
                 && isAbsentOr(value.nextRecordIds, isNextRecordIdList)

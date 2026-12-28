@@ -1,9 +1,17 @@
+import {Decoration} from "../../demo/marble/scripts/looks/lookComponents";
+import {Decal} from "../../demo/tanks/scripts/fx/decals";
 import {UiPlate} from "../../demo/tanks/scripts/ui/skin/uiPlates";
 import {EntityQuery, Unchanged} from "../../src/engine/core";
+import type {Component, ComponentCtor} from "../../src/engine/core";
+import {CoopStage, coopSessionOf, coopSettingsOf} from "../../src/engine/coop";
 import {Key} from "../../src/engine/input";
+import {NetworkClient} from "../../src/engine/network";
 import {NamedPiece, SceneLoader} from "../../src/engine/scene";
 import type {SceneLoadReport} from "../../src/engine/scene/sceneReports";
+import {LocalPosition} from "../../src/engine/translation";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
+import {MemoryNetwork} from "../../src/engine/testing/memoryNetwork";
+import {UiListRow, UiTabsPart, UiText} from "../../src/engine/ui";
 import {OpenGameMenu} from "../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
 import type {ExportSnapshotResult} from "../../src/editor/editorProtocol";
@@ -23,6 +31,9 @@ interface PlayedDemo {
     readonly pauses?: boolean;
     readonly startsWithMenu?: boolean;
     readonly platesPanels?: boolean;
+    readonly playsCoop?: boolean;
+    readonly leavesMarks?: boolean;
+    readonly madeOnce?: readonly ComponentCtor<Component>[];
 }
 
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 320, heightPx: 192};
@@ -34,14 +45,17 @@ const PLAYED_FRAMES = 120;
 const RESTORED_FRAMES = 30;
 const MENU_FRAMES = 20;
 const PLAY = "play";
+const NETWORK_SEED = 7;
+const COOP_TITLE_SCENE = "scenes/title.scene.json";
+const PASSING_DECORATION = "ripple";
 const MOVING_KEYS: readonly Key[] = [Key.W, Key.D, Key.Space];
 const CLOSED_THEN_PAUSED_TWICE: readonly number[] = [1, 0, 1, 0];
 
 const DEMOS: readonly PlayedDemo[] = [
-    {demo: "swarm", project: SWARM_PROJECT, sceneAfterMenu: "scenes/main.scene.json", pauses: true},
-    {demo: "tanks", project: TANKS_PROJECT, sceneAfterMenu: "scenes/arena.scene.json", pauses: true, startsWithMenu: true, platesPanels: true},
-    {demo: "marble", project: MARBLE_PROJECT, sceneAfterMenu: "scenes/level1.scene.json", pauses: true},
-    {demo: "shopkeeper", project: SHOPKEEPER_PROJECT, sceneAfterMenu: "scenes/shop.scene.json", pauses: true},
+    {demo: "swarm", project: SWARM_PROJECT, sceneAfterMenu: "scenes/main.scene.json", pauses: true, playsCoop: true},
+    {demo: "tanks", project: TANKS_PROJECT, sceneAfterMenu: "scenes/arena.scene.json", pauses: true, startsWithMenu: true, platesPanels: true, playsCoop: true, leavesMarks: true},
+    {demo: "marble", project: MARBLE_PROJECT, sceneAfterMenu: "scenes/level1.scene.json", pauses: true, madeOnce: [Decoration]},
+    {demo: "shopkeeper", project: SHOPKEEPER_PROJECT, sceneAfterMenu: "scenes/shop.scene.json", pauses: true, madeOnce: [UiTabsPart, UiListRow]},
     {demo: "widgets", project: WIDGETS_PROJECT},
     {demo: "2d", project: DEMO_2D_PROJECT},
     {demo: "3d", project: DEMO_3D_PROJECT},
@@ -90,7 +104,15 @@ async function checkCarriedOver(played: PlayedDemo, editor: EditorDemoWorld, lab
         expect(next.service.mode === PLAY && sceneOf(next) === sceneOf(editor), `${label}: the new world plays on in the same scene (${sceneOf(editor)}, then ${sceneOf(next)})`);
         const pieces = pieceNamesOf(editor), found = pieceNamesOf(next);
         expect(found.join() === pieces.join(), `${label}: the new world has each named piece once (${pieces.join(", ")}, then ${found.join(", ")})`);
+        for (const kind of played.madeOnce ?? []) {
+            const made = namesWith(editor, kind).join(", "), madeAgain = namesWith(next, kind).join(", ");
+            expect(madeAgain === made, `${label}: the new world has every ${kind.name} once (${made}, then ${madeAgain})`);
+        }
         if (played.platesPanels === true) expectOnePlateEach(next, label);
+        if (played.leavesMarks === true) {
+            const marks = markPlacesOf(editor), kept = new Set(markPlacesOf(next)), lost = marks.filter(place => !kept.has(place));
+            expect(lost.length === 0, `${label}: the ${marks.length} tracks and scorch marks are where they were${listed(lost)}`);
+        }
         expect(next.errors.length === 0, `${label}: the new world runs without errors${listed(next.errors)}`);
     } finally {
         next.close();
@@ -111,6 +133,31 @@ function pieceNamesOf({world}: EditorDemoWorld): string[] {
         return Unchanged;
     });
     return names.sort();
+}
+
+function namesWith({world}: EditorDemoWorld, kind: ComponentCtor<Component>): string[] {
+    const names: string[] = [];
+    new EntityQuery(world, [kind]).stream({}, {includeEntity: true}).consume(({entity}) => {
+        const name = world.entityManager.nameOf(entity) ?? "";
+        if (name !== PASSING_DECORATION) names.push(name);
+    });
+    return names.sort();
+}
+
+function markPlacesOf({world}: EditorDemoWorld): string[] {
+    const places: string[] = [];
+    new EntityQuery(world, [Decal, LocalPosition]).stream({read: {position: LocalPosition}}).consume(({position}) => {
+        places.push(`${position.x}, ${position.y}`);
+    });
+    return places;
+}
+
+function shownTextsOf({world}: EditorDemoWorld): string[] {
+    const texts: string[] = [];
+    new EntityQuery(world, [UiText]).stream({read: {label: UiText}}).consume(({label}) => {
+        texts.push(label.text);
+    });
+    return texts;
 }
 
 function openMenusOf({world}: EditorDemoWorld): number {
@@ -148,6 +195,24 @@ async function checkOpenMenu(played: PlayedDemo, editor: EditorDemoWorld, label:
     }
 }
 
+async function checkEndedSession(played: PlayedDemo, editor: EditorDemoWorld): Promise<void> {
+    const label = `${played.demo}, in a co-op session`;
+    coopSessionOf(editor.world).stage = CoopStage.Connected;
+    const exported = await savedPlay(editor, label);
+    if (exported === undefined) return;
+    const next = await openInEditor(played), network = new MemoryNetwork({seed: NETWORK_SEED});
+    next.world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    try {
+        await next.ask(importSnapshotRequest(exported));
+        await next.frames(SCENE_CHANGE_FRAMES);
+        const heading = coopSettingsOf(next.world).disconnectedHeading;
+        expect(sceneOf(next) === COOP_TITLE_SCENE && shownTextsOf(next).includes(heading), `${label}: the new world is back at the title and says ${heading} (${sceneOf(next)})`);
+        expect(next.errors.length === 0, `${label}: the new world runs without errors${listed(next.errors)}`);
+    } finally {
+        next.close();
+    }
+}
+
 async function checkDemo(played: PlayedDemo): Promise<void> {
     log(`--- ${played.demo}`);
     const editor = await openInEditor(played);
@@ -168,6 +233,7 @@ async function checkDemo(played: PlayedDemo): Promise<void> {
             await tap(editor, Key.Escape, MENU_FRAMES);
             await checkOpenMenu(played, editor, `${played.demo}, while paused`);
         }
+        if (played.playsCoop === true) await checkEndedSession(played, editor);
         expect(editor.errors.length === 0, `${played.demo}: the played world runs without errors${listed(editor.errors)}`);
     } finally {
         editor.close();

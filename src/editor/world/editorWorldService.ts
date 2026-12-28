@@ -96,6 +96,7 @@ import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {EntityListing} from "./entityListing";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
+import {endReloadedCoopSession} from "./reloadedCoopSession";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
 import {SceneRecordIds} from "./sceneRecordIds";
@@ -1085,6 +1086,7 @@ export class EditorWorldService {
             if (request.mode !== "edit" && editDocument !== undefined) {
                 this.snapshot = importedEditSnapshot(editDocument, request.editSnapshotRecords, loaded.entities, request.editSnapshotRecordIds);
             }
+            if (request.inCoopSession === true) endReloadedCoopSession(this.world);
             this.tickCounter.ticks = request.gameplayTicks ?? 0;
             this.assignMissingRecordIds();
             return {entities: loaded.entities, records: this.recordIds.recordRefsOf(loaded.entities), report: loaded.report};
