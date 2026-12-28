@@ -1,7 +1,9 @@
 import {ComponentType, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {Camera} from "../../rendering/camera";
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import {coveredScreenEdgesOf} from "../../rendering/screenSafeArea";
 import {ScreenSize} from "../../rendering/screenSize";
 import {untrackedComponentOf} from "../../scene/sceneHierarchy";
 import {borderInsetOf} from "../layout/flexStyle";
@@ -10,7 +12,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
-import {boxPopupAnchor, movePopupTo, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, boxSafeArea, edgesCoveringPopup, movePopupTo, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -24,9 +26,11 @@ export class UiPopupSidePlacementSystem extends System {
     private readonly _popups = this.createEntityQuery([UiPopup, UiRect, UiOffset]);
     private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
     private readonly _anchor = new UiPopupAnchorBox();
+    private readonly _safeArea = new UiPopupAnchorBox();
     private readonly _position = new UiPopupPosition();
     private _layout!: UiLayoutSystem;
     private _tree!: UiTreeIndex;
+    private _covered = NO_COVERED_SCREEN_EDGES;
     private _screenWidth = 0;
     private _screenHeight = 0;
 
@@ -52,6 +56,7 @@ export class UiPopupSidePlacementSystem extends System {
         const tree = this.world.resources.tryGet(UiTreeIndex);
         if (camera === undefined || tree === undefined) return;
         this._tree = tree;
+        this._covered = coveredScreenEdgesOf(this.world);
         this._screenWidth = camera.screenSize.x;
         this._screenHeight = camera.screenSize.y;
         let moved = false;
@@ -71,13 +76,13 @@ export class UiPopupSidePlacementSystem extends System {
         const popupNode = tree.indexOf(entity);
         if (popupNode === NOT_IN_TREE) return false;
         const popupScale = tree.scaleOf(popupNode);
-        const screenWidth = this._screenWidth / popupScale, screenHeight = this._screenHeight / popupScale;
-        if (atPoint) return movePopupTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, screenWidth, screenHeight, this._position));
+        const safeArea = boxSafeArea(this._safeArea, edgesCoveringPopup(tree, popupNode, this._covered), this._screenWidth / popupScale, this._screenHeight / popupScale);
+        if (atPoint) return movePopupTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, safeArea, this._position), safeArea);
         if (!this.boxAnchor(popup.anchor, popupScale)) return false;
         const contentTop = this.contentTopInsetOf(entity);
         this._anchor.top -= contentTop;
         this._anchor.bottom -= contentTop;
-        return movePopupTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, screenWidth, screenHeight, this._position));
+        return movePopupTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, safeArea, this._position), safeArea);
     }
 
     private contentTopInsetOf(entity: Entity): number {

@@ -1,9 +1,9 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityManager, SystemCtor, World} from "@jsengine/engine/core";
 import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup, PhysicsWorld} from "@jsengine/engine/physics";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition, Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BoostPad, Bumper, Checkpoint, Gem, Marble, MovingPlatform} from "./components";
@@ -84,7 +84,7 @@ export class MarbleTipSystem extends System {
     private readonly queued: MarbleTip[] = [];
     private _current: MarbleTip | undefined;
     private _remainingMs = NO_TIME_MS;
-    private _banner: Entity = NULL_ENTITY;
+    private readonly _banner = new SpawnedPiece(this, "tipBanner");
     private _bannerTip: MarbleTip | undefined;
     private _bannerDevice: InputDevice | undefined;
     private _marbleFound = false;
@@ -164,12 +164,11 @@ export class MarbleTipSystem extends System {
             return;
         }
         const device = lastInputDeviceOf(this.world);
-        if (this._banner === NULL_ENTITY) {
-            const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(tips.prefab, TIP_PREFAB_FIELD, MARBLE_CONFIG_FILE));
-            this._banner = spawned.root;
+        if (this._banner.entity === NULL_ENTITY) {
+            const spawned = this._banner.spawn(requirePrefab(tips.prefab, TIP_PREFAB_FIELD, MARBLE_CONFIG_FILE));
             spawned.rootComponent(UiText).text = tipTextOf(tips, this._current, device);
         } else if (this._bannerTip !== this._current || this._bannerDevice !== device) {
-            const label = this.world.entityManager.getComponent<UiText>(this._banner, UiText);
+            const label = this.world.entityManager.getComponent<UiText>(this._banner.entity, UiText);
             if (label !== undefined) label.text = tipTextOf(tips, this._current, device);
         }
         this._bannerTip = this._current;
@@ -177,9 +176,7 @@ export class MarbleTipSystem extends System {
     }
 
     private hideBanner(): void {
-        if (this._banner === NULL_ENTITY) return;
-        if (this.world.entityManager.exists(this._banner)) commandBufferOf(this.world).destroyEntity(this._banner);
-        this._banner = NULL_ENTITY;
+        this._banner.destroy();
         this._bannerTip = undefined;
     }
 

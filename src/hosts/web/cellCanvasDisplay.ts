@@ -27,11 +27,7 @@ export class CellCanvasDisplay extends CanvasDisplay<CellFrame> implements CellW
 
     public surfaceSize(): CellSurfaceSize {
         const {columns, rows} = this.presenter.size();
-        return {kind: "cells", columns, rows};
-    }
-
-    public onResize(listener: () => void): () => void {
-        return this.presenter.onResize(listener);
+        return this.shell.withSafeArea({kind: "cells", columns, rows});
     }
 
     public presentCells(frame: CellFrame, onPresented: () => void): void {
@@ -51,12 +47,14 @@ export class CellCanvasDisplay extends CanvasDisplay<CellFrame> implements CellW
         const presenter = this.presenter;
         presenter.setDevicePixelRatio(this.shell.devicePixelRatio());
         const ratio = presenter.devicePixelRatio;
-        const bounds = this.shell.containerBounds();
+        const bounds = this.shell.containerBounds(), shown = presenter.size();
         presenter.resize(
             this.fixed.columns ?? fittedCells(bounds.width * ratio, presenter.cellWidthDevicePx, FIXED_TERMINAL_LIMITS.minColumns),
             this.fixed.rows ?? fittedCells(bounds.height * ratio, presenter.cellHeightDevicePx, FIXED_TERMINAL_LIMITS.minRows),
         );
         this.setCssSize(this.canvas.width / ratio, this.canvas.height / ratio);
+        const {columns, rows} = presenter.size();
+        this.shell.surfaceFitted(columns !== shown.columns || rows !== shown.rows);
     };
 }
 

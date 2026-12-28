@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {TextColor} from "@jsengine/engine/rendering";
+import {Camera, ScreenSize, TextColor} from "@jsengine/engine/rendering";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText, writeUiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -32,10 +32,13 @@ const NEXT_DIFFICULTY = 1;
 const PREVIOUS_DIFFICULTY = -1;
 const SAME_DIFFICULTY = 0;
 const NO_ENTRIES: readonly HighScoreEntry[] = [];
+const NO_ROWS = 0;
+const SCREEN_ROWS = {screenSize: ScreenSize};
 const COLUMN_ROWS = {read: {column: TanksRecordsColumn}, write: {label: UiText}};
 
 export class TanksRecordsMenuSystem extends System {
     private _columns = this.createEntityQuery([TanksRecordsColumn, UiText]);
+    private _cameras = this.createEntityQuery([Camera, ScreenSize]);
     private readonly _menu = new GameMenu(this, TanksMenuButton);
     private readonly _online = new OnlineRecords(this._menu);
     private readonly _resetConfirm = new ResetConfirm(this);
@@ -125,6 +128,7 @@ export class TanksRecordsMenuSystem extends System {
     private refresh(): void {
         if (!this._menu.isSpawned) return;
         this._online.update(this.world);
+        this._online.keepUncovered(this.world, this._cameras.tryGetSingleton(SCREEN_ROWS)?.screenSize.y ?? NO_ROWS);
         if (this._online.isShown) {
             this._shownRevision = NO_REVISION;
             return;

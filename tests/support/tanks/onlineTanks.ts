@@ -1,7 +1,8 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
-import {PixelRenderSettings, MemoryPixelPresenter} from "../../../src/backends/pixels";
+import {PixelRenderSettings} from "../../../src/backends/pixels";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
+import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {Key} from "../../../src/engine/input";
 import {leaderboardsOf} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
@@ -22,6 +23,7 @@ import {highScoresOf, TanksProgress} from "../../../demo/tanks/scripts/progress/
 import type {RecordTable} from "../../../demo/tanks/scripts/progress/progress";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {startCellsDemo, startPixelsDemo, TANKS_PROJECT} from "../demoProjects";
+import {PhonePixelPresenter} from "../phoneScreens";
 import {TerminalScreen} from "../terminalScreen";
 import type {ScreenUnits} from "../uiPanels";
 import {TanksDriver} from "./tanksDriver";
@@ -52,6 +54,7 @@ export interface TanksStart {
     readonly clientTransport?: NetworkClientTransport;
     readonly afterStep?: () => void;
     readonly window?: PixelPresenterSize;
+    readonly covered?: CoveredScreenEdges;
     readonly playerName?: string;
 }
 
@@ -151,13 +154,13 @@ export class TanksGame {
     }
 }
 
-export async function startTanks({site, network, clientTransport = network?.clientTransport, afterStep, window, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
+export async function startTanks({site, network, clientTransport = network?.clientTransport, afterStep, window, covered, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE), store = tipsSeenStore();
     const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files, site})}).createDebugWorld();
     await insertSaveData(world, store);
     if (network !== undefined && clientTransport !== undefined) world.resources.insert(new NetworkClient(clientTransport, network.now));
     if (window === undefined) await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
-    else await startPixelsDemo(world, new MemoryPixelPresenter(window), TANKS_PROJECT);
+    else await startPixelsDemo(world, new PhonePixelPresenter(window, covered), TANKS_PROJECT);
     const driver = new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows), afterStep);
     const game = new TanksGame(world, driver, site instanceof ScriptedSite ? site : new ScriptedSite(SITE_FOLDER), store);
     await game.settle();

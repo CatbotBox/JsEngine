@@ -1,3 +1,4 @@
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {PixelFrame} from "./pixelFrame";
 
 export interface PixelPresenterSize {
@@ -17,6 +18,7 @@ export interface PixelPresenter {
     readonly holdsPresentedFrame?: boolean;
     size(): PixelPresenterSize;
     onResize(listener: () => void): () => void;
+    safeArea?(): CoveredScreenEdges | undefined;
     backlogged?(): boolean;
     onPresented?(listener: () => void): () => void;
     start(): void;

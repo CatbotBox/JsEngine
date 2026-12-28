@@ -208,22 +208,30 @@ function hasTargetSettings(target: TargetDraft): boolean {
     return target.backend.trim().length > 0 || target.pixelScale.trim().length > 0;
 }
 
+function settingsOutsideDraft(original: ManifestObject, target: ProjectTarget): ManifestObject {
+    const targets = original[TARGETS_MANIFEST_KEY];
+    const settings = isManifestObject(targets) ? targets[target] : undefined;
+    if (!isManifestObject(settings)) return {};
+    const {[TARGET_BACKEND_KEY]: _, [TARGET_PIXEL_SCALE_KEY]: __, ...outsideDraft} = settings;
+    return outsideDraft;
+}
+
 function serverTargetValue(original: ManifestObject): unknown {
     const targets = original[TARGETS_MANIFEST_KEY];
     return isManifestObject(targets) ? targets[SERVER_TARGET] : undefined;
 }
 
 function targetsValue(draft: ManifestDraft, original: ManifestObject): unknown {
-    const entries = PROJECT_TARGETS.map(target => [target, draft.targets[target]] as const);
+    const entries = PROJECT_TARGETS.map(target => [target, draft.targets[target], settingsOutsideDraft(original, target)] as const);
     const server = serverTargetValue(original);
-    if (server === undefined && entries.every(([, target]) => target.declared && !hasTargetSettings(target))) return undefined;
+    if (server === undefined && entries.every(([, target, outsideDraft]) => target.declared && !hasTargetSettings(target) && Object.keys(outsideDraft).length === 0)) return undefined;
     const value: ManifestObject = {};
-    for (const [name, target] of entries) {
+    for (const [name, target, outsideDraft] of entries) {
         if (!target.declared) continue;
         const settings: ManifestObject = {};
         if (target.backend.trim().length > 0) settings[TARGET_BACKEND_KEY] = target.backend.trim();
         if (target.pixelScale.trim().length > 0) settings[TARGET_PIXEL_SCALE_KEY] = pixelScaleValue(target.pixelScale);
-        value[name] = settings;
+        value[name] = {...settings, ...outsideDraft};
     }
     if (server !== undefined) value[SERVER_TARGET] = server;
     return value;

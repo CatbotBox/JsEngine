@@ -10,12 +10,14 @@ import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {RunRepeat, TaskRunMode} from "../../engine/tasks/runOptions";
 
 export interface CellSurfaceSize {
     readonly kind: "cells";
     readonly columns: number;
     readonly rows: number;
+    readonly safeArea?: CoveredScreenEdges;
 }
 
 export interface PixelSurfaceSize {
@@ -23,6 +25,7 @@ export interface PixelSurfaceSize {
     readonly widthPx: number;
     readonly heightPx: number;
     readonly devicePixelRatio?: number;
+    readonly safeArea?: CoveredScreenEdges;
 }
 
 export type SurfaceSize = CellSurfaceSize | PixelSurfaceSize;
@@ -177,6 +180,7 @@ const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
 const RUN_REPEATS: ReadonlySet<unknown> = new Set<RunRepeat>(["once", "untilRemoved"]);
+const WHOLE_SCREEN = 1;
 
 function hasType(message: unknown, types: ReadonlySet<string>): boolean {
     return typeof message === "object" && message !== null && types.has((message as {type?: unknown}).type as string);
@@ -214,9 +218,20 @@ export function isWorkerRunMode(value: unknown): value is TaskRunMode {
     return mode.kind === "freeRunning" || (mode.kind === "polled" && RUN_REPEATS.has(mode.repeat));
 }
 
+function leavesUncoveredPart(start: unknown, end: unknown): boolean {
+    return isExtent(start) && isExtent(end) && start + end < WHOLE_SCREEN;
+}
+
+function isSafeArea(value: unknown): value is CoveredScreenEdges {
+    if (typeof value !== "object" || value === null) return false;
+    const {left, top, right, bottom} = value as {left?: unknown, top?: unknown, right?: unknown, bottom?: unknown};
+    return leavesUncoveredPart(left, right) && leavesUncoveredPart(top, bottom);
+}
+
 export function isSurfaceSize(value: unknown): value is SurfaceSize {
     if (typeof value !== "object" || value === null) return false;
-    const surface = value as {kind?: unknown, columns?: unknown, rows?: unknown, widthPx?: unknown, heightPx?: unknown};
+    const surface = value as {kind?: unknown, columns?: unknown, rows?: unknown, widthPx?: unknown, heightPx?: unknown, safeArea?: unknown};
+    if (surface.safeArea !== undefined && !isSafeArea(surface.safeArea)) return false;
     switch (surface.kind) {
         case "cells":
             return isWholeCount(surface.columns) && isWholeCount(surface.rows);

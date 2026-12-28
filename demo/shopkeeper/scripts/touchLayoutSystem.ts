@@ -2,11 +2,11 @@ import {TweenUiOffset, TweenUiOffsetSystem} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Input, InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
-import {ScreenSize} from "@jsengine/engine/rendering";
+import {coveredScreenEdgesOf, ScreenSize} from "@jsengine/engine/rendering";
 import {UiButton, UiLayout, UiList, UiListRow, UiModal, UiOffset, UiSize, UiTabsTheme} from "@jsengine/engine/ui";
 import {ShopList, ShopListKind, ShopTouchButton, ShopTouchGap, ShopTouchPlace} from "./components";
 import {shopTouchLayoutOf} from "./touchLayout";
-import {swapPlaces} from "./touchPlace";
+import {slideEndOrPlace, swapPlaces} from "./touchPlace";
 import {ShopSystem} from "./shopSystem";
 import {ShopViewSystem} from "./shopViewSystem";
 import {ShopSummaryViewSystem} from "./summaryView";
@@ -20,11 +20,19 @@ const LISTS = {read: {shopList: ShopList}, write: {list: UiList}};
 const ROWS = {read: {row: UiListRow}, write: {layout: UiLayout}};
 const CAMERA = {screenSize: ScreenSize};
 const NO_ROWS = 0;
+const SHORTEST_PANEL_ROWS = 12;
+const ROUNDING_ROWS = 1e-6;
+const ANY_HEIGHT = Number.POSITIVE_INFINITY;
+const WHOLE_SCREEN = 1;
 const HALF = 0.5;
 const TEXT_HEIGHT = 1;
 const FEWEST_ROWS = 1;
 const RESTING_ROW_HEIGHT = new UiList().rowHeight;
 const RESTING_TAB_PADDING_Y = new UiTabsTheme().paddingY;
+
+function heightBelow(y: number, rows: number): number {
+    return rows > NO_ROWS ? Math.max(SHORTEST_PANEL_ROWS, Math.floor(rows - y + ROUNDING_ROWS)) : ANY_HEIGHT;
+}
 
 export class ShopTouchLayoutSystem extends ShopSystem {
     private readonly _buttons = this.createEntityQuery([ShopTouchButton, UiButton]);
@@ -66,28 +74,43 @@ export class ShopTouchLayoutSystem extends ShopSystem {
             [touch.gap, modal.gap] = [modal.gap, touch.gap];
             return undefined;
         });
-        const rows = this._cameras.tryGetSingleton(CAMERA)?.screenSize.y ?? NO_ROWS;
-        this._places.stream(PLACES, ENTITIES_INCLUDING_DISABLED).consume(({entity, touch, offset, size}) => {
-            const moved = touched && rows < touch.roomyRows;
-            if (touch.applied === moved) return Unchanged;
-            touch.applied = moved;
-            swapPlaces(touch, offset, this.entityManager.getComponent<TweenUiOffset>(entity, TweenUiOffset));
-            [touch.anchorX, offset.anchorX] = [offset.anchorX, touch.anchorX];
-            [touch.anchorY, offset.anchorY] = [offset.anchorY, touch.anchorY];
-            [touch.height, size.height] = [size.height, touch.height];
-            return undefined;
-        });
-        this.fitStockList(touched);
+        this.fitStockList(touched, this.movePlaces(touched));
         this.centerRowTexts();
     }
 
-    private fitStockList(touched: boolean): void {
+    private uncoveredRows(): number {
+        const {top, bottom} = coveredScreenEdgesOf(this.world), rows = this._cameras.tryGetSingleton(CAMERA)?.screenSize.y ?? NO_ROWS;
+        return rows * (WHOLE_SCREEN - top - bottom);
+    }
+
+    private movePlaces(touched: boolean): number {
+        const rows = this.uncoveredRows();
+        let missingRows = NO_ROWS;
+        this._places.stream(PLACES, ENTITIES_INCLUDING_DISABLED).consume(({entity, touch, offset, size}) => {
+            const moved = touched && rows < touch.roomyRows, turned = touch.applied !== moved, slide = this.entityManager.getComponent<TweenUiOffset>(entity, TweenUiOffset);
+            if (turned) {
+                touch.applied = moved;
+                swapPlaces(touch, offset, slide);
+                [touch.anchorX, offset.anchorX] = [offset.anchorX, touch.anchorX];
+                [touch.anchorY, offset.anchorY] = [offset.anchorY, touch.anchorY];
+                [touch.height, size.height] = [size.height, touch.height];
+            }
+            const maxHeight = moved && size.heightMode === "fixed" ? heightBelow(slideEndOrPlace(offset, slide).y, rows) : ANY_HEIGHT;
+            missingRows = Math.max(missingRows, size.height - maxHeight);
+            if (!turned && size.maxHeight === maxHeight) return Unchanged;
+            size.maxHeight = maxHeight;
+            return undefined;
+        });
+        return missingRows;
+    }
+
+    private fitStockList(touched: boolean, missingRows: number): void {
         const {stockListHeight, tallestStockRow, shortestStockRow, tabPaddingY} = this.world.resources.get(ShopConfig).touchLayout;
         const tabs = this.world.resources.tryGet(UiTabsTheme), paddingY = touched ? tabPaddingY : RESTING_TAB_PADDING_Y;
         if (tabs !== undefined && tabs.paddingY !== paddingY) tabs.paddingY = paddingY;
         this._lists.stream(LISTS, ENTITIES_INCLUDING_DISABLED).consume(({shopList, list}) => {
             if (shopList.kind !== ShopListKind.Stock) return Unchanged;
-            const fitting = Math.max(shortestStockRow, stockListHeight / Math.max(FEWEST_ROWS, list.rowCount));
+            const fitting = Math.max(shortestStockRow, (stockListHeight - missingRows) / Math.max(FEWEST_ROWS, list.rowCount));
             const rowHeight = touched ? Math.min(tallestStockRow, fitting) : RESTING_ROW_HEIGHT;
             if (list.rowHeight === rowHeight) return Unchanged;
             list.rowHeight = rowHeight;

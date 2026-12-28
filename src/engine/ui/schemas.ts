@@ -90,6 +90,7 @@ import {UiVectorField} from "./fields/uiVectorField";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./fields/uiVectorFieldPart";
 import {UiVectorFieldState} from "./fields/uiVectorFieldState";
 import {UI_VECTOR_FIELD_THEME_RESOURCE_NAME, UiVectorFieldTheme} from "./fields/uiVectorFieldTheme";
+import {UiWholeScreen} from "./node/uiWholeScreen";
 import {UiWorldView} from "./node/uiWorldView";
 
 const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
@@ -121,6 +122,11 @@ export const UI_SORT_ORDER_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiBlocksGameInput, "UiBlocksGameInput").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_WHOLE_SCREEN_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiWholeScreen, "UiWholeScreen").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_LAYOUT_SCHEMA_ENTRY: SchemaEntry = {

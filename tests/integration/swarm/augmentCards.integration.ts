@@ -1,6 +1,6 @@
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
-import {TextColor} from "../../../src/engine/rendering";
+import {coveredScreenEdgesOf, TextColor} from "../../../src/engine/rendering";
 import type {UiRect} from "../../../src/engine/ui";
 import {UiBox, uiBoxBorderColor, UiState, UiText} from "../../../src/engine/ui";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
@@ -11,7 +11,7 @@ import {pixelsPerColumnIn, screenSpaceOf} from "../../../demo/swarm/scripts/ui/l
 import {hudOf, nodeColumns, nodeText} from "../../support/swarm/hudNodes";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {
-    DESKTOP, EDITOR_PANEL, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInTerminal, runInWindow, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE,
+    DESKTOP, EDITOR_PANEL, LONG_PHONE, LONG_PHONE_COVERED_EDGES, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInTerminal, runInWindow, runWithCoveredEdges, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE,
 } from "../../support/swarm/sizedRuns";
 import type {SwarmDriver} from "../../support/swarm/driver";
 import type {SwarmRun} from "../../support/swarm/sizedRuns";
@@ -24,6 +24,7 @@ const NARROW_TERMINAL = {columns: 70, rows: 30};
 const CHOICE_PAD_BUTTONS: readonly GamepadButton[] = [GamepadButton.West, GamepadButton.North, GamepadButton.East];
 const OWNED_PICKS = 12;
 const ROUNDING_COLUMNS = 0.01;
+const WHOLE_SCREEN = 1;
 const SCREEN_EDGE = 0;
 const SCREEN_CORNER = {x: 0, y: 0};
 const NO_STATE = 0;
@@ -73,9 +74,10 @@ function holds(outer: UiRect, inner: UiRect): boolean {
 }
 
 function panelIsOnScreen(world: DebugWorld): boolean {
-    const {hud, augmentChoice} = hudOf(world)!, {x, y, width, height} = rectOf(world, augmentChoice), screen = screenSpaceOf(world);
+    const {hud, augmentChoice} = hudOf(world)!, {x, y, width, height} = rectOf(world, augmentChoice), screen = screenSpaceOf(world), {left, top, right, bottom} = coveredScreenEdgesOf(world);
     const scale = pixelsPerColumnIn(world, augmentChoice) / pixelsPerColumnIn(world, hud);
-    return x >= SCREEN_EDGE && y >= SCREEN_EDGE && (x + width) * scale <= screen.columns + ROUNDING_COLUMNS && (y + height) * scale <= screen.rows + ROUNDING_COLUMNS;
+    return x * scale >= screen.columns * left - ROUNDING_COLUMNS && y * scale >= screen.rows * top - ROUNDING_COLUMNS
+        && (x + width) * scale <= screen.columns * (WHOLE_SCREEN - right) + ROUNDING_COLUMNS && (y + height) * scale <= screen.rows * (WHOLE_SCREEN - bottom) + ROUNDING_COLUMNS;
 }
 
 function placementOf(world: DebugWorld): CardPlacement | undefined {
@@ -117,7 +119,7 @@ function checkCards(run: SwarmRun, expected: ExpectedCards): void {
             `${label} shows ${names} ${expected.placement}, ${expected.cardColumns} columns each (${placement}, ${columns.join(",")})`);
         const misplaced = badlyPlacedTexts(world);
         expect(misplaced.length === 0, `${label} keeps every text of ${names} whole and inside its card (${misplaced.join(" | ") || "all of them"})`);
-        expect(panelIsOnScreen(world), `${label} keeps the panel with ${names} on the screen`);
+        expect(panelIsOnScreen(world), `${label} keeps the panel with ${names} on the uncovered part of the screen`);
     }
 }
 
@@ -220,7 +222,7 @@ async function runCards(): Promise<void> {
     editorPanel.world.stop();
     const others: readonly (readonly [() => Promise<SwarmRun>, ExpectedCards])[] = [
         [() => runInWindow(SMALL_WINDOW), narrow], [() => runInWindow(DESKTOP), fullRow], [() => runInWindow(UPRIGHT_PHONE), list],
-        [() => runInWindow(SHORT_PHONE_ABOVE_TOUCH_CONTROLS), list], [() => runInWindow(PHONE_BETWEEN_TOUCH_CONTROLS), narrow],
+        [() => runInWindow(SHORT_PHONE_ABOVE_TOUCH_CONTROLS), list], [() => runInWindow(PHONE_BETWEEN_TOUCH_CONTROLS), narrow], [() => runWithCoveredEdges(LONG_PHONE, LONG_PHONE_COVERED_EDGES), fullRow],
         [() => runInTerminal(STANDARD_TERMINAL), narrow], [() => runInTerminal(WIDE_TERMINAL), fullRow], [() => runInTerminal(NARROW_TERMINAL), list],
     ];
     for (const [start, expected] of others) {

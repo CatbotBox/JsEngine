@@ -1,9 +1,8 @@
-import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Color} from "@jsengine/engine/rendering";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {destroyWithDescendants} from "@jsengine/engine/translation";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {UI_LOOKS, UiImage, uiLookOf, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarblePhase, MarbleState, MarbleUiStyle} from "../generated/config";
 import {GemPickupSystem} from "./gems";
@@ -37,7 +36,7 @@ export class MarbleGlassHudSystem extends System {
     private readonly _iconsToToggle: Entity[] = [];
     private readonly _pills = this.createEntityQuery([HudBannerPill]);
     private readonly _values = new HudValues();
-    private _hud: Entity = NULL_ENTITY;
+    private readonly _hud = new SpawnedPiece(this, "glassHud");
     private _pill: Entity = NULL_ENTITY;
     private _medalTint = Color.WHITE;
     private _gemTint = Color.WHITE;
@@ -63,11 +62,10 @@ export class MarbleGlassHudSystem extends System {
     onUpdate(): void {
         if (uiLookOf(this.world) !== UI_LOOKS.window) return;
         const resources = this.world.resources, state = resources.get(MarbleState), style = resources.get(MarbleUiStyle), entities = this.world.entityManager;
-        if (state.phase === MarblePhase.Title) this.remove();
+        if (state.phase === MarblePhase.Title) this._hud.destroy();
         if (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won) return;
-        if (!entities.exists(this._hud)) {
-            const prefab = requirePrefab(style.hud.prefab, HUD_PREFAB_FIELD, STYLE_FILE);
-            this._hud = resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).root;
+        if (!this._hud.exists) {
+            this._hud.spawn(requirePrefab(style.hud.prefab, HUD_PREFAB_FIELD, STYLE_FILE));
             return;
         }
         this._values.read(this.world);
@@ -78,11 +76,6 @@ export class MarbleGlassHudSystem extends System {
         this._icons.stream(ICON_ROWS, WITH_DISABLED_ENTITIES).consume(this.writeIcon);
         for (const icon of this._iconsToToggle) entities.setEnabledState(icon, !entities.isEnabled(icon));
         this.showPill(this._values.texts.get(HudValueKind.Banner) !== NO_TEXT);
-    }
-
-    private remove(): void {
-        if (this.world.entityManager.exists(this._hud)) destroyWithDescendants(this.world, commandBufferOf(this.world), this._hud);
-        this._hud = NULL_ENTITY;
     }
 
     private showPill(shown: boolean): void {

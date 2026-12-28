@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {HALF} from "@jsengine/engine/math";
 import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
 import {SwarmArenaFrame} from "./arenaComponents";
@@ -26,6 +26,7 @@ export class SwarmArenaFrameSystem extends System {
     private _placedArenaWidth = UNPLACED;
     private _placedArenaHeight = UNPLACED;
     private _placedUiScale = UNPLACED;
+    private _placedCovered = NO_COVERED_SCREEN_EDGES;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -49,12 +50,14 @@ export class SwarmArenaFrameSystem extends System {
         const hud = this._huds.tryGetSingleton(HUD_ROW)?.hud.hud ?? NULL_ENTITY, uiScale = swarmUiScaleOf(this.world);
         const screenWidth = arena.view.widthUnits, screenHeight = arena.view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH;
         const arenaWidth = fullExtentOf(arena.halfWidthUnits), arenaHeight = fullExtentOf(arena.halfHeightUnits) / SCREEN_UNIT_HEIGHT_PER_WIDTH;
-        if (frame.border === this._placedBorder && hud === this._placedHud && uiScale === this._placedUiScale
+        const covered = coveredScreenEdgesOf(this.world);
+        if (frame.border === this._placedBorder && hud === this._placedHud && uiScale === this._placedUiScale && covered === this._placedCovered
             && screenWidth === this._placedScreenWidth && screenHeight === this._placedScreenHeight
             && arenaWidth === this._placedArenaWidth && arenaHeight === this._placedArenaHeight) return;
         this._placedBorder = frame.border;
         this._placedHud = hud;
         this._placedUiScale = uiScale;
+        this._placedCovered = covered;
         this._placedScreenWidth = screenWidth;
         this._placedScreenHeight = screenHeight;
         this._placedArenaWidth = arenaWidth;
@@ -71,8 +74,9 @@ export class SwarmArenaFrameSystem extends System {
         const smallScreen = arena.uiScaleMultiplier > FULL_ARENA_SCALE;
         const hudInsetRows = smallScreen || screenHeight / uiScale >= HUD_INSIDE_FRAME_MIN_ROWS ? BORDER_UNITS : NO_INSET;
         const hudInsetColumns = BORDER_UNITS * arena.uiScaleMultiplier;
-        const hudLeft = borderLeft + hudInsetColumns, hudTop = borderTop + hudInsetRows;
-        const hudWidth = borderRight - hudInsetColumns - hudLeft, hudHeight = borderBottom - hudInsetRows - hudTop;
+        const hudLeft = Math.max(borderLeft + hudInsetColumns, covered.left * screenWidth), hudTop = Math.max(borderTop + hudInsetRows, covered.top * screenHeight);
+        const hudWidth = Math.min(borderRight - hudInsetColumns, screenWidth - covered.right * screenWidth) - hudLeft;
+        const hudHeight = Math.min(borderBottom - hudInsetRows, screenHeight - covered.bottom * screenHeight) - hudTop;
         this.placeNode(hud, hudLeft / uiScale, hudTop / uiScale, hudWidth / uiScale, hudHeight / uiScale);
     }
 

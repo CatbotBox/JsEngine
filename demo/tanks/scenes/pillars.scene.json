@@ -612,7 +612,8 @@
           "heightMode": "fixed",
           "width": 80,
           "height": 23
-        }
+        },
+        "UiWholeScreen": {}
       }
     },
     {

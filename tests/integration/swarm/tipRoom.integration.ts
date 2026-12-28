@@ -10,7 +10,7 @@ import {pixelsPerColumnIn} from "../../../demo/swarm/scripts/ui/look/uiSpace";
 import {hudOf, nodeText} from "../../support/swarm/hudNodes";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {
-    DESKTOP, EDITOR_PANEL, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInWindow, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE, WIDE_SMALL_WINDOW,
+    DESKTOP, EDITOR_PANEL, LONG_PHONE, LONG_PHONE_COVERED_EDGES, PHONE_BETWEEN_TOUCH_CONTROLS, rectOf, runInWindow, runWithCoveredEdges, SHORT_PHONE_ABOVE_TOUCH_CONTROLS, SMALL_WINDOW, UPRIGHT_PHONE, WIDE_SMALL_WINDOW,
 } from "../../support/swarm/sizedRuns";
 import type {SwarmRun, SwarmWindowRun} from "../../support/swarm/sizedRuns";
 import {FRAME_MS, RESTART_FRAMES, SAFE_LIVES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
@@ -80,8 +80,8 @@ function showsTip(world: DebugWorld, tip: SwarmTip): boolean {
     return tipVisibility(world) === TipVisibility.Shown && nodeText(world, hudOf(world)!.tipText).startsWith(words);
 }
 
-async function checkWindow(size: PixelPresenterSize, expected: TipVisibility): Promise<void> {
-    const run = await runInWindow(size), {label, world, driver} = run;
+function checkWindow(run: SwarmWindowRun, expected: TipVisibility): void {
+    const {label, world, driver} = run;
     expect(overlappingFrames(run, WATCHED_FRAMES) === NO_FRAMES, `${label}: the first tip never overlaps the wave banner`);
     choose(run, TALLEST_CHOICE);
     const overlapping = overlappingFrames(run, WATCHED_FRAMES);
@@ -159,7 +159,8 @@ async function checkSeenTips(): Promise<void> {
 
 async function main(): Promise<void> {
     log("--- Swarm tips and panels");
-    for (const [size, expected] of WINDOWS) await checkWindow(size, expected);
+    for (const [size, expected] of WINDOWS) checkWindow(await runInWindow(size), expected);
+    checkWindow(await runWithCoveredEdges(LONG_PHONE, LONG_PHONE_COVERED_EDGES), TipVisibility.Shown);
     await checkBossIntro();
     await checkSeenTips();
     finishSwarmTest("swarm tip room");

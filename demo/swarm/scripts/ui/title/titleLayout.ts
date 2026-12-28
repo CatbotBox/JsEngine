@@ -4,7 +4,7 @@ import type {SwarmHudConfig} from "../../../generated/config";
 import {rowCount} from "../hud/hudTable";
 import {SwarmUiFit} from "../look/lookComponents";
 import {arrangedLayout, Arrangement} from "../look/panelLayout";
-import {drawsInCells, fittedScale, screenSpaceOf} from "../look/uiSpace";
+import {drawsInCells, fittedScale, uncoveredSpaceOf} from "../look/uiSpace";
 import type {TitleInfo} from "./titleInfo";
 
 const UNSCALED = 1;
@@ -34,7 +34,7 @@ function setGap(world: World, node: Entity, gap: number): void {
 }
 
 export function arrangeTitle(world: World, titlePanel: Entity, body: Entity, config: SwarmHudConfig): TitleSpace {
-    const entities = world.entityManager, space = screenSpaceOf(world), {arrangement, columns, rows} = arrangedLayout(world, config.title.layout, space);
+    const entities = world.entityManager, space = uncoveredSpaceOf(world), {arrangement, columns, rows} = arrangedLayout(world, config.title.layout, space);
     const fit = entities.getComponent<SwarmUiFit>(titlePanel, SwarmUiFit), layout = entities.getComponent<UiLayout>(body, UiLayout);
     if (layout !== undefined && layout.direction !== arrangement) layout.direction = arrangement;
     const gapRows = drawsInCells(world) && space.rows < config.logo.fullScreenRows ? NO_GAP_ROWS : GAP_ROWS;

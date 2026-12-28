@@ -81,6 +81,22 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(sizes()).toEqual([CELL_SURFACE, PIXEL_SURFACE, 2]);
     });
 
+    test("each presenter has the covered edges of the surface shown last, and notifies when only they change", async () => {
+        const safeArea = {left: 0.07, top: 0, right: 0.055, bottom: 0.05}, turned = {...safeArea, left: safeArea.right, right: safeArea.left};
+        const cells = await opened({...INIT, surface: {...CELL_SURFACE, safeArea}}), pixels = await opened({...PIXEL_INIT, surface: {...PIXEL_SURFACE, safeArea}});
+        const presenters = [cells.connection.cellPresenter(), pixels.connection.pixelPresenter()];
+        let resizes = 0;
+        for (const presenter of presenters) presenter.onResize(() => resizes++);
+        const covered = () => [...presenters.map(presenter => presenter.safeArea?.()), resizes];
+        expect(covered()).toEqual([safeArea, safeArea, 0]);
+        cells.scope.send({type: "resize", surface: {...CELL_SURFACE, safeArea: turned}});
+        pixels.scope.send({type: "resize", surface: {...PIXEL_SURFACE, safeArea: turned}});
+        expect(covered()).toEqual([turned, turned, 2]);
+        cells.scope.send({type: "resize", surface: CELL_SURFACE});
+        pixels.scope.send({type: "resize", surface: PIXEL_SURFACE});
+        expect(covered()).toEqual([undefined, undefined, 4]);
+    });
+
     test("asking for the other backend's presenter throws, naming both surfaces", async () => {
         const cells = (await opened()).connection, pixels = (await opened(PIXEL_INIT)).connection;
         expect(() => cells.pixelPresenter()).toThrow("The page shows a cells surface, so this world cannot present pixels: a pixels world needs the page opened with ?backend=pixels");

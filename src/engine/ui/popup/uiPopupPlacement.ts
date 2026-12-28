@@ -1,9 +1,11 @@
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../rendering/coveredScreenEdges";
 import {UI_POPUP_PLACEMENTS} from "./uiPopup";
 import type {UiPopupPlacement} from "./uiPopup";
 import type {UiOffset} from "../node/uiOffset";
 import type {UiRect} from "../node/uiRect";
+import type {UiTreeIndex} from "../node/uiTreeIndex";
 
-const SCREEN_START = 0;
 const PREFERS_AFTER = true;
 const NO_EXTENT = 0;
 const OFFSET_ANCHOR = 0;
@@ -34,26 +36,40 @@ export function boxPopupAnchor(anchor: UiPopupAnchorBox, rect: Readonly<UiRect>,
     anchor.bottom = (rect.y + rect.height) * toPopupUnits;
 }
 
-export function movePopupTo(offset: UiOffset, position: Readonly<UiPopupPosition>): boolean {
-    if (offset.x === position.x && offset.y === position.y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
-    offset.x = position.x;
-    offset.y = position.y;
+export function edgesCoveringPopup(tree: UiTreeIndex, popupNode: number, covered: CoveredScreenEdges): CoveredScreenEdges {
+    if (covered === NO_COVERED_SCREEN_EDGES) return covered;
+    return tree.rootCoversWholeScreen[tree.roots.indexOf(popupNode)] ? NO_COVERED_SCREEN_EDGES : covered;
+}
+
+export function boxSafeArea(area: UiPopupAnchorBox, covered: CoveredScreenEdges, screenWidth: number, screenHeight: number): UiPopupAnchorBox {
+    area.left = covered.left * screenWidth;
+    area.top = covered.top * screenHeight;
+    area.right = screenWidth - covered.right * screenWidth;
+    area.bottom = screenHeight - covered.bottom * screenHeight;
+    return area;
+}
+
+export function movePopupTo(offset: UiOffset, position: Readonly<UiPopupPosition>, area: Readonly<UiPopupAnchorBox>): boolean {
+    const x = position.x - area.left, y = position.y - area.top;
+    if (offset.x === x && offset.y === y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
+    offset.x = x;
+    offset.y = y;
     offset.anchorX = OFFSET_ANCHOR;
     offset.anchorY = OFFSET_ANCHOR;
     return true;
 }
 
-function clampedOnScreen(start: number, extent: number, screenExtent: number): number {
-    return Math.max(SCREEN_START, Math.min(start, screenExtent - extent));
+function clampedInArea(start: number, extent: number, areaStart: number, areaEnd: number): number {
+    return Math.max(areaStart, Math.min(start, areaEnd - extent));
 }
 
-function flippedStart(prefersAfter: boolean, before: number, after: number, extent: number, screenExtent: number): number {
-    const roomAfter = screenExtent - after, roomBefore = before - SCREEN_START;
+function flippedStart(prefersAfter: boolean, before: number, after: number, extent: number, areaStart: number, areaEnd: number): number {
+    const roomAfter = areaEnd - after, roomBefore = before - areaStart;
     const fitsAfter = extent <= roomAfter, fitsBefore = extent <= roomBefore;
     const placedAfter = prefersAfter
         ? fitsAfter || (!fitsBefore && roomAfter >= roomBefore)
         : !fitsBefore && (fitsAfter || roomAfter > roomBefore);
-    return clampedOnScreen(placedAfter ? after : before - extent, extent, screenExtent);
+    return clampedInArea(placedAfter ? after : before - extent, extent, areaStart, areaEnd);
 }
 
 export function placePopup(
@@ -61,18 +77,17 @@ export function placePopup(
     anchor: Readonly<UiPopupAnchorBox>,
     width: number,
     height: number,
-    screenWidth: number,
-    screenHeight: number,
+    area: Readonly<UiPopupAnchorBox>,
     position: UiPopupPosition,
 ): UiPopupPosition {
-    position.x = clampedOnScreen(anchor.left, width, screenWidth);
-    position.y = flippedStart(placement === UI_POPUP_PLACEMENTS.below, anchor.top, anchor.bottom, height, screenHeight);
+    position.x = clampedInArea(anchor.left, width, area.left, area.right);
+    position.y = flippedStart(placement === UI_POPUP_PLACEMENTS.below, anchor.top, anchor.bottom, height, area.top, area.bottom);
     return position;
 }
 
-export function placePopupAtPoint(x: number, y: number, width: number, height: number, screenWidth: number, screenHeight: number, position: UiPopupPosition): UiPopupPosition {
-    position.x = flippedStart(PREFERS_AFTER, x, x, width, screenWidth);
-    position.y = flippedStart(PREFERS_AFTER, y, y, height, screenHeight);
+export function placePopupAtPoint(x: number, y: number, width: number, height: number, area: Readonly<UiPopupAnchorBox>, position: UiPopupPosition): UiPopupPosition {
+    position.x = flippedStart(PREFERS_AFTER, x, x, width, area.left, area.right);
+    position.y = flippedStart(PREFERS_AFTER, y, y, height, area.top, area.bottom);
     return position;
 }
 
@@ -80,11 +95,10 @@ export function placePopupRightOf(
     anchor: Readonly<UiPopupAnchorBox>,
     width: number,
     height: number,
-    screenWidth: number,
-    screenHeight: number,
+    area: Readonly<UiPopupAnchorBox>,
     position: UiPopupPosition,
 ): UiPopupPosition {
-    position.x = flippedStart(PREFERS_AFTER, anchor.left, anchor.right, width, screenWidth);
-    position.y = clampedOnScreen(anchor.top, height, screenHeight);
+    position.x = flippedStart(PREFERS_AFTER, anchor.left, anchor.right, width, area.left, area.right);
+    position.y = clampedInArea(anchor.top, height, area.top, area.bottom);
     return position;
 }

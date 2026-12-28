@@ -1,4 +1,9 @@
+import {NO_COVERED_SCREEN_EDGES, sameCoveredEdges} from "../../engine/rendering/coveredScreenEdges";
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import {focusIsInEmbeddingPage} from "./embeddedFocus";
+import {coveredContainerFractions, mountSafeAreaProbe} from "./safeAreaInsets";
+import type {SafeAreaProbe} from "./safeAreaInsets";
+import type {SurfaceSize} from "./worldWorkerProtocol";
 
 const UNFOCUSED_CLASS = "terminal-unfocused";
 const STATUS_ELEMENT_ID = "status";
@@ -7,6 +12,7 @@ const IN_TAB_ORDER = 0;
 const FALLBACK_DEVICE_PIXEL_RATIO = 1;
 const OPAQUE_CANVAS: CanvasRenderingContext2DSettings = {alpha: false};
 const RESIZE_EVENT = "resize";
+const ORIENTATION_CHANGE_EVENT = "orientationchange";
 const CLICK_EVENT = "click";
 const CHANGE_EVENT = "change";
 const FOCUS_IN_EVENT = "focusin";
@@ -56,6 +62,9 @@ export class CanvasDisplayShell<Frame> {
     private fit: (() => void) | undefined;
     private followedWindow: Window | undefined;
     private stopFollowingWindow: () => void = stopNothing;
+    private safeAreaProbe: SafeAreaProbe | undefined;
+    private coveredEdges = NO_COVERED_SCREEN_EDGES;
+    private readonly surfaceListeners = new Set<() => void>();
 
     public constructor(
         private readonly container: HTMLElement,
@@ -117,6 +126,7 @@ export class CanvasDisplayShell<Frame> {
     public dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
+        this.surfaceListeners.clear();
         this.discardPendingFrame();
         this.stopFollowingWindow();
         this.stopFollowingWindow = stopNothing;
@@ -130,6 +140,26 @@ export class CanvasDisplayShell<Frame> {
 
     public containerBounds(): DOMRect {
         return this.container.getBoundingClientRect();
+    }
+
+    public onSurfaceChange(listener: () => void): () => void {
+        const entry = (): void => listener();
+        this.surfaceListeners.add(entry);
+        return () => {
+            this.surfaceListeners.delete(entry);
+        };
+    }
+
+    public surfaceFitted(resized: boolean): void {
+        const covered = this.measuredCoveredEdges();
+        if (!resized && sameCoveredEdges(covered, this.coveredEdges)) return;
+        this.coveredEdges = covered;
+        for (const listener of [...this.surfaceListeners]) listener();
+    }
+
+    public withSafeArea<Surface extends SurfaceSize>(surface: Surface): Surface {
+        const covered = this.coveredEdges;
+        return sameCoveredEdges(covered, NO_COVERED_SCREEN_EDGES) ? surface : {...surface, safeArea: covered};
     }
 
     public hideStatus(): void {
@@ -183,17 +213,36 @@ export class CanvasDisplayShell<Frame> {
         this.fit?.();
     };
 
+    private readonly orientationChanged = (): void => {
+        this.containerResized();
+        this.window().requestAnimationFrame(this.containerResized);
+    };
+
+    private measuredCoveredEdges(): CoveredScreenEdges {
+        const probe = this.safeAreaProbe, window = this.window();
+        if (probe === undefined) return NO_COVERED_SCREEN_EDGES;
+        return coveredContainerFractions(this.canvas.getBoundingClientRect(), {widthPx: window.innerWidth, heightPx: window.innerHeight}, probe.insets());
+    }
+
     private followWindow(): void {
         const fit = this.fit;
         const current = this.window();
         if (fit === undefined || current === this.followedWindow) return;
         this.stopFollowingWindow();
         this.followedWindow = current;
+        const safeAreaProbe = mountSafeAreaProbe<HTMLElement>(this.canvas.ownerDocument, probe => current.getComputedStyle(probe));
+        this.safeAreaProbe = safeAreaProbe;
+        const screenOrientation = current.screen?.orientation as ScreenOrientation | undefined;
         current.addEventListener(RESIZE_EVENT, fit);
+        current.addEventListener(ORIENTATION_CHANGE_EVENT, this.orientationChanged);
+        screenOrientation?.addEventListener(CHANGE_EVENT, this.orientationChanged);
         const stopWatchingRatio = watchDevicePixelRatio(current, fit);
         this.stopFollowingWindow = () => {
             current.removeEventListener(RESIZE_EVENT, fit);
+            current.removeEventListener(ORIENTATION_CHANGE_EVENT, this.orientationChanged);
+            screenOrientation?.removeEventListener(CHANGE_EVENT, this.orientationChanged);
             stopWatchingRatio();
+            safeAreaProbe.remove();
         };
         if (this.drawRequestedIn !== undefined) this.requestDraw();
     }

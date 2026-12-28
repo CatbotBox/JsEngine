@@ -1,4 +1,5 @@
 import {TextColor} from "../../rendering/textColor";
+import {AXIS_X, AXIS_Y} from "../layout/flexAxis";
 import {uiBoxDrawsInAnyState} from "../node/uiBox";
 import type {UiBox} from "../node/uiBox";
 import {UI_HIT_TEST_MODES} from "./uiHitTest";
@@ -7,6 +8,7 @@ import type {UiImage} from "../node/uiImage";
 import type {UiInteractable} from "./uiInteractable";
 import {UI_RECT_CLIP_BOTTOM, UI_RECT_CLIP_LEFT, UI_RECT_CLIP_RIGHT, UI_RECT_CLIP_TOP, UI_RECT_FLOATS, UI_RECT_HEIGHT, UI_RECT_WIDTH, UI_RECT_X, UI_RECT_Y} from "../node/uiRect";
 import type {UiRect} from "../node/uiRect";
+import {filledExtentOn, filledStartOn} from "../node/uiScreenEdges";
 import {showsScrollbar, UiPointerScrollbars} from "./uiPointerScrollbars";
 import type {UiScaleSnapping} from "../node/uiScaleSnapping";
 import type {UiScroll} from "../node/uiScroll";
@@ -108,12 +110,12 @@ export class UiPointerNodes {
         this._touchReaches.clear();
     }
 
-    public setNode(node: number, rect: Readonly<UiRect>, flags: number, scroll: Readonly<UiScroll> | undefined, hitTest: Readonly<UiHitTest> | undefined): void {
+    public setNode(node: number, rect: Readonly<UiRect>, filledEdges: number, flags: number, scroll: Readonly<UiScroll> | undefined, hitTest: Readonly<UiHitTest> | undefined): void {
         const rects = this._rects, base = node * UI_RECT_FLOATS;
-        rects[base + UI_RECT_X] = rect.x;
-        rects[base + UI_RECT_Y] = rect.y;
-        rects[base + UI_RECT_WIDTH] = rect.width;
-        rects[base + UI_RECT_HEIGHT] = rect.height;
+        rects[base + UI_RECT_X] = filledStartOn(AXIS_X, filledEdges, rect.x, rect.clipLeft);
+        rects[base + UI_RECT_Y] = filledStartOn(AXIS_Y, filledEdges, rect.y, rect.clipTop);
+        rects[base + UI_RECT_WIDTH] = filledExtentOn(AXIS_X, filledEdges, rect.x, rect.width, rect.clipLeft, rect.clipRight);
+        rects[base + UI_RECT_HEIGHT] = filledExtentOn(AXIS_Y, filledEdges, rect.y, rect.height, rect.clipTop, rect.clipBottom);
         rects[base + UI_RECT_CLIP_LEFT] = rect.clipLeft;
         rects[base + UI_RECT_CLIP_TOP] = rect.clipTop;
         rects[base + UI_RECT_CLIP_RIGHT] = rect.clipRight;

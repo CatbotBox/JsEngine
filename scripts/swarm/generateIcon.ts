@@ -1,7 +1,8 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {EMPTY_CELL, writeAppIconFiles} from "../appIconDrawing";
-import type {IconMotif} from "../appIconDrawing";
+import {writeAppIconFiles} from "../appIconDrawing";
+import {cellMotifIcon, EMPTY_CELL} from "../cellMotifIcon";
+import type {IconMotif} from "../cellMotifIcon";
 import {Color} from "../../src/engine/rendering";
 import type {HexColorText} from "../../src/engine/rendering";
 import {PROJECT_ICON_FOLDER} from "../../src/toolchain/build/windowBuild";
@@ -65,4 +66,4 @@ function swarmMotif(): IconMotif {
     return {rows: grid.map(cells => cells.join("")), colors};
 }
 
-writeAppIconFiles(swarmMotif(), join(SWARM_FOLDER, PROJECT_ICON_FOLDER));
+writeAppIconFiles(cellMotifIcon(swarmMotif()), join(SWARM_FOLDER, PROJECT_ICON_FOLDER));

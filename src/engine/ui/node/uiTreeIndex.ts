@@ -1,6 +1,8 @@
 import {Resource} from "../../core";
 import type {Entity} from "../../core";
 import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
+import {grownFlags} from "../layout/flexAxis";
+import {FLEX_REACHES_NO_SCREEN_EDGES} from "../layout/flexScreenInsets";
 
 export const NO_PARENT_INDEX = -1;
 export const NOT_IN_TREE = -1;
@@ -19,6 +21,8 @@ export class UiTreeIndex extends Resource {
     private readonly _roots: number[] = [];
     private readonly _rootScales: number[] = [];
     private readonly _rootBlocksGameInput: boolean[] = [];
+    private readonly _rootCoversWholeScreen: boolean[] = [];
+    private _reachedScreenEdges: Uint8Array = new Uint8Array(INITIAL_CAPACITY_NODES);
     private _version = 0;
     private readonly _indexOfEntity = new Map<Entity, number>();
 
@@ -54,6 +58,14 @@ export class UiTreeIndex extends Resource {
         return this._rootBlocksGameInput;
     }
 
+    public get rootCoversWholeScreen(): readonly boolean[] {
+        return this._rootCoversWholeScreen;
+    }
+
+    public get reachedScreenEdges(): Uint8Array {
+        return this._reachedScreenEdges;
+    }
+
     public get version(): number {
         return this._version;
     }
@@ -80,16 +92,18 @@ export class UiTreeIndex extends Resource {
         this._roots.length = 0;
         this._rootScales.length = 0;
         this._rootBlocksGameInput.length = 0;
+        this._rootCoversWholeScreen.length = 0;
         this._version++;
         this._indexOfEntity.clear();
     }
 
-    public beginRoot(entity: Entity, scale: number, blocksGameInput: boolean): number {
+    public beginRoot(entity: Entity, scale: number, blocksGameInput: boolean, coversWholeScreen: boolean): number {
         const index = this.append(entity, NO_PARENT_INDEX);
         this._scales[index] = scale;
         this._roots.push(index);
         this._rootScales.push(scale);
         this._rootBlocksGameInput.push(blocksGameInput);
+        this._rootCoversWholeScreen.push(coversWholeScreen);
         return index;
     }
 
@@ -100,10 +114,15 @@ export class UiTreeIndex extends Resource {
         this._parentIndex[index] = parentIndex;
         this._depth[index] = parentIndex === NO_PARENT_INDEX ? 0 : this._depth[parentIndex] + 1;
         this._subtreeEnd[index] = index + 1;
+        this._reachedScreenEdges[index] = FLEX_REACHES_NO_SCREEN_EDGES;
         this._scales[index] = parentIndex === NO_PARENT_INDEX ? UNSCALED : this._scales[parentIndex];
         this._indexOfEntity.set(entity, index);
         this._count = index + 1;
         return index;
+    }
+
+    public reachScreenEdges(node: number, reachedEdges: number): void {
+        this._reachedScreenEdges[node] = reachedEdges;
     }
 
     public scaleSubtree(node: number, scale: number): void {
@@ -125,6 +144,7 @@ export class UiTreeIndex extends Resource {
         this._parentIndex = grownInt32(this._parentIndex, capacity);
         this._depth = grownInt32(this._depth, capacity);
         this._subtreeEnd = grownInt32(this._subtreeEnd, capacity);
+        this._reachedScreenEdges = grownFlags(this._reachedScreenEdges, capacity);
         this._scales = grownFloat64(this._scales, capacity);
     }
 }

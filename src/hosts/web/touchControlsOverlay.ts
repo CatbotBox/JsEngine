@@ -382,11 +382,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private placeBeside(root: E, layout: TouchControlsLayout, full: TouchOverlayRect): void {
         const viewport = this.page.viewportSize();
         const sizes = touchControlSizesOf(viewport.widthPx, viewport.heightPx);
-        const area = reservedTouchAreaOf(layout, full.width, full.height, sizes);
+        const area = reservedTouchAreaOf(layout, full.width, full.height, sizes, this.page.safeAreaInsets());
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.stick, `${sizes.stickPx}${PIXELS}`);
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.button, `${sizes.buttonPx}${PIXELS}`);
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.gap, `${sizes.gapPx}${PIXELS}`);
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.column, `${area.leftPx}${PIXELS}`);
+        root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.rightColumn, `${area.rightPx}${PIXELS}`);
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.columns, reservesColumns(area));
         this.reserve(area);
     }

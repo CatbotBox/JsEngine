@@ -9,7 +9,7 @@ import {controlHintsOf} from "../../input/controls/reboundHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import {runResultRevisionOf} from "../../progress/onlineScores";
 import {swarmProgressOf} from "../../progress/progress";
-import {drawsInCells, screenSpaceOf, screenWidthPxOf} from "../look/uiSpace";
+import {drawsInCells, uncoveredSpaceOf, uncoveredWidthPxOf} from "../look/uiSpace";
 import {SwarmTitleAction} from "../title/titleComponents";
 import {controlColumns} from "../title/titleInfo";
 import {titleMenuOf} from "../title/titleMenu";
@@ -103,13 +103,13 @@ export class HudBanner {
         const watch = this._watch, state = frame.state;
         for (const value of [banner, state.wave, frame.pilot, frame.names.ship, frame.names.difficulty, state.customRun, lastInputDeviceOf(world), controlHintsOf(world),
             quitArmed, drawsInCells(world), frame.columns, frame.rows]) watch.see(value);
-        if (banner === "augmentChoice") for (const value of [state.augmentChoices.join(), frame.ownedPicks, state.rerolls, screenWidthPxOf(world, this._hud?.hud ?? NULL_ENTITY)]) watch.see(value);
+        if (banner === "augmentChoice") for (const value of [state.augmentChoices.join(), frame.ownedPicks, state.rerolls, uncoveredWidthPxOf(world, this._hud?.hud ?? NULL_ENTITY)]) watch.see(value);
         if (banner !== "title" && banner !== "gameOver") return;
         watch.see(swarmProgressOf(world).revision);
         watch.see(highScoreModeNow(world));
         watch.see(runResultRevisionOf(world));
         if (banner !== "title" || frame.options === undefined) return;
-        const menu = titleMenuOf(world), space = screenSpaceOf(world);
+        const menu = titleMenuOf(world), space = uncoveredSpaceOf(world);
         for (const value of [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(world), space.columns, space.rows]) watch.see(value);
     }
 }

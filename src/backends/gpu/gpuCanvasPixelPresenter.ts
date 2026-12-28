@@ -1,3 +1,4 @@
+import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import type {PixelPresenter, PixelPresenterSize} from "../pixels/pixelPresenter";
 import type {GpuDeviceResource} from "./gpuDeviceResource";
@@ -8,7 +9,7 @@ export const MAX_GPU_FRAMES_IN_FLIGHT = 2;
 
 export type ScreenUnitReport = (pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number) => void;
 
-export type GpuCanvasPresenterSurface = Pick<PixelPresenter, "size" | "onResize" | "backlogged" | "onPresented" | "repeatPresentedFrame">;
+export type GpuCanvasPresenterSurface = Pick<PixelPresenter, "size" | "onResize" | "safeArea" | "backlogged" | "onPresented" | "repeatPresentedFrame">;
 
 export type GpuCanvasPresenterFactory = (canvas: OffscreenCanvas, surface: GpuCanvasPresenterSurface, reportScreenUnit: ScreenUnitReport) => PixelPresenter;
 
@@ -30,6 +31,10 @@ export class GpuCanvasPixelPresenter implements PixelPresenter {
 
     public onResize(listener: () => void): () => void {
         return this.surface.onResize(listener);
+    }
+
+    public safeArea(): CoveredScreenEdges | undefined {
+        return this.surface.safeArea?.();
     }
 
     public backlogged(): boolean {

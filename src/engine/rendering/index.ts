@@ -1,5 +1,8 @@
 export {Camera} from './camera';
 export {ScreenSize} from './screenSize'
+export {NO_COVERED_SCREEN_EDGES} from './coveredScreenEdges'
+export type {CoveredScreenEdges} from './coveredScreenEdges'
+export {coveredScreenEdgesOf, ScreenSafeArea} from './screenSafeArea'
 export {AABBComponent} from './aabbComponent'
 export {RenderBounds} from './renderBounds'
 export {WorldSpaceRenderBounds} from './worldSpaceRenderBounds'

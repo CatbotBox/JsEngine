@@ -3,6 +3,7 @@ import type {Entity} from "../core";
 import type {SystemCtor} from "../core/system";
 import {Camera} from "../rendering/camera";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
+import {coveredScreenEdgesOf} from "../rendering/screenSafeArea";
 import {ScreenSize} from "../rendering/screenSize";
 import {UiSplitLayoutGroup} from "../ui/dock/uiSplitLayoutGroup";
 import {FlexLayout} from "../ui/layout/flexLayout";
@@ -12,7 +13,9 @@ import {UiLayoutHooks} from "../ui/node/uiLayoutHooks";
 import {UiLayoutSystem} from "../ui/node/uiLayoutSystem";
 import {UiLayoutTree, WATCHED_NODE_COMPONENTS} from "../ui/node/uiLayoutTree";
 import {UiRect} from "../ui/node/uiRect";
+import {rootScreenInsets, safeHeightOf, safeWidthOf} from "../ui/node/uiSafeArea";
 import {UiScaleSnapping} from "../ui/node/uiScaleSnapping";
+import {reachScreenEdges} from "../ui/node/uiScreenEdges";
 import {UiScroll} from "../ui/node/uiScroll";
 import {UiScrollLayoutSystem} from "../ui/node/uiScrollLayoutSystem";
 import {NOT_IN_TREE, UiTreeIndex} from "../ui/node/uiTreeIndex";
@@ -103,9 +106,10 @@ export class UiFullLayoutCheckSystem extends System {
         this._frame++;
         if (camera === undefined || this._nodes.enabledEntityCount() === NO_NODES) return;
         const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
+        const covered = coveredScreenEdgesOf(this.world);
         const hooks = this.world.resources.tryGet(UiLayoutHooks);
         const requested = this.world.resources.tryGet(UiDisplaySettings)?.scale ?? DEFAULT_UI_SCALE;
-        const displayScale = hooks?.displayScale === undefined ? requested : hooks.displayScale.displayScaleFor(requested, screenWidth, screenHeight);
+        const displayScale = hooks?.displayScale === undefined ? requested : hooks.displayScale.displayScaleFor(requested, safeWidthOf(covered, screenWidth), safeHeightOf(covered, screenHeight));
         const snapping = this.world.resources.getOrCreate(UiScaleSnapping);
         const tree = new UiLayoutTree(this.world), index = new UiTreeIndex(), layout = new FlexLayout();
         tree.beginGather();
@@ -116,7 +120,8 @@ export class UiFullLayoutCheckSystem extends System {
         const flexTree = tree.flexTreeOf(index);
         for (let i = 0; i < index.roots.length; i++) {
             const scale = index.rootScales[i];
-            layout.layout(flexTree, index.roots[i], screenWidth / scale, screenHeight / scale);
+            const insets = rootScreenInsets(index, i, covered, screenWidth, screenHeight);
+            reachScreenEdges(index, layout, index.roots[i], layout.layout(flexTree, index.roots[i], screenWidth / scale, screenHeight / scale, insets));
         }
         const mismatches: string[] = [];
         this.compareIndex(index, mismatches);
@@ -140,6 +145,8 @@ export class UiFullLayoutCheckSystem extends System {
             ["roots", kept.roots, full.roots, full.roots.length],
             ["root scales", kept.rootScales, full.rootScales, full.roots.length],
             ["roots blocking game input", kept.rootBlocksGameInput, full.rootBlocksGameInput, full.roots.length],
+            ["roots covering the whole screen", kept.rootCoversWholeScreen, full.rootCoversWholeScreen, full.roots.length],
+            ["reached screen edges", kept.reachedScreenEdges, full.reachedScreenEdges, full.count],
         ];
         if (kept.count !== full.count) mismatches.push(`the tree index holds ${kept.count} nodes instead of ${full.count}`);
         if (kept.roots.length !== full.roots.length) mismatches.push(`the tree index holds ${kept.roots.length} roots instead of ${full.roots.length}`);

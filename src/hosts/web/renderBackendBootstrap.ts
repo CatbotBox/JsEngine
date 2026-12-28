@@ -1,4 +1,6 @@
 import {renderBackendFromQuery} from "./pageQueryParameters";
+import {startsByItself} from "../../engine/project/pageAutostart";
+import {watchEarlyClick} from "./earlyPageStart";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 
@@ -84,6 +86,7 @@ function scriptOf(scripts: RenderBackendScripts, backend: RenderBackendKind): st
 }
 
 export function loadRenderBackendScript(scripts: RenderBackendScripts, options: RenderBackendScriptOptions = {}): void {
+    if (!startsByItself(location.search, document.documentElement.dataset.autostart)) watchEarlyClick(globalThis);
     void loadChosenRenderBackendScript(scripts, options);
 }
 
