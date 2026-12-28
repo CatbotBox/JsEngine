@@ -151,6 +151,9 @@ under `resources` in `jsengine.project.json`:
 
 With `Auto` they show up when somebody touches the screen.
 
+The left stick starts where the thumb lands, so nobody has to look for its middle. The right stick stays in its place: touch it above
+its middle and it points up at once, which is what aiming needs. Without a right stick, the `South` button is drawn bigger.
+
 ## Name the right button
 
 "Press Space" is no help to somebody who holds a gamepad. `lastInputDeviceOf` tells you what was used last. The example writes it at

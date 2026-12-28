@@ -39,6 +39,7 @@ const INSET_COLUMNS: ReservedTouchArea = {leftPx: RESERVED_PX + 59, rightPx: RES
 const INSET_BAND: ReservedTouchArea = {leftPx: 0, rightPx: 0, bottomPx: RESERVED_PX + 34};
 const FINGER = 1;
 const OTHER_FINGER = 2;
+const FULL_PUSH_PX = STICK_RADIUS_PX * 0.7;
 const DIAGONAL = Math.SQRT1_2;
 const EPSILON_DIGITS = 6;
 const FAR_PX = 400;
@@ -142,6 +143,10 @@ class FakePage implements TouchOverlayPage<FakeElement> {
     }
 
     public get stick(): FakeElement {
+        return this.shownWithClass(CLASSES.stickZone)[0];
+    }
+
+    public get ring(): FakeElement {
         return this.shownWithClass(CLASSES.stick)[0];
     }
 
@@ -172,6 +177,11 @@ class FakePointerEvent {
 
 function point(element: FakeElement, type: string, finger = FINGER, offsetX = 0, offsetY = 0, pointerType = TOUCH): FakePointerEvent {
     return element.dispatch(type, new FakePointerEvent(finger, STICK_RECT.left + STICK_RADIUS_PX + offsetX, STICK_RECT.top + STICK_RADIUS_PX + offsetY, pointerType));
+}
+
+function push(stick: FakeElement, offsetX: number, offsetY = 0): void {
+    point(stick, "pointerdown");
+    point(stick, "pointermove", FINGER, offsetX, offsetY);
 }
 
 interface Installed {
@@ -281,6 +291,11 @@ describe("TouchControlsOverlay visibility", () => {
         const labelsIn = (stickClass: string) => page.shownWithClass(stickClass)[0].children.filter(({className}) => className === CLASSES.stickLabel).map(({textContent}) => textContent);
         expect([labelsIn(CLASSES.leftStick), labelsIn(CLASSES.rightStick)]).toEqual([["MOVE"], []]);
     });
+});
+
+test("South is bigger where no right stick needs the room", () => {
+    const mainLabels = [{}, {rightStick: true}].map(layout => installed({buttons: BUTTONS, ...layout}).page.shownWithClass(CLASSES.mainButton).map(({textContent}) => textContent));
+    expect(mainLabels).toEqual([["SOUTH"], []]);
 });
 
 test("the pause button stands apart from the group of the other buttons", () => {
@@ -434,15 +449,34 @@ describe("TouchControlsOverlay beside covered screen edges", () => {
 });
 
 describe("TouchControlsOverlay sticks", () => {
-    test("a drag sends the offset over the radius, clamped to the circle, captured past the base, and centered on release", () => {
-        const {page, padEvents} = installed({}), {stick} = page;
-        const down = point(stick, "pointerdown");
-        point(stick, "pointermove", FINGER, STICK_RADIUS_PX * HALF);
-        point(stick, "pointermove", FINGER, 0, -FAR_PX);
+    test("the left stick starts where the finger lands: a drag from there sends its share of a full push, and lifting centers the stick", () => {
+        const {page, padEvents} = installed({}), {stick, ring} = page;
+        const down = point(stick, "pointerdown", FINGER, STICK_RADIUS_PX);
+        expect(padEvents()).toEqual([]);
+        expect(ring.properties.get("transform")).toBe(`translate(${STICK_RADIUS_PX}px, 0px)`);
+        point(stick, "pointermove", FINGER, STICK_RADIUS_PX, FULL_PUSH_PX * HALF);
+        point(stick, "pointermove", FINGER, STICK_RADIUS_PX, FULL_PUSH_PX);
         point(stick, "pointerup");
-        expect(padEvents()).toEqual([axis(LeftX, HALF), axis(LeftX, 0), axis(LeftY, -1), axis(LeftY, 0)]);
+        expect(padEvents()).toEqual([axis(LeftY, HALF), axis(LeftY, 1), axis(LeftY, 0)]);
         expect([down.prevented, down.stopped, stick.captures]).toEqual([true, true, [FINGER]]);
-        expect(stick.children[0].properties.get("transform")).toBe("none");
+        expect([ring, ...ring.children].map(element => element.properties.get("transform"))).toEqual(["none", "none"]);
+    });
+
+    test("the right stick keeps its center, so a finger that lands beside it pushes at once", () => {
+        const {page, padEvents} = installed({leftStick: false, rightStick: true});
+        point(page.stick, "pointerdown", FINGER, -FULL_PUSH_PX * HALF);
+        expect(padEvents()).toEqual([axis(RightX, -HALF)]);
+        expect(page.ring.properties.get("transform")).toBe("translate(0px, 0px)");
+    });
+
+    test("a stick follows a finger that leaves its ring, so the way back starts at the finger", () => {
+        for (const [layout, axisX] of [[{}, LeftX], [{leftStick: false, rightStick: true}, RightX]] as const) {
+            const {page, padEvents} = installed(layout);
+            push(page.stick, FAR_PX);
+            expect(page.ring.properties.get("transform")).toBe(`translate(${FAR_PX - STICK_RADIUS_PX}px, 0px)`);
+            point(page.stick, "pointermove", FINGER, FAR_PX - STICK_RADIUS_PX - FULL_PUSH_PX);
+            expect(padEvents()).toEqual([axis(axisX, 1), axis(axisX, -1)]);
+        }
     });
 
     test("the right stick sends the right axes, on the unit circle for a diagonal", () => {
@@ -456,7 +490,7 @@ describe("TouchControlsOverlay sticks", () => {
     test("a cancelled or lost pointer centers the stick, once; a second finger on a held stick is ignored", () => {
         for (const ends of [["pointercancel", "lostpointercapture"], ["lostpointercapture", "pointerup"]]) {
             const {page, padEvents} = installed({}), {stick} = page;
-            point(stick, "pointerdown", FINGER, FAR_PX);
+            push(stick, FAR_PX);
             point(stick, "pointerdown", OTHER_FINGER, -FAR_PX);
             point(stick, "pointermove", OTHER_FINGER, -FAR_PX);
             point(stick, ends[0]);
@@ -469,7 +503,7 @@ describe("TouchControlsOverlay sticks", () => {
     test("after the container loses focus the engine has released the pad, so a held stick sends its position again", () => {
         for (const [layout, axisX] of [[{}, LeftX], [{leftStick: false, rightStick: true}, RightX]] as const) {
             const {page, padEvents} = installed(layout);
-            point(page.stick, "pointerdown", FINGER, FAR_PX);
+            push(page.stick, FAR_PX);
             page.container.dispatch("focusout", {relatedTarget: null});
             point(page.stick, "pointermove", FINGER, FAR_PX);
             expect(padEvents()).toEqual([axis(axisX, 1), axis(axisX, 1)]);
@@ -480,10 +514,10 @@ describe("TouchControlsOverlay sticks", () => {
 describe("TouchControlsOverlay buttons", () => {
     test("a stick finger and a button finger work at once, each released by its own pointer", () => {
         const {page, padEvents} = installed({buttons: BUTTONS}), {stick} = page, south = page.button("SOUTH");
-        point(stick, "pointerdown", FINGER, FAR_PX);
+        push(stick, FAR_PX);
         point(south, "pointerdown", OTHER_FINGER);
         expect(south.classes.has(CLASSES.pressed)).toBe(true);
-        point(stick, "pointermove", FINGER, 0, FAR_PX);
+        point(stick, "pointermove", FINGER, FAR_PX - STICK_RADIUS_PX, FAR_PX);
         point(south, "pointerup", FINGER);
         point(south, "pointerup", OTHER_FINGER);
         point(stick, "pointerup");
@@ -505,7 +539,7 @@ describe("TouchControlsOverlay buttons", () => {
     test("held controls are released when the layout changes", () => {
         const {page, padEvents, overlay} = installed({buttons: BUTTONS});
         point(page.button("SOUTH"), "pointerdown", OTHER_FINGER);
-        point(page.stick, "pointerdown", FINGER, -FAR_PX);
+        push(page.stick, -FAR_PX);
         overlay.applyLayout(touchLayout());
         expect(padEvents().slice(2)).toEqual([axis(LeftX, 0), padUp(South, TOUCH_CONTROLS_PAD)]);
     });
@@ -658,7 +692,7 @@ describe("TouchControlsOverlay tilt", () => {
         tap();
         tiltTo(0, 0);
         tiltTo(0, PAST_FULL_DEGREES);
-        point(page.stick, "pointerdown", FINGER, 0, -FAR_PX);
+        push(page.stick, 0, -FAR_PX);
         tiltTo(PAST_FULL_DEGREES, 0);
         expect(padEvents()).toEqual([axis(LeftX, 1), axis(LeftX, 0), axis(LeftY, -1)]);
         point(page.stick, "pointerup");
@@ -670,11 +704,11 @@ describe("TouchControlsOverlay tilt", () => {
         tap();
         tiltTo(0, 0);
         tiltTo(0, PAST_FULL_DEGREES);
-        point(page.stick, "pointerdown", FINGER, FAR_PX);
+        push(page.stick, FAR_PX);
         tap();
-        expect(padEvents()).toEqual([axis(LeftX, 1)]);
+        expect(padEvents()).toEqual([axis(LeftX, 1), axis(LeftX, 0), axis(LeftX, 1)]);
         point(page.stick, "pointerup");
-        expect(padEvents()).toEqual([axis(LeftX, 1), axis(LeftX, 0)]);
+        expect(padEvents().slice(-2)).toEqual([axis(LeftX, 1), axis(LeftX, 0)]);
     });
 
     test("an orientation change recalibrates: the next reading is the new neutral", () => {

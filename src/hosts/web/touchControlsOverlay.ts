@@ -18,12 +18,12 @@ import type {
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {groupedButtonsOf, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {groupedButtonsOf, isMainButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesBand, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
-import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
-import {stickDeflectionInto} from "./touchStick";
+import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
+import {pullCenterAfterFinger, stickDeflectionInto, StickLanding} from "./touchStick";
 import type {StickDeflection} from "./touchStick";
 import {TiltRefusal, TouchTiltToggle} from "./touchTiltToggle";
 import type {TiltToggleListener} from "./touchTiltToggle";
@@ -36,8 +36,7 @@ const CENTERED = 0;
 const RELEASED_VALUE = 0;
 const PRESSED_VALUE = 1;
 const AXIS_VALUE_EPSILON_FRACTION = 0.01;
-const WHOLE_RADIUS_FRACTION = 1;
-const KNOB_TRAVEL_FRACTION = WHOLE_RADIUS_FRACTION - KNOB_DIAMETER_FRACTION;
+const FULL_PUSH_RADIUS_FRACTION = 0.7;
 const TOUCH_POINTER_TYPE = "touch";
 const NO_TRANSFORM = "none";
 const PIXELS = "px";
@@ -81,13 +80,24 @@ class StickOutput {
     }
 }
 
+interface StickSide {
+    readonly stickClass: string;
+    readonly zoneClass: string;
+    readonly landing: StickLanding;
+}
+
+const LEFT_STICK: StickSide = {stickClass: TOUCH_CONTROLS_CLASSES.leftStick, zoneClass: TOUCH_CONTROLS_CLASSES.leftStickZone, landing: StickLanding.CenterMovesToFinger};
+const RIGHT_STICK: StickSide = {stickClass: TOUCH_CONTROLS_CLASSES.rightStick, zoneClass: TOUCH_CONTROLS_CLASSES.rightStickZone, landing: StickLanding.CenterStays};
+
 class StickControl<E extends TouchOverlayElement> {
     public pointerId = NO_POINTER;
     public centerX = CENTERED;
     public centerY = CENTERED;
+    public restX = CENTERED;
+    public restY = CENTERED;
     public radius = CENTERED;
 
-    public constructor(public readonly base: E, public readonly knob: E, public readonly output: StickOutput) {
+    public constructor(public readonly zone: E, public readonly base: E, public readonly knob: E, public readonly output: StickOutput, public readonly landing: StickLanding) {
     }
 }
 
@@ -97,6 +107,10 @@ class ButtonControl<E extends TouchOverlayElement> {
 
     public constructor(public readonly element: E, public readonly button: GamepadButton) {
     }
+}
+
+function translation(xPx: number, yPx: number): string {
+    return `translate(${xPx}${PIXELS}, ${yPx}${PIXELS})`;
 }
 
 function consume(event: DomConsumable): void {
@@ -244,15 +258,15 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.listen(root, "mousedown", consume, CANCELABLE);
         this.listen(root, "touchstart", consume, CANCELABLE);
         this.listen(root, "contextmenu", consume);
-        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput, layout.leftStickLabel));
-        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput, layout.rightStickLabel));
+        if (layout.leftStick) this.buildStick(root, LEFT_STICK, this.leftOutput, layout.leftStickLabel);
+        if (layout.rightStick) this.buildStick(root, RIGHT_STICK, this.rightOutput, layout.rightStickLabel);
         this.buildTilt(layout, root);
         for (const {button, label} of pauseButtonsOf(layout)) page.append(root, this.buildButton(button, label, `${TOUCH_CONTROLS_CLASSES.button} ${TOUCH_CONTROLS_CLASSES.pauseButton}`));
         const grouped = groupedButtonsOf(layout);
         if (grouped.length > 0) {
             const group = page.createElement();
             group.className = layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
-            for (const {button, label} of grouped) page.append(group, this.buildButton(button, label, TOUCH_CONTROLS_CLASSES.button));
+            for (const {button, label} of grouped) page.append(group, this.buildButton(button, label, isMainButton(button, layout) ? `${TOUCH_CONTROLS_CLASSES.button} ${TOUCH_CONTROLS_CLASSES.mainButton}` : TOUCH_CONTROLS_CLASSES.button));
             page.append(root, group);
         }
         this.root = root;
@@ -322,9 +336,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.notice.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, viewport.heightPx > viewport.widthPx && !this.noticeDismissed);
     }
 
-    private buildStick(sideClass: string, output: StickOutput, label: string): E {
-        const base = this.page.createElement(), knob = this.page.createElement();
-        base.className = `${TOUCH_CONTROLS_CLASSES.stick} ${sideClass}`;
+    private buildStick(root: E, side: StickSide, output: StickOutput, label: string): void {
+        const zone = this.page.createElement(), base = this.page.createElement(), knob = this.page.createElement();
+        zone.className = `${TOUCH_CONTROLS_CLASSES.stickZone} ${side.zoneClass}`;
+        base.className = `${TOUCH_CONTROLS_CLASSES.stick} ${side.stickClass}`;
         knob.className = TOUCH_CONTROLS_CLASSES.knob;
         if (label !== NO_LABEL) {
             const caption = this.page.createElement();
@@ -333,15 +348,16 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             this.page.append(base, caption);
         }
         this.page.append(base, knob);
-        const stick = new StickControl(base, knob, output);
+        this.page.append(root, zone);
+        this.page.append(root, base);
+        const stick = new StickControl(zone, base, knob, output, side.landing);
         this.sticks.push(stick);
-        this.listen(base, "pointerdown", event => this.onStickDown(stick, event));
-        this.listen(base, "pointermove", event => this.onStickMove(stick, event));
+        this.listen(zone, "pointerdown", event => this.onStickDown(stick, event));
+        this.listen(zone, "pointermove", event => this.onStickMove(stick, event));
         const end = (event: TouchPointerEvent): void => this.onStickEnd(stick, event);
-        this.listen(base, "pointerup", end);
-        this.listen(base, "pointercancel", end);
-        this.listen(base, "lostpointercapture", end);
-        return base;
+        this.listen(zone, "pointerup", end);
+        this.listen(zone, "pointercancel", end);
+        this.listen(zone, "lostpointercapture", end);
     }
 
     private buildButton(button: GamepadButton, label: string, className: string): E {
@@ -430,11 +446,14 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.rememberFocus();
         if (stick.pointerId !== NO_POINTER) return;
         stick.pointerId = event.pointerId;
-        stick.base.setPointerCapture?.(event.pointerId);
+        stick.zone.setPointerCapture?.(event.pointerId);
         const rect = stick.base.getBoundingClientRect();
-        stick.centerX = rect.left + rect.width * HALF;
-        stick.centerY = rect.top + rect.height * HALF;
+        stick.restX = rect.left + rect.width * HALF;
+        stick.restY = rect.top + rect.height * HALF;
         stick.radius = rect.width * HALF;
+        const startsAtFinger = stick.landing === StickLanding.CenterMovesToFinger;
+        stick.centerX = startsAtFinger ? event.clientX : stick.restX;
+        stick.centerY = startsAtFinger ? event.clientY : stick.restY;
         this.moveStick(stick, event);
     }
 
@@ -452,15 +471,18 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     private moveStick(stick: StickControl<E>, event: TouchPointerEvent): void {
-        const deflection = stickDeflectionInto(event.clientX - stick.centerX, event.clientY - stick.centerY, stick.radius, this.deflection);
-        const travel = stick.radius * KNOB_TRAVEL_FRACTION;
-        stick.knob.style.setProperty("transform", `translate(${deflection.x * travel}${PIXELS}, ${deflection.y * travel}${PIXELS})`);
+        pullCenterAfterFinger(stick, event.clientX, event.clientY, stick.radius);
+        const travel = stick.radius * FULL_PUSH_RADIUS_FRACTION;
+        const deflection = stickDeflectionInto(event.clientX - stick.centerX, event.clientY - stick.centerY, travel, this.deflection);
+        stick.base.style.setProperty("transform", translation(stick.centerX - stick.restX, stick.centerY - stick.restY));
+        stick.knob.style.setProperty("transform", translation(deflection.x * travel, deflection.y * travel));
         this.sendStick(stick.output, deflection.x, deflection.y);
     }
 
     private releaseStick(stick: StickControl<E>): void {
         if (stick.pointerId === NO_POINTER) return;
         stick.pointerId = NO_POINTER;
+        stick.base.style.setProperty("transform", NO_TRANSFORM);
         stick.knob.style.setProperty("transform", NO_TRANSFORM);
         if (this.tiltSending && stick.output === this.tiltOutput) this.sendStick(stick.output, this.lastTilt.x, this.lastTilt.y);
         else this.sendStick(stick.output, CENTERED, CENTERED);

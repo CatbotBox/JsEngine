@@ -17,6 +17,9 @@ export const TOUCH_CONTROLS_CLASSES = {
     columns: "jsengine-touch-columns",
     band: "jsengine-touch-band",
     stick: "jsengine-touch-stick",
+    stickZone: "jsengine-touch-stick-zone",
+    leftStickZone: "jsengine-touch-stick-zone-left",
+    rightStickZone: "jsengine-touch-stick-zone-right",
     leftStick: "jsengine-touch-stick-left",
     rightStick: "jsengine-touch-stick-right",
     knob: "jsengine-touch-knob",
@@ -25,6 +28,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     buttonsAboveStick: "jsengine-touch-buttons-above-stick",
     button: "jsengine-touch-button",
     pauseButton: "jsengine-touch-pause-button",
+    mainButton: "jsengine-touch-main-button",
     pressed: "jsengine-touch-pressed",
     tilt: "jsengine-touch-tilt",
     tiltOn: "jsengine-touch-tilt-on",
@@ -36,10 +40,11 @@ export const TOUCH_CONTROLS_CLASSES = {
     noticeDismiss: "jsengine-touch-portrait-notice-dismiss",
 } as const;
 
-export const KNOB_DIAMETER_FRACTION = 0.44;
+const KNOB_DIAMETER_FRACTION = 0.44;
 
 const OVERLAY_Z_INDEX = 5;
 const NOTICE_Z_INDEX = OVERLAY_Z_INDEX + 1;
+const MAIN_BUTTON_FRACTION_OF_STICK = 0.75;
 const NOTICE_DETAIL_MAX_REM = 34;
 const LABEL_MIN_PX = 9;
 const LABEL_VIEWPORT_PERCENT = 2.6;
@@ -96,9 +101,35 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     ${BUTTON_SIZE}: ${clampedViewportSize(BUTTON_MIN_PX, BUTTON_VIEWPORT_PERCENT, BUTTON_MAX_PX)};
     ${GAP}: ${clampedViewportSize(GAP_MIN_PX, GAP_VIEWPORT_PERCENT, GAP_MAX_PX)};
 }
+.${TOUCH_CONTROLS_CLASSES.stickZone} {
+    position: absolute;
+    bottom: 0;
+    height: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_BOTTOM});
+    pointer-events: auto;
+    touch-action: none;
+}
+.${TOUCH_CONTROLS_CLASSES.leftStickZone} {
+    left: 0;
+    width: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_LEFT});
+}
+.${TOUCH_CONTROLS_CLASSES.rightStickZone} {
+    right: 0;
+    width: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_RIGHT});
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.stickZone} {
+    height: 100%;
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.leftStickZone} {
+    width: var(${COLUMN});
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.rightStickZone} {
+    width: var(${RIGHT_COLUMN});
+}
+.${TOUCH_CONTROLS_CLASSES.band} .${TOUCH_CONTROLS_CLASSES.stickZone} {
+    width: 50%;
+}
 .${TOUCH_CONTROLS_CLASSES.stick}, .${TOUCH_CONTROLS_CLASSES.button} {
     box-sizing: border-box;
-    pointer-events: auto;
     touch-action: none;
     border: ${BORDER_PX}px solid rgba(255, 255, 255, 0.5);
     border-radius: 50%;
@@ -109,6 +140,7 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     bottom: calc(var(${GAP}) + ${SAFE_BOTTOM});
     width: var(${STICK_SIZE});
     height: var(${STICK_SIZE});
+    pointer-events: none;
 }
 .${TOUCH_CONTROLS_CLASSES.leftStick} {
     left: calc(var(${GAP}) + ${SAFE_LEFT});
@@ -193,16 +225,27 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     bottom: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_BOTTOM});
 }
 .${TOUCH_CONTROLS_CLASSES.button} {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: var(${BUTTON_SIZE});
     height: var(${BUTTON_SIZE});
-    overflow: hidden;
+    pointer-events: auto;
     color: #fff;
     font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.02em;
     white-space: nowrap;
+}
+.${TOUCH_CONTROLS_CLASSES.button}::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(${GAP}) / -2);
+    border-radius: 50%;
+}
+.${TOUCH_CONTROLS_CLASSES.mainButton} {
+    width: calc(var(${STICK_SIZE}) * ${MAIN_BUTTON_FRACTION_OF_STICK});
+    height: calc(var(${STICK_SIZE}) * ${MAIN_BUTTON_FRACTION_OF_STICK});
 }
 .${TOUCH_CONTROLS_CLASSES.pauseButton} {
     position: absolute;
