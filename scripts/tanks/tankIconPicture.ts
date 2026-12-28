@@ -10,25 +10,15 @@ import type {TankRim} from "../../demo/tanks/scripts/art/tankArt";
 import {directionXOf, directionYOf, RAD_PER_DIRECTION} from "../../demo/tanks/scripts/directions";
 import {turnedPicture} from "../../src/engine/particles/turnedPicture";
 import {Color} from "../../src/engine/rendering";
-import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering/packedRgb";
 import type {SpriteImage} from "../../src/engine/rendering/2d";
 import type {SquareImage} from "../../src/toolchain/build/squareImage";
-import {ALPHA, OPAQUE_ALPHA, RGBA_CHANNELS} from "../appIconDrawing";
+import {enlargedArt, PLAIN_STAMP, stampOnArt} from "../iconArt";
+import type {ArtPoint, StampStyle} from "../iconArt";
 
 export interface TankIconLayout {
     readonly sizePx: number;
     readonly screenPxPerArtPx: number;
     readonly tankBehindMiddleArtPx: number;
-}
-
-interface ArtPoint {
-    readonly x: number;
-    readonly y: number;
-}
-
-interface StampStyle {
-    readonly tint: Color;
-    readonly opacity: number;
 }
 
 const HALF = 0.5;
@@ -46,25 +36,8 @@ const FLASH_FRAME = 1;
 const GLOW_FRAME = 0;
 const ON_CENTRE_LINE = 0;
 const FIRST_ROW = 0;
-const PLAIN: StampStyle = {tint: Color.WHITE, opacity: 1};
 const GLOW: StampStyle = {tint: Color.hex("#ffb45a"), opacity: 1};
 const TREAD_MARKS = {count: 12, spacingUnits: 1, sideUnits: 2, nearestUnits: 2, style: {tint: Color.hex("#0d1014"), opacity: 0.8}};
-const BLUE_SHIFT = 0;
-const TINT_SHIFTS: readonly number[] = [RED_SHIFT, GREEN_SHIFT, BLUE_SHIFT];
-
-function stamp(picture: SpriteImage, sprite: SpriteImage, middle: ArtPoint, {tint, opacity}: StampStyle): void {
-    const left = Math.round(middle.x + (picture.sizeX - sprite.sizeX) * HALF), top = Math.round(middle.y + (picture.sizeY - sprite.sizeY) * HALF);
-    for (let row = Math.max(0, -top); row < Math.min(sprite.sizeY, picture.sizeY - top); row++) {
-        for (let column = Math.max(0, -left); column < Math.min(sprite.sizeX, picture.sizeX - left); column++) {
-            const from = (row * sprite.sizeX + column) * RGBA_CHANNELS, to = ((row + top) * picture.sizeX + column + left) * RGBA_CHANNELS;
-            const cover = sprite.rgba[from + ALPHA] / OPAQUE_ALPHA * opacity;
-            TINT_SHIFTS.forEach((shift, channel) => {
-                const tinted = sprite.rgba[from + channel] * (tint >> shift & CHANNEL_MASK) / CHANNEL_MASK;
-                picture.rgba[to + channel] = Math.round(picture.rgba[to + channel] * (1 - cover) + tinted * cover);
-            });
-        }
-    }
-}
 
 function fromTank(tank: ArtPoint, aheadUnits: number, rightUnits: number): ArtPoint {
     const forwardX = directionXOf(UP_RIGHT_DIRECTION), forwardY = directionYOf(UP_RIGHT_DIRECTION);
@@ -93,26 +66,15 @@ function playerTank(): SpriteImage {
 function stampTreadMarks(picture: SpriteImage, tank: ArtPoint): void {
     const {count, spacingUnits, sideUnits, nearestUnits, style} = TREAD_MARKS, mark = drawnTreadMark(UP_RIGHT_DIRECTION, ART_PX_PER_UNIT);
     for (let step = 0; step < count; step++) {
-        for (const side of [-sideUnits, sideUnits]) stamp(picture, mark, fromTank(tank, -nearestUnits - step * spacingUnits, side), style);
+        for (const side of [-sideUnits, sideUnits]) stampOnArt(picture, mark, fromTank(tank, -nearestUnits - step * spacingUnits, side), style);
     }
-}
-
-function enlarged(art: SpriteImage, sizePx: number, screenPxPerArtPx: number): SquareImage {
-    const rgba = new Uint8Array(sizePx * sizePx * RGBA_CHANNELS), artPx = (px: number): number => Math.floor((px - sizePx * HALF) / screenPxPerArtPx) + art.sizeX * HALF;
-    for (let y = 0; y < sizePx; y++) {
-        for (let x = 0; x < sizePx; x++) {
-            const from = (artPx(y) * art.sizeX + artPx(x)) * RGBA_CHANNELS;
-            rgba.set(art.rgba.subarray(from, from + RGBA_CHANNELS), (y * sizePx + x) * RGBA_CHANNELS);
-        }
-    }
-    return {sizePx, rgba};
 }
 
 export function tankIconPicture({sizePx, screenPxPerArtPx, tankBehindMiddleArtPx}: TankIconLayout): SquareImage {
     const picture = groundPicture(Math.ceil(sizePx * HALF / screenPxPerArtPx) * SIDES), tank: ArtPoint = {x: -tankBehindMiddleArtPx, y: tankBehindMiddleArtPx}, muzzle = fromTank(tank, BARREL_UNITS, ON_CENTRE_LINE);
     stampTreadMarks(picture, tank);
-    stamp(picture, effectPicture(EffectLook.Glow, GLOW_FRAME), muzzle, GLOW);
-    stamp(picture, playerTank(), tank, PLAIN);
-    stamp(picture, effectPicture(EffectLook.Flash, FLASH_FRAME), muzzle, PLAIN);
-    return enlarged(picture, sizePx, screenPxPerArtPx);
+    stampOnArt(picture, effectPicture(EffectLook.Glow, GLOW_FRAME), muzzle, GLOW);
+    stampOnArt(picture, playerTank(), tank, PLAIN_STAMP);
+    stampOnArt(picture, effectPicture(EffectLook.Flash, FLASH_FRAME), muzzle, PLAIN_STAMP);
+    return enlargedArt(picture, sizePx, screenPxPerArtPx);
 }
