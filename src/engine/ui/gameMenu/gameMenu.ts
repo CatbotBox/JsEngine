@@ -1,4 +1,4 @@
-import {commandBufferOf, getEntityCreationOrder, NULL_ENTITY} from "../../core";
+import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, ComponentCtor, Entity, World} from "../../core";
 import type {WorldSource} from "../../core/worldSource";
 import {Input} from "../../input/input";
@@ -9,10 +9,10 @@ import {PointerButton} from "../../input/pointerButton";
 import {wrappedIndex} from "../../math/wrappedIndex";
 import type {TextColor} from "../../rendering/textColor";
 import type {PrefabAsset} from "../../scene/prefabAsset";
-import {PrefabSpawner} from "../../scene/prefabSpawner";
 import type {SpawnedPrefab} from "../../scene/prefabTemplate";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
-import {descendantsOf, destroyWithDescendants} from "../../translation/hierarchy";
+import {destroySpawned, spawnNamedPiece, takeNamedPiece} from "../../scene/spawnedPiece";
+import {descendantsOf} from "../../translation/hierarchy";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiInteractable} from "../input/uiInteractable";
@@ -27,6 +27,7 @@ import {HeldDirections} from "./heldDirections";
 import type {MenuButtonComponent} from "./menuButtonComponent";
 import {cueMenu, MenuCue} from "./menuCues";
 import {isUiDisabled, isUiHovered, MenuPointer, pressesDisabledNode, tabMovedFocus} from "./menuPointer";
+import {OpenGameMenu} from "./openGameMenu";
 
 export const MENU_ACTION_NAMES = {
     up: "navigateUp",
@@ -62,6 +63,15 @@ const NOT_FOUND = -1;
 const FIRST = 0;
 const SHOWN = true;
 const HIDDEN = false;
+const NO_MENUS = 0;
+
+const menusOf = new WeakMap<WorldSource, number>();
+
+function nextMenuNameOf(source: WorldSource): string {
+    const number = menusOf.get(source) ?? NO_MENUS;
+    menusOf.set(source, number + 1);
+    return `${source.constructor.name}.menu${number}`;
+}
 
 export function enabledMenuButtonOf<Button extends MenuButtonComponent>(world: World, entity: Entity, buttonType: ComponentCtor<Button>): Readonly<Button> | undefined {
     return isUiDisabled(world, entity) ? undefined : world.entityManager.getComponent<Button>(entity, buttonType);
@@ -81,6 +91,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
     private readonly _pointer = new MenuPointer();
     private readonly _held = new HeldDirections();
     private readonly _buttons: Entity[] = [];
+    private readonly _name: string;
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
     private _root: Entity = NULL_ENTITY;
     private _hasAppeared = false;
@@ -92,11 +103,13 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     public constructor(private readonly _source: WorldSource, private readonly _buttonType: ComponentCtor<Button>, private readonly _axis: MenuAxis = MenuAxis.Vertical) {
         if (_source === undefined) throw new Error("GameMenu got no world: a system has none while its fields are set up, so pass the system itself, as in new GameMenu(this, ...)");
+        this._name = nextMenuNameOf(_source);
     }
 
     public get isOpen(): boolean {
         if (this.isSpawned) this._hasAppeared = true;
         else if (this._hasAppeared) this.forget();
+        if (this._root === NULL_ENTITY) this.takeBack();
         return this._root !== NULL_ENTITY;
     }
 
@@ -119,18 +132,11 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     public open(prefab: PrefabAsset, first?: Button["action"]): SpawnedPrefab {
-        this.leave();
-        const world = this._world, spawned = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab);
-        this._root = spawned.root;
-        this._entities = spawned.entities;
-        this._returnFocus = this.uiFocus().focused;
-        this.focus(button => first === undefined || button.action === first);
-        return spawned;
+        return this.openCovering(NULL_ENTITY, prefab, first);
     }
 
     public openOver(prefab: PrefabAsset, first?: Button["action"]): SpawnedPrefab {
-        const covered = this.rootOf(this.uiFocus().focused), spawned = this.open(prefab, first);
-        this._covered = covered;
+        const covered = this.rootOf(this.uiFocus().focused), spawned = this.openCovering(covered, prefab, first);
         showUiNode(this._world, covered, HIDDEN);
         return spawned;
     }
@@ -151,10 +157,8 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     public leave(): void {
-        const world = this._world, buffer = commandBufferOf(world);
-        if (this.isModal()) closeUiModal(world, this._root, WITHOUT_CANCEL);
-        else if (this.isSpawned) destroyWithDescendants(world, buffer, this._root);
-        else for (const entity of this._entities) if (getEntityCreationOrder(entity) !== undefined) buffer.destroyEntity(entity);
+        if (this.isModal()) closeUiModal(this._world, this._root, WITHOUT_CANCEL);
+        else destroySpawned(this._world, this._root, this._entities);
         this.forget();
     }
 
@@ -243,6 +247,29 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     private uiFocus(): UiFocus {
         return this._world.resources.getOrCreate(UiFocus);
+    }
+
+    private openCovering(covered: Entity, prefab: PrefabAsset, first: Button["action"] | undefined): SpawnedPrefab {
+        this.leave();
+        const world = this._world, spawned = spawnNamedPiece(world, prefab, this._name);
+        this._root = spawned.root;
+        this._entities = spawned.entities;
+        this._covered = covered;
+        this._returnFocus = this.uiFocus().focused;
+        commandBufferOf(world).addComponent(spawned.root, Object.assign(new OpenGameMenu(), {covered, returnFocus: this._returnFocus}));
+        this.focus(button => first === undefined || button.action === first);
+        return spawned;
+    }
+
+    private takeBack(): void {
+        const world = this._world, root = takeNamedPiece(world, this._name);
+        if (root === NULL_ENTITY) return;
+        this.adopt(root);
+        const opened = world.entityManager.getComponent<OpenGameMenu>(root, OpenGameMenu);
+        this._hasAppeared = true;
+        this._covered = opened?.covered ?? NULL_ENTITY;
+        this._returnFocus = opened?.returnFocus ?? NULL_ENTITY;
+        if (isShownWithin(world, root, root)) this.focus(EVERY_BUTTON);
     }
 
     private forget(): void {

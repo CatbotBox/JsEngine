@@ -8,8 +8,12 @@ import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PrefabAsset} from "../../scene/prefabAsset";
 import {componentSchema} from "../../scene/componentSchemaBuilder";
+import type {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {prefabSpawnerOf} from "../../scene/prefabSpawner";
+import {deserializeInto} from "../../scene/sceneDeserialization";
 import type {SceneEntityRecord} from "../../scene/sceneDocument";
+import {sceneEntitiesInCreationOrder} from "../../scene/sceneEntityRows";
+import {serializeWorld} from "../../scene/sceneSerialization";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
@@ -88,16 +92,33 @@ function settle(world: World): void {
     for (let frame = 0; frame < SETTLE_FRAMES; frame++) world.step();
 }
 
-function openTitle(): TitleGame {
-    const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_MODAL_SYSTEMS, TitleSystem], SCREEN_WIDTH, SCREEN_HEIGHT), registry = engineRegistry();
+function gameRegistry(): ComponentSchemaRegistry {
+    const registry = engineRegistry();
     registry.registerComponentClass(TestButton);
-    prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
+    return registry;
+}
+
+function startGame(): TitleGame {
+    const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_MODAL_SYSTEMS, TitleSystem], SCREEN_WIDTH, SCREEN_HEIGHT);
+    prefabSpawnerOf(world, gameRegistry(), platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
     world.resources.insert(MENU_KEYS);
     world.resources.getOrCreate(Input);
-    const system = world.getOrCreateSystem(TitleSystem);
-    system.title.open(menuPrefab("title", PANEL));
-    settle(world);
-    return {world, system, cues: world.resources.getOrCreate(MenuCues)};
+    return {world, system: world.getOrCreateSystem(TitleSystem), cues: world.resources.getOrCreate(MenuCues)};
+}
+
+function openTitle(): TitleGame {
+    const game = startGame();
+    game.system.title.open(menuPrefab("title", PANEL));
+    settle(game.world);
+    return game;
+}
+
+function reloaded({world}: TitleGame): TitleGame {
+    const next = startGame(), {document} = serializeWorld(world, gameRegistry());
+    for (const entity of sceneEntitiesInCreationOrder(next.world)) next.world.entityManager.destroyEntity(entity);
+    deserializeInto(next.world, gameRegistry(), document);
+    settle(next.world);
+    return next;
 }
 
 function pressed({world, system, cues}: TitleGame, key: Key): [TestAction | undefined, TestAction | undefined, readonly MenuCue[]] {
@@ -271,6 +292,46 @@ describe("GameMenu", () => {
         world.entityManager.setEnabledState(settings, SHOWN);
         title.focus(TestAction.Settings);
         expect(title.focusedAction()).toBe(TestAction.Settings);
+    });
+
+    test("a menu over another is open again after a reload, and closing it shows the one below with the same button focused", () => {
+        const before = openTitle();
+        focusedAfter(before.world, before.system.title, keyDown(Key.Down));
+        before.system.dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(before.world);
+        const game = reloaded(before), {world, system: {title, dialog}} = game;
+        expect([dialog.isOpen, title.isOpen, dialog.entities.length, dialog.focusedAction(), world.entityManager.isEnabled(title.root)]).toEqual([true, true, before.system.dialog.entities.length, TestAction.Play, HIDDEN]);
+        expect(pressed(game, Key.Escape)[0]).toBe(TestAction.Quit);
+        const roots = [dialog.root, title.root];
+        dialog.close();
+        expect(dialog.isOpen).toBe(false);
+        settle(world);
+        expect([...roots.map(root => world.entityManager.exists(root)), dialog.isOpen, title.focusedAction()]).toEqual([false, true, false, TestAction.Settings]);
+        title.leave();
+        settle(world);
+        expect([title.isOpen, world.entityManager.exists(roots[1])]).toEqual([false, false]);
+    });
+
+    test("a modal is open again after a reload, keeps the keys to itself and closes for good", () => {
+        const before = openTitle();
+        before.system.dialog.open(menuPrefab("question", MODAL));
+        settle(before.world);
+        const game = reloaded(before), {world, system: {title, dialog}} = game, question = dialog.root;
+        expect([dialog.isOpen, dialog.focusedAction(), title.focusedAction()]).toEqual([true, TestAction.Play, undefined]);
+        expect(pressed(game, Key.Escape)[0]).toBe(TestAction.Quit);
+        dialog.close();
+        settle(world);
+        expect([dialog.isOpen, title.isOpen, world.entityManager.exists(question)]).toEqual([false, true, false]);
+    });
+
+    test("a menu that was closed before a reload stays closed", () => {
+        const before = openTitle();
+        before.system.dialog.open(menuPrefab("dialog", PANEL));
+        settle(before.world);
+        before.system.dialog.close();
+        settle(before.world);
+        const {system} = reloaded(before);
+        expect([system.dialog.isOpen, system.title.isOpen]).toEqual([false, true]);
     });
 
     test("a part destroyed on its own leaves the menu's entities", () => {

@@ -24,6 +24,7 @@ import * as uiSchemas from "../ui/schemas";
 import {UI_AUDIO_PREVIEW_SCHEMA_ENTRY} from "../ui/audio/uiAudioPreviewSchema";
 import {UI_CURVE_GRAPH_SCHEMA_ENTRY, UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY} from "../ui/curve/uiCurveGraphSchema";
 import {CONTROL_HINT_TEXT_SCHEMA_ENTRY} from "../ui/controlHint/controlHintTextSchema";
+import {OPEN_GAME_MENU_SCHEMA_ENTRY} from "../ui/gameMenu/openGameMenuSchema";
 import {QUIT_OFFER_SCHEMA_ENTRY} from "../ui/gameMenu/quitOfferSchema";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
@@ -35,6 +36,7 @@ import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
 import type {SchemaEntry} from "./schemaEntries";
 import {ACTIVE_SCENE_SCHEMA_ENTRY, PREFAB_ASSET_TYPE_ENTRY, PREFAB_INSTANCE_SCHEMA_ENTRY, SCENE_INSTANCE_SCHEMA_ENTRY} from "./schemas";
+import {NAMED_PIECE_SCHEMA_ENTRY} from "./spawnedPieceSchema";
 import * as audioSchemas from "../audio/schemas";
 
 export {ENGINE_COMPONENT_CATEGORIES} from "./componentCategories";
@@ -154,6 +156,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     uiSchemas.UI_PICKER_SCHEMA_ENTRY,
     uiSchemas.UI_BIND_BUTTON_SCHEMA_ENTRY,
     CONTROL_HINT_TEXT_SCHEMA_ENTRY,
+    OPEN_GAME_MENU_SCHEMA_ENTRY,
     QUIT_OFFER_SCHEMA_ENTRY,
     SETTING_ROW_SCHEMA_ENTRY,
     SETTING_VALUE_SCHEMA_ENTRY,
@@ -184,6 +187,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_SCREEN_FIT_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     SCENE_INSTANCE_SCHEMA_ENTRY,
+    NAMED_PIECE_SCHEMA_ENTRY,
     translationSchemas.LOCAL_TO_WORLD_SCHEMA_ENTRY,
     renderingSchemas.RENDER_BOUNDS_SCHEMA_ENTRY,
     translationSchemas.PARENT_TRANSFORM_SCHEMA_ENTRY,
