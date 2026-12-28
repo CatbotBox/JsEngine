@@ -10,6 +10,18 @@ import {swarmControlsOf} from "./controls/swarmControls";
 const NO_BUTTONS: readonly TouchControlsButton[] = [];
 const FIRST_CHOICE = 0;
 
+interface ShownSticks {
+    readonly left: boolean;
+    readonly right: boolean;
+}
+
+interface ShownTouchControls {
+    readonly phase: SwarmPhase;
+    readonly paused: boolean;
+}
+
+const NO_STICKS: ShownSticks = {left: false, right: false};
+
 interface TouchChoice {
     readonly action: string;
     readonly hint: HintText;
@@ -31,13 +43,18 @@ function reboundTouchButton(controls: SwarmControls, shipped: TouchControlsButto
     return entry;
 }
 
+function usesSticks(phase: SwarmPhase): boolean {
+    return phase === SwarmPhase.Playing || phase === SwarmPhase.Starting;
+}
+
 export class SwarmTouchControlsSystem extends System {
     private _controls: TouchControls | undefined = undefined;
     private _shippedButtons: readonly TouchControlsButton[] = NO_BUTTONS;
     private _playButtons: readonly TouchControlsButton[] = NO_BUTTONS;
     private _boundRevision: number | undefined = undefined;
     private _choosingButtons: readonly TouchControlsButton[] = NO_BUTTONS;
-    private _shownPhase: SwarmPhase | undefined = undefined;
+    private _shown: ShownTouchControls | undefined = undefined;
+    private _shippedSticks = NO_STICKS;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -50,24 +67,28 @@ export class SwarmTouchControlsSystem extends System {
     }
 
     onUpdate(): void {
-        const controls = this.world.resources.get(TouchControls), phase = this.world.resources.get(SwarmState).phase;
+        const controls = this.world.resources.get(TouchControls), {phase, paused} = this.world.resources.get(SwarmState);
         if (controls !== this._controls) this.adopt(controls);
         const bound = swarmControlsOf(this.world);
         if (bound.revision !== this._boundRevision) this.bindButtons(bound);
-        if (phase === this._shownPhase) return;
-        this._shownPhase = phase;
-        controls.buttons = [...this.buttonsFor(phase)];
+        if (phase === this._shown?.phase && paused === this._shown.paused) return;
+        this._shown = {phase, paused};
+        const sticks = usesSticks(phase) && !paused ? this._shippedSticks : NO_STICKS;
+        controls.leftStick = sticks.left;
+        controls.rightStick = sticks.right;
+        controls.buttons = this.buttonsFor(phase).filter(({button}) => !paused || button === padButtonFor(bound, projectInputActionNames.pause));
     }
 
     private adopt(controls: TouchControls): void {
         this._controls = controls;
         this._shippedButtons = controls.buttons;
+        this._shippedSticks = {left: controls.leftStick, right: controls.rightStick};
         this._boundRevision = undefined;
     }
 
     private bindButtons(controls: SwarmControls): void {
         this._boundRevision = controls.revision;
-        this._shownPhase = undefined;
+        this._shown = undefined;
         this._playButtons = this._shippedButtons.map(button => reboundTouchButton(controls, button));
         const actions = projectInputActionNames, hints = this.world.resources.get(SwarmConfig).hud.hints;
         const augmentChoices: TouchChoice[] = [

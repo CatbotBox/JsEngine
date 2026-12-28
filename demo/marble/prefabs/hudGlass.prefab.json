@@ -149,6 +149,10 @@
           "anchorX": 1,
           "anchorY": 0
         },
+        "HudBesidePause": {
+          "x": -1.5,
+          "xOnTouch": -10.5
+        },
         "UiLayout": {
           "direction": "column",
           "paddingLeft": 2,

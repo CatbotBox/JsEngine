@@ -1,12 +1,13 @@
 import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {Color} from "@jsengine/engine/rendering";
+import {Camera, Color, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSize} from "@jsengine/engine/rendering";
 import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
-import {UI_LOOKS, UiImage, uiLookOf, UiText} from "@jsengine/engine/ui";
+import {UI_LOOKS, UiImage, uiLookOf, UiOffset, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarblePhase, MarbleState, MarbleUiStyle} from "../generated/config";
 import {GemPickupSystem} from "./gems";
-import {HudBannerPill, HudValue, HudValueKind, HudValues} from "./hudValues";
+import {HudBannerPill, HudBesidePause, HudValue, HudValueKind, HudValues} from "./hudValues";
 import {MarbleHudSystem} from "./marbleHud";
 import {MarbleLookPartSystem} from "./lookParts";
 import {medalPictureNameOf, medalTintOf} from "./medalPictures";
@@ -18,6 +19,8 @@ const NO_TEXT = "";
 const TEXT_ROWS = {read: {hud: HudValue}, write: {label: UiText}};
 const ICON_ROWS = {read: {hud: HudValue}, write: {icon: UiImage, picture: UiPicture}};
 const PILL_ROWS = {read: {pill: HudBannerPill}};
+const BESIDE_PAUSE_ROWS = {read: {beside: HudBesidePause}, write: {offset: UiOffset}};
+const CAMERA = {screenSize: ScreenSize};
 const WITH_DISABLED = {includeDisabled: true} as const;
 const WITH_DISABLED_ENTITIES = {includeDisabled: true, includeEntity: true} as const;
 
@@ -35,6 +38,8 @@ export class MarbleGlassHudSystem extends System {
     private readonly _icons = this.createEntityQuery([HudValue, UiImage, UiPicture]);
     private readonly _iconsToToggle: Entity[] = [];
     private readonly _pills = this.createEntityQuery([HudBannerPill]);
+    private readonly _besidePause = this.createEntityQuery([HudBesidePause, UiOffset]);
+    private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
     private readonly _values = new HudValues();
     private readonly _hud = new SpawnedPiece(this, "glassHud");
     private _pill: Entity = NULL_ENTITY;
@@ -75,7 +80,23 @@ export class MarbleGlassHudSystem extends System {
         this._iconsToToggle.length = 0;
         this._icons.stream(ICON_ROWS, WITH_DISABLED_ENTITIES).consume(this.writeIcon);
         for (const icon of this._iconsToToggle) entities.setEnabledState(icon, !entities.isEnabled(icon));
+        this.clearPauseButton();
         this.showPill(this._values.texts.get(HudValueKind.Banner) !== NO_TEXT);
+    }
+
+    private clearPauseButton(): void {
+        const hasPauseButton = lastInputDeviceOf(this.world) === InputDevice.Touch && this.isSideways();
+        this._besidePause.stream(BESIDE_PAUSE_ROWS, WITH_DISABLED).consume(({beside, offset}) => {
+            const x = hasPauseButton ? beside.xOnTouch : beside.x;
+            if (offset.x === x) return Unchanged;
+            offset.x = x;
+            return undefined;
+        });
+    }
+
+    private isSideways(): boolean {
+        const screen = this._cameras.tryGetSingleton(CAMERA)?.screenSize;
+        return screen !== undefined && screen.x >= screen.y * SCREEN_UNIT_HEIGHT_PER_WIDTH;
     }
 
     private showPill(shown: boolean): void {

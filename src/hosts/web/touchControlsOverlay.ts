@@ -417,8 +417,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         root.style.setProperty("top", `${full.top}${PIXELS}`);
         root.style.setProperty("width", `${full.width}${PIXELS}`);
         root.style.setProperty("height", `${full.height}${PIXELS}`);
-        if (layout.placement === TouchControlsPlacement.Beside) this.placeBeside(root, layout, full);
-        else this.reserve(NO_RESERVED_AREA);
+        if (layout.placement === TouchControlsPlacement.Overlay) this.reserve(NO_RESERVED_AREA);
+        else this.placeBeside(root, layout, full);
+        const overPicture = sameReservedArea(this.reserved, NO_RESERVED_AREA);
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltAboveStick, overPicture && layout.leftStick && !hasTrackLevers(layout));
         this.showNoticeIfPortrait();
     }
 

@@ -78,6 +78,17 @@ function withInsetPx(controlsPx: number, insetPx: number): number {
     return controlsPx === NOTHING_PX ? NOTHING_PX : controlsPx + insetPx;
 }
 
+function liesOverPicture(placement: TouchControlsPlacement, isLandscape: boolean): boolean {
+    switch (placement) {
+        case TouchControlsPlacement.Overlay:
+            return true;
+        case TouchControlsPlacement.Beside:
+            return false;
+        case TouchControlsPlacement.OverlayInLandscape:
+            return isLandscape;
+    }
+}
+
 export function reservedTouchAreaOf(
     layout: TouchControlsLayout,
     fullWidthPx: number,
@@ -85,8 +96,9 @@ export function reservedTouchAreaOf(
     sizes: TouchControlSizes,
     insets: SafeAreaInsets = NO_SAFE_AREA_INSETS,
 ): ReservedTouchArea {
-    if (layout.placement !== TouchControlsPlacement.Beside) return NO_RESERVED_AREA;
-    if (fullWidthPx >= fullHeightPx) {
+    const isLandscape = fullWidthPx >= fullHeightPx;
+    if (liesOverPicture(layout.placement, isLandscape)) return NO_RESERVED_AREA;
+    if (isLandscape) {
         const controlsWidthPx = Math.min(columnWidthPx(layout, sizes), fullWidthPx * MAX_RESERVED_FRACTION * HALF);
         return {leftPx: withInsetPx(controlsWidthPx, insets.leftPx), rightPx: withInsetPx(controlsWidthPx, insets.rightPx), bottomPx: NOTHING_PX};
     }

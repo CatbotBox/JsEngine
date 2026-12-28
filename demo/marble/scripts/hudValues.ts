@@ -39,6 +39,13 @@ export class HudBannerPill extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class HudBesidePause extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public x = 0;
+    public xOnTouch = 0;
+}
+
 export class HudValues {
     public readonly texts = new Map<HudValueKind, string>();
     public readonly colors = new Map<HudValueKind, TextColor>();

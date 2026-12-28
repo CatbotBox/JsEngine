@@ -151,6 +151,10 @@ under `resources` in `jsengine.project.json`:
 
 With `Auto` they show up when somebody touches the screen.
 
+The controls lie over the picture. `"placement": "Beside"` keeps room for them next to it, or below it on an upright phone.
+`"placement": "OverlayInLandscape"` lies over the picture on a sideways phone and keeps room below it on an upright one. Sticks that lie
+over a menu take its taps, so turn `leftStick` and `rightStick` off while the menu is open.
+
 The left stick starts where the thumb lands, so nobody has to look for its middle. The right stick stays in its place: touch it above
 its middle and it points up at once, which is what aiming needs. Without a right stick, the `South` button is drawn bigger.
 

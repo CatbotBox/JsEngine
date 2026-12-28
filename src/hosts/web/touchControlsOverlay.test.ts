@@ -366,6 +366,16 @@ describe("TouchControlsOverlay placement", () => {
         expect([page.reservations.at(-1), rootBox(page)]).toEqual([COLUMNS, ["0px", "0px", "800px", "400px"]]);
     });
 
+    test("OverlayInLandscape lies over the picture with tilt above the stick, and moves to a band below on turning to portrait", () => {
+        const {page, overlay} = installedOnLandscape();
+        const tiltIsAboveStick = (): boolean => page.overlay!.classes.has(CLASSES.tiltAboveStick);
+        overlay.applyLayout(touchLayout({...BESIDE, placement: TouchControlsPlacement.OverlayInLandscape}));
+        expect([page.reservations.at(-1), tiltIsAboveStick()]).toEqual([NO_RESERVED_AREA, true]);
+        page.turnTo(PORTRAIT);
+        page.view.dispatch("orientationchange");
+        expect([page.reservations.at(-1), tiltIsAboveStick()]).toEqual([BAND, false]);
+    });
+
     test("a resize that keeps the area, or a new layout, leaves the container alone", () => {
         const {page, overlay} = installedOnLandscape();
         page.view.dispatch("resize");

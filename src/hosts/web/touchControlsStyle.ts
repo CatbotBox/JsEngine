@@ -38,6 +38,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     mainButton: "jsengine-touch-main-button",
     pressed: "jsengine-touch-pressed",
     tilt: "jsengine-touch-tilt",
+    tiltAboveStick: "jsengine-touch-tilt-above-stick",
     tiltOn: "jsengine-touch-tilt-on",
     tiltUnavailable: "jsengine-touch-tilt-unavailable",
     notice: "jsengine-touch-portrait-notice",
@@ -309,6 +310,10 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
 }
 .${TOUCH_CONTROLS_CLASSES.button}.${TOUCH_CONTROLS_CLASSES.pressed} {
     background: rgba(255, 255, 255, 0.45);
+}
+.${TOUCH_CONTROLS_CLASSES.tiltAboveStick} .${TOUCH_CONTROLS_CLASSES.tilt} {
+    left: calc(var(${GAP}) + ${SAFE_LEFT} + var(${STICK_SIZE}) / 2);
+    bottom: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_BOTTOM});
 }
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.leftLever} {
     left: calc((var(${COLUMN}) + ${SAFE_LEFT} - ${LEVER_WIDTH}) / 2);

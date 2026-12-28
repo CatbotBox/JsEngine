@@ -24,7 +24,7 @@
     "gyroDeadzoneDegrees": 2,
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
-    "placement": "Beside",
+    "placement": "OverlayInLandscape",
     "reservedCssPx": 0,
     "orientation": "Landscape"
   }

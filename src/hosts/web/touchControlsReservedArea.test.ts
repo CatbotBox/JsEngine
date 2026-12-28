@@ -49,6 +49,8 @@ test("controls scale with the viewport's shorter side between their smallest and
 describe("reservedTouchAreaOf", () => {
     const CASES: [proves: string, layout: Partial<TouchControlsLayout>, container: readonly [number, number], area: ReservedTouchArea][] = [
         ["Overlay reserves nothing", {placement: TouchControlsPlacement.Overlay}, LANDSCAPE, NO_RESERVED_AREA],
+        ["OverlayInLandscape reserves nothing in landscape", {placement: TouchControlsPlacement.OverlayInLandscape}, LANDSCAPE, NO_RESERVED_AREA],
+        ["OverlayInLandscape reserves a band in portrait", {placement: TouchControlsPlacement.OverlayInLandscape}, PORTRAIT, band(STICK)],
         ["landscape columns are as wide as the left stick when that is widest", buttons(1), LANDSCAPE, columns(STICK)],
         ["landscape columns hold buttons two to a row", {...NO_CONTROLS, ...buttons(3)}, LANDSCAPE, columns(TWO_BUTTONS)],
         ["landscape columns are as wide as the right stick when that is widest", {...NO_CONTROLS, rightStick: true, ...buttons(4)}, LANDSCAPE, columns(STICK)],

@@ -314,6 +314,11 @@ async function checkFallbacks(): Promise<void> {
     world.stop();
 }
 
+function shownTouchControls({world}: ControlsRun): string {
+    const {leftStick, rightStick, buttons} = world.resources.get(TouchControls);
+    return [...leftStick ? ["left"] : [], ...rightStick ? ["right"] : [], ...buttons.map(({button}) => GamepadButton[button])].join(" ");
+}
+
 async function checkPad(): Promise<void> {
     log("--- pad buttons are rebound with the pad alone");
     const run = await startSwarm(), {world, driver} = run;
@@ -346,8 +351,11 @@ async function checkPad(): Promise<void> {
     tapPad(run, GamepadButton.RightTrigger);
     expect(afterOldButton === bombs && driver.state.bombs === bombs - 1, "RT bombs and South does not");
     expect(world.resources.get(TouchControls).buttons.some(button => button.button === GamepadButton.RightTrigger && button.label === "BOMB"), "the touch BOMB button follows");
+    expect(shownTouchControls(run) === "left right RightTrigger Start", `a run shows both touch sticks and their buttons (${shownTouchControls(run)})`);
     tapPad(run, GamepadButton.Start);
     expect(pauseMenuOpen(world), "Start pauses");
+    driver.step(SETTLE_FRAMES);
+    expect(shownTouchControls(run) === "Start", `the pause menu leaves only the touch pause button (${shownTouchControls(run)})`);
     world.stop();
 }
 
