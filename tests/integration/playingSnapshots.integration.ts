@@ -11,9 +11,9 @@ import type {Component, ComponentCtor, World} from "../../src/engine/core";
 import {CoopStage, coopSessionOf, coopSettingsOf} from "../../src/engine/coop";
 import {Key} from "../../src/engine/input";
 import {NetworkClient} from "../../src/engine/network";
-import {NamedPiece, SceneLoader} from "../../src/engine/scene";
+import {NamedPiece, SceneInstance, SceneLoader} from "../../src/engine/scene";
 import type {SceneLoadReport} from "../../src/engine/scene/sceneReports";
-import {LocalPosition} from "../../src/engine/translation";
+import {LocalPosition, Parent} from "../../src/engine/translation";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryNetwork} from "../../src/engine/testing/memoryNetwork";
 import {showUiNode, UiListRow, UiOffset, UiTabsPart, UiText} from "../../src/engine/ui";
@@ -143,6 +143,8 @@ async function checkCarriedOver(played: PlayedDemo, editor: EditorDemoWorld, lab
         const lost = lostIn(imported.report);
         expect(lost.length === 0, `${label}: nothing is lost on the way to the new world${listed(lost)}`);
         expect(imported.entities.length === exported.records.length, `${label}: all ${exported.records.length} entities are carried over`);
+        const outside = namesOutsideScenes(editor.world), outsideAgain = new Set(namesOutsideScenes(next.world)), moved = outside.filter(name => !outsideAgain.has(name));
+        expect(moved.length === 0, `${label}: what the game keeps outside its scenes stays outside (${outside.join(", ")}${moved.length === 0 ? "" : `, now in a scene: ${moved.join(", ")}`})`);
         await next.frames(RESTORED_FRAMES);
         expect(next.service.mode === PLAY && sceneOf(next) === sceneOf(editor), `${label}: the new world plays on in the same scene (${sceneOf(editor)}, then ${sceneOf(next)})`);
         const pieces = pieceNamesIn(editor.world), found = pieceNamesIn(next.world);
@@ -195,6 +197,15 @@ function namesWith({world}: EditorDemoWorld, kind: ComponentCtor<Component>): st
         if (name !== PASSING_DECORATION) names.push(name);
     });
     return names.sort();
+}
+
+function namesOutsideScenes(world: World): string[] {
+    const names = new Set<string>();
+    new EntityQuery(world, []).stream({optional: {parent: Parent, scene: SceneInstance}}, {includeDisabled: true, includeEntity: true}).consume(({entity, parent, scene}) => {
+        if (parent === undefined && scene === undefined) names.add(world.entityManager.nameOf(entity) ?? "");
+        return Unchanged;
+    });
+    return [...names].sort();
 }
 
 function markPlacesOf({world}: EditorDemoWorld): string[] {

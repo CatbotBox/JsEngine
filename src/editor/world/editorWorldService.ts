@@ -168,6 +168,8 @@ interface ReadPrefab {
     readonly document: SceneDocument;
 }
 
+type SessionMode = Exclude<EditorMode, "edit">;
+
 const UNSAVED_SCENE_NAME = "this scene";
 const NO_VALUES: SceneJsonObject = {};
 const NO_ENTITIES: readonly Entity[] = [];
@@ -1081,10 +1083,11 @@ export class EditorWorldService {
             if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
             if (request.mode === "edit") this.checkPrefabs(prefabs);
             else for (const prefab of prefabs) this.prefabs.remember(prefab.path, prefab.document);
-            if (request.mode === "play") this.play();
-            else if (request.mode === "paused") this.pause();
-            if (request.mode !== "edit" && editDocument !== undefined) {
-                this.snapshot = importedEditSnapshot(editDocument, request.editSnapshotRecords, loaded.entities, request.editSnapshotRecordIds);
+            if (request.mode !== "edit") {
+                this.emitters.end();
+                this.beginSession();
+                this.enterSession(request.mode);
+                if (editDocument !== undefined) this.snapshot = importedEditSnapshot(editDocument, request.editSnapshotRecords, loaded.entities, request.editSnapshotRecordIds);
             }
             if (request.inCoopSession === true) endReloadedCoopSession(this.world);
             this.tickCounter.ticks = request.gameplayTicks ?? 0;
@@ -1130,24 +1133,32 @@ export class EditorWorldService {
         if (this._mode !== "edit") return;
         this.emitters.end();
         this.membership.adoptUntaggedRoots();
+        this.beginSession();
+    }
+
+    private beginSession(): void {
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
         this.snapshot = editorWorldSnapshot(this.world, this.registry, this.recordIds);
+    }
+
+    private enterSession(mode: SessionMode): void {
+        if (mode === "play") this.gate.resume();
+        else this.gate.suspend();
+        this._mode = mode;
     }
 
     private play(): void {
         this.requireRunningWorld("play");
         if (this._mode === "play") return;
         this.leaveEditMode();
-        this.gate.resume();
-        this._mode = "play";
+        this.enterSession("play");
     }
 
     private pause(): void {
         if (this._mode === "paused") return;
         this.leaveEditMode();
-        this.gate.suspend();
-        this._mode = "paused";
+        this.enterSession("paused");
     }
 
     private stop(): void {
