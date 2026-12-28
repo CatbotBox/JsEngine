@@ -81,6 +81,7 @@ class StreamedSessionConnection implements NetworkTransportConnection {
         this.sending = this.sending.then(async () => {
             if (this.abort.signal.aborted) return;
             const response = await this.fetch(url, {method: POST_METHOD, body: message, headers: BINARY_HEADERS});
+            await response.text();
             if (response.ok) return;
             this.report(response.status === HTTP_PAYLOAD_TOO_LARGE ? NetworkCloseReason.MessageTooLarge : NetworkCloseReason.TransportError, `${this.url}: HTTP ${response.status}`);
         }).catch(error => this.report(NetworkCloseReason.TransportError, `${STREAM_BROKE}: ${errorText(error)}`));

@@ -61,4 +61,24 @@ describe("EditorRefresh", () => {
         hangs = true;
         expect([await polled(), await polled()]).toEqual([["error EditorRequestTimeoutError"], []]);
     });
+
+    test("what a replaced world still answers is dropped, also that it closed", async () => {
+        const outcome: string[] = [], lateAnswers: (() => void)[] = [];
+        let replaced = false;
+        const client = {
+            request: ({op}: EditorRequest) => replaced ? Promise.resolve(op === "listEntityChanges" ? NO_CHANGES : {}) : new Promise((resolve, reject) => {
+                lateAnswers.push(() => op === "listEntityChanges" ? resolve(NO_CHANGES) : reject(new EditorClientClosedError(op)));
+            }),
+        } as unknown as EditorRequester;
+        const refresh = new EditorRefresh(targetOf(client, outcome));
+        refresh.refreshAll();
+        replaced = true;
+        refresh.worldReplaced();
+        for (const answer of lateAnswers) answer();
+        await nextTask();
+        expect(outcome).toEqual([]);
+        refresh.refreshAll();
+        await nextTask();
+        expect(outcome).toEqual(["listing", "details"]);
+    });
 });

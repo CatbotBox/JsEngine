@@ -543,6 +543,7 @@ export class EditorWorkspace implements UndoContext {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.refresh.worldReplaced();
         this.scenes.sessionAdopted(session);
         this.collaboration?.sessionReplaced();
         this.closed = false;
@@ -1528,10 +1529,12 @@ export class EditorWorkspace implements UndoContext {
     private showListing(listing: ListEntitiesResult): void {
         const scenesBefore = this.scenes.worldScenes;
         this.scenes.acceptListing(listing);
-        if (listing.entities === this.entities && this.scenes.worldScenes === scenesBefore) return;
-        this.entities = listing.entities;
-        this.summaries = new Map(listing.entities.map(summary => [summary.entity, summary]));
-        this.emit("entities");
+        if (listing.entities !== this.entities || this.scenes.worldScenes !== scenesBefore) {
+            this.entities = listing.entities;
+            this.summaries = new Map(listing.entities.map(summary => [summary.entity, summary]));
+            this.emit("entities");
+        }
+        this.othersSelections.entitiesListed();
     }
 
     private requestUnknownSchemas(details: readonly EditorEntityDetails[]): void {

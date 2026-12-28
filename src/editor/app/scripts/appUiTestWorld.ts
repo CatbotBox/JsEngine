@@ -6,21 +6,11 @@ import type {InputEvent} from "@jsengine/engine/input";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {KEYBOARD_FOCUS, UiFocus, UiRect, UiText} from "@jsengine/engine/ui";
-import {projectFileVersionOf} from "../../project/projectFileVersions";
+import {fileDigestsDone} from "./runningFileDigests";
 
 const SETTLE_STEPS = 4;
-const NO_BYTES = new Uint8Array(0);
 const ENABLED_ENTITIES = {includeEntity: true as const};
 const EVERY_ENTITY = {includeEntity: true as const, includeDisabled: true as boolean};
-
-async function startedFileDigestsDone(): Promise<void> {
-    await projectFileVersionOf(NO_BYTES);
-}
-
-async function settled(): Promise<void> {
-    await startedFileDigestsDone();
-    await new Promise(done => setTimeout(done, 0));
-}
 
 export function addScreen(world: World, width: number, height: number): void {
     const camera = world.entityManager.createEntity("camera", [new Camera()]);
@@ -69,7 +59,7 @@ export class AppUiTestWorld {
 
     public async settle(): Promise<void> {
         for (let step = 0; step < SETTLE_STEPS; step++) {
-            await settled();
+            await fileDigestsDone();
             this.world.step();
         }
     }

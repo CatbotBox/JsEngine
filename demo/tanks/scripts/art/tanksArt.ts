@@ -5,6 +5,7 @@ import {ParticleEffect} from "@jsengine/engine/particles";
 import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {EffectLook, TankModel, TanksEffect} from "../../generated/config";
+import {CRATE_VARIANTS} from "../crateVariants";
 import {arenaDrawing} from "./arenaArt";
 import type {ArenaPlan} from "./arenaArt";
 import {ArtScale} from "./artScale";
@@ -13,7 +14,7 @@ import {drawnEffect, EFFECT_LOOKS, finerLayer} from "./effectArt";
 import {drawnLogo, drawnPlate} from "./plateArt";
 import type {PlateStyle} from "./plateArt";
 import {drawnPopup} from "./popupArt";
-import {CRATE_VARIANTS, drawnCrate, drawnPickup, drawnShell, PICKUP_FRAMES} from "./propArt";
+import {drawnCrate, drawnPickup, drawnShell, PICKUP_FRAMES} from "./propArt";
 import type {TankRim} from "./tankArt";
 import {TankImageSet} from "./tankImageSet";
 

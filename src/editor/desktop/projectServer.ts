@@ -78,6 +78,7 @@ import type {CollabJoinOptions} from "../project/collabRoom";
 import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
 import {HOSTED_GAME_QUERY_PARAMETER, HOSTED_GAME_ROUTE, hostedGameRequestOf, MAX_PLAYER_MESSAGE_BYTES} from "../project/hostedGameApi";
 import {HOSTED_PORTS_TEXT} from "../../engine/network/gameServerRoutes";
+import {receivedJsonOf} from "../../engine/network/receivedJson";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_EVENT_SHARING_ENDED, PROJECT_SHARING_ROUTE, SHARING_ENDED, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
@@ -315,7 +316,7 @@ async function isFile(path: string): Promise<boolean> {
 function jsonObjectOf(text: string): {readonly [key: string]: unknown} {
     let body: unknown;
     try {
-        body = JSON.parse(text);
+        body = receivedJsonOf(text);
     } catch {
         throw new HttpError(HTTP_BAD_REQUEST, "the request body must be JSON");
     }
@@ -363,7 +364,7 @@ function stringField(body: {readonly [key: string]: unknown}, key: string): stri
 function parsedObjectOrEmpty(text: string | undefined): {readonly [key: string]: unknown} {
     if (text === undefined) return {};
     try {
-        const parsed = JSON.parse(text) as unknown;
+        const parsed = receivedJsonOf(text);
         return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as {readonly [key: string]: unknown} : {};
     } catch {
         return {};

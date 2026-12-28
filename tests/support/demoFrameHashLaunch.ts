@@ -13,6 +13,7 @@ import {markSwarmTipsSeen} from "./swarm/progress";
 import {insertSaveData} from "./tanks/tanksSaves";
 
 export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets" | "marble";
+export type OpenedDemo = HashedDemo | "shopkeeper";
 export type HashedBackend = "cells" | "pixels";
 
 export type HashedOutput =
@@ -101,7 +102,7 @@ export function overlaidFiles(files: FileSource, overlays: ReadonlyMap<string, T
     return new OverlaidFileSource(files, overlays);
 }
 
-export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSource {
+export function demoFrameHashFiles(demo: OpenedDemo, files: FileSource): FileSource {
     switch (demo) {
         case "swarm":
             return seededSwarmFiles(files, SWARM_FRAME_HASH_SEED);
@@ -109,6 +110,7 @@ export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSou
         case "2d":
         case "widgets":
         case "marble":
+        case "shopkeeper":
             return files;
         case "3d":
             return new OverlaidFileSource(files, new Map([[DEMO_3D_CONFIG_SITE_PATH, frameHashDemo3dConfigText]]));

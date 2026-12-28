@@ -115,7 +115,7 @@ export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_SORT_ORDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiSortOrder, "UiSortOrder").integer("order").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiSortOrder, "UiSortOrder").number("order").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY: SchemaEntry = {
