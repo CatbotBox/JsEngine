@@ -5,7 +5,6 @@ import {ArenaTheme} from "../art/arenaThemes";
 import {TANKS_CATEGORY} from "../components";
 
 export const UNSEEN_STATUS = -1;
-export const UNSEEN_VARIANT = -1;
 
 export const TankSighting = {
     Unseen: 0,
@@ -53,5 +52,4 @@ export class CrateLook extends Component {
 
     public flashRemainingMs = 0;
     public wobbleRemainingMs = 0;
-    public variant: Int = UNSEEN_VARIANT;
 }

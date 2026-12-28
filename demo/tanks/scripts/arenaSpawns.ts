@@ -6,6 +6,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../generated/config";
 import type {CratePoint, TankSpawnPoint} from "../generated/config";
 import {Crate, Tank} from "./components";
+import {crateVariantAt} from "./crateVariants";
 import {noiseKeyOf} from "./seededNoise";
 import {offlineTagsOf, TANKS_CONFIG_FILE, ticksOf} from "./session";
 import {equipKind, tankKindAt} from "./tankKinds";
@@ -54,7 +55,9 @@ export function spawnTank(world: World, buffer: EntityCommandBuffer, crew: TankC
 export function spawnCrates(world: World, buffer: EntityCommandBuffer, points: readonly CratePoint[], noiseGroup: number): void {
     const prefab = requirePrefab(world.resources.get(TanksConfig).cratePrefab, CRATE_PREFAB_FIELD, TANKS_CONFIG_FILE);
     points.forEach((point, ordinal) => {
-        placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits).rootComponent(Crate).noiseKey = noiseKeyOf(noiseGroup, ordinal);
+        const crate = placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits).rootComponent(Crate);
+        crate.variant = crateVariantAt(point.xUnits, point.yUnits);
+        crate.noiseKey = noiseKeyOf(noiseGroup, ordinal);
     });
 }
 

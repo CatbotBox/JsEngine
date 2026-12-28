@@ -4,7 +4,6 @@ import {ClientGhosts, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictionT
 import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import {Crate, isAlive, isExpired, isProtectedAt, Shell, Tank} from "../components";
 import {directionIndexOf} from "../directions";
@@ -35,7 +34,7 @@ const NO_OFFSET = 0;
 const WOBBLE_SIDES = 2;
 const FIRST_WOBBLE_SIDE = 0;
 const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}, optional: {interpolated: InterpolatedGhost, owner: GhostOwner}};
-const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition}, write: {look: CrateLook, sprite: Sprite}};
+const CRATE_ROWS = {read: {crate: Crate}, write: {look: CrateLook, sprite: Sprite}};
 const SHELL_ROWS = {read: {shell: Shell}, write: {sprite: Sprite}};
 
 function shown(sprite: Sprite, image: SpriteImage | undefined, tint: Color, opacity: number): typeof Unchanged | undefined {
@@ -48,7 +47,7 @@ function shown(sprite: Sprite, image: SpriteImage | undefined, tint: Color, opac
 
 export class LookSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, Sprite]);
-    private _crates = this.createEntityQuery([Crate, CrateLook, LocalPosition, Sprite]);
+    private _crates = this.createEntityQuery([Crate, CrateLook, Sprite]);
     private _shells = this.createEntityQuery([Shell, Sprite]);
     private readonly _crateImages = new CrateImages();
     private readonly _outlines = new WeakMap<SpriteImage, Map<number, SpriteImage>>();
@@ -85,7 +84,7 @@ export class LookSystem extends System {
         this._art = fineArtOf(this.world);
         if (this._art !== undefined) this._fine.begin();
         this._tanks.stream(TANK_ROWS).consume(({tank, look, sprite, interpolated, owner}) => this.showTank(tank, look, sprite, interpolated === undefined ? this._predictedTick : this._interpolatedTick, owner?.connectionId ?? NO_GHOST_OWNER));
-        this._crates.stream(CRATE_ROWS).consume(({crate, look, sprite, position}) => this.showCrate(crate.hitPoints, look, sprite, position.x, position.y));
+        this._crates.stream(CRATE_ROWS).consume(({crate, look, sprite}) => this.showCrate(crate, look, sprite));
         this._shells.stream(SHELL_ROWS).consume(({shell, sprite}) => shown(sprite, this._art === undefined ? sprite.image : this._fine.shell(this._art, this._config, shell), sprite.tint, isExpired(shell) ? HIDDEN : SHOWN));
         this._art?.warm();
     }
@@ -128,13 +127,13 @@ export class LookSystem extends System {
         return Math.ceil(recoil.barrelPixels * look.recoilRemainingMs / recoil.durationMs);
     }
 
-    private showCrate(hitPoints: number, look: CrateLook, sprite: Sprite, x: number, y: number): typeof Unchanged | undefined {
-        if (this._art !== undefined) return shown(sprite, this._fine.crate(this._art, this._config, hitPoints, look, x, y, this.wobbleOffsetOf(look)), Color.WHITE, SHOWN);
+    private showCrate(crate: Readonly<Crate>, look: Readonly<CrateLook>, sprite: Sprite): typeof Unchanged | undefined {
+        if (this._art !== undefined) return shown(sprite, this._fine.crate(this._art, this._config, crate, look, this.wobbleOffsetOf(look)), Color.WHITE, SHOWN);
         const current = sprite.image;
         if (current === undefined) return Unchanged;
         const images = this._crateImages, rest = images.restOf(current), flashing = look.flashRemainingMs > NO_TIME;
         const face = flashing ? images.flashOf(rest) : rest, offset = this.wobbleOffsetOf(look);
-        return shown(sprite, offset === NO_OFFSET ? face : images.shiftedOf(face, offset), flashing ? Color.WHITE : this.crateTintOf(hitPoints), SHOWN);
+        return shown(sprite, offset === NO_OFFSET ? face : images.shiftedOf(face, offset), flashing ? Color.WHITE : this.crateTintOf(crate.hitPoints), SHOWN);
     }
 
     private wobbleOffsetOf(look: Readonly<CrateLook>): number {

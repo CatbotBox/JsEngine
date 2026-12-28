@@ -35,16 +35,18 @@ export class ArenaBlocks extends Resource {
     }
 
     public add(centerX: number, centerY: number, halfX: number, halfY: number): void {
-        const at = this._count * BLOCK_FLOATS;
+        let at = this._count * BLOCK_FLOATS;
         if (at + BLOCK_FLOATS > this._bounds.length) {
             const grown = new Float64Array(this._bounds.length * CAPACITY_GROWTH_FACTOR);
             grown.set(this._bounds);
             this._bounds = grown;
         }
-        this._bounds[at + MIN_X] = centerX - halfX;
-        this._bounds[at + MIN_Y] = centerY - halfY;
-        this._bounds[at + MAX_X] = centerX + halfX;
-        this._bounds[at + MAX_Y] = centerY + halfY;
+        const bounds = this._bounds, minX = centerX - halfX, minY = centerY - halfY, maxX = centerX + halfX, maxY = centerY + halfY;
+        for (; at > 0 && isAfter(bounds, at - BLOCK_FLOATS, minX, minY, maxX, maxY); at -= BLOCK_FLOATS) bounds.copyWithin(at, at - BLOCK_FLOATS, at);
+        bounds[at + MIN_X] = minX;
+        bounds[at + MIN_Y] = minY;
+        bounds[at + MAX_X] = maxX;
+        bounds[at + MAX_Y] = maxY;
         this._count++;
     }
 
@@ -93,6 +95,11 @@ export class ArenaBlocks extends Resource {
         }
         return true;
     }
+}
+
+function isAfter(bounds: Float64Array, at: number, minX: number, minY: number, maxX: number, maxY: number): boolean {
+    const difference = bounds[at + MIN_X] - minX || bounds[at + MIN_Y] - minY || bounds[at + MAX_X] - maxX || bounds[at + MAX_Y] - maxY;
+    return difference > 0;
 }
 
 function isBetween(value: number, min: number, max: number): boolean {

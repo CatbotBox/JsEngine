@@ -6,16 +6,13 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {TankModel} from "../../generated/config";
 import type {PowerUpKind, TanksConfig} from "../../generated/config";
 import {BOT_TEAM, isAlive, NO_PLAYER, Tank} from "../components";
-import type {Shell} from "../components";
+import type {Crate, Shell} from "../components";
 import {directionIndexOf, headingToward} from "../directions";
-import {seededNoiseOf} from "../seededNoise";
 import {tankKindAt} from "../tankKinds";
 import {FINE_TREAD_PHASES, RECOIL_STEPS} from "../art/tankArt";
 import type {TankRim} from "../art/tankArt";
 import {LINK_UNITS} from "../art/tankBlueprints";
 import type {TanksArt} from "../art/tanksArt";
-import {CRATE_VARIANTS} from "../art/propArt";
-import {UNSEEN_VARIANT} from "./lookComponents";
 import type {CrateLook, TankLook} from "./lookComponents";
 import {tankTintOf} from "./playerTints";
 
@@ -26,8 +23,6 @@ const OWN_RIM: TankRim = {rgb: Color.hex("#f2fbff")};
 const SHELL_CORE_RGB = Color.hex("#ffffff");
 const FRIENDLY_SHELL_RGB = Color.hex("#4fc8ff");
 const HOSTILE_SHELL_RGB = Color.hex("#ff5a1e");
-const VARIANT_SEED = 41;
-const VARIANT_COLUMN_KEY = 1024;
 const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 
 export class FineLook {
@@ -59,9 +54,8 @@ export class FineLook {
         return images.facing(direction, Math.max(NO_DAMAGE, tankKindAt(config, tank.kind).hitPoints - tank.hitPoints), recoilStep, treadPhase);
     }
 
-    public crate(art: TanksArt, config: TanksConfig, hitPoints: number, look: CrateLook, x: number, y: number, wobbleSide: number): SpriteImage {
-        if (look.variant === UNSEEN_VARIANT) look.variant = Math.floor(seededNoiseOf(VARIANT_SEED, Math.round(x) * VARIANT_COLUMN_KEY + Math.round(y), NO_TIME) * CRATE_VARIANTS);
-        return art.crate(look.variant, Math.max(NO_DAMAGE, config.crate.tintsByHitPoints.length - hitPoints), wobbleSide, look.flashRemainingMs > NO_TIME);
+    public crate(art: TanksArt, config: TanksConfig, crate: Readonly<Crate>, look: Readonly<CrateLook>, wobbleSide: number): SpriteImage {
+        return art.crate(crate.variant, Math.max(NO_DAMAGE, config.crate.tintsByHitPoints.length - crate.hitPoints), wobbleSide, look.flashRemainingMs > NO_TIME);
     }
 
     public shell(art: TanksArt, config: TanksConfig, shell: Readonly<Shell>): SpriteImage {

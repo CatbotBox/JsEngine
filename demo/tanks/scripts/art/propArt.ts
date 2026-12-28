@@ -7,7 +7,6 @@ import {blob, box, crackFrom, disc, inPixels, line, PIXEL_UNITS, pixelRows, poly
 import {paintParts, PLAIN_FRAME, SMOOTH_FRAME} from "./artParts";
 import type {ArtPart} from "./artParts";
 
-export const CRATE_VARIANTS = 4;
 export const PICKUP_FRAMES = 8;
 
 const OUTLINE_RGB = Color.hex("#14100c");
