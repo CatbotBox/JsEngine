@@ -1,12 +1,15 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {engineRegistry} from "../../testing/engineRegistry";
 import {attachChildren, centreOf, clickAt, componentOf, createUiTestWorld, CTRL, drawnTextsOf, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
+import {carryWorldOver} from "../../testing/worldRoundTrip";
+import {EntityQuery} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import type {ScreenSize} from "../../rendering/screenSize";
+import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -19,6 +22,7 @@ import {UiRect} from "../node/uiRect";
 import {DEFAULT_WHEEL_STEP_UNITS, UiScroll} from "../node/uiScroll";
 import {UiSize} from "../node/uiSize";
 import {UiTabs} from "./uiTabs";
+import {UiTabsPart} from "./uiTabsPart";
 import {NOT_DRAGGABLE, UiTabsState} from "./uiTabsState";
 import {UiDraggable} from "../input/uiDraggable";
 import {UI_TABS_SYSTEMS} from "./uiTabsSystem";
@@ -84,9 +88,24 @@ describe("UiTabs", () => {
         settle();
     }
 
-    beforeEach(() => {
+    function startWorld(): void {
         ({world, entityManager, screenSize} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-    });
+    }
+
+    function reload(): void {
+        const before = world, pageNames = pages.map(page => entityManager.nameOf(page));
+        startWorld();
+        carryWorldOver(engineRegistry(), before, world);
+        screenSize = componentOf(entityManager, new EntityQuery(world, [ScreenSize]).getSingleton({}, {includeEntity: true}).entity, ScreenSize);
+        screenSize.x = SCREEN_WIDTH;
+        screenSize.y = SCREEN_HEIGHT;
+        tabs = new EntityQuery(world, [UiTabs]).getSingleton({}, {includeEntity: true}).entity;
+        pages = componentOf(entityManager, tabs, Children).children.filter(child => pageNames.includes(entityManager.nameOf(child)));
+        settle();
+        settle();
+    }
+
+    beforeEach(startWorld);
 
     test("a strip of padded titles sits above the pages and only the active page is shown", () => {
         createTabs(["One", "Two", "Three"], false);
@@ -194,6 +213,17 @@ describe("UiTabs", () => {
         componentOf(entityManager, tabs, UiTabs).dragKind = NOT_DRAGGABLE;
         settle();
         expect(stateOf().titles.map(title => entityManager.hasComponent(title, UiDraggable))).toEqual([false, false]);
+    });
+
+    test("after a reload the tabs keep their strip, their titles and the page they show", () => {
+        createTabs(["One", "Two", "Three"], false);
+        settle(...clickAt(...centreOf(entityManager, title(1))));
+        const parts = new EntityQuery(world, [UiTabsPart]).entityCountIncludingDisabled();
+        reload();
+        expect([new EntityQuery(world, [UiTabsPart]).entityCountIncludingDisabled(), stateOf().titles.map(entity => componentOf(entityManager, entity, UiText).text)]).toEqual([parts, ["One", "Two", "Three"]]);
+        expect([componentOf(entityManager, tabs, Children).children[0], shownPages()]).toEqual([stateOf().strip, ["pageTwo"]]);
+        settle(...clickAt(...centreOf(entityManager, title(2))));
+        expect(shownPages()).toEqual(["pageThree"]);
     });
 
     test("new labels retitle the tabs in place and a new count rebuilds them", () => {

@@ -4,6 +4,7 @@ import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {deserializeInto} from "../scene/sceneDeserialization";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import type {SceneDocument} from "../scene/sceneDocument";
+import {sceneEntitiesInCreationOrder} from "../scene/sceneEntityRows";
 import {serializeWorld} from "../scene/sceneSerialization";
 import {MemoryPlatform} from "./memoryPlatform";
 
@@ -20,4 +21,10 @@ export function savedAndLoaded(registry: ComponentSchemaRegistry, build: (world:
     const {entities} = deserializeInto(loaded, registry, parseSceneDocument(JSON.stringify(saved)));
     if (JSON.stringify(serializeWorld(loaded, registry).document) !== JSON.stringify(saved)) throw new Error("the loaded world saves another document than the one it was loaded from");
     return {saved, loaded, entities};
+}
+
+export function carryWorldOver(registry: ComponentSchemaRegistry, from: World, to: World): void {
+    const {document} = serializeWorld(from, registry);
+    for (const entity of sceneEntitiesInCreationOrder(to)) to.entityManager.destroyEntity(entity);
+    deserializeInto(to, registry, document);
 }
