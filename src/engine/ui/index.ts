@@ -1,6 +1,8 @@
 export {UiScale} from "./node/uiScale";
 export {UiSortOrder, DEFAULT_UI_SORT_ORDER} from "./node/uiSortOrder";
 export {UiWholeScreen} from "./node/uiWholeScreen";
+export {fitBetweenCoveredEdges} from "./node/uiCoveredEdgeFit";
+export type {UiColumnSpacing, UiCoveredEdgeFit} from "./node/uiCoveredEdgeFit";
 export {UiBlocksGameInput} from "./input/uiBlocksGameInput";
 export {UiLayout} from "./node/uiLayout";
 export {UiSize} from "./node/uiSize";

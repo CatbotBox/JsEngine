@@ -150,5 +150,5 @@ marble/pixels attract ticks=660 frames=660 sha1=192752b6c61bc97be40d9bde536c9d17
 marble/pixels wake ticks=10 frames=10 sha1=c539c048845f0c4545811863f22fcd5782c64143
 marble/pixels start ticks=60 frames=60 sha1=eede51b3334a33d8814c6ba0149c34179f229bc7
 marble/pixels roll ticks=300 frames=300 sha1=a81106b04fc46720281aeda19a477db1f3eef1c5
-marble/pixels pause ticks=47 frames=47 sha1=7e343b2268c488ee04221bae42fe7e303f040c21
-marble/pixels goal ticks=840 frames=840 sha1=5d24c74304872d600d40569a4b65d0ba7533440e
+marble/pixels pause ticks=47 frames=47 sha1=62cd13ae11075d973cca58eae59572369bd0327c
+marble/pixels goal ticks=840 frames=840 sha1=32d2e17503bb01ac65801e1bb014f82f244329c8

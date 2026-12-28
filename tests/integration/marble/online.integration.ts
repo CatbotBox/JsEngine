@@ -17,7 +17,7 @@ import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {isInUiTree, PLAYER_NAME, shownEntities, shownTexts, siteThatKeepsScores, takePlayerName} from "../../support/onlineScores";
 import {PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
-import {fitsScreen, panelArea, panelEntity, panelShown, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {cutTexts, fitsScreen, panelArea, panelEntity, panelShown, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
@@ -436,6 +436,8 @@ async function checkFit(label: string, size: TerminalSize): Promise<void> {
 async function expectUncovered({world, driver}: MarbleSession, panel: string, size: TerminalSize, label: string): Promise<void> {
     const problems = problemsBesideCoveredEdges(world, panel, size);
     expect(problems === NO_PROBLEMS, `${label}: ${panel} stays clear of the covered edges (${problems})`);
+    const cut = cutTexts(world, panel);
+    expect(cut.length === NO_ROWS, `${label}: ${panel} shows every text whole (${cut.join("; ")})`);
     const wrong = await wrongButtonsUnderFinger(world, panel, () => driver.step());
     expect(wrong.length === NO_ROWS, `${label}: a finger presses the button it is on (${wrong.join("; ")})`);
 }

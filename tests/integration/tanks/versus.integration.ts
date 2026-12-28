@@ -1,6 +1,7 @@
+import {PixelRenderSettings} from "../../../src/backends/pixels";
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
-import {GamepadButton, Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import {GamepadButton, Input, Key, NO_MODIFIERS, PointerKind} from "../../../src/engine/input";
 import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient, NetworkClientState, NetworkStats, PredictedGhost} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
@@ -9,9 +10,13 @@ import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNe
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {formatHudText} from "../../../src/engine/ui";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
+import {startCellsDemo, startPixelsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
+import {connectTouchControls, PHONE_SCREENS, PhonePixelPresenter} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
 import {TerminalScreen} from "../../support/terminalScreen";
+import {cutTexts, panelArea, panelShown, problemsBesideCoveredEdges, uncoveredArea} from "../../support/uiPanels";
+import {movePointer, wrongButtonsUnderFinger} from "../../support/uiPointer";
 import {projectPlatform} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker, MOVE_SOUND} from "../../support/tanks/menuSoundTracker";
@@ -81,6 +86,13 @@ const FILLED_PARTICIPANTS = 3;
 const FULL_ARENA = 4;
 const WIDE_KILLS_TO_WIN = 99;
 const WIDE_KILLS = 98;
+const HIGHEST_COUNT = 999;
+const MATCH_OVER_PANEL = "matchOverPanel";
+const PLATE_RIM_ROWS = 1;
+const ROW_UNITS = 2;
+const FRAME_TOLERANCE_ROWS = 0.01;
+const ROW_DIGITS = 2;
+const SCREEN_CORNER = {x: 0, y: 0};
 const STAGE_CLEAR_STING = "musicStageClear.ogg";
 const GAME_OVER_STING = "musicGameOver.ogg";
 const ROUND_WON = "roundWon.wav";
@@ -336,12 +348,13 @@ class VersusRig {
         return client;
     }
 
-    public async join(label: string, configure: (config: TanksConfig) => void): Promise<VersusClient> {
+    public async join(label: string, configure: (config: TanksConfig) => void, phoneOrTerminal?: PhoneScreen): Promise<VersusClient> {
         const world = new App({platform: projectPlatform()}).createDebugWorld();
         const client = world.resources.insert(new NetworkClient(this.network.clientTransport, this.network.now));
         await insertSaveData(world);
         const terminal = new MemoryTerminal(TERMINAL_SIZE);
-        await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
+        if (phoneOrTerminal === undefined) await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
+        else await startPixelsDemo(world, new PhonePixelPresenter(phoneOrTerminal, phoneOrTerminal.covered), TANKS_PROJECT);
         configure(world.resources.get(TanksConfig));
         const joined = new VersusClient(label, world, client, terminal);
         this.clients.push(joined);
@@ -588,10 +601,44 @@ async function checkHudFit(): Promise<void> {
     rig.stop();
 }
 
+function fillStandings(world: World): void {
+    const query = new EntityQuery(world, [VersusStanding]);
+    query.stream({write: {standing: VersusStanding}}).forEach(({standing}) => {
+        Object.assign(standing, {kills: HIGHEST_COUNT, deaths: HIGHEST_COUNT, shots: HIGHEST_COUNT, hits: HIGHEST_COUNT});
+    });
+    query.dispose();
+}
+
+async function checkMatchOverOnPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- MATCH OVER with four participants on ${phone.label}`);
+    const oneRound = (config: TanksConfig): void => {
+        Object.assign(config.freeForAll, {minParticipants: FULL_ARENA, rounds: ONE, roundWinsToWin: ONE});
+    };
+    const rig = await startRig(oneRound), server = rig.server.world, client = await rig.join("a phone", oneRound, phone), {world} = client;
+    if (phone.hasTouchControls) connectTouchControls(world);
+    expect(await rig.runUntil(() => client.playing() && tanksIn(server).length === FULL_ARENA), "a player and three bots play");
+    holdBotsStill(server);
+    fillStandings(server);
+    setKills(server, FIRST_PLAYER, rig.config.freeForAll.killsToWin);
+    expect(await rig.runUntil(() => panelShown(world, MATCH_OVER_PANEL)), "winning the only round ends the match");
+    movePointer(world, SCREEN_CORNER, PointerKind.Touch);
+    await rig.run(SETTLE_TICKS);
+    expect(standingsIn(world).length === FULL_ARENA, "the ranking lists all four");
+    const pixelsPerColumn = world.resources.get(PixelRenderSettings).pixelsPerScreenUnitX, screen = {columns: phone.widthPx / pixelsPerColumn, rows: phone.heightPx / pixelsPerColumn / ROW_UNITS};
+    const area = panelArea(world, MATCH_OVER_PANEL), free = uncoveredArea(world, screen), problems = problemsBesideCoveredEdges(world, MATCH_OVER_PANEL, screen), cut = cutTexts(world, MATCH_OVER_PANEL);
+    const above = area.y - PLATE_RIM_ROWS - free.y, below = free.y + free.height - area.y - area.height - PLATE_RIM_ROWS;
+    expect(problems.length === NONE && Math.min(above, below) >= -FRAME_TOLERANCE_ROWS, `it stays clear of the covered edges with its frame (${above.toFixed(ROW_DIGITS)} rows left above, ${below.toFixed(ROW_DIGITS)} below; ${problems})`);
+    expect(cut.length === NONE, `every text is whole (${cut.join("; ")})`);
+    const wrong = await wrongButtonsUnderFinger(world, MATCH_OVER_PANEL, () => rig.run(ONE_TICK));
+    expect(wrong.length === NONE, `a finger presses the button it is on (${wrong.join("; ")})`);
+    rig.stop();
+}
+
 async function main(): Promise<void> {
     await checkMatch();
     await checkBots();
     await checkHudFit();
+    for (const phone of PHONE_SCREENS) await checkMatchOverOnPhone(phone);
     finishTest("tanks versus integration test");
 }
 

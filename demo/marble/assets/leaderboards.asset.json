@@ -76,7 +76,7 @@
     "thisDevice": "THIS DEVICE",
     "loading": "Loading...",
     "noScores": "No times yet. Be the first.",
-    "unreachable": "Online times can't be reached right now.",
+    "unreachable": "Online times can't be reached now.",
     "notSent": "Not sent yet",
     "place": "Online: {place} of {count}",
     "bestPlace": "Online: your best is {place} of {count}",

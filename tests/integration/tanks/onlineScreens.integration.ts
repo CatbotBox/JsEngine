@@ -21,7 +21,7 @@ import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
-import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges, uncoveredArea} from "../../support/uiPanels";
+import {cutTexts, fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges, uncoveredArea} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 import {centerOf, pressPointer, releasePointer, wrongButtonsUnderFinger} from "../../support/uiPointer";
 
@@ -347,6 +347,11 @@ function expectFits({world}: TanksGame, panel: string, screen: ScreenUnits, labe
         `${label}: ${panel} fits ${screen.columns.toFixed(ONE)}x${screen.rows.toFixed(ONE)} with its frame (rows ${framed.y.toFixed(TWO)} to ${(framed.y + framed.height).toFixed(TWO)}; ${overflowText(outside)})`);
 }
 
+function expectWholeTexts({world}: TanksGame, panel: string, label: string): void {
+    const cut = cutTexts(world, panel);
+    expect(cut.length === NOTHING_SHOWN, `${label}: ${panel} shows every text whole (${cut.join("; ")})`);
+}
+
 async function checkFit(label: string, window: PixelPresenterSize | undefined): Promise<void> {
     log(`--- everything fits ${label}`);
     const site = siteThatKeepsScores();
@@ -370,6 +375,7 @@ async function checkFit(label: string, window: PixelPresenterSize | undefined): 
     await game.settle();
     expect(shownTexts(world, "nameMenuLetter").length > TEN_ROWS, "a pad gets the letters");
     expectFits(game, NAME_PANEL, screen, "with letters");
+    expectWholeTexts(game, NAME_PANEL, "with letters");
     await game.press(Key.Escape, Key.Escape);
     expect(await game.play(TanksRun.Campaign), "a run starts");
     const progress = tanksProgressOf(world);
@@ -386,6 +392,7 @@ async function expectUncovered(game: TanksGame, panel: string, phone: PhoneScree
     const {world, driver} = game, screen = game.screenUnits(phone), free = uncoveredArea(world, screen), area = panelArea(world, panel), problems = problemsBesideCoveredEdges(world, panel, screen);
     const above = area.y - PLATE_RIM.rows - free.y, below = free.y + free.height - area.y - area.height - PLATE_RIM.rows;
     expect(problems === NO_PROBLEMS && Math.min(above, below) >= -FRAME_TOLERANCE_UNITS, `${label}: ${panel} and its frame stay clear of the covered edges (${above.toFixed(TWO)} rows left above, ${below.toFixed(TWO)} below; ${problems})`);
+    expectWholeTexts(game, panel, label);
     const wrong = await wrongButtonsUnderFinger(world, panel, () => driver.step());
     expect(wrong.length === NOTHING_SHOWN, `${label}: a finger presses the button it is on (${wrong.join("; ")})`);
 }

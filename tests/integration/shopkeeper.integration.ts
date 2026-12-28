@@ -1,4 +1,5 @@
 import {CellCameraSizingSystem} from "../../src/backends/cells";
+import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "../../src/backends/pixels";
 import {App, EntityQuery, INCLUDING_DISABLED, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readdirSync, readFileSync} from "fs";
@@ -13,7 +14,7 @@ import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/
 import {GamepadButton, Input, InputDevice, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
-import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, ScreenSafeArea} from "../../src/engine/rendering";
+import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSafeArea} from "../../src/engine/rendering";
 import type {CoveredScreenEdges} from "../../src/engine/rendering";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData, saveDocumentText, savedEnvelopeOf} from "../../src/engine/saveData";
@@ -22,16 +23,22 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition, Parent} from "../../src/engine/translation";
-import {formatHudText, NOT_IN_TREE, UiButton, UiFocus, UiInteractable, UiList, UiListRow, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip, UiTreeIndex} from "../../src/engine/ui";
+import {formatHudText, NOT_IN_TREE, UiButton, UiFocus, UiInteractable, UiLayout, UiList, UiListRow, UiListSelection, UiModal, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip, UiTreeIndex} from "../../src/engine/ui";
 import type {HudValues} from "../../src/engine/ui";
 import {COLUMN_METRICS} from "../../src/engine/ui/text/textMetrics";
 import {wrapTextLines} from "../../src/engine/ui/text/wrapTextLines";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
-import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {SHOPKEEPER_PROJECT, startCellsDemo, startPixelsDemo} from "../support/demoProjects";
 import {ConsoleOutput, expect, finishTest, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
+import {PHONE_SCREENS, PhonePixelPresenter} from "../support/phoneScreens";
+import type {PhoneScreen} from "../support/phoneScreens";
+import {buttonsIn, panelArea, problemsBesideCoveredEdges, uncoveredArea} from "../support/uiPanels";
+import type {ScreenUnits} from "../support/uiPanels";
+import {pressPointer, releasePointer, wrongButtonsUnderFinger} from "../support/uiPointer";
+import type {ScreenPoint} from "../support/uiPointer";
 import {CoachTip, EVERY_COACH_TIP, shopCoachingOf} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, LotRow, ShelfItem, ShopAuctionBid, ShopAuctionPage, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopFairLetter, ShopFairLotPage, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopLotRow, ShopMenuAction, ShopMenuButton, ShopSalePopup, ShopStepArrow, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor} from "../../demo/shopkeeper/scripts/components";
+import {BoardSide, Customer, CustomerMood, LotRow, ShelfItem, ShopAuctionBid, ShopAuctionPage, ShopBoard, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopFairLetter, ShopFairLotPage, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopLotRow, ShopMenuAction, ShopMenuButton, ShopSalePopup, ShopStepArrow, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor} from "../../demo/shopkeeper/scripts/components";
 import {openingAskOf, orderFineOf, repairGoldOf} from "../../demo/shopkeeper/scripts/dealRules";
 import {capitalized, goodsCountOf, goodsPhrase, goodsTally, listPriceOf, NO_ITEM, requireItemNamed, stockOf, unitsIn} from "../../demo/shopkeeper/scripts/goods";
 import {loadedSettingsOf} from "../../demo/shopkeeper/scripts/loadedSettings";
@@ -73,6 +80,10 @@ const MAX_WAIT_FRAMES = 1200;
 const MAX_SCENE_FRAMES = 60;
 const NEXT_TASK_DELAY_MS = 0;
 const KEY_FRAMES = 2;
+const FRAMES_TO_FIT = 2;
+const SUMMARY_PANEL = "daySummaryDialog";
+const SCREEN_CORNER: ScreenPoint = {x: 0, y: 0};
+const SHOWN_ROUNDING_ROWS = 0.01;
 const SETTLE_FRAMES = 5;
 const PAUSE_FRAMES = 30;
 const POTION = 0;
@@ -388,7 +399,7 @@ function component<T extends Component>(shop: Shop, entity: Entity, ctor: new ()
     return found;
 }
 
-function peopleOf(shop: Shop): ShopPeople {
+function peopleOf(shop: Pick<Shop, "world">): ShopPeople {
     return shop.world.resources.get(ShopPeople);
 }
 
@@ -868,11 +879,21 @@ function reachableUpgradeSets(config: ShopConfig, state: ShopState, owned: reado
     return [[...owned], ...offered.flatMap(upgrade => reachableUpgradeSets(config, state, [...owned, config.upgrades[upgrade].name], known))];
 }
 
+interface FullestEvening {
+    readonly owned: string[];
+    readonly offered: readonly number[];
+    readonly largestLot: FairLot;
+}
+
+function fullestEveningOf(config: ShopConfig, people: ShopPeople, state: ShopState): FullestEvening {
+    const offeredWith = (upgrades: string[]) => availableUpgradesOf(config, stateWith(state, {upgrades}));
+    const owned = reachableUpgradeSets(config, state).reduce((most, set) => offeredWith(set).length > offeredWith(most).length ? set : most), herbs = indexNamed(config.items, HERBS_NAME);
+    const largestLot = Object.assign(new FairLot(), {item: herbs, count: Math.floor(people.fair.mostListGold / config.items[herbs].price), lowestGold: OUTRAGEOUS_ASK_GOLD, limits: [OUTRAGEOUS_ASK_GOLD - 1]});
+    return {owned, offered: offeredWith(owned), largestLot};
+}
+
 function checkFullestEvening(shop: Shop, config: ShopConfig): void {
-    const offeredWith = (upgrades: string[]) => availableUpgradesOf(config, stateWith(shop.state(), {upgrades}));
-    const fullest = reachableUpgradeSets(config, shop.state()).reduce((most, owned) => offeredWith(owned).length > offeredWith(most).length ? owned : most);
-    const ownedBefore = shop.state().upgrades, offered = offeredWith(fullest), herbs = indexNamed(config.items, HERBS_NAME);
-    const largestLot = Object.assign(new FairLot(), {item: herbs, count: Math.floor(peopleOf(shop).fair.mostListGold / config.items[herbs].price), lowestGold: OUTRAGEOUS_ASK_GOLD, limits: [OUTRAGEOUS_ASK_GOLD - 1]});
+    const {owned: fullest, offered, largestLot} = fullestEveningOf(config, peopleOf(shop), shop.state()), ownedBefore = shop.state().upgrades;
     shop.state().upgrades = fullest;
     shop.state().fair = {...shop.state().fair, lot: largestLot};
     shop.step(SETTLE_FRAMES);
@@ -2311,6 +2332,12 @@ async function checkLateRent(): Promise<void> {
     shop.world.stop();
 }
 
+interface PhoneEvening {
+    readonly world: DebugWorld;
+    readonly screen: ScreenUnits;
+    step(frames?: number): Promise<void>;
+}
+
 interface TouchTarget {
     readonly label: string;
     readonly rect: UiRect;
@@ -2386,6 +2413,91 @@ async function checkTouchLayoutBeside(covered: CoveredScreenEdges): Promise<void
     expectTouchable(shop, "the fullest evening");
     expect(shop.screen.text().includes(config.hints.upgrades.touch) && !shop.world.entityManager.isEnabled(ui.statusBar), "by touch the evening says to tap an upgrade and covers the HUD");
     shop.world.stop();
+}
+
+async function openEveningOn(phone: PhoneScreen, covered: CoveredScreenEdges): Promise<PhoneEvening> {
+    const {files, inflate} = nodePlatform(), world = new App({platform: new MemoryPlatform({fileSource: files, inflate})}).createDebugWorld(), presenter = new PhonePixelPresenter(phone, covered);
+    world.resources.insert(await SaveData.open(new MemorySaveDataStore()));
+    world.resources.insert(new Random(SEED));
+    await startPixelsDemo(world, presenter, SHOPKEEPER_PROJECT);
+    const step = async (frames: number = ONE_FRAME) => {
+        for (let frame = 0; frame < frames; frame++) {
+            await pendingWorkSettled();
+            world.step(FRAME_MS);
+            presenter.frames.length = 0;
+        }
+    };
+    await step(SETTLE_FRAMES);
+    pressKey(world, Key.Enter);
+    await step(KEY_FRAMES);
+    releaseKey(world, Key.Enter);
+    for (let frame = 0; frame < MAX_SCENE_FRAMES && world.resources.tryGet(ShopState) === undefined; frame++) await step();
+    world.resources.get(ShopState).phase = ShopPhase.DayOver;
+    await step(PAUSE_FRAMES);
+    const pixelsPerColumn = pixelsPerScreenUnitXOf(world.resources.get(PixelRenderSettings), phone);
+    return {world, step, screen: {columns: phone.widthPx / pixelsPerColumn, rows: phone.heightPx / (pixelsPerColumn * SCREEN_UNIT_HEIGHT_PER_WIDTH)}};
+}
+
+async function useInput(evening: PhoneEvening, byTouch: boolean): Promise<void> {
+    const {world, step} = evening;
+    if (byTouch) pressPointer(world, SCREEN_CORNER, PointerKind.Touch);
+    else pressKey(world, Key.Down);
+    await step(KEY_FRAMES);
+    if (byTouch) releasePointer(world, SCREEN_CORNER, PointerKind.Touch);
+    else releaseKey(world, Key.Down);
+    await step(KEY_FRAMES + FRAMES_TO_FIT);
+}
+
+function summaryPanelOf({world}: PhoneEvening): {readonly layout: UiLayout; readonly modal: UiModal; readonly heights: readonly number[]} {
+    const {entity, summary} = new EntityQuery(world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}, {includeEntity: true}), entities = world.entityManager;
+    return {layout: entities.getComponent<UiLayout>(summary.panel, UiLayout)!, modal: entities.getComponent<UiModal>(entity, UiModal)!, heights: buttonsIn(world, SUMMARY_PANEL).map(({area}) => area.height)};
+}
+
+function boardsOutsidePanel({world}: PhoneEvening): readonly string[] {
+    const frame = panelArea(world, SUMMARY_PANEL), outside: string[] = [];
+    new EntityQuery(world, [ShopBoard, UiRect, Parent]).stream({read: {board: ShopBoard, rect: UiRect, parent: Parent}}).forEach(({board, rect, parent}) => {
+        if (world.entityManager.nameOf(parent.entity) !== SUMMARY_PANEL) return;
+        const above = frame.y - rect.y, below = rect.y + rect.height - frame.y - frame.height;
+        if (Math.max(above, below) > SHOWN_ROUNDING_ROWS || (board.side === BoardSide.Top && above < -SHOWN_ROUNDING_ROWS) || (board.side === BoardSide.Bottom && below < -SHOWN_ROUNDING_ROWS)) outside.push(board.side);
+    });
+    return outside;
+}
+
+async function expectEveningUncovered(evening: PhoneEvening, label: string): Promise<void> {
+    const {world, step, screen} = evening, free = uncoveredArea(world, screen), area = panelArea(world, SUMMARY_PANEL), problems = problemsBesideCoveredEdges(world, SUMMARY_PANEL, screen), boards = boardsOutsidePanel(evening);
+    expect(problems === "" && boards.length === 0, `${label}: the evening and its frame stay clear of the covered edges (${area.height.toFixed(2)} of ${free.height.toFixed(2)} free rows; ${[problems, ...boards].join(" ")})`);
+    const {gap} = summaryPanelOf(evening).layout;
+    await step(PAUSE_FRAMES);
+    expect(summaryPanelOf(evening).layout.gap === gap && panelArea(world, SUMMARY_PANEL).height === area.height, `${label}: it holds still (gap ${gap.toFixed(2)})`);
+}
+
+async function checkEveningOnPhones(): Promise<void> {
+    for (const phone of PHONE_SCREENS) {
+        const beside = await openEveningOn(phone, phone.covered), uncovered = await openEveningOn(phone, NO_COVERED_SCREEN_EDGES), {screen} = beside;
+        for (const byTouch of [true, false]) {
+            const label = `${phone.label}, ${byTouch ? "by touch" : "with keys"}`;
+            for (const evening of [beside, uncovered]) await useInput(evening, byTouch);
+            const {layout, modal} = summaryPanelOf(beside), fits = panelArea(uncovered.world, SUMMARY_PANEL).height <= uncoveredArea(beside.world, screen).height;
+            expect(fits && layout.gap === modal.gap && layout.paddingTop === modal.paddingY, `${label}: an ordinary evening keeps its gap (${layout.gap})`);
+            await expectEveningUncovered(beside, `${label}, an ordinary evening`);
+            const before = [beside, uncovered].map(({world}) => ({world, upgrades: world.resources.get(ShopState).upgrades, fair: world.resources.get(ShopState).fair}));
+            for (const {world, fair} of before) {
+                const state = world.resources.get(ShopState), {owned, largestLot} = fullestEveningOf(world.resources.get(ShopConfig), peopleOf({world}), state);
+                Object.assign(state, {upgrades: owned, fair: {...fair, lot: largestLot}});
+            }
+            for (const {step} of [beside, uncovered]) await step(KEY_FRAMES + FRAMES_TO_FIT);
+            await expectEveningUncovered(beside, `${label}, the fullest evening`);
+            const heights = summaryPanelOf(beside).heights, roomyHeights = summaryPanelOf(uncovered).heights, {layout: roomyLayout, modal: roomyModal} = summaryPanelOf(uncovered);
+            expect(heights.length > MOST_UPGRADES_OFFERED && heights.length === roomyHeights.length && heights.every((height, index) => Math.abs(height - roomyHeights[index]) < SHOWN_ROUNDING_ROWS), `${label}: the ${heights.length} buttons keep their height`);
+            expect(roomyLayout.gap === roomyModal.gap && roomyLayout.paddingTop === roomyModal.paddingY, `${label}: with nothing covered the fullest evening keeps its gap (${roomyLayout.gap})`);
+            if (byTouch) {
+                const wrong = await wrongButtonsUnderFinger(beside.world, SUMMARY_PANEL, () => beside.step());
+                expect(wrong.length === 0, `${label}: a finger presses the button it is on (${wrong.join("; ")})`);
+            }
+            for (const {world, upgrades, fair} of before) Object.assign(world.resources.get(ShopState), {upgrades, fair});
+        }
+        for (const {world} of [beside, uncovered]) world.stop();
+    }
 }
 
 async function checkStockPanelBesideCoveredEdges(): Promise<void> {
@@ -3748,7 +3860,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkUnreadableSaves, checkUpgradesAndEvents, checkCoaching, checkCoachNotePlace, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkMarket, checkDeliveries, checkRumours, checkGossip,
-    checkLateRent, checkTouchLayout, checkStockPanelBesideCoveredEdges, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
+    checkLateRent, checkTouchLayout, checkEveningOnPhones, checkStockPanelBesideCoveredEdges, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkMorningComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
     checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkFairLetter, checkFairLot, checkLotPage, checkAuction, checkFairFits, checkFairMoney, checkFairComesBack, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
 ];

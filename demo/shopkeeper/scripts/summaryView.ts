@@ -7,6 +7,7 @@ import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, Shop
 import {fairLabelOf, marketRowsOf, marketSummaryOf, orderLinesOf} from "./marketSummary";
 import {daySummaryOf, ownedLineOf, upgradeRowsOf, upgradesTitleOf} from "./shopSummary";
 import type {DaySummary, SummaryRow} from "./shopSummary";
+import {fitSummaryBetweenCoveredEdges} from "./summaryFit";
 import {shopTouchLayoutOf} from "./touchLayout";
 import {ShopSystem} from "./shopSystem";
 import {sendsToFair} from "./townFair";
@@ -50,7 +51,10 @@ export class ShopSummaryViewSystem extends ShopSystem {
             showUiNode(this.world, shopUi.pauseButton, !closed);
             showUiNode(this.world, shopUi.statusBar, summary === undefined || !this.covers(summary.panel, shopUi.statusBar));
         }
-        this._summaries.stream(SUMMARIES, INCLUDING_DISABLED).consume(({summary}) => this.showSummary(summary));
+        this._summaries.stream(SUMMARIES, ENTITIES_INCLUDING_DISABLED).consume(({entity, summary}) => {
+            this.showSummary(summary);
+            fitSummaryBetweenCoveredEdges(this.world, entity, summary.panel);
+        });
     }
 
     private covers(panel: Entity, bar: Entity): boolean {

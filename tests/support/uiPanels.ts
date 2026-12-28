@@ -1,7 +1,12 @@
 import {EntityQuery} from "../../src/engine/core";
 import type {DebugWorld, Entity} from "../../src/engine/core";
 import {coveredScreenEdgesOf} from "../../src/engine/rendering";
-import {NO_PARENT_INDEX, NOT_IN_TREE, UiBox, UiInteractable, UiRect, UiText, UiTextField, UiTreeIndex} from "../../src/engine/ui";
+import {NO_PARENT_INDEX, NOT_IN_TREE, UiBox, UiInteractable, UiLayout, UiRect, UiText, UiTextField, uiTextMetricsOf, UiTreeIndex} from "../../src/engine/ui";
+import {adornmentColumnsOf} from "../../src/engine/ui/layout/flexStyle";
+import {UiContentBox} from "../../src/engine/ui/node/uiContentBox";
+import {lineWidthUnits, textLines} from "../../src/engine/ui/text/textColumns";
+import {visibleTextUnits} from "../../src/engine/ui/text/textMetrics";
+import {wrapTextLines} from "../../src/engine/ui/text/wrapTextLines";
 
 export interface PanelArea {
     readonly x: number;
@@ -63,6 +68,19 @@ export function panelEntity(world: DebugWorld, name: string): Entity | undefined
 export function panelShown(world: DebugWorld, name: string): boolean {
     const entity = panelEntity(world, name);
     return entity !== undefined && world.resources.get(UiTreeIndex).indexOf(entity) !== NOT_IN_TREE;
+}
+
+export function cutTexts(world: DebugWorld, panelName: string): string[] {
+    const metrics = uiTextMetricsOf(world), entities = world.entityManager, content = new UiContentBox();
+    return partsOf(world, panelName).flatMap(({entity, name}) => {
+        const text = entities.getComponent<UiText>(entity, UiText), rect = entities.getComponent<UiRect>(entity, UiRect);
+        if (text === undefined || rect === undefined || text.text.trim() === NO_TEXT) return [];
+        content.measure(rect.x, rect.y, rect.width, rect.height, entities.getComponent<UiLayout>(entity, UiLayout), entities.getComponent<UiBox>(entity, UiBox));
+        const width = content.width - adornmentColumnsOf(text), freeColumns = visibleTextUnits(width, metrics);
+        const lines = text.wrap === "word" ? wrapTextLines(text.text, width, metrics) : textLines(text.text), neededColumns = Math.max(...lines.map(line => lineWidthUnits(line, metrics)));
+        if (neededColumns <= freeColumns + OVERFLOW_TOLERANCE_UNITS && lines.length <= Math.ceil(content.height - OVERFLOW_TOLERANCE_UNITS)) return [];
+        return [`${name} "${text.text}" needs ${neededColumns.toFixed(1)}x${lines.length} and has ${freeColumns.toFixed(1)}x${content.height.toFixed(1)}`];
+    });
 }
 
 export function buttonsIn(world: DebugWorld, panelName: string): ShownButton[] {

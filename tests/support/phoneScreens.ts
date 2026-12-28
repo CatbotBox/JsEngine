@@ -39,6 +39,7 @@ export const PHONE_SCREENS: readonly PhoneScreen[] = [
     phoneScreen("a phone with a notch", 844, 390, {left: 47, right: 47, bottom: 21}, WITHOUT_TOUCH_CONTROLS),
     phoneScreen("a phone with a Dynamic Island", 874, 402, {left: 62, right: 62, bottom: 21}, WITHOUT_TOUCH_CONTROLS),
     phoneScreen("a large phone with a Dynamic Island", 956, 440, {left: 62, right: 62, bottom: 21}, WITHOUT_TOUCH_CONTROLS),
+    phoneScreen("a phone with a large Dynamic Island", 932, 430, {left: 59, right: 59, bottom: 21}, WITHOUT_TOUCH_CONTROLS),
     phoneScreen("a phone between its touch controls", 570, 390, {bottom: 21}, WITH_TOUCH_CONTROLS),
     phoneScreen("an upright phone above its touch controls", 390, 480, {top: 47}, WITH_TOUCH_CONTROLS),
 ];

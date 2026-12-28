@@ -15,14 +15,14 @@ demo/3d web pixels page: 42 modules, 37983 bytes minified
 demo/3d web pixels worker: 480 modules, 560118 bytes minified
 demo/3d web gpu page: 43 modules, 38472 bytes minified
 demo/3d web gpu worker: 540 modules, 657672 bytes minified
-demo/swarm terminal cells main: 929 modules, 1032742 bytes minified
+demo/swarm terminal cells main: 930 modules, 1034140 bytes minified
 demo/swarm web all bootstrap: 7 modules, 2565 bytes minified
 demo/swarm web cells page: 81 modules, 90723 bytes minified
-demo/swarm web cells worker: 921 modules, 1029676 bytes minified
+demo/swarm web cells worker: 922 modules, 1031074 bytes minified
 demo/swarm web pixels page: 81 modules, 84591 bytes minified
-demo/swarm web pixels worker: 955 modules, 1060275 bytes minified
+demo/swarm web pixels worker: 956 modules, 1061690 bytes minified
 demo/swarm web gpu page: 82 modules, 85081 bytes minified
-demo/swarm web gpu worker: 1007 modules, 1150393 bytes minified
+demo/swarm web gpu worker: 1008 modules, 1151809 bytes minified
 demo/widgets terminal cells main: 660 modules, 693506 bytes minified
 demo/widgets web all bootstrap: 7 modules, 2571 bytes minified
 demo/widgets web cells page: 53 modules, 57154 bytes minified
@@ -31,7 +31,7 @@ demo/widgets web pixels page: 53 modules, 51039 bytes minified
 demo/widgets web pixels worker: 689 modules, 726778 bytes minified
 demo/widgets web gpu page: 54 modules, 51533 bytes minified
 demo/widgets web gpu worker: 736 modules, 806809 bytes minified
-demo/audio terminal cells main: 321 modules, 344550 bytes minified
+demo/audio terminal cells main: 321 modules, 344573 bytes minified
 demo/audio web all bootstrap: 7 modules, 2565 bytes minified
 demo/audio web cells page: 53 modules, 57150 bytes minified
 demo/audio web cells worker: 320 modules, 351472 bytes minified
@@ -47,30 +47,30 @@ demo/marble web pixels page: 81 modules, 84598 bytes minified
 demo/marble web pixels worker: 838 modules, 981196 bytes minified
 demo/marble web gpu page: 82 modules, 85089 bytes minified
 demo/marble web gpu worker: 892 modules, 1075826 bytes minified
-demo/shopkeeper terminal cells main: 656 modules, 744174 bytes minified
+demo/shopkeeper terminal cells main: 658 modules, 746169 bytes minified
 demo/shopkeeper web all bootstrap: 7 modules, 2492 bytes minified
 demo/shopkeeper web cells page: 81 modules, 90733 bytes minified
-demo/shopkeeper web cells worker: 656 modules, 752457 bytes minified
+demo/shopkeeper web cells worker: 658 modules, 754454 bytes minified
 demo/shopkeeper web pixels page: 81 modules, 84601 bytes minified
-demo/shopkeeper web pixels worker: 679 modules, 774978 bytes minified
+demo/shopkeeper web pixels worker: 681 modules, 776990 bytes minified
 demo/shopkeeper web gpu page: 82 modules, 85096 bytes minified
-demo/shopkeeper web gpu worker: 732 modules, 865492 bytes minified
-demo/tanks terminal cells main: 919 modules, 1094100 bytes minified
+demo/shopkeeper web gpu worker: 734 modules, 867504 bytes minified
+demo/tanks terminal cells main: 920 modules, 1095156 bytes minified
 demo/tanks web all bootstrap: 7 modules, 2477 bytes minified
 demo/tanks web cells page: 81 modules, 90723 bytes minified
-demo/tanks web cells worker: 911 modules, 1090996 bytes minified
+demo/tanks web cells worker: 912 modules, 1092052 bytes minified
 demo/tanks web pixels page: 81 modules, 84591 bytes minified
-demo/tanks web pixels worker: 947 modules, 1120957 bytes minified
+demo/tanks web pixels worker: 948 modules, 1122014 bytes minified
 demo/tanks web gpu page: 82 modules, 85081 bytes minified
-demo/tanks web gpu worker: 1004 modules, 1215045 bytes minified
-src/editor/app terminal cells main: 1775 modules, 2090158 bytes minified
+demo/tanks web gpu worker: 1005 modules, 1216100 bytes minified
+src/editor/app terminal cells main: 1776 modules, 2091507 bytes minified
 src/editor/app web all bootstrap: 7 modules, 2471 bytes minified
 src/editor/app web cells page: 66 modules, 66016 bytes minified
-src/editor/app web cells worker: 1776 modules, 2088622 bytes minified
+src/editor/app web cells worker: 1777 modules, 2089971 bytes minified
 src/editor/app web pixels page: 68 modules, 60262 bytes minified
-src/editor/app web pixels worker: 1793 modules, 2107393 bytes minified
+src/editor/app web pixels worker: 1794 modules, 2108743 bytes minified
 src/editor/app web gpu page: 70 modules, 60914 bytes minified
-src/editor/app web gpu worker: 1892 modules, 2246583 bytes minified
+src/editor/app web gpu worker: 1893 modules, 2247933 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -391,6 +391,7 @@ src/editor/app web gpu worker: 1892 modules, 2246583 bytes minified
   demo/shopkeeper/scripts/specialVisits.ts: 49,52,54,56
   demo/shopkeeper/scripts/stepArrows.ts: 49,52,54,56
   demo/shopkeeper/scripts/stockRowLookSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/summaryFit.ts: 49,52,54,56
   demo/shopkeeper/scripts/summaryView.ts: 49,52,54,56
   demo/shopkeeper/scripts/titleMenu.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayout.ts: 49,52,54,56
@@ -587,6 +588,7 @@ src/editor/app web gpu worker: 1892 modules, 2246583 bytes minified
   demo/swarm/scripts/ui/look/panelLayout.ts: 17,20,22,24
   demo/swarm/scripts/ui/look/uiFitSystem.ts: 17,20,22,24
   demo/swarm/scripts/ui/look/uiSpace.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/uprightFit.ts: 17,20,22,24
   demo/swarm/scripts/ui/pause/pause.ts: 17,20,22,24
   demo/swarm/scripts/ui/pause/pauseComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/pause/pauseInvite.ts: 17,20,22,24
@@ -2869,6 +2871,7 @@ src/editor/app web gpu worker: 1892 modules, 2246583 bytes minified
   src/engine/ui/node/uiContentClip.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56,65,68,70,72
   src/engine/ui/node/uiContentDrawers.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiContentPassSystem.ts: 25,28,30,32,65,68,70,72
+  src/engine/ui/node/uiCoveredEdgeFit.ts: 49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiDisplaySettings.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiDrawList.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiDrawListSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
