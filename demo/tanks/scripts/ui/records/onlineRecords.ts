@@ -16,7 +16,7 @@ import type {TanksMenu} from "../menu/menuPage";
 import {openTanksNameMenu} from "../menu/nameMenu";
 import {UiPlates} from "../skin/uiPlates";
 import {titleMenuOf} from "../title/titleMenu";
-import {arrangeOffered} from "./offeredLayout";
+import {arrangeOffered, closeGapsForCoveredEdges} from "./offeredLayout";
 import {OnlineRecordRows} from "./onlineRecordRows";
 import {TanksOnlineRows, TanksOnlineStatus, TanksOnlineUnsent, TanksRecordsContent, TanksRecordsPart, TanksRecordsTabs} from "./onlineRecordsComponents";
 import {TanksRecordsDifficulty} from "./recordsComponents";
@@ -75,6 +75,11 @@ export class OnlineRecords {
         if (!this._offered) return;
         if (this.isShown) this.followBoard(world);
         this.paintTabs(world);
+    }
+
+    public keepUncovered(world: World, screenRows: number): void {
+        if (!this._offered) return;
+        for (const entity of this._menu.entities) closeGapsForCoveredEdges(world, entity, screenRows);
     }
 
     private followOffer(world: World): void {
