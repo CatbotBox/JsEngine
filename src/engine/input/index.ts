@@ -59,6 +59,7 @@ export {TouchControlsVisibility, touchControlsVisibilitySchemaMembers} from "./t
 export {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement, touchControlsPlacementSchemaMembers} from "./touchControlsPlacement"
 export {TouchControlsOrientation, touchControlsOrientationSchemaMembers} from "./touchControlsOrientation"
 export {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, touchGyroDirectionSchemaMembers, TouchGyroStick, touchGyroStickSchemaMembers} from "./touchControlsGyro"
+export {TouchStickStyle, touchStickStyleSchemaMembers} from "./touchControlsStickStyle"
 export {TouchControlsSystem} from "./touchControlsSystem"
 export {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems"
 export {TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands"

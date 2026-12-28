@@ -8,6 +8,8 @@ import {isTouchControlsOrientation} from "./touchControlsOrientation";
 import type {TouchControlsOrientation} from "./touchControlsOrientation";
 import {isTouchControlsPlacement} from "./touchControlsPlacement";
 import type {TouchControlsPlacement} from "./touchControlsPlacement";
+import {isTouchStickStyle} from "./touchControlsStickStyle";
+import type {TouchStickStyle} from "./touchControlsStickStyle";
 import {isTouchControlsVisibility} from "./touchControlsVisibility";
 import type {TouchControlsVisibility} from "./touchControlsVisibility";
 
@@ -27,6 +29,7 @@ export interface TouchControlsGyroLayout {
 export interface TouchControlsLayout {
     readonly visibility: TouchControlsVisibility;
     readonly leftStick: boolean;
+    readonly leftStickStyle: TouchStickStyle;
     readonly rightStick: boolean;
     readonly leftStickLabel: string;
     readonly rightStickLabel: string;
@@ -76,6 +79,8 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
     if (!isTouchControlsPlacement(placement)) throw new Error(`readTouchControlsCommand: ${placement} is not a touch controls placement`);
     const orientation = reader.field(SHOW_LAYOUT_FIELDS.orientation);
     if (!isTouchControlsOrientation(orientation)) throw new Error(`readTouchControlsCommand: ${orientation} is not a touch controls orientation`);
+    const leftStickStyle = reader.field(SHOW_LAYOUT_FIELDS.leftStickStyle);
+    if (!isTouchStickStyle(leftStickStyle)) throw new Error(`readTouchControlsCommand: ${leftStickStyle} is not a touch stick style`);
     const buttonCount = reader.field(SHOW_LAYOUT_FIELDS.buttonCount);
     const decoder = new TextDecoder();
     const buttons: TouchControlsLayoutButton[] = [];
@@ -83,6 +88,7 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
     return {
         visibility,
         leftStick: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.leftStick)),
+        leftStickStyle,
         rightStick: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.rightStick)),
         leftStickLabel: decoder.decode(reader.payload(SHOW_LAYOUT_FIELDS.leftStickLabelPayload)),
         rightStickLabel: decoder.decode(reader.payload(SHOW_LAYOUT_FIELDS.rightStickLabelPayload)),

@@ -11,6 +11,7 @@ import {TouchControls, TouchControlsButton} from "./touchControls";
 import {touchGyroDirectionSchemaMembers, touchGyroStickSchemaMembers} from "./touchControlsGyro";
 import {touchControlsOrientationSchemaMembers} from "./touchControlsOrientation";
 import {touchControlsPlacementSchemaMembers} from "./touchControlsPlacement";
+import {touchStickStyleSchemaMembers} from "./touchControlsStickStyle";
 import {touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility";
 
 const FRACTION: NumberFieldBuildOptions = {min: 0, max: 1};
@@ -76,7 +77,7 @@ function touchControlsSchema(): ResourceSchema<TouchControls> {
         create: () => new TouchControlsButton(),
     };
     return resourceSchema(TouchControls, TOUCH_CONTROLS_RESOURCE_NAME).enum("visibility", touchControlsVisibilitySchemaMembers())
-        .boolean("leftStick").boolean("rightStick").string("leftStickLabel").string("rightStickLabel").list("buttons", button).number("opacity", FRACTION)
+        .boolean("leftStick").enum("leftStickStyle", touchStickStyleSchemaMembers()).boolean("rightStick").string("leftStickLabel").string("rightStickLabel").list("buttons", button).number("opacity", FRACTION)
         .enum("gyroStick", touchGyroStickSchemaMembers()).number("gyroFullTiltDegrees", NON_NEGATIVE_DEGREES).number("gyroDeadzoneDegrees", NON_NEGATIVE_DEGREES)
         .enum("gyroXDirection", touchGyroDirectionSchemaMembers()).enum("gyroYDirection", touchGyroDirectionSchemaMembers())
         .enum("placement", touchControlsPlacementSchemaMembers()).number("reservedCssPx", NON_NEGATIVE_CSS_PX)

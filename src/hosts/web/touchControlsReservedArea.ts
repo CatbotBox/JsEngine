@@ -3,8 +3,8 @@ import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/inp
 import {HALF} from "../../engine/math/units";
 import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
 import type {SafeAreaInsets} from "./safeAreaInsets";
-import {groupedButtonsOf, pauseButtonsOf} from "./touchControlsButtonPlaces";
-import {buttonRowsHeightPx, buttonRowsWidthPx, COLUMN_BUTTONS_PER_ROW, OVERLAY_BUTTONS_PER_ROW} from "./touchControlsSizes";
+import {groupedButtonsOf, hasTrackLevers, mainButtonOf, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {buttonRowsHeightPx, buttonRowsWidthPx, COLUMN_BUTTONS_PER_ROW, LEVER_LENGTH_FRACTION_OF_STICK, MAIN_BUTTON_FRACTION_OF_STICK, OVERLAY_BUTTONS_PER_ROW} from "./touchControlsSizes";
 import type {TouchControlSizes} from "./touchControlsSizes";
 
 export const MAX_RESERVED_FRACTION = HALF;
@@ -36,19 +36,28 @@ function leftStickPx(layout: TouchControlsLayout, sizes: TouchControlSizes): num
     return layout.leftStick ? sizes.stickPx : NOTHING_PX;
 }
 
+function rightStickPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
+    return layout.rightStick || hasTrackLevers(layout) ? sizes.stickPx : NOTHING_PX;
+}
+
+function heightPxOf(stickPx: number, layout: TouchControlsLayout): number {
+    return hasTrackLevers(layout) ? stickPx * LEVER_LENGTH_FRACTION_OF_STICK : stickPx;
+}
+
 function pauseButtonPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
     return pauseButtonsOf(layout).length > 0 ? sizes.buttonPx : NOTHING_PX;
 }
 
 function rightColumnContentWidthPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
-    const stickPx = layout.rightStick ? sizes.stickPx : NOTHING_PX;
-    return Math.max(stickPx, pauseButtonPx(layout, sizes), buttonRowsWidthPx(groupedButtonsOf(layout).length, COLUMN_BUTTONS_PER_ROW, sizes));
+    return Math.max(rightStickPx(layout, sizes), pauseButtonPx(layout, sizes), buttonRowsWidthPx(groupedButtonsOf(layout).length, COLUMN_BUTTONS_PER_ROW, sizes));
 }
 
 function rightBandContentHeightPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
-    const buttonsPx = buttonRowsHeightPx(groupedButtonsOf(layout).length, OVERLAY_BUTTONS_PER_ROW, sizes);
-    if (!layout.rightStick) return buttonsPx;
-    return buttonsPx === NOTHING_PX ? sizes.stickPx : sizes.stickPx + sizes.gapPx + buttonsPx;
+    const buttons = groupedButtonsOf(layout), stickPx = heightPxOf(rightStickPx(layout, sizes), layout);
+    const mainButtonPx = mainButtonOf(buttons, layout) !== undefined ? sizes.stickPx * MAIN_BUTTON_FRACTION_OF_STICK : NOTHING_PX;
+    const buttonsPx = Math.max(mainButtonPx, buttonRowsHeightPx(buttons.length, OVERLAY_BUTTONS_PER_ROW, sizes));
+    if (stickPx === NOTHING_PX || buttonsPx === NOTHING_PX) return stickPx + buttonsPx;
+    return stickPx + sizes.gapPx + buttonsPx;
 }
 
 function fittedPx(contentPx: number, sizes: TouchControlSizes): number {
@@ -62,7 +71,7 @@ function columnWidthPx(layout: TouchControlsLayout, sizes: TouchControlSizes): n
 
 function bandHeightPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
     if (layout.reservedCssPx > FIT_RESERVED_TO_CONTROLS) return layout.reservedCssPx;
-    return fittedPx(Math.max(leftStickPx(layout, sizes), pauseButtonPx(layout, sizes), rightBandContentHeightPx(layout, sizes)), sizes);
+    return fittedPx(Math.max(heightPxOf(leftStickPx(layout, sizes), layout), pauseButtonPx(layout, sizes), rightBandContentHeightPx(layout, sizes)), sizes);
 }
 
 function withInsetPx(controlsPx: number, insetPx: number): number {

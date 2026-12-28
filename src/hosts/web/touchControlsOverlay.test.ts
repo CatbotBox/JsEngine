@@ -8,6 +8,7 @@ import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
+import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
@@ -22,6 +23,7 @@ import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
+import {LEVER_TRAVEL_FRACTION} from "./touchTrackLevers";
 import {NO_TILT_READINGS_LABEL, TILT_BLOCKED_LABEL, TILT_LABEL, TILT_ON_LABEL} from "./touchTiltToggle";
 
 const STICK_RADIUS_PX = 50;
@@ -69,6 +71,7 @@ class FakeElement extends FakeDomTarget implements TouchOverlayElement {
     public className = "";
     public textContent: string | null = null;
     public removed = false;
+    public rect = STICK_RECT;
 
     public remove(): void {
         this.removed = true;
@@ -79,7 +82,7 @@ class FakeElement extends FakeDomTarget implements TouchOverlayElement {
     }
 
     public getBoundingClientRect(): TouchOverlayRect {
-        return STICK_RECT;
+        return this.rect;
     }
 
     public withDescendants(): FakeElement[] {
@@ -735,5 +738,51 @@ describe("TouchControlsOverlay tilt", () => {
         const down = point(page.tilt, "pointerdown");
         page.active = {};
         expect([down.prevented, point(page.tilt, "click").prevented, page.focuses]).toEqual([false, false, [{preventScroll: true}]]);
+    });
+});
+
+describe("TouchControlsOverlay track levers", () => {
+    const LEVER_TRAVEL_PX = STICK_RECT.height * LEVER_TRAVEL_FRACTION;
+    const LEVERS: Partial<TouchControlsLayout> = {leftStickStyle: TouchStickStyle.TrackLevers, buttons: BUTTONS};
+
+    function leversInstalled(): Installed & {readonly left: FakeElement; readonly right: FakeElement} {
+        const result = installed(LEVERS), [left, right] = result.page.shownWithClass(CLASSES.leverZone);
+        for (const {label} of BUTTONS) result.page.button(label).rect = {left: 0, top: 0, width: STICK_RADIUS_PX, height: STICK_RADIUS_PX};
+        return {...result, left, right};
+    }
+
+    test("both levers up drive ahead, one up and one down turn on the spot, and one alone does half of each", () => {
+        const cases: readonly (readonly [number, number, number, number])[] = [[1, 1, 0, -1], [-1, -1, 0, 1], [1, -1, 1, 0], [-1, 1, -1, 0], [1, 0, HALF, -HALF], [HALF, HALF, 0, -HALF]];
+        for (const [leftPush, rightPush, x, y] of cases) {
+            const {left, right, padEvents} = leversInstalled(), sent = new Map([[LeftX, 0], [LeftY, 0]]);
+            point(left, "pointerdown", FINGER, 0, -leftPush * LEVER_TRAVEL_PX);
+            point(right, "pointerdown", OTHER_FINGER, 0, -rightPush * LEVER_TRAVEL_PX);
+            for (const event of padEvents()) if (event.type === "gamepadAxis") sent.set(event.axis, event.value);
+            expect([leftPush, rightPush, ...[LeftX, LeftY].map(which => sent.get(which)! + 0)]).toEqual([leftPush, rightPush, x, y]);
+            point(left, "pointerup");
+            point(right, "pointercancel", OTHER_FINGER);
+            for (const event of padEvents()) if (event.type === "gamepadAxis") sent.set(event.axis, event.value);
+            expect([sent.get(LeftX)! + 0, sent.get(LeftY)! + 0]).toEqual([0, 0]);
+        }
+    });
+
+    test("a finger that slides from a lever onto a button presses it while the lever stays pushed", () => {
+        const {page, right, padEvents} = leversInstalled();
+        page.button("SOUTH").rect = {left: 0, top: 0, width: CONTAINER_RECT.width, height: STICK_RADIUS_PX};
+        point(right, "pointerdown", FINGER, 0, -LEVER_TRAVEL_PX);
+        const beforeButton = padEvents().length;
+        point(right, "pointermove", FINGER, 0, -FAR_PX * HALF - STICK_RECT.top * HALF);
+        expect(padEvents().slice(beforeButton)).toEqual([padDown(South, TOUCH_CONTROLS_PAD)]);
+        point(right, "pointermove", FINGER, 0, -LEVER_TRAVEL_PX);
+        expect(padEvents().slice(beforeButton + 1)).toEqual([padUp(South, TOUCH_CONTROLS_PAD)]);
+    });
+
+    test("held levers are released when the layout changes, and the buttons sit above them", () => {
+        const {page, left, overlay, padEvents} = leversInstalled();
+        expect(page.shownWithClass(CLASSES.buttonsAboveLever).length).toBe(1);
+        point(left, "pointerdown", FINGER, 0, -LEVER_TRAVEL_PX);
+        overlay.applyLayout(touchLayout());
+        expect(padEvents().slice(-2).map(event => event.type === "gamepadAxis" ? event.value : event)).toEqual([0, 0]);
+        expect(page.shownWithClass(CLASSES.lever)).toEqual([]);
     });
 });

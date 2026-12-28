@@ -21,10 +21,11 @@ export const SHOW_LAYOUT_FIELDS = {
     placement: 9,
     reservedCssPx: 10,
     orientation: 11,
-    leftStickLabelPayload: 12,
-    rightStickLabelPayload: 13,
-    buttonCount: 14,
-    firstButton: 15,
+    leftStickStyle: 12,
+    leftStickLabelPayload: 13,
+    rightStickLabelPayload: 14,
+    buttonCount: 15,
+    firstButton: 16,
 } as const;
 export const SHOW_LAYOUT_BUTTON_FIELDS = {button: 0, labelPayload: 1, count: 2} as const;
 

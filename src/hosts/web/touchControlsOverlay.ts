@@ -18,13 +18,15 @@ import type {
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {groupedButtonsOf, isMainButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {groupedButtonsOf, hasTrackLevers, isMainButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesBand, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {pullCenterAfterFinger, stickDeflectionInto, StickLanding} from "./touchStick";
 import type {StickDeflection} from "./touchStick";
+import {TouchTrackLevers} from "./touchTrackLevers";
+import type {TrackLeversListener} from "./touchTrackLevers";
 import {TiltRefusal, TouchTiltToggle} from "./touchTiltToggle";
 import type {TiltToggleListener} from "./touchTiltToggle";
 
@@ -109,6 +111,10 @@ class ButtonControl<E extends TouchOverlayElement> {
     }
 }
 
+function contains(rect: TouchOverlayRect, x: number, y: number): boolean {
+    return x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height;
+}
+
 function translation(xPx: number, yPx: number): string {
     return `translate(${xPx}${PIXELS}, ${yPx}${PIXELS})`;
 }
@@ -131,7 +137,7 @@ function axisChanged(value: number, sent: number): boolean {
     return value === CENTERED ? sent !== CENTERED : Math.abs(value - sent) > AXIS_VALUE_EPSILON_FRACTION;
 }
 
-export class TouchControlsOverlay<E extends TouchOverlayElement> implements TiltToggleListener {
+export class TouchControlsOverlay<E extends TouchOverlayElement> implements TiltToggleListener, TrackLeversListener {
     private layout: TouchControlsLayout | undefined = undefined;
     private autoTouch: AutoTouchState;
     private root: E | undefined = undefined;
@@ -140,6 +146,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private focusToRestore: unknown = undefined;
     private sticks: StickControl<E>[] = [];
     private buttons: ButtonControl<E>[] = [];
+    private levers: TouchTrackLevers<E> | undefined = undefined;
     private readonly controlListenerRemovers: (() => void)[] = [];
     private readonly deflection: StickDeflection = {x: CENTERED, y: CENTERED};
     private readonly leftOutput = new StickOutput(GamepadAxis.LeftX, GamepadAxis.LeftY);
@@ -258,14 +265,16 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.listen(root, "mousedown", consume, CANCELABLE);
         this.listen(root, "touchstart", consume, CANCELABLE);
         this.listen(root, "contextmenu", consume);
-        if (layout.leftStick) this.buildStick(root, LEFT_STICK, this.leftOutput, layout.leftStickLabel);
-        if (layout.rightStick) this.buildStick(root, RIGHT_STICK, this.rightOutput, layout.rightStickLabel);
+        const levers = hasTrackLevers(layout);
+        if (levers) this.levers = new TouchTrackLevers(page, root, layout.leftStickLabel, layout.rightStickLabel, this);
+        else if (layout.leftStick) this.buildStick(root, LEFT_STICK, this.leftOutput, layout.leftStickLabel);
+        if (layout.rightStick && !levers) this.buildStick(root, RIGHT_STICK, this.rightOutput, layout.rightStickLabel);
         this.buildTilt(layout, root);
         for (const {button, label} of pauseButtonsOf(layout)) page.append(root, this.buildButton(button, label, `${TOUCH_CONTROLS_CLASSES.button} ${TOUCH_CONTROLS_CLASSES.pauseButton}`));
         const grouped = groupedButtonsOf(layout);
         if (grouped.length > 0) {
             const group = page.createElement();
-            group.className = layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
+            group.className = this.buttonGroupClass(layout);
             for (const {button, label} of grouped) page.append(group, this.buildButton(button, label, isMainButton(button, layout) ? `${TOUCH_CONTROLS_CLASSES.button} ${TOUCH_CONTROLS_CLASSES.mainButton}` : TOUCH_CONTROLS_CLASSES.button));
             page.append(root, group);
         }
@@ -273,6 +282,11 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         if (layout.orientation === TouchControlsOrientation.Landscape) this.buildPortraitNotice();
         this.positionRoot(root, layout);
         page.mountOverlay(root);
+    }
+
+    private buttonGroupClass(layout: TouchControlsLayout): string {
+        if (hasTrackLevers(layout)) return `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveLever}`;
+        return layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
     }
 
     private buildTilt(layout: TouchControlsLayout, root: E): void {
@@ -382,6 +396,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private removeControls(): void {
         this.tilt?.dispose();
         this.tilt = undefined;
+        this.levers?.dispose();
+        this.levers = undefined;
         this.releaseAll();
         this.tiltOutput = undefined;
         for (const remove of this.controlListenerRemovers) remove();
@@ -500,7 +516,32 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     private heldByFinger(output: StickOutput): boolean {
+        if (output === this.leftOutput && this.levers?.held() === true) return true;
         return this.sticks.some(stick => stick.output === output && stick.pointerId !== NO_POINTER);
+    }
+
+    public leverTouched(event: TouchPointerEvent): void {
+        consume(event);
+        this.rememberFocus();
+    }
+
+    public leversMoved(drive: StickDeflection): void {
+        this.sendStick(this.leftOutput, drive.x, drive.y);
+    }
+
+    public leverFingerMoved(event: TouchPointerEvent): void {
+        consume(event);
+        for (const button of this.buttons) {
+            const over = contains(button.element.getBoundingClientRect(), event.clientX, event.clientY);
+            if (over && !button.pointers.has(event.pointerId)) this.pressButton(button, event.pointerId);
+            else if (!over) this.liftFromButton(button, event.pointerId);
+        }
+    }
+
+    public leverReleased(event: TouchPointerEvent): void {
+        consume(event);
+        for (const button of this.buttons) this.liftFromButton(button, event.pointerId);
+        this.restoreFocus();
     }
 
     public tiltTouched(): void {
@@ -543,7 +584,11 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         consume(event);
         this.rememberFocus();
         control.element.setPointerCapture?.(event.pointerId);
-        control.pointers.add(event.pointerId);
+        this.pressButton(control, event.pointerId);
+    }
+
+    private pressButton(control: ButtonControl<E>, pointerId: number): void {
+        control.pointers.add(pointerId);
         control.element.classList.toggle(TOUCH_CONTROLS_CLASSES.pressed, PRESSED);
         if (control.pressedSent) return;
         control.pressedSent = true;
@@ -553,9 +598,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private onButtonEnd(control: ButtonControl<E>, event: TouchPointerEvent): void {
         if (!control.pointers.has(event.pointerId)) return;
         consume(event);
-        control.pointers.delete(event.pointerId);
-        if (control.pointers.size === 0) this.releaseButton(control);
+        this.liftFromButton(control, event.pointerId);
         this.restoreFocus();
+    }
+
+    private liftFromButton(control: ButtonControl<E>, pointerId: number): void {
+        if (control.pointers.delete(pointerId) && control.pointers.size === 0) this.releaseButton(control);
     }
 
     private releaseButton(control: ButtonControl<E>): void {

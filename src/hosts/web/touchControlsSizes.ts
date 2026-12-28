@@ -10,6 +10,9 @@ export const GAP_MAX_PX = 16;
 export const OVERLAY_BUTTONS_PER_ROW = 4;
 export const COLUMN_BUTTONS_PER_ROW = 2;
 
+export const LEVER_LENGTH_FRACTION_OF_STICK = 1.35;
+export const MAIN_BUTTON_FRACTION_OF_STICK = 0.75;
+
 const PERCENT = 100;
 
 export interface TouchControlSizes {

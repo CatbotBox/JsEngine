@@ -154,6 +154,10 @@ With `Auto` they show up when somebody touches the screen.
 The left stick starts where the thumb lands, so nobody has to look for its middle. The right stick stays in its place: touch it above
 its middle and it points up at once, which is what aiming needs. Without a right stick, the `South` button is drawn bigger.
 
+A tank can have two levers instead of a stick, one for each track. Write `"leftStickStyle": "TrackLevers"`. Both levers up drives
+ahead, one up and one down turns on the spot. Your game still reads the left stick, so its code stays the same. A thumb that slides from
+a lever onto a button presses it and keeps the lever pushed.
+
 ## Name the right button
 
 "Press Space" is no help to somebody who holds a gamepad. `lastInputDeviceOf` tells you what was used last. The example writes it at

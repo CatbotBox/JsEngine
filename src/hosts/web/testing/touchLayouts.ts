@@ -2,6 +2,7 @@ import type {TouchControlsGyroLayout, TouchControlsLayout} from "../../../engine
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../../engine/input/touchControlsGyro";
 import {TouchControlsOrientation} from "../../../engine/input/touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../../engine/input/touchControlsPlacement";
+import {TouchStickStyle} from "../../../engine/input/touchControlsStickStyle";
 import {TouchControlsVisibility} from "../../../engine/input/touchControlsVisibility";
 import {HALF} from "../../../engine/math/units";
 
@@ -20,6 +21,7 @@ export function touchLayout(overrides: Partial<TouchControlsLayout> = {}): Touch
     return {
         visibility: TouchControlsVisibility.Auto,
         leftStick: true,
+        leftStickStyle: TouchStickStyle.Stick,
         rightStick: false,
         leftStickLabel: "",
         rightStickLabel: "",

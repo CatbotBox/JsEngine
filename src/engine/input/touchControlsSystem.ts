@@ -13,6 +13,7 @@ import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyro
 import {TouchControlsInputWatch} from "./touchControlsInputWatch";
 import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
+import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 
 class SentButton {
@@ -23,6 +24,7 @@ class SentButton {
 class SentTouchControls {
     public visibility = TouchControlsVisibility.Auto;
     public leftStick = false;
+    public leftStickStyle = TouchStickStyle.Stick;
     public rightStick = false;
     public leftStickLabel = "";
     public rightStickLabel = "";
@@ -38,7 +40,7 @@ class SentTouchControls {
     public readonly buttons: SentButton[] = [];
 
     public matches(controls: TouchControls): boolean {
-        if (controls.visibility !== this.visibility || controls.leftStick !== this.leftStick || controls.rightStick !== this.rightStick
+        if (controls.visibility !== this.visibility || controls.leftStick !== this.leftStick || controls.leftStickStyle !== this.leftStickStyle || controls.rightStick !== this.rightStick
             || controls.leftStickLabel !== this.leftStickLabel || controls.rightStickLabel !== this.rightStickLabel
             || controls.opacity !== this.opacity || controls.buttons.length !== this.buttons.length || !this.gyroMatches(controls) || !this.placementMatches(controls)) return false;
         for (let index = 0; index < this.buttons.length; index++) {
@@ -61,6 +63,7 @@ class SentTouchControls {
     public copyFrom(controls: TouchControls): void {
         this.visibility = controls.visibility;
         this.leftStick = controls.leftStick;
+        this.leftStickStyle = controls.leftStickStyle;
         this.rightStick = controls.rightStick;
         this.leftStickLabel = controls.leftStickLabel;
         this.rightStickLabel = controls.rightStickLabel;
@@ -140,6 +143,7 @@ export class TouchControlsSystem extends System {
         commands.pushField(controls.placement);
         commands.pushField(controls.reservedCssPx);
         commands.pushField(controls.orientation);
+        commands.pushField(controls.leftStickStyle);
         commands.pushPayload(this.labelBytes(controls.leftStickLabel));
         commands.pushPayload(this.labelBytes(controls.rightStickLabel));
         commands.pushField(controls.buttons.length);

@@ -76,7 +76,7 @@
         "ControlHintText": {
           "keys": "WASD/arrows drive and turn   Space fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune",
           "pad": "L-STICK/D-PAD drive and turn   SOUTH/RB fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune",
-          "touch": "STICK drive and turn   FIRE fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune"
+          "touch": "both LEVERS up to drive, one alone to turn   FIRE fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune"
         }
       }
     },

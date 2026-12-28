@@ -3,6 +3,7 @@ import {GamepadButton} from "./gamepadButton";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
 import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
+import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 
 export const DEFAULT_TOUCH_CONTROLS_OPACITY = 0.5;
@@ -15,6 +16,7 @@ export class TouchControlsButton {
 export class TouchControls extends Resource {
     public visibility = TouchControlsVisibility.Auto;
     public leftStick = true;
+    public leftStickStyle = TouchStickStyle.Stick;
     public rightStick = false;
     public leftStickLabel = "";
     public rightStickLabel = "";

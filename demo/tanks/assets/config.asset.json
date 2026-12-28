@@ -2299,7 +2299,7 @@
         "move": {
           "keys": "WASD/arrows",
           "pad": "L-STICK/D-PAD",
-          "touch": "STICK"
+          "touch": "LEVERS"
         },
         "fire": {
           "keys": "Space",

@@ -5,9 +5,10 @@
   "fields": {
     "visibility": "Auto",
     "leftStick": true,
+    "leftStickStyle": "TrackLevers",
     "rightStick": false,
-    "leftStickLabel": "MOVE",
-    "rightStickLabel": "",
+    "leftStickLabel": "LEFT",
+    "rightStickLabel": "RIGHT",
     "buttons": [
       {
         "button": "South",

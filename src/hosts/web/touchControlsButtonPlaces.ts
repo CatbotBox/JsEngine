@@ -1,15 +1,20 @@
 import {GamepadButton} from "../../engine/input/gamepadButton";
+import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import type {TouchControlsLayoutButton, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 
 const PAUSE_BUTTON = GamepadButton.Start;
 const MAIN_BUTTON = GamepadButton.South;
 
+export function hasTrackLevers({leftStick, leftStickStyle}: TouchControlsLayout): boolean {
+    return leftStick && leftStickStyle === TouchStickStyle.TrackLevers;
+}
+
 export function isPauseButton({button}: TouchControlsLayoutButton): boolean {
     return button === PAUSE_BUTTON;
 }
 
-export function isMainButton(button: GamepadButton, {rightStick}: TouchControlsLayout): boolean {
-    return button === MAIN_BUTTON && !rightStick;
+export function isMainButton(button: GamepadButton, layout: TouchControlsLayout): boolean {
+    return button === MAIN_BUTTON && (!layout.rightStick || hasTrackLevers(layout));
 }
 
 export function groupedButtonsOf({buttons}: TouchControlsLayout): readonly TouchControlsLayoutButton[] {
@@ -18,4 +23,8 @@ export function groupedButtonsOf({buttons}: TouchControlsLayout): readonly Touch
 
 export function pauseButtonsOf({buttons}: TouchControlsLayout): readonly TouchControlsLayoutButton[] {
     return buttons.filter(isPauseButton);
+}
+
+export function mainButtonOf(buttons: readonly TouchControlsLayoutButton[], layout: TouchControlsLayout): TouchControlsLayoutButton | undefined {
+    return buttons.find(({button}) => isMainButton(button, layout));
 }

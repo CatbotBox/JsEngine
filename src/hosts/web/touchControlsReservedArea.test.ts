@@ -1,13 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
+import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
 import type {SafeAreaInsets} from "./safeAreaInsets";
 import {touchLayout} from "./testing/touchLayouts";
 import {NO_RESERVED_AREA, reservedTouchAreaOf} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
-import {touchControlSizesOf} from "./touchControlsSizes";
+import {LEVER_LENGTH_FRACTION_OF_STICK, MAIN_BUTTON_FRACTION_OF_STICK, touchControlSizesOf} from "./touchControlsSizes";
 
 const LONG_PX = 800;
 const SHORT_PX = 400;
@@ -21,10 +22,14 @@ const SIZES = {stickPx: STICK_PX, buttonPx: BUTTON_PX, gapPx: GAP_PX};
 const STICK = STICK_PX + 2 * GAP_PX;
 const TWO_BUTTONS = 2 * BUTTON_PX + 3 * GAP_PX;
 const NO_CONTROLS = {leftStick: false};
+const LEVER_PX = STICK_PX * LEVER_LENGTH_FRACTION_OF_STICK;
+const MAIN_BUTTON_PX = STICK_PX * MAIN_BUTTON_FRACTION_OF_STICK;
+const FIRE = {button: GamepadButton.South, label: "FIRE"};
+const LEVERS = {leftStickStyle: TouchStickStyle.TrackLevers};
 const PAUSE = {button: GamepadButton.Start, label: "PAUSE"};
 
 function buttons(count: number): Partial<TouchControlsLayout> {
-    return {buttons: Array.from({length: count}, () => ({button: GamepadButton.South, label: "A"}))};
+    return {buttons: Array.from({length: count}, () => ({button: GamepadButton.East, label: "A"}))};
 }
 
 function columns(widthPx: number): ReservedTouchArea {
@@ -53,6 +58,9 @@ describe("reservedTouchAreaOf", () => {
         ["a portrait band holds buttons four to a row", {...NO_CONTROLS, ...buttons(5)}, PORTRAIT, band(TWO_BUTTONS)],
         ["a pause button has its own place, so two others still share one row", {...NO_CONTROLS, buttons: [...buttons(2).buttons!, PAUSE]}, PORTRAIT, band(BUTTON_PX + 2 * GAP_PX)],
         ["a pause button alone still has a column to stand in", {...NO_CONTROLS, buttons: [PAUSE]}, LANDSCAPE, columns(BUTTON_PX + 2 * GAP_PX)],
+        ["a portrait band holds the bigger South button", {...NO_CONTROLS, buttons: [FIRE]}, PORTRAIT, band(MAIN_BUTTON_PX + 2 * GAP_PX)],
+        ["levers take a column on each side", LEVERS, LANDSCAPE, columns(STICK)],
+        ["a portrait band holds South above the right lever", {...LEVERS, buttons: [FIRE]}, PORTRAIT, band(LEVER_PX + GAP_PX + MAIN_BUTTON_PX + 2 * GAP_PX)],
         ["no controls reserve no columns", NO_CONTROLS, LANDSCAPE, NO_RESERVED_AREA],
         ["no controls reserve no band", NO_CONTROLS, PORTRAIT, NO_RESERVED_AREA],
         ["a chosen size is the column width as is", {reservedCssPx: 90}, LANDSCAPE, columns(90)],
