@@ -1,4 +1,5 @@
 import type {Component, Entity, EntityManager} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import type {DockSplit, DockStack} from "./dockLayout";
@@ -79,7 +80,7 @@ export function dockPreviewComponents(dock: Entity, theme: Readonly<UiDockTheme>
     size.width = NO_EXTENT;
     size.height = NO_EXTENT;
     hitTest.mode = UI_HIT_TEST_MODES.never;
-    return [dockPart(dock, PREVIEW_ID, UI_DOCK_PART_ROLES.preview), new UiOffset(), size, box, hitTest, new Parent(dock)];
+    return [dockPart(dock, PREVIEW_ID, UI_DOCK_PART_ROLES.preview), new UiOffset(), size, box, hitTest, new Parent(dock), new NotSaved()];
 }
 
 export function dockPreviewName(entityManager: EntityManager, dock: Entity): string {

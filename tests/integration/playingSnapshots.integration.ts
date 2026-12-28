@@ -7,7 +7,7 @@ import {SwarmHud} from "../../demo/swarm/scripts/ui/hud/hudComponents";
 import {Decal} from "../../demo/tanks/scripts/fx/decals";
 import {UiPlate} from "../../demo/tanks/scripts/ui/skin/uiPlates";
 import {EntityQuery, Unchanged} from "../../src/engine/core";
-import type {Component, ComponentCtor, World} from "../../src/engine/core";
+import type {Component, ComponentCtor, Entity, World} from "../../src/engine/core";
 import {CoopStage, coopSessionOf, coopSettingsOf} from "../../src/engine/coop";
 import {Key} from "../../src/engine/input";
 import {NetworkClient} from "../../src/engine/network";
@@ -16,8 +16,18 @@ import type {SceneLoadReport} from "../../src/engine/scene/sceneReports";
 import {LocalPosition, Parent} from "../../src/engine/translation";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryNetwork} from "../../src/engine/testing/memoryNetwork";
-import {showUiNode, UiListRow, UiOffset, UiTabsPart, UiText} from "../../src/engine/ui";
+import {entityCounts} from "../../src/engine/testing/reloadedUiWorld";
+import {
+    beginTreeRename, menuItem, openUiContextMenu, openUiPicker, showUiNode, UiButton, UiColorField, UiDropdown, UiListRow, UiMenuBar, UiOffset, UiPicker, UiTabsPart, UiText, UiTooltipTheme, UiTreeView,
+    UiTreeViewState,
+} from "../../src/engine/ui";
+import {openDropdownPopup} from "../../src/engine/ui/dropdown/uiDropdownPopup";
+import {openColorPicker} from "../../src/engine/ui/fields/uiColorPickerPopup";
 import {OpenGameMenu} from "../../src/engine/ui/gameMenu";
+import {openMenuBarMenu} from "../../src/engine/ui/menu/uiMenuBarMenus";
+import {HIGHLIGHTS_FIRST} from "../../src/engine/ui/menu/uiMenuPopup";
+import {UiToast} from "../../src/engine/ui/notice";
+import {openTooltipPopup} from "../../src/engine/ui/popup/uiTooltipPopup";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
 import type {ExportSnapshotResult} from "../../src/editor/editorProtocol";
 import {importSnapshotRequest} from "../../src/editor/model/hotReload";
@@ -35,6 +45,8 @@ interface PassingNotices {
     shownIn(world: World): string[];
 }
 
+type OpenedPopups = Readonly<Record<string, (world: World) => void>>;
+
 interface PlayedDemo {
     readonly demo: OpenedDemo;
     readonly project: DemoProject;
@@ -46,10 +58,13 @@ interface PlayedDemo {
     readonly leavesMarks?: boolean;
     readonly notices?: PassingNotices;
     readonly showsItselfOff?: boolean;
+    readonly opensPopups?: OpenedPopups;
+    readonly size?: PixelPresenterSize;
     readonly madeOnce?: readonly ComponentCtor<Component>[];
 }
 
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 320, heightPx: 192};
+const GALLERY_SIZE: PixelPresenterSize = {widthPx: 900, heightPx: 700};
 const EDITOR_HOST: DemoHost = {hostSchemas: EDITOR_SCHEMAS, unknownComponentTypes: "skip", schemaChanges: "report"};
 const SETTLE_FRAMES = 60;
 const KEY_FRAMES = 3;
@@ -68,6 +83,8 @@ const PASSING_DECORATION = "ripple";
 const MOVING_KEYS: readonly Key[] = [Key.W, Key.D, Key.Space];
 const CLOSED_THEN_PAUSED_TWICE: readonly number[] = [1, 0, 1, 0];
 
+const FIRST_MENU = 0;
+const CONTEXT_MENU_PLACE = 40;
 const SHOP_GOAL = "greatSale";
 const SHOP_TOAST_TEXT = "Goal reached";
 const UNLOCKED_NAME = "WRECKING CREW";
@@ -94,18 +111,36 @@ const SHOP_NOTICES: PassingNotices = {
     shownIn: world => shownTextsIn(world).filter(text => text.startsWith(SHOP_TOAST_TEXT)),
 };
 
+const GALLERY_POPUPS: OpenedPopups = {
+    "a dropdown": world => openDropdownPopup(world, firstWith(world, UiDropdown)),
+    "a colour picker": world => openColorPicker(world, firstWith(world, UiColorField)),
+    "a picker": world => openUiPicker(world, firstWith(world, UiPicker)),
+    "a menu of the menu bar": world => openMenuBarMenu(world, firstWith(world, UiMenuBar), FIRST_MENU, HIGHLIGHTS_FIRST),
+    "a context menu": world => {
+        openUiContextMenu(world, firstWith(world, UiButton), [menuItem("copy", "Copy")], CONTEXT_MENU_PLACE, CONTEXT_MENU_PLACE);
+    },
+    "a tooltip": world => {
+        openTooltipPopup(world, firstWith(world, UiButton), "Copies the text", world.resources.getOrCreate(UiTooltipTheme));
+    },
+    "a toast": world => UiToast.show(world, "Copied"),
+    "a rename field": world => {
+        const tree = firstWith(world, UiTreeView), [key] = world.entityManager.getComponent<UiTreeViewState>(tree, UiTreeViewState)!.rowOfKey.keys();
+        beginTreeRename(world, tree, key);
+    },
+};
+
 const DEMOS: readonly PlayedDemo[] = [
     {demo: "swarm", project: SWARM_PROJECT, sceneAfterMenu: "scenes/main.scene.json", pauses: true, playsCoop: true, notices: SWARM_NOTICES},
     {demo: "tanks", project: TANKS_PROJECT, sceneAfterMenu: "scenes/arena.scene.json", pauses: true, startsWithMenu: true, platesPanels: true, playsCoop: true, leavesMarks: true},
     {demo: "marble", project: MARBLE_PROJECT, sceneAfterMenu: "scenes/level1.scene.json", pauses: true, madeOnce: [Decoration], showsItselfOff: true},
     {demo: "shopkeeper", project: SHOPKEEPER_PROJECT, sceneAfterMenu: "scenes/shop.scene.json", pauses: true, madeOnce: [UiTabsPart, UiListRow], notices: SHOP_NOTICES},
-    {demo: "widgets", project: WIDGETS_PROJECT},
+    {demo: "widgets", project: WIDGETS_PROJECT, opensPopups: GALLERY_POPUPS, size: GALLERY_SIZE},
     {demo: "2d", project: DEMO_2D_PROJECT},
     {demo: "3d", project: DEMO_3D_PROJECT},
 ];
 
-function openInEditor({demo, project}: PlayedDemo): Promise<EditorDemoWorld> {
-    return openEditorDemoWorld(demo, project, "pixels", world => startPixelsDemo(world, new RecordingPixelPresenter(PIXEL_SIZE), project, EDITOR_HOST));
+function openInEditor({demo, project, size = PIXEL_SIZE}: PlayedDemo): Promise<EditorDemoWorld> {
+    return openEditorDemoWorld(demo, project, "pixels", world => startPixelsDemo(world, new RecordingPixelPresenter(size), project, EDITOR_HOST));
 }
 
 function sceneOf(editor: EditorDemoWorld): string | undefined {
@@ -224,6 +259,15 @@ function shownTextsIn(world: World): string[] {
     return texts;
 }
 
+function firstWith(world: World, kind: ComponentCtor<Component>): Entity {
+    return new EntityQuery(world, [kind]).firstEntity()!;
+}
+
+function countChanges(before: {readonly [name: string]: number}, after: {readonly [name: string]: number}): string[] {
+    const names = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+    return names.filter(name => before[name] !== after[name]).map(name => `${name} ${before[name] ?? 0} to ${after[name] ?? 0}`);
+}
+
 function openMenusOf({world}: EditorDemoWorld): number {
     return new EntityQuery(world, [OpenGameMenu]).entityCountIncludingDisabled();
 }
@@ -332,6 +376,27 @@ async function checkEndedSession(played: PlayedDemo, editor: EditorDemoWorld): P
     }
 }
 
+async function checkPopupsEnd(played: PlayedDemo, popups: OpenedPopups, editor: EditorDemoWorld): Promise<void> {
+    const closed = entityCounts(editor.world);
+    let current = editor;
+    for (const [popup, open] of Object.entries(popups)) {
+        const label = `${played.demo}, with ${popup} open`;
+        open(current.world);
+        await current.frames(NOTICE_SHOWN_FRAMES);
+        const opened = countChanges(closed, entityCounts(current.world)), exported = await savedPlay(current, label);
+        if (current !== editor) current.close();
+        if (exported === undefined) return;
+        current = await openInEditor(played);
+        const lost = lostIn((await current.ask(importSnapshotRequest(exported))).report);
+        await current.frames(RESTORED_FRAMES);
+        const changed = countChanges(closed, entityCounts(current.world));
+        expect(lost.length === 0, `${label}: nothing is lost on the way to the new world${listed(lost)}`);
+        expect(opened.length > 0 && changed.length === 0, `${label}: it is gone in the new world and everything else is there once (${opened.join(", ")})${listed(changed)}`);
+        expect(current.errors.length === 0, `${label}: the new world runs without errors${listed(current.errors)}`);
+    }
+    if (current !== editor) current.close();
+}
+
 async function checkDemo(played: PlayedDemo): Promise<void> {
     log(`--- ${played.demo}`);
     if (played.showsItselfOff === true) await checkTitleShow(played);
@@ -349,6 +414,7 @@ async function checkDemo(played: PlayedDemo): Promise<void> {
         await editor.frames(PLAYED_FRAMES);
         await checkCarriedOver(played, editor, `${played.demo}, while playing`);
         for (const key of MOVING_KEYS) releaseKey(editor.world, key);
+        if (played.opensPopups !== undefined) await checkPopupsEnd(played, played.opensPopups, editor);
         if (played.notices !== undefined) await checkNoticesLeave(played, played.notices, editor);
         if (played.pauses === true) {
             await tap(editor, Key.Escape, MENU_FRAMES);

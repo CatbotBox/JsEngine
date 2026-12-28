@@ -5,6 +5,7 @@ import type {InputAction} from "../../input/input";
 import {resolveInputActions} from "../../input/inputActionResolution";
 import type {ResolvedInputActions} from "../../input/inputActionResolution";
 import {wrappedIndex} from "../../math/wrappedIndex";
+import {NotSaved} from "../../scene/notSaved";
 import {PrefabSpawner} from "../../scene/prefabSpawner";
 import {requirePrefab} from "../../scene/requirePrefab";
 import {Parent} from "../../translation/parent";
@@ -70,7 +71,7 @@ export class NameLetterGrid {
     public fill(world: World, container: Entity, letters: Readonly<NameMenuLetters>): void {
         this._held.forgetPresses();
         this._rows = keysOf(letters).map(keys => {
-            const row = world.entityManager.createEntity(ROW_NAME, [new Parent(container), Object.assign(new UiLayout(), {direction: ROW_DIRECTION, gap: letters.columnGap})]);
+            const row = world.entityManager.createEntity(ROW_NAME, [new Parent(container), Object.assign(new UiLayout(), {direction: ROW_DIRECTION, gap: letters.columnGap}), new NotSaved()]);
             return keys.map(key => this.spawnKey(world, row, letters, key));
         });
     }

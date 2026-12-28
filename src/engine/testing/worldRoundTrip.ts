@@ -1,6 +1,7 @@
 import {World} from "../core";
 import type {Entity} from "../core";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
+import type {SceneAssetLoader} from "../scene/sceneAssets";
 import {deserializeInto} from "../scene/sceneDeserialization";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import type {SceneDocument} from "../scene/sceneDocument";
@@ -23,8 +24,8 @@ export function savedAndLoaded(registry: ComponentSchemaRegistry, build: (world:
     return {saved, loaded, entities};
 }
 
-export function carryWorldOver(registry: ComponentSchemaRegistry, from: World, to: World): void {
+export function carryWorldOver(registry: ComponentSchemaRegistry, from: World, to: World, assets?: SceneAssetLoader): void {
     const {document} = serializeWorld(from, registry);
     for (const entity of sceneEntitiesInCreationOrder(to)) to.entityManager.destroyEntity(entity);
-    deserializeInto(to, registry, document);
+    deserializeInto(to, registry, document, {assets});
 }

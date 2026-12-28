@@ -9,6 +9,7 @@ import {UiDockBuilder} from "./uiDockBuilder";
 import type {DockBuildContext} from "./uiDockBuilder";
 import {dockContentRect} from "./uiDockDrop";
 import {UiDockPanels} from "./uiDockPanels";
+import {UI_DOCK_PART_ROLES, UiDockPart} from "./uiDockPart";
 import {styleDockPreview} from "./uiDockParts";
 import {endDockDrag, NO_DRAGGED_PANEL, NO_MAXIMIZED_STACK, UiDockState} from "./uiDockState";
 import {dockThemeOf} from "./uiDockTheme";
@@ -25,11 +26,14 @@ export const MAX_DOCK_BUILD_PASSES = 4;
 
 const DOCK_COMPONENTS = {read: {dock: UiDock}};
 const EVERY_DOCK = {includeEntity: true as const};
+const PART_COMPONENTS = {read: {part: UiDockPart}};
+const EVERY_PART = {includeEntity: true, includeDisabled: true} as const;
 const ENABLED = true;
 const DISABLED = false;
 
 export class UiDockBuildSystem extends System {
     private readonly _docks = this.createEntityQuery([UiDock, UiDockState]);
+    private readonly _parts = this.createEntityQuery([UiDockPart]);
     private readonly _builder = new UiDockBuilder(this);
     private readonly _content = new UiContentBox();
     private readonly _gathered: Entity[] = [];
@@ -93,7 +97,14 @@ export class UiDockBuildSystem extends System {
         if (!this.entityManager.exists(dock)) return;
         const context = this.contextOf(dock);
         const state = context.state;
+        if (state.preview === NULL_ENTITY) this.takeBackParts(dock, state);
         if (context.layout !== state.built || context.maximized !== state.builtMaximized) this._builder.build(context);
+    }
+
+    private takeBackParts(dock: Entity, state: UiDockState): void {
+        this._parts.stream(PART_COMPONENTS, EVERY_PART).consume(({entity, part}) => {
+            if (part.dock === dock) (part.role === UI_DOCK_PART_ROLES.page ? state.pages : state.nodes).set(part.id, entity);
+        });
     }
 
     private refresh(dock: Entity): void {

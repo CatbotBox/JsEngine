@@ -1,6 +1,7 @@
 import {commandBufferOf, NULL_ENTITY} from "../../core";
 import type {Component, Entity, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {NotSaved} from "../../scene/notSaved";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -182,7 +183,7 @@ export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuI
     const box = new UiBox(), size = new UiSize();
     applyMenuBox(box, theme);
     applyMenuMinWidth(size, theme);
-    const components = [popup, menu, state, box, size, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
+    const components = [popup, menu, state, box, size, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows), new NotSaved()];
     buffer.addComponents(root, [...components, ...scaleCopiedFrom(world, scaleSource)]);
     if (state.takesFocus) {
         const focus = world.resources.getOrCreate(UiFocus);

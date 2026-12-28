@@ -1,4 +1,5 @@
 import type {Component, Entity} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {Parent} from "../../translation/parent";
 import {UiBlocksGameInput} from "../input/uiBlocksGameInput";
 import {UiInteractable} from "../input/uiInteractable";
@@ -26,7 +27,7 @@ const TRUNCATION_MARK = "...";
 export function toastStackComponents(theme: Readonly<UiToastTheme>): Component[] {
     const offset = Object.assign(new UiOffset(), {anchorX: SCREEN_END, anchorY: SCREEN_END, x: -theme.marginX, y: -theme.marginY});
     const layout = Object.assign(new UiLayout(), {direction: "column", gap: theme.gap, align: "end"});
-    return [new UiToastStack(), offset, layout, Object.assign(new UiSortOrder(), {order: UI_TOAST_SORT_ORDER}), new UiBlocksGameInput()];
+    return [new UiToastStack(), offset, layout, Object.assign(new UiSortOrder(), {order: UI_TOAST_SORT_ORDER}), new UiBlocksGameInput(), new NotSaved()];
 }
 
 function truncatedLine(line: string, widthUnits: number, metrics: UiTextMetrics): string {

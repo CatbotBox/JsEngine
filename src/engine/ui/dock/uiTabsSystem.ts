@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, Unchanged} from "../../core";
+import {EntityCommandBuffer, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {lineWidthUnits} from "../text/textColumns";
@@ -18,7 +18,7 @@ import {UiTabsKeys} from "./uiTabsKeys";
 import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
 import {requestUiTabClose, selectUiTab} from "./uiTabsSelecting";
 import {UiTabsState} from "./uiTabsState";
-import {syncUiTabsParts, takeBackUiTabsParts} from "./uiTabsSync";
+import {syncUiTabsParts} from "./uiTabsSync";
 import {builtInUiTabsTheme, tabsThemeOf} from "./uiTabsTheme";
 import {UiThemeWatch} from "../uiThemeWatch";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
@@ -32,11 +32,11 @@ const EVERY_TABS = {includeEntity: true as const};
 
 export class UiTabsSystem extends UiControlSystem {
     private readonly _tabs = this.createEntityQuery([UiTabs, UiTabsState]);
-    private readonly _parts = this.createEntityQuery([UiTabsPart]);
     private readonly _changedTabs = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _themeWatch = new UiThemeWatch(builtInUiTabsTheme());
     private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _drawer = new UiTabsDrawer(this);
+    private readonly _buffer = new EntityCommandBuffer();
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -44,7 +44,6 @@ export class UiTabsSystem extends UiControlSystem {
 
     protected onCreate() {
         this.requireAnyForUpdate(this._tabs);
-        this.world.ensureSystemExists(EntityCommandBufferSystem);
         this.world.resources.getOrCreate(UiEvents);
         this.useDrawer(this._drawer);
         this.useKeys(new UiTabsKeys(this.world));
@@ -66,11 +65,8 @@ export class UiTabsSystem extends UiControlSystem {
         const themeChanged = this._themeWatch.changed(theme);
         const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         this._changedTabs.filterLastUpdated = this.lastUpdateStamp;
-        this._tabs.stream(TABS_COMPONENTS, themeChanged || metricsChanged ? EVERY_TABS : this._changedTabs).consume(({entity, tabs}) => {
-            const state = this.entityManager.getComponent<UiTabsState>(entity, UiTabsState)!;
-            if (state.strip === NULL_ENTITY) takeBackUiTabsParts(this._parts, entity, state);
-            syncUiTabsParts(this.world, entity, tabs, theme);
-        });
+        this._tabs.stream(TABS_COMPONENTS, themeChanged || metricsChanged ? EVERY_TABS : this._changedTabs).consume(({entity, tabs}) => syncUiTabsParts(this.world, entity, tabs, theme, this._buffer));
+        if (!this._buffer.isEmpty) this._buffer.playback(this.entityManager);
     }
 
     private click(event: UiClickEvent): void {

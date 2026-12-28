@@ -76,6 +76,7 @@ export type {
 } from "./schemaEntries";
 export {
     ACTIVE_SCENE_SCHEMA_ENTRY,
+    NOT_SAVED_SCHEMA_ENTRY,
     PREFAB_ASSET_TYPE_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     SCENE_INSTANCE_SCHEMA_ENTRY,
@@ -144,6 +145,7 @@ export {
 } from "./inputMapSchema";
 export {inferComponentSchema} from "./inferredSchema";
 export {EditorOnly} from "./editorOnly";
+export {NotSaved} from "./notSaved";
 export {PrefabInstance, PrefabInstanceEntity} from "./prefabInstance";
 export {
     ACTIVE_SCENE_RESOURCE_NAME,

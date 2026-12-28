@@ -1,5 +1,6 @@
 import {commandBufferOf} from "../../core";
 import type {Entity, World} from "../../core";
+import {NotSaved} from "../../scene/notSaved";
 import {UiBox} from "../node/uiBox";
 import {UI_HIT_TEST_MODES, UiHitTest} from "../input/uiHitTest";
 import {UiLayout} from "../node/uiLayout";
@@ -48,5 +49,5 @@ export function openTooltipPopup(world: World, anchor: Entity, label: string, st
     const hitTest = new UiHitTest();
     hitTest.mode = UI_HIT_TEST_MODES.never;
     const name = (world.entityManager.nameOf(anchor) ?? UNNAMED_NODE) + TOOLTIP_NAME_SUFFIX;
-    return commandBufferOf(world).createEntity(name, [popup, box, text, layout, size, hitTest]);
+    return commandBufferOf(world).createEntity(name, [popup, box, text, layout, size, hitTest, new NotSaved()]);
 }
