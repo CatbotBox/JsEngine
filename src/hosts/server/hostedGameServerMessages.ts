@@ -18,7 +18,11 @@ export interface HostedGameServerStopRequest {
     readonly kind: "stop";
 }
 
-export type HostedGameServerRequest = HostedGameServerStartRequest | HostedGameServerStopRequest;
+export interface HostedGameServerSignOfLifeRequest {
+    readonly kind: "signOfLife";
+}
+
+export type HostedGameServerRequest = HostedGameServerStartRequest | HostedGameServerStopRequest | HostedGameServerSignOfLifeRequest;
 
 export interface HostedGameServerListening extends GameServerAddress {
     readonly kind: "listening";
@@ -30,6 +34,11 @@ export interface HostedGameServerFailed {
 }
 
 export type HostedGameServerReport = HostedGameServerListening | HostedGameServerFailed;
+
+export interface HostedGameServerSignOfLife {
+    readonly kind: "alive";
+    readonly residentBytes: number;
+}
 
 type Fields = {readonly [key: string]: unknown};
 
@@ -43,10 +52,14 @@ function isHostedServerReach(value: unknown): value is HostedServerReach {
 
 export function isHostedGameServerRequest(value: unknown): value is HostedGameServerRequest {
     if (!isObject(value)) return false;
-    return value.kind === "stop" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach));
+    return value.kind === "stop" || value.kind === "signOfLife" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach));
 }
 
 export function isHostedGameServerReport(value: unknown): value is HostedGameServerReport {
     if (!isObject(value)) return false;
     return value.kind === "failed" ? typeof value.reason === "string" : value.kind === "listening" && isGameServerAddress(value);
+}
+
+export function isHostedGameServerSignOfLife(value: unknown): value is HostedGameServerSignOfLife {
+    return isObject(value) && value.kind === "alive" && Number.isSafeInteger(value.residentBytes);
 }

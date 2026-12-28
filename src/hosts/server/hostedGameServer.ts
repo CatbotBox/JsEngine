@@ -6,7 +6,7 @@ import type {Platform} from "../../engine/platform";
 import {startGameServer} from "./gameServer";
 import {GzipPartFiles} from "./gzipPartFiles";
 import {HostedServerReach, isHostedGameServerRequest} from "./hostedGameServerMessages";
-import type {HostedGameServerRequest, HostedGameServerStartRequest} from "./hostedGameServerMessages";
+import type {HostedGameServerReport, HostedGameServerRequest, HostedGameServerSignOfLife, HostedGameServerStartRequest} from "./hostedGameServerMessages";
 import {hostedGameServerParentOf} from "./hostedGameServerParent";
 import type {HostedGameServerParent, StartedProcess} from "./hostedGameServerParent";
 
@@ -15,6 +15,10 @@ export interface HostedGameServerOptions {
 }
 
 export type HostedGameServerStart = (world: World, directory: string) => Promise<unknown>;
+
+interface WatchingParent extends HostedGameServerParent {
+    report(report: HostedGameServerReport | HostedGameServerSignOfLife): void;
+}
 
 const STOPPED_EXIT_CODE = 0;
 const CRASHED_EXIT_CODE = 1;
@@ -26,12 +30,20 @@ class HostedGameServer {
     private running: RunningLocalGameServer | undefined;
     private stopping = false;
 
-    public constructor(private readonly parent: HostedGameServerParent, private readonly platform: Platform, private readonly options: HostedGameServerOptions, private readonly start: HostedGameServerStart) {
+    public constructor(private readonly parent: WatchingParent, private readonly platform: Platform, private readonly options: HostedGameServerOptions, private readonly start: HostedGameServerStart) {
     }
 
     public receive(request: HostedGameServerRequest): void {
-        if (request.kind === "stop") this.stop();
-        else void this.listen(request);
+        switch (request.kind) {
+            case "stop":
+                this.stop();
+                return;
+            case "signOfLife":
+                this.parent.report({kind: "alive", residentBytes: process.memoryUsage.rss()});
+                return;
+            case "start":
+                void this.listen(request);
+        }
     }
 
     private async listen({port, directory, reach}: HostedGameServerStartRequest): Promise<void> {

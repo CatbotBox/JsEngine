@@ -9,14 +9,14 @@ import type {World} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
 import {GhostOwner, NetworkClientState, NetworkCloseReason, PredictedGhost} from "../../src/engine/network";
 import {LocalPosition} from "../../src/engine/translation";
-import {gzipPartPath, HostedServerReach, isHostedGameServerReport, lanIpv4Addresses} from "../../src/hosts/server";
+import {gzipPartPath, HostedServerReach, isHostedGameServerReport, isHostedGameServerSignOfLife, lanIpv4Addresses} from "../../src/hosts/server";
 import type {HostedGameServerReport, HostedGameServerRequest} from "../../src/hosts/server";
 import {buildGameServers} from "../../src/toolchain/build/gameServerBuild";
 import {gameServerScriptIn, matchServersOf} from "../../src/toolchain/build/gameServerScripts";
 import {isAlive, NO_PLAYER, Tank} from "../../demo/tanks/scripts/components";
 import {bunExecutable, isRunning} from "../support/childServers";
 import {TANKS_PROJECT} from "../support/demoProjects";
-import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole, skipPart} from "../support/integrationReport";
+import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole, skipPart, skippedWithoutProjectBuilds} from "../support/integrationReport";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waiterWithin, waitUntil} from "../support/waiting";
 import {WebSocketPlayer} from "../support/webSocketPlayer";
@@ -40,6 +40,9 @@ const LEAST_DRIVEN_UNITS = 1;
 const STOPPED_EXIT_CODE = 0;
 const CLEAN_CLOSE_CODE = 1000;
 const TWO_PLAYERS = 2;
+const BYTES_PER_MB = 1024 * 1024;
+const LEAST_MEMORY_MB = 20;
+const MOST_MEMORY_MB = 512;
 const PARENT_LINE = /process (\d+) listens on port (\d+)/;
 
 recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
@@ -107,6 +110,13 @@ class MatchServer {
 
     public send(request: HostedGameServerRequest): void {
         this.child.send(request);
+    }
+
+    public residentBytes(): Promise<number> {
+        return new Promise((settle, fail) => {
+            this.child.once("message", answer => isHostedGameServerSignOfLife(answer) ? settle(answer.residentBytes) : fail(new Error(`no sign of life: ${JSON.stringify(answer)}`)));
+            this.send({kind: "signOfLife"});
+        });
     }
 
     public async listening(): Promise<Listening> {
@@ -181,6 +191,12 @@ async function checkReach(port: number, lanAddresses: readonly string[]): Promis
     for (const address of addresses) expect(!await answersOn(address, port), "it doesn't answer on an address of the local network");
 }
 
+async function checkSignOfLife(server: MatchServer): Promise<void> {
+    log("--- a sign of life");
+    const residentMb = Math.round(await server.residentBytes() / BYTES_PER_MB);
+    expect(residentMb > LEAST_MEMORY_MB && residentMb < MOST_MEMORY_MB, `it answers with the memory it uses (${residentMb} MB)`);
+}
+
 async function checkStop(server: MatchServer, port: number, player: WebSocketPlayer): Promise<void> {
     log("--- a stop");
     const socket = new WebSocket(`ws://${LOOPBACK}:${port}`), opened = new Promise(settle => socket.onopen = settle), closed = new Promise<CloseEvent>(settle => socket.onclose = settle);
@@ -222,10 +238,11 @@ async function main(folder: string): Promise<void> {
     const server = new MatchServer(script, directory), {port, lanAddresses} = await server.listening();
     await checkReach(port, lanAddresses);
     const player = await checkGame(`ws://${LOOPBACK}:${port}`);
+    await checkSignOfLife(server);
     await checkStop(server, port, player);
     await checkKilledParent(script, directory);
     finishTest("match process");
 }
 
 process.on("exit", () => children.forEach(child => child.kill("SIGKILL")));
-void inTemporaryFolder(FOLDER_PREFIX, main);
+if (!skippedWithoutProjectBuilds()) void inTemporaryFolder(FOLDER_PREFIX, main);
