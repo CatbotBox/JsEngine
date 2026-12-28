@@ -168,7 +168,7 @@ export function startWorldPage(
         }, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
-    const clickedEarly = takeEarlyClick(window), autostarted = startsByItself(location.search, document.documentElement.dataset.autostart);
+    const clickedEarly = takeEarlyClick(window), autostarted = startsByItself(location.search);
     if (autostarted || clickedEarly) {
         if (deviceLostNotice !== undefined) warnOnConsole(deviceLostNotice);
         if (autostarted) document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();

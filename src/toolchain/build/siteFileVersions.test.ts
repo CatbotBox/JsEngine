@@ -39,7 +39,7 @@ describe("the versions of a built folder", () => {
 
 describe("a page with file versions", () => {
     test("a generated page asks for its bootstrap and stylesheet by version and lists what it asks for itself", () => {
-        const html = projectPageHtml({title: "Rock", defaultBackend: "gpu", start: "click", script: "rock.js", stylesheet: "demo.css", isolationScript: "coi-serviceworker.js", favicon: "favicon.ico"});
+        const html = projectPageHtml({title: "Rock", defaultBackend: "gpu", script: "rock.js", stylesheet: "demo.css", isolationScript: "coi-serviceworker.js", favicon: "favicon.ico"});
         const page = pageWithFileVersions(html, PAGE, VERSIONS);
         for (const expected of [`<script type="module" src="rock.js?v=b1" ${HANDLER}></script>`, `<link rel="stylesheet" href="demo.css?v=c1">`, `<script src="coi-serviceworker.js"></script>`, `<link rel="icon" href="favicon.ico">`]) {
             expect([expected, page.includes(expected)]).toEqual([expected, true]);

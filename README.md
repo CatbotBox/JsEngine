@@ -23,6 +23,18 @@ bun run jsengine help                             # every command
 Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game), and `demo/libraryOnly` (using the
 engine without the editor or a project manifest).
 
+Keys in `demo/2d`: arrows move the cross, WASD moves the camera, Space spawns a thousand fading pixels, H switches half-block
+cells, Enter switches rendering, Backspace switches the sprites, Tab shows the HUD, G logs the system order.
+
+Keys in `demo/3d`:
+
+- WASD moves, Q and E go down and up, dragging looks around, the wheel or Z and X zoom.
+- Space spawns a model and Backspace removes one. N picks the next model, R reloads the models, the arrows rotate, `[` and `]`
+  shrink and grow, Enter drops a box. The large Bugatti downloads only when you pick it.
+- H switches the lights, P the lamp, T the textures, F the LOD, V the meshes. I, J, K and L turn the sun.
+- `-` and `=` change the detail, 1 to 4 the anti-aliasing, Y the render pacing. Tab shows the HUD, G logs the system order.
+- B switches half-block cells on `cells`. M changes texture filtering and O the surface shader on `gpu`.
+
 `--backend cells|pixels|gpu` picks the renderer: `cells` draws text cells, `pixels` an RGBA framebuffer, `gpu` is
 WebGPU (web and window only, opt-in for games). The default is pixels on web and window, cells in the terminal; the
 editor opens on gpu and falls back to pixels where WebGPU is missing or its device is lost. `gpu` matches
@@ -173,7 +185,7 @@ that, and how to let people in over the internet.
 A game's page takes options in its address, for example when you embed it in another page:
 
 - `?backend=gpu`, `pixels` or `cells` picks the renderer.
-- `?autostart=1` starts the game without its "Click to play" page.
+- `?autostart=0` shows a "Click to play" page first. Without it the game starts at once, and its sound with the first click, tap or key.
 - `?cols=120&rows=40` fixes the size of the grid on cells.
 - `?width=640&height=384` fixes the size of the picture on pixels, and `?scale=N` draws each of its pixels as N screen pixels.
 - `?threads=N` sets the number of threads that draw 3D.

@@ -2,7 +2,7 @@ import {app, BrowserWindow} from "electron";
 import {positionedSmokeStepsOf, runPositionedSmokeSteps} from "../../src/editor/desktop/positionedSmokeSteps";
 import type {HostedGameTarget} from "./attack";
 import type {AttackerWish, PageAttackReport} from "./attackWishes";
-import {AUTOSTARTED, CONTROL_FLAG, EDITOR_FLAG, GAME_FLAG, HOSTED_GAME_PATH, KEY_PART_FLAG, PAGE_REPORT_PATH, SITE_PATH, WISH_PATH} from "./attackWishes";
+import {CONTROL_FLAG, EDITOR_FLAG, GAME_FLAG, HOSTED_GAME_PATH, KEY_PART_FLAG, PAGE_REPORT_PATH, SITE_PATH, WISH_PATH} from "./attackWishes";
 
 const WINDOW_WIDTH_PX = 1280;
 const WINDOW_HEIGHT_PX = 800;
@@ -74,7 +74,7 @@ async function attackAsPage(editor: BrowserWindow, game: BrowserWindow): Promise
 }
 
 void app.whenReady().then(async () => {
-    const editor = shownWindow(flag(EDITOR_FLAG) + AUTOSTARTED), game = shownWindow(flag(GAME_FLAG) + AUTOSTARTED);
+    const editor = shownWindow(flag(EDITOR_FLAG)), game = shownWindow(flag(GAME_FLAG));
     let done: AttackerWish = "wait";
     for (;;) {
         const wish = await wished();

@@ -1,5 +1,4 @@
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
-import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {FakeAudioContext} from "../../engine/testing/webAudioFakes";
@@ -69,7 +68,7 @@ class RockPage extends EarlyStartPage {
     public readonly signals: string[] = [];
     public readonly replacedBy: string[] = [];
     public readonly unlocks: string[] = [];
-    public readonly dataset: {firstFrame?: string, autostart?: string} = {};
+    public readonly dataset: {firstFrame?: string} = {};
     public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement(), "file-versions": {textContent: null as string | null}};
     public keyOrNull: string | null = null;
     public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => this.keyElementOrNull(), getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
@@ -79,9 +78,8 @@ class RockPage extends EarlyStartPage {
     private readonly animationFrames = new FakeAnimationFrames();
     private nowMs = 0;
 
-    public constructor(public readonly search: string, autostart?: string) {
+    public constructor(public readonly search: string) {
         super();
-        this.dataset.autostart = autostart;
         this.AudioContext = audioContextClassOf(() => {
             const context = new FakeAudioContext();
             this.audioContexts.push(context);
@@ -149,13 +147,13 @@ function showPixelFrames(worker: PageWorker, count: number): void {
 }
 
 function openOnPixels(): RockPage {
-    const opened = open("?backend=gpu&autostart=1");
+    const opened = open("?backend=gpu");
     opened.workers[0].emit({type: "gpuUnavailable", message: LOST});
     return opened;
 }
 
-function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null, autostart?: string, beforePageBundle: (page: RockPage) => void = nothingEarly): RockPage {
-    page = new RockPage(search, autostart);
+function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null, beforePageBundle: (page: RockPage) => void = nothingEarly): RockPage {
+    page = new RockPage(search);
     page.keyOrNull = keyOrNull;
     for (const [key, value] of Object.entries(stored)) page.stored.set(key, value);
     const globals = {window: page, document: page.document, location: page.location, sessionStorage: page.sessionStorage, Worker: PageWorker};
@@ -181,9 +179,9 @@ afterEach(() => {
     }
 });
 
-describe("a world page opened with ?autostart=1", () => {
+describe("a world page", () => {
     test("starts at once, drops the play button and the focus hint, unlocks sound once allowed and focuses the game whenever its page is focused later", () => {
-        const {workers, elements, unlocks, displays} = open("?backend=gpu&autostart=1");
+        const {workers, elements, unlocks, displays} = open("?backend=gpu");
         expect(workers.map(({url}) => url)).toEqual([GPU_WORKER]);
         expect([elements.play.removed, elements["focus-hint"].removed, elements.play.focuses, unlocks]).toEqual([true, true, 0, ["onceAllowed"]]);
         expect(displays[0].focuses).toBe(0);
@@ -191,8 +189,8 @@ describe("a world page opened with ?autostart=1", () => {
         expect(displays[0].focuses).toBe(1);
     });
 
-    test("without the parameter it waits for the click, keeps the hint and never follows the page's focus", () => {
-        const {workers, elements, unlocks, displays} = open("?backend=gpu");
+    test("with ?autostart=0 it waits for the click, keeps the hint and never follows the page's focus", () => {
+        const {workers, elements, unlocks, displays} = open("?backend=gpu&autostart=0");
         expect([workers.length, elements.play.removed, elements.play.focuses]).toEqual([0, false, 1]);
         elements.play.dispatch("click");
         expect([workers.length, elements.play.removed, elements["focus-hint"].removed, unlocks]).toEqual([1, true, false, ["clicked"]]);
@@ -203,7 +201,7 @@ describe("a world page opened with ?autostart=1", () => {
 
 describe("a world page whose play button was tapped before its bundle ran", () => {
     test("starts at once and only once, with its key, keeps the hint and does not follow the page's focus", () => {
-        const {workers, elements, unlocks, displays, clickListeners} = open("?backend=gpu", NOTHING_STORED, KEY, undefined, tappedEarly);
+        const {workers, elements, unlocks, displays, clickListeners} = open("?backend=gpu&autostart=0", NOTHING_STORED, KEY, tappedEarly);
         page.tapPlay();
         elements.play.dispatch("click");
         expect([workers.map(({url}) => url), keysGivenTo(workers), clickListeners]).toEqual([[GPU_WORKER], [KEY], 0]);
@@ -213,7 +211,7 @@ describe("a world page whose play button was tapped before its bundle ran", () =
     });
 
     test("starts once for two early taps", () => {
-        const {workers, audioContexts} = open("?backend=gpu", NOTHING_STORED, null, undefined, tapped => {
+        const {workers, audioContexts} = open("?backend=gpu&autostart=0", NOTHING_STORED, null, tapped => {
             tappedEarly(tapped);
             tapped.tapPlay();
         });
@@ -221,18 +219,18 @@ describe("a world page whose play button was tapped before its bundle ran", () =
     });
 
     test("waits for a click when it was watched but not tapped, and unlocks sound as any click does", () => {
-        const {workers, elements, unlocks, audioContexts, clickListeners} = open("?backend=gpu", NOTHING_STORED, null, undefined, watchEarlyClick);
+        const {workers, elements, unlocks, audioContexts, clickListeners} = open("?backend=gpu&autostart=0", NOTHING_STORED, null, watchEarlyClick);
         expect([workers.length, clickListeners]).toEqual([0, 0]);
         elements.play.dispatch("click");
         expect([workers.length, unlocks, audioContexts.length]).toEqual([1, ["clicked"], 0]);
     });
 
     test("closes the tap's audio context in a game without sound", () => {
-        expect(open("?backend=gpu", NOTHING_STORED, null, undefined, tappedEarly).audioContexts.map(({closes}) => closes)).toEqual([1]);
+        expect(open("?backend=gpu&autostart=0", NOTHING_STORED, null, tappedEarly).audioContexts.map(({closes}) => closes)).toEqual([1]);
     });
 
     test("leaves the tap's audio context open to the sound that claims it", () => {
-        const {audioContexts, claimedContexts} = open("?backend=gpu", NOTHING_STORED, null, undefined, tapped => {
+        const {audioContexts, claimedContexts} = open("?backend=gpu&autostart=0", NOTHING_STORED, null, tapped => {
             tapped.claimsSound = true;
             tappedEarly(tapped);
         });
@@ -241,19 +239,19 @@ describe("a world page whose play button was tapped before its bundle ran", () =
     });
 
     test("warns on the console that its last gpu device was lost", async () => void await capturedConsole(({warnings}) => {
-        const {elements} = open("?backend=pixels", {[GPU_DEVICE_LOST_NOTICE_KEY]: LOST}, null, undefined, tappedEarly);
+        const {elements} = open("?backend=pixels&autostart=0", {[GPU_DEVICE_LOST_NOTICE_KEY]: LOST}, null, tappedEarly);
         expect([warnings, elements.play.notices]).toEqual([[LOST], []]);
     }));
 });
 
-describe("a world page that says it starts by itself", () => {
+describe("a world page whose server gives it a key", () => {
     test("starts at once with the key its server gave it", () => {
-        const {workers, elements} = open("?backend=gpu", NOTHING_STORED, KEY, PAGE_AUTOSTARTS);
+        const {workers, elements} = open("?backend=gpu", NOTHING_STORED, KEY);
         expect([elements.play.removed, keysGivenTo(workers)]).toEqual([true, [KEY]]);
     });
 
     test("waits for the click of a window that gives it the key later", () => {
-        const {workers, elements} = open("?backend=gpu&autostart=0", NOTHING_STORED, null, PAGE_AUTOSTARTS);
+        const {workers, elements} = open("?backend=gpu&autostart=0");
         expect(workers.length).toBe(0);
         page.keyOrNull = KEY;
         elements.play.dispatch("click");
@@ -263,7 +261,7 @@ describe("a world page that says it starts by itself", () => {
 
 describe("the first frame of a world page", () => {
     test("is signalled once, only when the game is ready and its canvas is not blank", () => {
-        const {workers, signals, dataset} = open("?autostart=1");
+        const {workers, signals, dataset} = open("");
         page.drawFrames();
         expect(signals).toEqual([]);
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
@@ -277,7 +275,7 @@ describe("the first frame of a world page", () => {
     });
 
     test("is never signalled for a gpu start that fails, and once for the pixels start after it, which says why on the console", async () => void await capturedConsole(({warnings}) => {
-        const {workers, signals, displays, unlocks} = open("?backend=gpu&autostart=1");
+        const {workers, signals, displays, unlocks} = open("?backend=gpu");
         workers[0].emit({type: "screenUnit", pixelsPerScreenUnitX: 8, pixelsPerScreenUnitY: 16});
         page.drawFrames();
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
@@ -313,7 +311,7 @@ describe("the first frame of a world page", () => {
     }));
 
     test("is not signalled after the game quits", () => {
-        const {workers, signals} = open("?autostart=1");
+        const {workers, signals} = open("");
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
         workers[0].emit({type: "ready"});
         page.drawFrames();
@@ -326,18 +324,18 @@ describe("the first frame of a world page", () => {
 });
 
 describe("an autostarted page whose gpu device is lost", () => {
-    test("reloads on pixels with autostart=1 kept, and the reloaded page starts by itself, warning on the console only", async () => void await capturedConsole(({warnings}) => {
-        const {workers, replacedBy, stored} = open("?backend=gpu&autostart=1&cols=80");
+    test("reloads on pixels with its parameters kept, and the reloaded page starts by itself, warning on the console only", async () => void await capturedConsole(({warnings}) => {
+        const {workers, replacedBy, stored} = open("?backend=gpu&cols=80");
         workers[0].emit({type: "ready"});
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
-        expect(replacedBy).toEqual(["/rock/?backend=pixels&autostart=1&cols=80"]);
+        expect(replacedBy).toEqual(["/rock/?backend=pixels&cols=80"]);
         expect(warnings.length).toBe(1);
-        const reloaded = open("?backend=pixels&autostart=1&cols=80", Object.fromEntries(stored));
+        const reloaded = open("?backend=pixels&cols=80", Object.fromEntries(stored));
         expect([reloaded.workers.length, reloaded.elements.play.notices, warnings.length, reloaded.stored.has(GPU_DEVICE_LOST_NOTICE_KEY)]).toEqual([1, [], 2, false]);
     }));
 
     test("does not reload again when the page already asks for pixels, but shows the loss as an error", () => {
-        const {workers, replacedBy, displays} = open("?backend=pixels&autostart=1");
+        const {workers, replacedBy, displays} = open("?backend=pixels");
         workers[0].emit({type: "ready"});
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect([replacedBy, displays[0].errors, workers[0].terminated]).toEqual([[], [`Could not start Rock: ${LOST}`], true]);
@@ -346,7 +344,7 @@ describe("an autostarted page whose gpu device is lost", () => {
 
 describe("a page that lists the versions of its files", () => {
     test("asks for its worker by version, also for the one it falls back to, and tells each the version of the asset list", async () => void await capturedConsole(() => {
-        const {workers} = open("?backend=gpu&autostart=1", NOTHING_STORED, null, undefined, ({elements}) => {
+        const {workers} = open("?backend=gpu", NOTHING_STORED, null, ({elements}) => {
             elements["file-versions"].textContent = JSON.stringify({[GPU_WORKER]: "g1", [PIXELS_WORKER]: "p1", "jsengine.assets.json": "l1"});
         });
         workers[0].emit({type: "gpuUnavailable", message: LOST});
@@ -361,21 +359,21 @@ function keysGivenTo(workers: readonly PageWorker[]): unknown[] {
 
 describe("a page that a server gave a key", () => {
     test("takes the key out as soon as it loads, before anybody starts it, and gives it to its world", () => {
-        const {workers, elements} = open("?backend=gpu", NOTHING_STORED, KEY);
+        const {workers, elements} = open("?backend=gpu&autostart=0", NOTHING_STORED, KEY);
         expect([page.keyOrNull, workers.length]).toEqual([null, 0]);
         elements.play.dispatch("click");
         expect(keysGivenTo(workers)).toEqual([KEY]);
     });
 
     test("takes a key that comes after it loaded when it starts", () => {
-        const {workers, elements} = open("?backend=gpu");
+        const {workers, elements} = open("?backend=gpu&autostart=0");
         page.keyOrNull = KEY;
         elements.play.dispatch("click");
         expect([page.keyOrNull, keysGivenTo(workers)]).toEqual([null, [KEY]]);
     });
 
     test("goes on with pixels in the same page when its gpu device is lost, so that it keeps the key a reload would lose", async () => void await capturedConsole(({warnings}) => {
-        const {workers, replacedBy, displays} = open("?backend=gpu&autostart=1", NOTHING_STORED, KEY);
+        const {workers, replacedBy, displays} = open("?backend=gpu", NOTHING_STORED, KEY);
         workers[0].emit({type: "ready"});
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect([replacedBy, workers[0].terminated, displays[0].disposed, workers.map(({url}) => url)]).toEqual([[], true, true, [GPU_WORKER, PIXELS_WORKER]]);

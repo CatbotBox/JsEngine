@@ -18,7 +18,6 @@ export const CONTROL_FLAG = "--control=";
 export const EDITOR_FLAG = "--editor=";
 export const GAME_FLAG = "--game=";
 export const KEY_PART_FLAG = "--key-part=";
-export const AUTOSTARTED = "&autostart=1";
 export const WISH_PATH = "/wish";
 export const REPORT_PATH = "/report";
 export const PAGE_REPORT_PATH = "/page-report";

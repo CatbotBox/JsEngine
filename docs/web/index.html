@@ -19,7 +19,7 @@
             const THEMES = ["dark", "light"];
             const MENU_KEY = "jsengine-docs-menu";
             const HIDDEN_MENU = "hidden";
-            const START_PARAMETERS = ["autostart", "channel", "theme", "motion", "menu"];
+            const START_PARAMETERS = ["channel", "theme", "motion", "menu"];
             const PLACE_PARAMETERS = ["page", "heading"];
             const WEB_PROTOCOLS = ["http:", "https:"];
             const TITLE_END = " - JsEngine documentation";
@@ -94,7 +94,6 @@
 
             const start = new URLSearchParams(location.search);
             const theme = THEMES.find(known => known === stored(THEME_KEY)) ?? THEMES[0];
-            start.set("autostart", "1");
             start.set("channel", name);
             start.set("theme", theme);
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) start.set("motion", "reduced");

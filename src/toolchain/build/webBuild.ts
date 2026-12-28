@@ -372,7 +372,6 @@ class WebSiteBuild {
         return projectPageHtml({
             title: manifest.name,
             defaultBackend: targetSettingsOf(manifest.targets, WEB_TARGET).backend,
-            start: isEditorApp(project) ? "byItself" : "click",
             script: bootstrap,
             stylesheet: PAGE_STYLESHEET,
             isolationScript: ISOLATION_SCRIPT,

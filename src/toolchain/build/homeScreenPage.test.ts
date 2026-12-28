@@ -21,7 +21,7 @@ function viewportTagsOf(head: string): string[] {
 describe("the home screen lines of a page", () => {
     test("are in the head of the generated page and of every hand-written demo page, once each", () => {
         const pages = shippedPages();
-        expect(pages.map(({name}) => name).sort()).toEqual(["2d", "3d", "generated", "swarm"]);
+        expect(pages.map(({name}) => name).sort()).toEqual(["generated"]);
         for (const {name, html} of pages) {
             const page = withHomeScreenHead(withAutostartHead(html, name), name, "Rock");
             const head = page.slice(0, page.indexOf("</head>"));

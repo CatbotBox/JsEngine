@@ -1,4 +1,3 @@
-import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {settled} from "../../engine/testing/webAudioFakes";
 import {closeUnclaimedAudioContext, takeEarlyClick} from "./earlyPageStart";
@@ -81,7 +80,7 @@ describe("loadRenderBackendScript", () => {
         return Object.assign({tag, listeners}, {addEventListener: listeners.addEventListener.bind(listeners)});
     }
 
-    function bootstrapped(search: string, autostart?: string, fileVersions?: FileVersions) {
+    function bootstrapped(search: string, fileVersions?: FileVersions) {
         const page = new EarlyStartPage(), loaded: string[] = [], appended: FakeElement[] = [], removed: string[] = [];
         const elements: Readonly<Record<string, object>> = {
             play: {remove: () => removed.push("play")},
@@ -90,7 +89,7 @@ describe("loadRenderBackendScript", () => {
         let answerAdapter: (adapter: WebGpuAdapter) => void = () => undefined;
         const globals = {
             document: {
-                documentElement: {dataset: {autostart}},
+                documentElement: {dataset: {}},
                 getElementById: (id: string) => elements[id] ?? null,
                 createElement: fakeElement,
                 body: {
@@ -125,7 +124,7 @@ describe("loadRenderBackendScript", () => {
     });
 
     test("remembers a tap while the adapter is awaited", async () => {
-        const {page, loaded, answerAdapter} = bootstrapped("?backend=gpu");
+        const {page, loaded, answerAdapter} = bootstrapped("?backend=gpu&autostart=0");
         page.tapPlay();
         expect(loaded).toEqual([]);
         answerAdapter();
@@ -135,7 +134,7 @@ describe("loadRenderBackendScript", () => {
 
     test("remembers a tap while the page bundle downloads, on every backend", async () => {
         for (const backend of ["cells", "pixels", "gpu"] as const) {
-            const {page, loaded, answerAdapter} = bootstrapped(`?backend=${backend}`);
+            const {page, loaded, answerAdapter} = bootstrapped(`?backend=${backend}&autostart=0`);
             answerAdapter();
             await settled();
             expect(loaded).toEqual([SCRIPTS[backend]]);
@@ -145,14 +144,14 @@ describe("loadRenderBackendScript", () => {
     });
 
     test("loads a page without a play button, whose taps mean nothing", () => {
-        const {page, loaded} = bootstrapped("?backend=pixels");
+        const {page, loaded} = bootstrapped("?backend=pixels&autostart=0");
         page.tapElsewhere();
         expect([loaded, takeEarlyClick(globalThis)]).toEqual([[SCRIPTS.pixels], false]);
     });
 
     test("asks for the page bundle by its version when the page lists one", () => {
-        expect(bootstrapped("?backend=pixels", undefined, {[SCRIPTS.pixels]: "p1", [SCRIPTS.gpu]: "g1"}).loaded).toEqual([`${SCRIPTS.pixels}?v=p1`]);
-        expect(bootstrapped("?backend=cells", undefined, {[SCRIPTS.pixels]: "p1"}).loaded).toEqual([SCRIPTS.cells]);
+        expect(bootstrapped("?backend=pixels", {[SCRIPTS.pixels]: "p1", [SCRIPTS.gpu]: "g1"}).loaded).toEqual([`${SCRIPTS.pixels}?v=p1`]);
+        expect(bootstrapped("?backend=cells", {[SCRIPTS.pixels]: "p1"}).loaded).toEqual([SCRIPTS.cells]);
     });
 
     test("a page bundle that cannot be loaded leaves an error on the page in place of the play button", () => {
@@ -164,10 +163,8 @@ describe("loadRenderBackendScript", () => {
     });
 
     test("listens for no tap on a page that starts by itself", () => {
-        for (const [search, autostart] of [["?autostart=1", undefined], ["", PAGE_AUTOSTARTS]] as const) {
-            const {page, loaded} = bootstrapped(search, autostart);
-            expect([loaded, page.clickListeners]).toEqual([[SCRIPTS.cells], 0]);
-        }
-        expect(bootstrapped("?autostart=0", PAGE_AUTOSTARTS).page.clickListeners).toBe(1);
+        const {page, loaded} = bootstrapped("");
+        expect([loaded, page.clickListeners]).toEqual([[SCRIPTS.cells], 0]);
+        expect(bootstrapped("?autostart=0").page.clickListeners).toBe(1);
     });
 });

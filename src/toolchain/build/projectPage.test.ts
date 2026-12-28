@@ -5,7 +5,6 @@ import type {ProjectPageFields} from "./projectPage";
 const FIELDS: ProjectPageFields = {
     title: "Rock & <Roll> \"Deluxe\"",
     defaultBackend: "cells",
-    start: "click",
     script: "rock.js",
     stylesheet: "demo.css",
     isolationScript: "coi-serviceworker.js",
@@ -20,11 +19,6 @@ describe("project page template", () => {
 
     test("leaves the page default backend empty when the manifest sets none, so the bootstrap falls back to its own default", () => {
         expect(fillProjectPage("{{defaultBackend}}", {...FIELDS, defaultBackend: undefined})).toBe("");
-    });
-
-    test("says whether the page starts by itself or waits for a click", () => {
-        expect(projectPageHtml({...FIELDS, start: "byItself"}).includes("data-autostart=\"on\"")).toBe(true);
-        expect(projectPageHtml(FIELDS).includes("data-autostart=\"off\"")).toBe(true);
     });
 
     test("a field the build does not fill is an error, not a literal token on the page", () => {

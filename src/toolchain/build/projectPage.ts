@@ -1,16 +1,12 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {CliError} from "../cliArguments";
 import {repoRelative, SOURCE_ROOT} from "../repoPaths";
-
-export type ProjectPageStart = "click" | "byItself";
 
 export interface ProjectPageFields {
     readonly title: string;
     readonly defaultBackend: RenderBackendKind | undefined;
-    readonly start: ProjectPageStart;
     readonly script: string;
     readonly stylesheet: string;
     readonly isolationScript: string;
@@ -25,7 +21,6 @@ const TEMPLATE_FIELD = /\{\{(\w+)\}\}/g;
 const HTML_SPECIAL_CHARACTERS = /[&<>"']/g;
 const HTML_ESCAPES: ReadonlyMap<string, string> = new Map([["&", "&amp;"], ["<", "&lt;"], [">", "&gt;"], ["\"", "&quot;"], ["'", "&#39;"]]);
 const PAGE_DEFAULT_BACKEND_UNSET = "";
-const PAGE_WAITS_FOR_CLICK = "off";
 
 function escapeHtml(text: string): string {
     return text.replace(HTML_SPECIAL_CHARACTERS, character => HTML_ESCAPES.get(character)!);
@@ -35,7 +30,6 @@ export function fillProjectPage(template: string, fields: ProjectPageFields): st
     const values: ReadonlyMap<string, string> = new Map([
         ["title", fields.title],
         ["defaultBackend", fields.defaultBackend ?? PAGE_DEFAULT_BACKEND_UNSET],
-        ["autostart", fields.start === "byItself" ? PAGE_AUTOSTARTS : PAGE_WAITS_FOR_CLICK],
         ["script", fields.script],
         ["stylesheet", fields.stylesheet],
         ["isolationScript", fields.isolationScript],

@@ -88,7 +88,7 @@ function scriptOf(scripts: RenderBackendScripts, backend: RenderBackendKind): st
 }
 
 export function loadRenderBackendScript(scripts: RenderBackendScripts, options: RenderBackendScriptOptions = {}): void {
-    if (!startsByItself(location.search, document.documentElement.dataset.autostart)) watchEarlyClick(globalThis);
+    if (!startsByItself(location.search)) watchEarlyClick(globalThis);
     void loadChosenRenderBackendScript(scripts, options);
 }
 

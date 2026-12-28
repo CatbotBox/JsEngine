@@ -90,7 +90,9 @@
     ]
   },
   "targets": {
-    "web": {},
+    "web": {
+      "backend": "gpu"
+    },
     "window": {
       "backend": "gpu"
     },
