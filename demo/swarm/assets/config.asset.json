@@ -2948,8 +2948,8 @@
           "yUnits": 8
         }
       ],
-      "arenaWidthUnits": 80,
-      "arenaHeightUnits": 46,
+      "arenaWidthUnits": 160,
+      "arenaHeightUnits": 90,
       "playerScaling": {
         "enemyCountPerExtraPlayer": 0.5,
         "bossHitPointsPerExtraPlayer": 0.6,

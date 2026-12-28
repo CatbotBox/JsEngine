@@ -84,7 +84,8 @@ A game with a `server` target can host co-op from its own menu, as `demo/tanks` 
 terminal, in a desktop window, in a packaged game and in the editor's Play. A game on a web page can only join. The others
 type in the address that the host's game shows. The port opens when somebody presses HOST and closes when the host leaves,
 and the host's firewall has to let it through. It is `targets.server.port` in `jsengine.project.json`: 7790 in Tanks, 7777
-in Swarm. If you use the editor through an SSH tunnel, forward that port as well.
+in Swarm. If you use the editor through an SSH tunnel, forward that port as well. To see all of Swarm's co-op arena, a
+terminal has to be at least 160 columns by 45 rows.
 
 Over the internet no address is needed: `jsengine serve --prod` finds matches for the players of its web pages.
 [Serve games to friends](docs/guides/serve-to-friends.md#play-together) explains it.

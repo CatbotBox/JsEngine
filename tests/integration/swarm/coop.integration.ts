@@ -63,7 +63,7 @@ import {UiFocus, UiInteractable} from "../../../src/engine/ui";
 const NETWORK_SEED = 20261201;
 const TICKS_PER_SECOND = 60;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
-const TERMINAL_SIZE = {columns: 120, rows: 40};
+const TERMINAL_SIZE = {columns: 180, rows: 50};
 const CONDITIONS: MemoryNetworkConditions = {oneWayLatencyMs: 40, jitterMs: 8, lossFraction: 0, retransmitDelayMs: 0};
 const MAX_JOIN_TICKS = 3 * TICKS_PER_SECOND;
 const MAX_WAIT_TICKS = 60 * TICKS_PER_SECOND;
