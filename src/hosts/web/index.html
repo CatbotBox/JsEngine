@@ -3,249 +3,98 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>JsEngine</title>
-    <meta name="description" content="A TypeScript ECS game engine that renders to a grid of terminal cells: ANSI escape codes in a real terminal, a canvas in the browser.">
+    <title>Games</title>
+    <meta name="description" content="Swarm, Tanks, Marble and Shopkeeper, playable in the browser.">
+    <meta name="theme-color" content="#26292c">
     <link rel="icon" href="favicon.ico">
     <script src="coi-serviceworker.js"></script>
     <style>
-        html, body {
+        body {
             margin: 0;
-            min-height: 100%;
-            background: #05070b;
-            color: #d8dee9;
-            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-            line-height: 1.5;
+            background: #26292c;
+            color: #eef0f1;
+            font: 1.125rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
         }
 
         main {
-            max-width: 60rem;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            max-width: 64rem;
+            min-height: 100vh;
+            min-height: 100svh;
             margin: 0 auto;
-            padding: 3rem 1.5rem;
+            padding: 2rem 1.5rem;
         }
 
         h1 {
-            margin: 0 0 0.5rem;
-            font-size: 2.2rem;
-            font-weight: 600;
+            margin: 0;
+            font-size: 1.5rem;
         }
 
-        .intro {
-            margin: 0 0 2rem;
-            max-width: 44rem;
-            color: #aab4c3;
-        }
-
-        .cards {
+        .library {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-            gap: 1.25rem;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin: auto 0;
+            padding: 2rem 0;
         }
 
-        .card {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            padding: 1.5rem;
-            border: 1px solid #243041;
-            border-radius: 0.75rem;
-            background: #0c121b;
+        .library a {
             color: inherit;
+            text-align: center;
             text-decoration: none;
-            transition: border-color 0.15s, transform 0.15s;
         }
 
-        .card:hover,
-        .card:focus-visible {
-            border-color: #4fa3f7;
-            transform: translateY(-2px);
+        .library img {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin-bottom: 0.75rem;
+            border-radius: 22%;
         }
 
-        .card h2 {
-            margin: 0;
-            font-size: 1.4rem;
+        .library a:hover img,
+        .library a:focus-visible img {
+            outline: 4px solid #eef0f1;
+            outline-offset: 4px;
         }
 
-        .card p {
-            margin: 0;
-            color: #aab4c3;
+        .library a:focus-visible {
+            outline: none;
         }
 
-        .card dl {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 0.2rem 0.9rem;
-            margin: 0;
-            font-size: 0.9rem;
-        }
-
-        .card dt {
-            font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-            color: #d8dee9;
-        }
-
-        .card dd {
-            margin: 0;
-            color: #8a96a8;
-        }
-
-        .card .play {
-            margin-top: auto;
-            align-self: flex-start;
-            padding: 0.5rem 1.2rem;
-            border: 1px solid #4fa3f7;
-            border-radius: 999px;
-            color: #4fa3f7;
-            font-weight: 600;
-        }
-
-        .card:hover .play,
-        .card:focus-visible .play {
-            background: #4fa3f7;
-            color: #05070b;
-        }
-
-        .featured {
-            grid-column: 1 / -1;
-            border-color: #4fa3f7;
-        }
-
-        .featured:hover {
-            transform: none;
-        }
-
-        .featured .links {
+        nav {
             display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin-top: auto;
+            gap: 1.5rem;
+            font-size: 1rem;
         }
 
-        .featured .play {
-            margin-top: 0;
-            text-decoration: none;
+        nav a {
+            color: #b4babe;
         }
 
-        .featured .play:hover,
-        .featured .play:focus-visible {
-            background: #4fa3f7;
-            color: #05070b;
-        }
-
-        .backends {
-            margin: 1.5rem 0 0;
-            color: #aab4c3;
-        }
-
-        .backends a {
-            color: #4fa3f7;
-        }
-
-        footer {
-            margin-top: 2.5rem;
-            font-size: 0.85rem;
-            color: #6b7789;
-        }
-
-        code {
-            font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-            color: #aab4c3;
+        @media (max-width: 40rem) {
+            .library {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.75rem 1.5rem;
+            }
         }
     </style>
 </head>
 <body>
 <main>
-    <h1>JsEngine</h1>
-    <p class="intro">A TypeScript game engine built on an archetype ECS modelled on Unity DOTS, rendering to a grid of
-        terminal cells. Here the world runs in a Web Worker and its cells are drawn onto a canvas, the same code that
-        writes ANSI escape codes to a real terminal under node or bun.</p>
-    <div class="cards">
-        <section class="card featured">
-            <h2>Swarm</h2>
-            <p>A twin-stick survival game built on the engine: waves of enemies close in from every edge, an ECS grid
-                broadphase resolves the hits, and clearing waves earns bombs.</p>
-            <dl>
-                <dt>wasd</dt><dd>move</dd>
-                <dt>arrows</dt><dd>fire (hold)</dd>
-                <dt>space</dt><dd>bomb</dd>
-                <dt>enter r</dt><dd>start, restart</dd>
-                <dt>tab</dt><dd>HUD on/off</dd>
-                <dt>esc</dt><dd>stop</dd>
-            </dl>
-            <div class="links">
-                <a class="play" href="swarm/">Play on pixels</a>
-                <a class="play" href="swarm/?backend=cells">Play on cells</a>
-            </div>
-        </section>
-        <a class="card" href="2d/">
-            <h2>2D</h2>
-            <p>Sprites composited into half-block cells, with thousands of entities fading colour through ECS
-                systems.</p>
-            <dl>
-                <dt>arrows</dt><dd>move the crosses</dd>
-                <dt>wasd</dt><dd>move the camera</dd>
-                <dt>space</dt><dd>spawn 1,000 fading pixels (hold)</dd>
-                <dt>h</dt><dd>half-block cells on/off</dd>
-                <dt>ctrl+c</dt><dd>stop</dd>
-            </dl>
-            <span class="play">Play 2D</span>
-        </a>
-        <a class="card" href="3d/">
-            <h2>3D</h2>
-            <p>A software rasterizer: OBJ meshes from binary mesh caches, textures, Blinn-Phong lighting and level of
-                detail, threaded where the page is cross-origin isolated. The bugatti downloads on demand.</p>
-            <dl>
-                <dt>wasd q e</dt><dd>move, down, up</dd>
-                <dt>drag, wheel</dt><dd>look, zoom</dd>
-                <dt>space n</dt><dd>spawn, next model</dd>
-                <dt>arrows [ ]</dt><dd>rotate, scale the models</dd>
-                <dt>1-4 b t</dt><dd>anti-aliasing, half-block, textures</dd>
-                <dt>h p</dt><dd>lights, lamp</dd>
-                <dt>esc</dt><dd>stop</dd>
-            </dl>
-            <span class="play">Play 3D</span>
-        </a>
-        <a class="card" href="tanks/">
-            <h2>Tanks</h2>
-            <p>A top-down tank battle: drive through a block arena, pick up power-ups and outlast the bot tanks across
-                a campaign of stages.</p>
-            <dl>
-                <dt>wasd, arrows</dt><dd>drive, turn</dd>
-                <dt>space</dt><dd>fire</dd>
-                <dt>esc</dt><dd>pause, back</dd>
-            </dl>
-            <span class="play">Play Tanks</span>
-        </a>
-        <a class="card" href="marble/">
-            <h2>Marble</h2>
-            <p>Tilt a 3D maze board and roll the marble home, level after level, racing for medals and gems.</p>
-            <dl>
-                <dt>wasd, arrows</dt><dd>tilt the board</dd>
-                <dt>r</dt><dd>restart the level</dd>
-                <dt>esc p</dt><dd>pause</dd>
-            </dl>
-            <span class="play">Play Marble</span>
-        </a>
-        <a class="card" href="shopkeeper/">
-            <h2>Shopkeeper</h2>
-            <p>Run a small item shop: haggle with the customers, restock at the market, pay the rent and save up for the
-                deed to the shop.</p>
-            <dl>
-                <dt>s a r</dt><dd>sell, ask for more, say no</dd>
-                <dt>arrows, enter</dt><dd>choose, select</dd>
-                <dt>esc</dt><dd>pause, back</dd>
-            </dl>
-            <span class="play">Play Shopkeeper</span>
-        </a>
+    <h1>Games</h1>
+    <div class="library">
+        <a href="swarm/"><img src="swarm/app-icons/any-512.png" width="512" height="512" alt="">Swarm</a>
+        <a href="tanks/"><img src="tanks/app-icons/any-512.png" width="512" height="512" alt="">Tanks</a>
+        <a href="marble/"><img src="marble/app-icons/any-512.png" width="512" height="512" alt="">Marble</a>
+        <a href="shopkeeper/"><img src="shopkeeper/app-icons/any-512.png" width="512" height="512" alt="">Shopkeeper</a>
     </div>
-    <p class="backends">The same games on the pixels backend, an RGBA framebuffer drawn onto the canvas instead of
-        cells: <a href="2d/?backend=pixels">2D on pixels</a> &middot; <a href="3d/?backend=pixels">3D on
-        pixels</a></p>
-    <footer>
-        Embedding: <code>3d/?cols=120&amp;rows=40</code> fixes the terminal size, <code>?threads=N</code> sets the
-        number of raster threads. On pixels, <code>?width=640&amp;height=384</code> fixes the framebuffer size and
-        <code>?scale=N</code> draws each framebuffer pixel as N device pixels.
-        <code>?autostart=1</code> starts a game without its play page.
-    </footer>
+    <nav>
+        <a href="2d/">2D test</a>
+        <a href="3d/">3D test</a>
+    </nav>
 </main>
 </body>
 </html>

@@ -170,6 +170,14 @@ It also keeps online scores for Marble, Swarm and Tanks. [Serve games to friends
 that, and how to let people in over the internet.
 `jsengine build --target web --prod --project demo/<name>` rebuilds one game's folder and leaves the others in place.
 
+A game's page takes options in its address, for example when you embed it in another page:
+
+- `?backend=gpu`, `pixels` or `cells` picks the renderer.
+- `?autostart=1` starts the game without its "Click to play" page.
+- `?cols=120&rows=40` fixes the size of the grid on cells.
+- `?width=640&height=384` fixes the size of the picture on pixels, and `?scale=N` draws each of its pixels as N screen pixels.
+- `?threads=N` sets the number of threads that draw 3D.
+
 A deployed game can be added to the home screen of an Android phone or an iPhone. [Games on a phone](docs/guides/phones.md) says how,
 and where its name and icon come from.
 
