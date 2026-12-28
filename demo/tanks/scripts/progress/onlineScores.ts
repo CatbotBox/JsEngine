@@ -1,17 +1,16 @@
+import {CoopRole, coopSessionOf} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import {leaderboardsOf} from "@jsengine/engine/leaderboards";
-import type {LeaderboardKey, ScoreDetails} from "@jsengine/engine/leaderboards";
 import {TanksPhase} from "../../generated/config";
 import type {TanksState} from "../../generated/config";
 import {isRunOver} from "../flow/runPhases";
 import {isSolo} from "../session";
 import type {HighScoreEntry} from "./highScores";
 import {isSurvivalTable, RecordTable, tanksProgressOf} from "./progress";
+import {leaderboardOf, scoreDetailsOf} from "./recordBoards";
 
 export type SoloRecordTable = typeof RecordTable.Solo | typeof RecordTable.Survival;
 
-const GROUPS: Readonly<Record<SoloRecordTable, string>> = {[RecordTable.Solo]: "campaign", [RecordTable.Survival]: "survival"};
-const REACHED_DETAILS: Readonly<Record<SoloRecordTable, string>> = {[RecordTable.Solo]: "stage", [RecordTable.Survival]: "wave"};
 const OTHER_MODES = {
     [RecordTable.Solo]: RecordTable.Survival,
     [RecordTable.Survival]: RecordTable.Solo,
@@ -31,17 +30,19 @@ export function otherModeOf<Table extends RecordTable>(table: Table): (typeof OT
     return OTHER_MODES[table];
 }
 
-export function reachedIn(table: SoloRecordTable, details: ScoreDetails): number {
-    return details[REACHED_DETAILS[table]];
-}
-
-export function soloLeaderboardOf(table: SoloRecordTable, difficulty: string): LeaderboardKey {
-    return {group: GROUPS[table], board: difficulty};
-}
-
 export function sendSoloScore(world: World, table: SoloRecordTable, difficulty: string, {score, stage, kills}: HighScoreEntry): void {
-    const board = soloLeaderboardOf(table, difficulty);
-    leaderboardsOf(world).submit(board, score, {[REACHED_DETAILS[table]]: stage, kills});
+    const board = leaderboardOf(table, difficulty);
+    leaderboardsOf(world).submit(board, score, scoreDetailsOf(table, stage, kills));
+    tanksProgressOf(world).runBoard = board;
+}
+
+export function isInMatch(world: World): boolean {
+    return !isSolo(world) && coopSessionOf(world).role === CoopRole.Matched;
+}
+
+export function loadTeamResult(world: World, table: RecordTable, difficulty: string): void {
+    const board = leaderboardOf(table, difficulty);
+    leaderboardsOf(world).refresh(board);
     tanksProgressOf(world).runBoard = board;
 }
 

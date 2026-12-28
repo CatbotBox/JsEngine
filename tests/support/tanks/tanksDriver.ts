@@ -3,6 +3,7 @@ import type {Component, ComponentCtor, DebugWorld} from "../../../src/engine/cor
 import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
 import {GhostOwner, NO_GHOST_OWNER, PredictionTick} from "../../../src/engine/network";
+import type {PlatformMatchHost} from "../../../src/engine/platform";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {UiFocus} from "../../../src/engine/ui";
@@ -43,8 +44,8 @@ export interface TankSnapshot {
     readonly protectedUntilTick: number;
 }
 
-export function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: nodePlatform().files});
+export function projectPlatform(matchHost?: PlatformMatchHost): MemoryPlatform {
+    return new MemoryPlatform({fileSource: nodePlatform().files, matchHost});
 }
 
 export class TanksDriver {

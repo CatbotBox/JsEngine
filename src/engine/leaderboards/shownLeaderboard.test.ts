@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
-import {connectedRig, COURSE_ONE, GEMS, json, leaderboardRig, pageOf, row, ScriptedSite, unreachable} from "./leaderboardTestRig";
+import {connectedRig, COURSE_ONE, GEMS, json, leaderboardRig, pageOf, row, ScriptedSite, TEAM_HARD, unreachable, WAVE} from "./leaderboardTestRig";
 import type {LeaderboardRig} from "./leaderboardTestRig";
+import type {LeaderboardKey} from "./leaderboardSettings";
 import type {LeaderboardPage} from "./onlineProtocol";
 import {shownLeaderboardOf} from "./shownLeaderboard";
 import type {ShownLeaderboard} from "./shownLeaderboard";
@@ -8,16 +9,16 @@ import type {ShownLeaderboard} from "./shownLeaderboard";
 const MIA = "Mia";
 const BEST_TEN = Array.from({length: 10}, (_, index) => row(index + 1, `P${index}`, 1000 + index));
 
-async function shownAfterRefresh({world, leaderboards}: LeaderboardRig): Promise<ShownLeaderboard> {
-    leaderboards.refresh(COURSE_ONE);
+async function shownAfterRefresh({world, leaderboards}: LeaderboardRig, key: LeaderboardKey = COURSE_ONE): Promise<ShownLeaderboard> {
+    leaderboards.refresh(key);
     await leaderboards.settled();
-    return shownLeaderboardOf(world, COURSE_ONE);
+    return shownLeaderboardOf(world, key);
 }
 
-async function shownPage(page: LeaderboardPage): Promise<ShownLeaderboard> {
+async function shownPage(page: LeaderboardPage, key?: LeaderboardKey): Promise<ShownLeaderboard> {
     const site = new ScriptedSite(), rig = await connectedRig(site, MIA);
     site.list = json(page);
-    return await shownAfterRefresh(rig);
+    return await shownAfterRefresh(rig, key);
 }
 
 function marksOf({rows}: ShownLeaderboard): readonly string[] {
@@ -54,5 +55,13 @@ describe("the shown leaderboard", () => {
         await leaderboards.settled();
         expect(shownLeaderboardOf(world, COURSE_ONE).unsentScoreOrNone).toBe(5000);
         expect(shownLeaderboardOf((await leaderboardRig(site)).world, COURSE_ONE).unsentScoreOrNone).toBeUndefined();
+    });
+
+    test("marks every team the player is in, and adds the best one from below the list", async () => {
+        const teams = ["Tom, MIA", "Ida, Miae", "mia, Ida"].map((name, index) => row(index + 1, name, 900 - index, WAVE));
+        expect(marksOf(await shownPage(pageOf(3, teams, teams[0]), TEAM_HARD))).toEqual(["1 Tom, MIA", "3 mia, Ida"]);
+        const others = Array.from({length: 10}, (_, index) => row(index + 1, `P${index}, Q${index}`, 900, WAVE));
+        expect(marksOf(await shownPage(pageOf(40, others, row(30, "Tom, Mia", 9, WAVE)), TEAM_HARD))).toEqual(["30 Tom, Mia after a gap"]);
+        expect(marksOf(await shownPage(pageOf(40, others, row(30, "Tom, Ida", 9, WAVE)), TEAM_HARD))).toEqual([]);
     });
 });

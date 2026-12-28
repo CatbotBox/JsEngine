@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
-import {ordinalText, scoreLineText, scoreResultOf} from "./leaderboardTexts";
-import {connectedRig, COURSE_ONE, GEMS, heldReply, json, leaderboardRig, pageOf, row, ScriptedSite, unreachable} from "./leaderboardTestRig";
+import {boardResultOf, ordinalText, scoreLineText, scoreResultOf, teamResultOf} from "./leaderboardTexts";
+import {leaderboardSettingsOf} from "./leaderboardSettings";
+import {connectedRig, COURSE_ONE, GEMS, heldReply, json, leaderboardRig, pageOf, row, ScriptedSite, TEAM_HARD, unreachable, WAVE} from "./leaderboardTestRig";
 import type {Reply} from "./leaderboardTestRig";
 
 const MIA = "Mia";
@@ -62,5 +63,41 @@ describe("leaderboard texts", () => {
         leaderboards.rename(MIA);
         await leaderboards.settled();
         expect(scoreResultOf(world, COURSE_ONE)).toEqual({lineText: "Online: 1st of 1", needsName: false});
+    });
+
+    test("the result of a team waits for the list, then tells the place of the player's best team", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await connectedRig(site, MIA);
+        for (const [list, lineText] of [
+            [json(pageOf(40, [], row(12, "Tom, Mia", 700, WAVE))), "Online: your best team is 12th of 40"],
+            [json(pageOf(40, [])), ""],
+            [unreachable, "Online scores can't be reached right now."],
+        ] as const) {
+            site.list = list;
+            leaderboards.refresh(TEAM_HARD);
+            expect(teamResultOf(world, TEAM_HARD)).toEqual({lineText: "Loading...", needsName: false});
+            await leaderboards.settled();
+            expect(teamResultOf(world, TEAM_HARD)).toEqual({lineText, needsName: false});
+        }
+        expect(site.posts).toEqual([]);
+    });
+
+    test("the result of a team asks a player without a name for one, and is nothing without a site", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await leaderboardRig(site), alone = await leaderboardRig(undefined);
+        expect(teamResultOf(world, TEAM_HARD)).toEqual({lineText: "", needsName: false});
+        leaderboards.refresh(TEAM_HARD);
+        await leaderboards.settled();
+        expect([world, alone.world].map(each => teamResultOf(each, TEAM_HARD))).toEqual([{lineText: "", needsName: true}, {lineText: "", needsName: false}]);
+        leaderboards.rename(MIA);
+        await leaderboards.settled();
+        expect(teamResultOf(world, TEAM_HARD)).toEqual({lineText: "", needsName: false});
+    });
+
+    test("the result of a board is the player's or the team's, with the words of its name button", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await leaderboardRig(site), settings = leaderboardSettingsOf(world);
+        leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        await leaderboards.settled();
+        expect(boardResultOf(world, COURSE_ONE)).toEqual({...scoreResultOf(world, COURSE_ONE), nameButtonText: settings.needsName});
+        expect(boardResultOf(world, TEAM_HARD)).toEqual({...teamResultOf(world, TEAM_HARD), nameButtonText: settings.teamNeedsName});
+        expect(boardResultOf(world, undefined)).toEqual({lineText: "", needsName: false, nameButtonText: ""});
     });
 });

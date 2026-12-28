@@ -1,6 +1,7 @@
 import {App, createSystems, NetworkRoles} from "../../../src/engine/core";
 import type {World} from "../../../src/engine/core";
 import {NETWORK_SYSTEMS, networkLinkSettingsOf, NetworkServer} from "../../../src/engine/network";
+import type {PlatformMatchHost} from "../../../src/engine/platform";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
@@ -16,8 +17,8 @@ export interface TanksServer {
     readonly url: string;
 }
 
-export async function startTanksServer(network: MemoryNetwork, mode: ServerMode): Promise<TanksServer> {
-    const world = new App({platform: projectPlatform()}).createWorld();
+export async function startTanksServer(network: MemoryNetwork, mode: ServerMode, matchHost?: PlatformMatchHost): Promise<TanksServer> {
+    const world = new App({platform: projectPlatform(matchHost)}).createWorld();
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
     await TANKS_PROJECT.startProject(world, {directory: TANKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     world.resources.get(TanksConfig).online.serverMode = mode;

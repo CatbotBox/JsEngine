@@ -1,20 +1,22 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
-import {MOST_SHOWN_ROWS} from "@jsengine/engine/leaderboards";
+import {fittedTeamName, MOST_SHOWN_ROWS} from "@jsengine/engine/leaderboards";
 import type {ShownLeaderboardRow} from "@jsengine/engine/leaderboards";
 import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
-import {showUiNode, writeUiText} from "@jsengine/engine/ui";
+import {showUiNode, UiSize, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../../generated/config";
 import {PlateStyle} from "../../art/plateArt";
 import {plateUiBox} from "../../hud/uiTexts";
-import {reachedIn} from "../../progress/onlineScores";
-import type {SoloRecordTable} from "../../progress/onlineScores";
+import {isSoloTable} from "../../progress/onlineScores";
+import type {RecordTable} from "../../progress/progress";
+import {reachedIn} from "../../progress/recordBoards";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {TanksOnlineBar, TanksOnlineCell, TanksOnlineGap, TanksOnlineName} from "./onlineRecordsComponents";
 import type {TanksRecordsField} from "./recordsComponents";
 import {recordsColumnLabel, recordsValueText} from "./recordsText";
+import {widenForTeams} from "./teamWidth";
 
 const ROW_PREFAB_FIELD = "TanksConfig.records.online.rowPrefab";
 const FIRST_PLACE = 1;
@@ -41,7 +43,7 @@ export class OnlineRecordRows {
         this._rows = Array.from({length: MOST_SHOWN_ROWS}, () => this.addRow(world, list));
     }
 
-    public fill(world: World, table: SoloRecordTable, shown: readonly ShownLeaderboardRow[]): void {
+    public fill(world: World, table: RecordTable, shown: readonly ShownLeaderboardRow[]): void {
         if (this._heads !== undefined) this.fillHeads(world, this._heads, table);
         this._rows.forEach((row, index) => this.fillRow(world, row, table, shown[index]));
     }
@@ -58,22 +60,30 @@ export class OnlineRecordRows {
         return {root, cells, gap: entityWith(TanksOnlineGap), bar: entityWith(TanksOnlineBar), name: entityWith(TanksOnlineName)};
     }
 
-    private fillHeads(world: World, {root, name, cells}: RecordRow, table: SoloRecordTable): void {
-        const {columns} = world.resources.get(TanksConfig).records;
+    private fillHeads(world: World, {root, name, cells}: RecordRow, table: RecordTable): void {
+        const {columns} = world.resources.get(TanksConfig).records, showsTeams = !isSoloTable(table);
         showUiNode(world, root, SHOWN);
-        writeUiText(world, name, columns.name);
+        widenForTeams(world, name, showsTeams);
+        writeUiText(world, name, showsTeams ? columns.team : columns.name);
         for (const [field, cell] of cells) writeUiText(world, cell, recordsColumnLabel(columns, field, table));
     }
 
-    private fillRow(world: World, {root, gap, bar, name, cells}: RecordRow, table: SoloRecordTable, shownOrNone: ShownLeaderboardRow | undefined): void {
+    private fillRow(world: World, {root, gap, bar, name, cells}: RecordRow, table: RecordTable, shownOrNone: ShownLeaderboardRow | undefined): void {
         showUiNode(world, root, shownOrNone !== undefined);
         this.markOwn(world, bar, shownOrNone?.isOwn === true);
         if (shownOrNone === undefined) return;
         const {records, hud, stages} = world.resources.get(TanksConfig), {place, score, details, isOwn, followsGap} = shownOrNone;
         const entry = {score, stage: reachedIn(table, details), kills: details.kills, date: NO_DATE}, color = TextColor.packedRgb(isOwn ? records.highlightRgb : hud.textRgb);
         showUiNode(world, gap, followsGap);
-        writeUiText(world, name, shownOrNone.name, color);
+        this.fillName(world, name, table, shownOrNone.name, color);
         for (const [field, cell] of cells) writeUiText(world, cell, recordsValueText(records, field, entry, place - FIRST_PLACE, stages.length, table), color);
+    }
+
+    private fillName(world: World, entity: Entity, table: RecordTable, name: string, color: TextColor): void {
+        const showsTeams = !isSoloTable(table);
+        widenForTeams(world, entity, showsTeams);
+        const width = world.entityManager.getComponent<UiSize>(entity, UiSize)?.width;
+        writeUiText(world, entity, showsTeams && width !== undefined ? fittedTeamName(name, width, uiTextMetricsOf(world)) : name, color);
     }
 
     private markOwn(world: World, bar: Entity, isOwn: boolean): void {

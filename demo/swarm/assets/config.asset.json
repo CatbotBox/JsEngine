@@ -772,6 +772,12 @@
       "bossHitPointsPerExtraPlayer": "number",
       "escortCapPerExtraPlayer": "number"
     },
+    "CoopInviteConfig": {
+      "copyButton": "string",
+      "copiedButton": "string",
+      "note": "string",
+      "refusedNote": "string"
+    },
     "CoopConfig": {
       "ship": "asset<prefab>?",
       "scoreboard": "asset<prefab>?",
@@ -785,7 +791,8 @@
       "shipChoiceWaitMs": "number",
       "hostHudFormat": "string",
       "hostPauseNoteFormat": "string",
-      "lanAddressesShown": "integer"
+      "lanAddressesShown": "integer",
+      "invite": "CoopInviteConfig"
     }
   },
   "schema": {
@@ -2942,7 +2949,13 @@
       "shipChoiceWaitMs": 2000,
       "hostHudFormat": "hosting {address}",
       "hostPauseNoteFormat": "friends join {addresses}",
-      "lanAddressesShown": 2
+      "lanAddressesShown": 2,
+      "invite": {
+        "copyButton": "COPY INVITE LINK",
+        "copiedButton": "LINK COPIED",
+        "note": "friends join with this link",
+        "refusedNote": "not copied, write it down"
+      }
     },
     "backdrop": {
       "stars": [

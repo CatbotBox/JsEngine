@@ -103,9 +103,13 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 18
         },
-        "TanksOnlineName": {}
+        "TanksOnlineName": {},
+        "TanksTeamWidth": {
+          "playerWidth": 18,
+          "teamWidth": 36
+        }
       }
     },
     {

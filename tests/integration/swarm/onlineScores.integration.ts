@@ -3,7 +3,7 @@ import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {changeSetting} from "../../../src/engine/gameSettings";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {isBoardId, leaderboardsOf, LeaderboardSettings} from "../../../src/engine/leaderboards";
+import {isBoardId, LeaderboardPlayers, leaderboardsOf, LeaderboardSettings} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NetworkClient, NetworkClientState} from "../../../src/engine/network";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
@@ -22,8 +22,8 @@ import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
 import {SwarmRunRequests, TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
-import {soloLeaderboardOf} from "../../../demo/swarm/scripts/progress/onlineScores";
 import {SwarmProgress} from "../../../demo/swarm/scripts/progress/progress";
+import {leaderboardOf} from "../../../demo/swarm/scripts/progress/scoreBoards";
 
 const SEED = 20261113;
 const NETWORK_SEED = 20261227;
@@ -154,11 +154,14 @@ function scorePost(score: number, wave: number, url: string = NORMAL_SCORES): Se
 }
 
 async function checkBoards(): Promise<void> {
-    log("--- the boards are the difficulties");
+    log("--- the boards are the difficulties, alone and as a team");
     const game = await startOnSite(), groups = game.world.resources.get(LeaderboardSettings).groups;
     const names = game.world.resources.get(SwarmConfig).difficulties.map(({name}) => name);
-    expect(groups.length === 1 && [...groups[0].boards].sort().join() === [...names].sort().join(), `the solo group has a board for each of ${names.join(", ")} and no other`);
-    expect(names.every(isBoardId) && names.every(name => soloLeaderboardOf(name).group === groups[0].id), "every difficulty name is a usable board id");
+    const modes = Object.values(HighScoreMode), teamGroup = leaderboardOf(HighScoreMode.Coop, NORMAL).group;
+    expect(groups.map(({id}) => id).join() === modes.map(mode => leaderboardOf(mode, NORMAL).group).join(), `the groups are ${groups.map(({id}) => id).join(" and ")}`);
+    expect(groups.every(({boards}) => [...boards].sort().join() === [...names].sort().join()), `both have a board for each of ${names.join(", ")} and no other`);
+    expect(names.every(isBoardId), "every difficulty name is a usable board id");
+    expect(groups.every(({id, players}) => (players === LeaderboardPlayers.Team) === (id === teamGroup)), "only the co-op group is for teams");
     game.world.stop();
 }
 

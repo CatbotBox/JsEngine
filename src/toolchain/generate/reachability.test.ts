@@ -246,6 +246,13 @@ describe("reachable engine system lists", () => {
         expect(lists({gamepadButtons: [], gamepadAxes: []})).toEqual(["", ""]);
     });
 
+    test("a co-op menu's button brings quick play only when it is a QUICK PLAY button, in a prefab or a scene, and so does code that names it", () => {
+        const buttonIn = (file: string, action: string) => listsOf({[file]: sceneText({name: "label", components: {UiText: {}}}, {name: "button", components: {CoopMenuButton: {action}}})});
+        expect([PREFAB_FILE, SCENE_FILE].flatMap(file => ["Host", "QuickPlay"].map(action => buttonIn(file, action)))).toEqual(["", "QUICK_PLAY", "", "QUICK_PLAY"]);
+        const byCode = {quickPlay: "QUICK_PLAY", joinMatch: "QUICK_PLAY", isQuickPlayOffered: "QUICK_PLAY", inviteLinkOf: "", choosesCoopMode: ""};
+        expect(listsOfEach(byCode, name => ({[CODE_FILE]: codeNaming("coop", name)}))).toEqual(byCode);
+    });
+
     test("a particle effect brings the systems, passes and asset types of pictures or meshes only when a layer shows them", () => {
         const broughtBy = (...layers: {[field: string]: {path: string} | boolean}[]) => {
             const files = {[DATA_ASSET_FILE]: dataAssetText("ParticleEffect", {layers})};

@@ -5,6 +5,18 @@ export type LeaveConfirmation = "confirm" | "allow";
 export interface PlatformSite {
     readonly folderUrl: string;
     readonly request: (url: string, init?: RequestInit) => Promise<Response>;
+    readonly openedMatchOrNone?: string;
+}
+
+export interface TeamScoreReport {
+    readonly group: string;
+    readonly board: string;
+    readonly score: number;
+    readonly details: Readonly<Record<string, number>>;
+}
+
+export interface PlatformMatchHost {
+    readonly reportTeamScore: (report: TeamScoreReport) => void;
 }
 
 export interface Platform {
@@ -23,6 +35,7 @@ export interface Platform {
     readonly holdReloadUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
     readonly site?: PlatformSite;
+    readonly matchHost?: PlatformMatchHost;
 }
 
 export type FramePacing =

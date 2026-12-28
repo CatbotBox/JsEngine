@@ -117,9 +117,10 @@ describe("connectWorldWorker (the page's end)", () => {
 
     test("copy text, the text input state and pointer shapes reach the page's UI host; ending the worker resets all three", () => {
         const calls: unknown[] = [], caretRect = {x: 4, y: 2, width: 1, height: 1};
-        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), writeClipboardText: text => calls.push(["clipboard", text]), setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
+        const writeClipboardText = async (text: string): Promise<boolean> => calls.push(["clipboard", text]) > 0;
+        const {worker} = connectedPage({uiHost: {setCopyText: text => calls.push(["copy", text]), writeClipboardText, setTextInput: rect => calls.push(["caret", rect]), setPointerShape: shape => calls.push(["shape", shape])}});
         worker.emit({type: "clipboardText", text: "sel"});
-        worker.emit({type: "writeClipboard", text: "now"});
+        worker.emit({type: "writeClipboard", text: "now", copyId: 0});
         worker.emit({type: "textInputState", caretRect});
         worker.emit({type: "pointerShape", shape: "pointer"});
         worker.emit({type: "quit"});

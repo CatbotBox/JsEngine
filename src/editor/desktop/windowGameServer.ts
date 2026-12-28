@@ -1,5 +1,5 @@
 import type {StartedGameServer} from "../../engine/network/gameServerRoutes";
-import {isHostedGameServerReport} from "../../hosts/server";
+import {HostedServerReach, isHostedGameServerReport} from "../../hosts/server";
 import type {HostedGameServerRequest} from "../../hosts/server";
 
 export interface GameServerProcess {
@@ -45,7 +45,7 @@ class OwnedProcess {
                 this.process.kill();
             });
             void this.exited.then(() => reject(new Error(failure)));
-            this.process.send({kind: "start", port, directory});
+            this.process.send({kind: "start", port, directory, reach: HostedServerReach.LocalNetwork});
         });
     }
 

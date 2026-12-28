@@ -1,7 +1,8 @@
 # Serve games to friends
 
 `jsengine serve --prod` serves finished games from your computer. Your friends open a link and play in their browser. Marble,
-Swarm and Tanks also have online scores there: one list per level or difficulty, shared by everybody who plays on your server.
+Swarm and Tanks also have online scores there: one list per level or difficulty, shared by everybody who plays on your server. In
+Swarm and Tanks your friends can play together as well.
 
 ## Start the server
 
@@ -30,25 +31,47 @@ tailscale funnel 8080
 ```
 
 Send your friends the address it prints. The games need no setting for it: a page finds the server under the address it was opened
-with, also when the tunnel changes the `Host` header on the way.
+with.
 
 - Use an `https` address. Browsers allow WebGPU only there. Over plain `http` the games run without it and look simpler.
 - Run the tunnel on the same computer as the server, and leave out `--lan`.
 - Whoever has the address can play. Stop the tunnel when you don't want that any more.
+- The server gives matches only to its own pages. It compares the address of the page with the `Host` header, which these three
+  tunnels leave alone. If yours changes the header, make it send the public address as `X-Forwarded-Host`. Otherwise the games and
+  the scores work, and QUICK PLAY can't join a match.
+
+## Play together
+
+QUICK PLAY is in the co-op menu of Swarm and Tanks. It puts a player into a match that has room, or starts a new one if there is
+none; in Tanks the player picks co-op or versus first. The first player's difficulty applies to everybody who joins.
+
+To play with a certain friend, start a match and send them the link from its pause menu: COPY INVITE LINK copies it, and it is
+written there too. Other players can still get into that match through QUICK PLAY, until it has its four players.
+
+Every match is a process on your computer. With four players, one of Swarm takes about 140 MB of memory and a seventh of a
+processor core, one of Tanks about 120 MB. It ends a minute after the last player has left, and all of them end with the server.
+Eight full matches and the server need about 750 MB and one core. If the server is a systemd service with a memory limit, set
+`OOMPolicy=continue` in it. With the default, systemd stops the whole server when one match is killed for its memory.
+
+When you build a game again, matches that are under way go on with the old version. Pages that are still open have to be reloaded
+before they can join a new match.
 
 ## Online scores
 
 After a score that counts, the game offers to enter a name, and sends the score when there is one. The lists are under ONLINE, in
 the records of Marble and Tanks and in Swarm's high scores. Each shows the best ten and, below them, the player's own place.
-Co-op scores stay on the device.
+
+A match that two or more people finish together goes on a list for teams, with the names of those who are there at the end. Each
+team has one row with its best score. Co-op games on a local network, without QUICK PLAY, keep their scores on the device.
 
 - The name is all there is to an account. "Mia" and "mia" are the same player, and whoever enters the name plays under it.
-- A score comes from the player's browser, and the server can't tell whether it was really played.
+- A single player's score comes from their browser, and the server can't tell whether it was really played. The scores of teams come
+  from the match on your computer.
 - The server keeps the name and the score with its details, such as the wave or the gems. It keeps no dates and no addresses.
 - When the server can't be reached, the game goes on. It sends the best score later.
 
 The scores are in `.jsengine/online/scores.sqlite` in the engine's folder, and a new build leaves them alone.
-`--online-data <folder>` keeps them somewhere else. `--no-online` serves the games without online scores.
+`--online-data <folder>` keeps them somewhere else. `--no-online` serves the games without online scores and without matches.
 
 ### Look after the lists
 
@@ -57,17 +80,29 @@ These commands also work while the server runs:
 ```sh
 bun run jsengine scores list marble
 bun run jsengine scores remove "Old Tom"
+bun run jsengine scores remove "Mia, Tom"
 bun run jsengine scores clear marble/level/first-roll
 ```
 
-`remove` deletes a player from every list, or from one if you add it, such as `marble/level/first-roll`. `clear` empties a list. Do
-that after you change a level, because the old times were made on the old level.
+`remove` deletes a player and the teams they were in from every list, or from one if you add it, such as `marble/level/first-roll`.
+With several names it deletes that team only. `clear` empties a list. Do that after you change a level, because the old times were
+made on the old level.
 
 ### Limits
 
-The best 200 players of a list are kept. From one address the server takes 60 scores a minute and 8 new names an hour. Tunnels
-tell the server who is behind them with the `X-Forwarded-For` header. Plain TCP tunnels don't, so all their players share one limit
-of 600 scores a minute and 100 new names an hour.
+The best 200 rows of a list are kept. Eight matches can run at the same time, all games together, with up to four players in each.
+
+| | From one address | In total |
+| --- | --- | --- |
+| Scores | 60 a minute | 600 a minute |
+| New names | 8 an hour | 100 an hour |
+| New matches | 4 in ten minutes | 40 in ten minutes |
+| Requests for matches | 30 a minute | 600 a minute |
+| Places in matches | 8 | 32 |
+
+Tunnels tell the server who is behind them with the `X-Forwarded-For` header. Plain TCP tunnels don't, and only the totals apply to
+their players. The server ends a match that hangs or takes more than 320 MB. After three crashes in five minutes a game starts no
+matches for the next five.
 
 ## Online scores in your own game
 
@@ -112,7 +147,43 @@ const {rows, statusText} = shownLeaderboardOf(world, board);
 buttons for the list then. `openNameMenu` from `@jsengine/engine/leaderboards/menu` asks for the name with a prefab of your game;
 [Marble's](../../demo/marble/prefabs/nameMenu.prefab.json) shows what goes into it.
 
-To serve your game, build it and leave out the build of the others:
+### Teams
+
+A group with `"players": "Team"` holds the runs of matches, and no page can send a score to it. The game reports the score once, in
+the tick in which the run ends. The call does something only on the server of a match, and the names are added there:
+
+```ts
+import {reportTeamScore} from "@jsengine/engine/leaderboards";
+
+reportTeamScore(world, {group: "coop", board: "easy"}, score, {wave});
+```
+
+On the players' pages, `refresh` that board when the run is over and show `teamResultOf(world, board).lineText`.
+
+## Quick play in your own game
+
+Quick play works in a game that has a `server` target and the engine's co-op menu. Put a button into the menu's prefab and save it
+with `"enabled": false`; the menu shows it on a site that has matches:
+
+```json
+"UiText": {"text": "QUICK PLAY"},
+"UiButton": {},
+"CoopMenuButton": {"action": "QuickPlay"}
+```
+
+A game with several modes has a button for each, with the mode as `hostedMode`, like
+[Tanks](../../demo/tanks/prefabs/coopMenu.prefab.json). Players only meet others who asked for the same mode.
+
+`InvitePrompt` from `@jsengine/engine/coop` is for the pause menu. Its `shownIn(world, texts)` returns the link of the match and
+what to write on the button that copies it, or nothing outside a match. `copy(world)` copies the link.
+[Swarm's pause menu](../../demo/swarm/scripts/ui/pause/pauseInvite.ts) shows how it fits together.
+
+The site drops a player whose page sends a message above 64 KiB, or more than 256 KiB or 1000 messages in a second. Swarm and Tanks
+send about 2 KB in 60 messages.
+
+## Serve your own game
+
+Build it and leave out the build of the others:
 
 ```sh
 bun run jsengine build --target web --prod --project ../my-game

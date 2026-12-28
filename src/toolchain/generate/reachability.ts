@@ -57,12 +57,15 @@ function keysOf(value: unknown): string[] {
     return isJsonObject(value) ? Object.keys(value) : [];
 }
 
+function componentsOfEntitiesIn(document: unknown): unknown[] {
+    const entities = isJsonObject(document) && Array.isArray(document.entities) ? document.entities : [];
+    return entities.map(entity => isJsonObject(entity) ? entity.components : undefined);
+}
+
 function typeNamesInDocument(document: unknown): string[] {
     if (!isJsonObject(document)) return [];
     if (typeof document.type === "string") return [document.type];
-    const entities = Array.isArray(document.entities) ? document.entities : [];
-    const components = entities.flatMap(entity => isJsonObject(entity) ? keysOf(entity.components) : []);
-    return [...components, ...keysOf(document.resources)];
+    return [...componentsOfEntitiesIn(document).flatMap(keysOf), ...keysOf(document.resources)];
 }
 
 function dataTypeFieldsOrUndefined(document: unknown, typeName: string): unknown {
@@ -78,9 +81,9 @@ function addHeldAssetKinds(type: FieldType, json: unknown, held: Set<string>): v
     if (type.kind === "struct" && isJsonObject(json)) for (const field of type.fields) addHeldAssetKinds(field, json[field.key], held);
 }
 
-function documentMatchesDataRule(document: unknown, rule: DataTypeRule): boolean {
-    const fields = dataTypeFieldsOrUndefined(document, rule.typeName);
-    return fields !== undefined && rule.matches(fields);
+function documentMatchesDataRule(document: unknown, {typeName, matches}: DataTypeRule): boolean {
+    const componentFields = componentsOfEntitiesIn(document).map(components => isJsonObject(components) ? components[typeName] : undefined);
+    return [dataTypeFieldsOrUndefined(document, typeName), ...componentFields].some(fields => fields !== undefined && matches(fields));
 }
 
 function satisfiesAll(names: ReadonlySet<string>, required: readonly RequiredTypeAlternatives[]): boolean {

@@ -28,6 +28,7 @@ import {CATCH_UP_TICKS_ADVANCED, ClientInputCommands} from "./clientInputCommand
 import {FIRST_GHOST_SPAWN_ORDINAL, Ghost, NO_GHOST_SPAWN_ORDINAL, NO_GHOST_SPAWN_TICK} from "./ghost";
 import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {InterpolatedGhost} from "./interpolatedGhost";
+import {NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {NetworkStats} from "./networkStats";
 import {PredictedGhost} from "./predictedGhost";
@@ -335,6 +336,17 @@ describe("predicted spawns over a 150 ms round trip with jitter", () => {
         expect(warnings.length).toBe(ONE);
         expect(warnings[0].startsWith("GhostReceiveSystem: this connected client has an entity with a Ghost that neither the server sent nor spawnGhost spawned")).toBe(true);
         expect(ghostsOf(client).pendingSpawns.length).toBe(NO_COUNT);
+    });
+
+    test("a Ghost of the title screen is fine when the game clears it in the frame in which it finds itself connected", () => {
+        const rig = new PredictedSpawnRig(LATENT_CONDITIONS), {world, client} = rig.addClient().session, {root} = spawnPrefab(world, BULLET_PREFAB_PATH);
+        const warnings = consoleMessagesDuring("warn", () => {
+            for (let tick = 0; tick < SETTLE_TICKS && client.state !== NetworkClientState.Connected; tick++) rig.tick();
+            expect(client.state).toBe(NetworkClientState.Connected);
+            world.entityManager.destroyEntity(root);
+            rig.run(LOG_TICKS);
+        });
+        expect(warnings).toEqual([]);
     });
 });
 

@@ -19,6 +19,7 @@ import {FIRST_STAGE, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 import {Decal} from "../fx/decals";
+import {reportTeamRun} from "../progress/teamRunReport";
 import {HitStop} from "../fx/hitStop";
 import {KillPopup} from "../fx/killPopups";
 
@@ -181,11 +182,11 @@ export class TanksGameFlowSystem extends System {
         this.countTeamKills(state);
         this.countTeamDeaths(state);
         if (state.survival && state.lives === NO_LIVES) {
-            this.endStage(state, TanksPhase.GameOver);
+            this.loseRun(state);
             return;
         }
         const winner = this.roundWinner();
-        if (winner === BOT_TEAM) this.endStage(state, TanksPhase.GameOver);
+        if (winner === BOT_TEAM) this.loseRun(state);
         else if (winner !== NO_PLAYER) this.clearStage(state);
     }
 
@@ -252,6 +253,15 @@ export class TanksGameFlowSystem extends System {
         this.clearShells();
     }
 
+    private loseRun(state: TanksState): void {
+        this.endStage(state, TanksPhase.GameOver);
+        this.reportRun(state);
+    }
+
+    private reportRun(state: TanksState): void {
+        if (isServerHost(this.world)) reportTeamRun(this.world, state);
+    }
+
     private clearShells(): void {
         commandBufferOf(this.world).destroyQuery(this._shells);
         this.world.resources.tryGet(ShellContacts)?.clear();
@@ -270,6 +280,7 @@ export class TanksGameFlowSystem extends System {
         if (state.stage + NEXT_STAGE >= config.stages.length) {
             state.phase = TanksPhase.Victory;
             state.phaseTimeMs = NO_TIME;
+            this.reportRun(state);
             return;
         }
         state.stage += NEXT_STAGE;

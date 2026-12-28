@@ -6,8 +6,9 @@ import type {Int} from "../scene/fieldTypeAliases";
 import {SceneManager} from "../scene/sceneManager";
 import {engineRegistry} from "../testing/engineRegistry";
 import {receivedMessages, sendMessage} from "../testing/handDrivenServer";
+import {memoryNetworkUrl} from "../testing/memoryNetwork";
 import {connectionIdsIn, NetworkSessions} from "../testing/networkSessions";
-import type {ClientSession} from "../testing/networkSessions";
+import type {ClientSession, ServerSession} from "../testing/networkSessions";
 import {inputCommandLayoutOf} from "./inputCommandLayout";
 import {NetworkClientState} from "./networkClient";
 import {NetworkCloseReason} from "./networkCloseReason";
@@ -15,11 +16,13 @@ import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
-import type {HelloMessage} from "./networkMessages";
+import type {HelloMessage, LoadSceneMessage} from "./networkMessages";
 import {replicationHashText} from "./networkServer";
+import type {NetworkServerConnection} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {replicationLayoutOf} from "./replicationLayout";
+import {startServedWorld} from "./servedWorld";
 
 const HANDSHAKE_MS = 100;
 const UNKNOWN_MESSAGE_KIND = 9;
@@ -32,6 +35,13 @@ const OTHER_REPLICATION_HASH = 0x12345678;
 const POSITION_STEP = 0.03125;
 const HELLO_PAYLOAD_BYTES = 11;
 const STATS_WINDOW_PASSED_MS = 1100;
+const SECOND_MS = 1000;
+const MESSAGES_AFTER_A_STALL = 610;
+const TOO_MANY_MESSAGES = 1100;
+const TUNED_MESSAGES_PER_SECOND = 20;
+const LARGE_PAYLOAD_BYTES = 200_000;
+const LARGE_PAYLOADS_FROM_SERVER = 20;
+const IGNORED_BY_SERVER: LoadSceneMessage = {kind: NetworkMessageKind.LoadScene, scenePath: ""};
 const HELLO: HelloMessage = {
     kind: NetworkMessageKind.Hello,
     protocolVersion: NETWORK_PROTOCOL_VERSION,
@@ -49,6 +59,17 @@ function openRawLink(sessions: NetworkSessions, url: string): NetworkLink {
     sessions.run(HANDSHAKE_MS);
     expect(link.state).toBe(NetworkLinkState.Open);
     return link;
+}
+
+function joinedRawLink(sessions: NetworkSessions, {server, url}: ServerSession): readonly [NetworkLink, NetworkServerConnection] {
+    const link = openRawLink(sessions, url);
+    sendMessage(link, HELLO);
+    sessions.run(HANDSHAKE_MS);
+    return [link, server.connections[server.connectionCount - 1]];
+}
+
+function sendMany(link: NetworkLink, count: number): void {
+    for (let sent = 0; sent < count; sent++) sendMessage(link, IGNORED_BY_SERVER);
 }
 
 describe("NetworkServer", () => {
@@ -200,6 +221,63 @@ describe("NetworkServer", () => {
         sessions.run(PAST_TIMEOUT_MS);
         expect([client.state, client.closeReason]).toEqual([NetworkClientState.Disconnected, NetworkCloseReason.TimedOut]);
         expect([connectionIdsIn(world), connectionIdsIn(server.world), server.server.pendingCount]).toEqual([[], [], 0]);
+    });
+
+    const floods: readonly {readonly what: string, readonly flood: (link: NetworkLink) => void, readonly detail: string}[] = [
+        {what: "messages", flood: link => sendMany(link, TOO_MANY_MESSAGES), detail: "received more than 1000 messages a second"},
+        {
+            what: "bytes", detail: "received more than 262144 bytes a second", flood: link => {
+                link.send(new Uint8Array(LARGE_PAYLOAD_BYTES).fill(NetworkMessageKind.InputCommands));
+                link.send(new Uint8Array(LARGE_PAYLOAD_BYTES).fill(NetworkMessageKind.InputCommands));
+            },
+        },
+    ];
+    for (const {what, flood, detail} of floods) {
+        test(`a client that sends too many ${what} a second is closed with TooManyMessages, and another one plays on`, () => {
+            const sessions = new NetworkSessions(), server = sessions.serverWorld();
+            const [link, flooding] = joinedRawLink(sessions, server), {client} = sessions.clientWorld();
+            client.connect(server.url);
+            sessions.run(HANDSHAKE_MS);
+            flood(link);
+            sessions.run(HANDSHAKE_MS);
+            expect([flooding.link.closeReason, flooding.link.closeDetail]).toEqual([NetworkCloseReason.TooManyMessages, detail]);
+            expect([link.state, client.state, connectionIdsIn(server.world)]).toEqual([NetworkLinkState.Closed, NetworkClientState.Connected, [SECOND_ID]]);
+        });
+    }
+
+    test("a client may send what waited during a stall at once, and a second later again", () => {
+        const sessions = new NetworkSessions(), server = sessions.serverWorld(), [link] = joinedRawLink(sessions, server);
+        for (let stall = 0; stall < 2; stall++) {
+            sendMany(link, MESSAGES_AFTER_A_STALL);
+            sessions.run(SECOND_MS);
+        }
+        expect([link.state, server.server.connectionCount]).toEqual([NetworkLinkState.Open, 1]);
+    });
+
+    test("a client takes any amount from its server", () => {
+        const sessions = new NetworkSessions(), [link, {link: serverLink}] = joinedRawLink(sessions, sessions.serverWorld());
+        receivedMessages(link);
+        sendMany(serverLink, TOO_MANY_MESSAGES);
+        for (let sent = 0; sent < LARGE_PAYLOADS_FROM_SERVER; sent++) serverLink.send(new Uint8Array(LARGE_PAYLOAD_BYTES));
+        sessions.run(HANDSHAKE_MS);
+        let taken = 0;
+        for (let payload = link.receive(); payload !== undefined; payload = link.receive()) if (payload[0] !== NetworkMessageKind.Snapshot) taken++;
+        expect([link.state, taken]).toEqual([NetworkLinkState.Open, TOO_MANY_MESSAGES + LARGE_PAYLOADS_FROM_SERVER]);
+    });
+
+    test("a served world takes as much from a client as its NetworkSettings say", async () => {
+        const sessions = new NetworkSessions();
+        const served = await startServedWorld(sessions.app.createWorld(), ANY_FREE_PORT, async world => {
+            world.resources.getOrCreate(NetworkSettings).maxClientMessagesPerSecond = TUNED_MESSAGES_PER_SECOND;
+        }, () => sessions.network.serverTransport);
+        const link = openRawLink(sessions, memoryNetworkUrl(served.port));
+        sendMany(link, TUNED_MESSAGES_PER_SECOND);
+        sessions.run(HANDSHAKE_MS);
+        expect(link.state).toBe(NetworkLinkState.Open);
+        sendMany(link, 1);
+        sessions.run(HANDSHAKE_MS);
+        expect(link.closeReason).toBe(NetworkCloseReason.ClosedByPeer);
+        served.stop();
     });
 
     test("listening twice throws, and close closes every link and the listener", () => {

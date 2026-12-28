@@ -1,4 +1,4 @@
-import {isBoardId, leaderboardsOf, LeaderboardSettings} from "../../../src/engine/leaderboards";
+import {isBoardId, LeaderboardPlayers, leaderboardsOf, LeaderboardSettings} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NetworkClient, NetworkClientState, NetworkServer} from "../../../src/engine/network";
 import {SaveData} from "../../../src/engine/saveData";
@@ -9,8 +9,8 @@ import type {SentPost, TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/config";
 import {FIRST_STAGE, runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
-import {soloLeaderboardOf} from "../../../demo/tanks/scripts/progress/onlineScores";
-import {RecordTable} from "../../../demo/tanks/scripts/progress/progress";
+import {RECORD_TABLES, RecordTable} from "../../../demo/tanks/scripts/progress/progress";
+import {leaderboardOf} from "../../../demo/tanks/scripts/progress/recordBoards";
 import {survivalArenaAt, waveNumberOf} from "../../../demo/tanks/scripts/survival/survivalWaves";
 
 const NETWORK_SEED = 20261227;
@@ -44,14 +44,17 @@ function survivalPost(score: number, wave: number, kills: number): SentPost {
 }
 
 async function checkBoards(game: TanksGame): Promise<void> {
-    log("--- the boards are the difficulties, for the campaign and for survival");
+    log("--- the boards are the difficulties, for the campaign and for survival, alone and as a team");
     const {groups} = game.world.resources.get(LeaderboardSettings), {difficulties, stages, records} = game.world.resources.get(TanksConfig), names = difficulties.map(({name}) => name);
-    const tables = [RecordTable.Solo, RecordTable.Survival] as const;
-    expect(groups.map(({id}) => id).join() === tables.map(table => soloLeaderboardOf(table, NORMAL).group).join(), `the groups are ${groups.map(({id}) => id).join(" and ")}`);
-    expect(groups.every(({boards}) => [...boards].sort().join() === [...names].sort().join()), `both have a board for each of ${names.join(", ")} and no other`);
+    expect(groups.map(({id}) => id).sort().join() === RECORD_TABLES.map(table => leaderboardOf(table, NORMAL).group).sort().join(), `the groups are ${groups.map(({id}) => id).join(" and ")}`);
+    expect(groups.every(({boards}) => [...boards].sort().join() === [...names].sort().join()), `each has a board for each of ${names.join(", ")} and no other`);
     expect(names.every(isBoardId), "every difficulty name is a usable board id");
     expect(groups.every(({min}) => min === records.minRecordedScore), "the lowest score online is the lowest the tables on this device keep");
-    expect(groups[0].details.find(({id}) => id === "stage")?.max === stages.length, "a campaign score can't be past the last stage");
+    const reachedBounds = (table: RecordTable, detail: string): number | undefined => groups.find(({id}) => id === leaderboardOf(table, NORMAL).group)?.details.find(({id}) => id === detail)?.max;
+    expect([RecordTable.Solo, RecordTable.Coop].every(table => reachedBounds(table, "stage") === stages.length), "a campaign score can't be past the last stage");
+    expect([RecordTable.Survival, RecordTable.CoopSurvival].every(table => reachedBounds(table, "wave") !== undefined), "a survival score has its wave");
+    const teamGroups = [RecordTable.Coop, RecordTable.CoopSurvival].map(table => leaderboardOf(table, NORMAL).group);
+    expect(groups.every(({id, players}) => (players === LeaderboardPlayers.Team) === teamGroups.includes(id)), "only the co-op groups are for teams");
 }
 
 async function checkCampaign(game: TanksGame): Promise<void> {

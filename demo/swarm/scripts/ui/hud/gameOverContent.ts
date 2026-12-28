@@ -1,12 +1,12 @@
 import type {World} from "@jsengine/engine/core";
-import type {ScoreResult} from "@jsengine/engine/leaderboards";
+import type {BoardResult} from "@jsengine/engine/leaderboards";
 import {COLUMN_METRICS, formatHudLines, formatHudText, lineWidthUnits} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {GameOverLayout, StatRow, SwarmConfig} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
 import {gameOverScoresText} from "./hudScoreTables";
 import type {HighScoreText} from "../../progress/highScoreText";
-import {sentRunResultOf} from "../../progress/onlineScores";
+import {runResultOf} from "../../progress/onlineScores";
 import type {HudFrame} from "./hudValues";
 import type {TableColumn} from "./hudTable";
 import {nextUnlockLines} from "./nextUnlock";
@@ -21,7 +21,7 @@ export interface GameOverContent {
     readonly facts: readonly TableColumn[];
     readonly augments: readonly string[];
     readonly scores: HighScoreText;
-    readonly online: ScoreResult;
+    readonly online: BoardResult;
     readonly nextUnlock: readonly string[];
 }
 
@@ -57,7 +57,7 @@ export function gameOverContent(world: World, frame: HudFrame, layout: GameOverL
         facts: factColumns(config, banner.facts, layout.factRows, values),
         augments: owned.length === 0 ? formatHudLines(banner.noAugmentLines, values) : packedLines(owned, layout.augmentSeparator, Math.min(layout.augmentColumns, columns)),
         scores: gameOverScoresText(world, config, frame.names.difficulty, layout.scoreRows),
-        online: sentRunResultOf(world),
+        online: runResultOf(world),
         nextUnlock: nextUnlockLines(world, config, frame.state, frame.names.difficulty),
     };
 }

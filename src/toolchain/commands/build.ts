@@ -17,10 +17,12 @@ import {
 import type {BundleFeatureResult, TargetFeatureReport} from "../build/featureReport";
 import {checkTerminalBuild} from "../build/terminalBuild";
 import {buildWebSite, regenerateCheckedProjects} from "../build/webBuild";
+import type {WebBuildOptions} from "../build/webBuild";
 import {buildGameServers} from "../build/gameServerBuild";
+import {matchServersOf} from "../build/gameServerScripts";
 import {buildWindowSite} from "../launch/windowLaunch";
 import {projectFolderOf} from "../project";
-import {repoRelative} from "../repoPaths";
+import {repoRelative, webDistOf} from "../repoPaths";
 import {BACKEND_OPTION, backendFor, BUILD_TARGETS, editorSimulationOf, PROJECT_OPTION, SIMULATE_OPTION, targetOf} from "../targets";
 import type {EditorSimulation, RunTarget, Target} from "../targets";
 import {requireScope} from "./command";
@@ -75,6 +77,12 @@ async function builtWindowFeatures(project: string | undefined): Promise<TargetF
     await buildGameServers(project);
     console.log(`bundled ${repoRelative(built.mainProcess)}`);
     return built.features;
+}
+
+async function builtWebFeatures(options: WebBuildOptions): Promise<TargetFeatureReport> {
+    const features = await buildWebSite(options);
+    if (options.prod) await buildGameServers(options.project, matchServersOf(webDistOf(options.prod)));
+    return features;
 }
 
 function siteProjectOf(projectOption: string | undefined): string | undefined {
@@ -181,7 +189,7 @@ export async function buildCommand(args: readonly string[]): Promise<CommandResu
         case "web": {
             const prod = options.flag("prod");
             const regenerate = !options.flag(NO_GENERATE_OPTION);
-            return await finishFeatureCheck(target, jsonReport, () => buildWebSite({prod, target, project: siteProjectOf(options.value("project")), regenerate}));
+            return await finishFeatureCheck(target, jsonReport, () => builtWebFeatures({prod, target, project: siteProjectOf(options.value("project")), regenerate}));
         }
         case "window":
             return await finishFeatureCheck(target, jsonReport, () => builtWindowFeatures(siteProjectOf(options.value("project"))));

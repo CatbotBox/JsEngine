@@ -40,6 +40,7 @@ export class GhostReceiveSystem extends System {
     private receivedStates = new Float64Array(0);
     private state = NO_STATE;
     private locallySpawnedGhostReported = false;
+    private wasConnected = false;
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -68,7 +69,9 @@ export class GhostReceiveSystem extends System {
         ghosts.expirePredictedSpawns(commands);
         stats.ghostCount = ghosts.ghostCount;
         stats.predictedSpawnMissCount = ghosts.predictedSpawnMissCount;
-        if (client.state === NetworkClientState.Connected) this.reportLocallySpawnedGhost();
+        const isConnected = client.state === NetworkClientState.Connected;
+        if (isConnected && this.wasConnected) this.reportLocallySpawnedGhost();
+        this.wasConnected = isConnected;
     }
 
     private reportLocallySpawnedGhost(): void {

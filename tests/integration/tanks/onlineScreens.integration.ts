@@ -394,7 +394,7 @@ async function checkPhone(phone: PhoneScreen): Promise<void> {
     log(`--- everything stays clear of the covered edges of ${phone.label}`);
     const site = siteThatKeepsScores();
     site.list = json(pageOf(PLAYER_COUNT * TEN_ROWS, BEST_SURVIVORS, LAST_SURVIVOR));
-    const game = await startTanks({site, window: phone, covered: phone.covered, playerName: NO_NAME}), {world, driver} = game;
+    const game = await startTanks({site, window: phone, playerName: NO_NAME}), {world, driver} = game;
     const tap = async (action: TanksMenuAction): Promise<void> => {
         const point = centerOf(world, menuButtonOf(world, action));
         pressPointer(world, point, PointerKind.Touch);

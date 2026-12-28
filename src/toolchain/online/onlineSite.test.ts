@@ -14,6 +14,9 @@ const SITE = "https://games.example";
 const PROXY = "127.0.0.1";
 const GAME = "marble";
 const LEVELS = {id: "levels", best: "Lowest", min: 1, max: 600000, details: [{id: "falls", max: 99}], boards: ["one", "two"]};
+const TEAMS = {id: "coop", players: "Team", best: "Highest", min: 1, max: 1000, details: [{id: "wave", max: 50}], boards: ["hard"]};
+const TEAM_SCORE = {group: "coop", board: "hard", score: 700, details: {wave: 3}};
+const TEAM_BOARD = `/${leaderboardPath(GAME, TEAM_SCORE)}`;
 const BOARD = `/${leaderboardPath(GAME, {group: "levels", board: "one"})}`;
 const OFFER = `/${onlineOfferPath(GAME)}`;
 const JSON_TYPE = "application/json";
@@ -251,6 +254,47 @@ describe("online scores over HTTP", () => {
         expect([errors.length, errors.some(error => error.includes("Secretive") || error.includes("77"))]).toEqual([1, false]);
         rmSync(dataFolder, {recursive: true});
         expect((await post("Mia", 1)).status).toBe(200);
+    });
+
+    test("a team's score is kept with the names of its players, and read like any other", async () => {
+        writeBuiltGame(siteFolder, GAME, [LEVELS, TEAMS]);
+        online.keepTeamScore(GAME, TEAM_SCORE, ["Tom", undefined, "Mia"]);
+        online.keepTeamScore(GAME, {...TEAM_SCORE, score: 600}, ["mia", "tom"]);
+        const row = {place: 1, name: "Tom, Mia", score: 700, details: {wave: 3}};
+        expect([await pageAt(TEAM_BOARD), await pageAt(`${TEAM_BOARD}?name=MIA`), await pageAt(`${TEAM_BOARD}?name=Ida`)]).toEqual([{count: 1, rows: [row]}, {count: 1, rows: [row], own: row}, {count: 1, rows: [row]}]);
+    });
+
+    test("a team's score that doesn't fit is dropped without a word", async () => {
+        writeBuiltGame(siteFolder, GAME, [LEVELS, TEAMS]);
+        const team = ["Tom", "Mia"], long = "x".repeat(1_000_000), nested = {wave: {wave: 3}} as unknown as Record<string, number>;
+        const {logs, warnings, errors} = await capturedConsole(async () => {
+            const wrong = [
+                {score: 0}, {score: 1001}, {score: Number.NaN}, {details: {}}, {details: {wave: 51}}, {details: {wave: 3, more: 1}}, {details: nested}, {board: "easy"}, {board: long}, {group: long}, {group: "__proto__", board: "constructor"},
+                {group: "levels", board: "one", details: DETAILS},
+            ];
+            for (const change of wrong) online.keepTeamScore(GAME, {...TEAM_SCORE, ...change}, team);
+            for (const names of [[], ["Mia"], [undefined, undefined], ["...", ""]]) online.keepTeamScore(GAME, TEAM_SCORE, names);
+            for (const game of ["swarm", "tetris", "../marble", long]) online.keepTeamScore(game, TEAM_SCORE, team);
+        });
+        expect([logs, warnings, errors, existsSync(dataFolder)]).toEqual([[], [], [], false]);
+    });
+
+    test("a page can't post to a team's board", async () => {
+        writeBuiltGame(siteFolder, GAME, [LEVELS, TEAMS]);
+        for (const name of ["Mia", "Mia, Tom"]) await expectRefused(await postBody(JSON.stringify({...TEAM_SCORE, name}), {path: TEAM_BOARD}), 404, name);
+        expect(await pageAt(TEAM_BOARD)).toEqual({count: 0, rows: []});
+    });
+
+    test("a store that fails never reaches the match, and is logged once without names or scores", async () => {
+        writeBuiltGame(siteFolder, GAME, [LEVELS, TEAMS]);
+        mkdirSync(scoresFileIn(dataFolder), {recursive: true});
+        const {errors} = await capturedConsole(async () => {
+            for (let count = 0; count < 100; count++) online.keepTeamScore(GAME, TEAM_SCORE, ["Secretive", "Mia"]);
+        });
+        expect([errors.length, errors.some(error => ["Secretive", "Mia", "700"].some(part => error.includes(part)))]).toEqual([1, false]);
+        rmSync(dataFolder, {recursive: true});
+        online.keepTeamScore(GAME, TEAM_SCORE, ["Secretive", "Mia"]);
+        expect((await pageAt(TEAM_BOARD)).count).toBe(1);
     });
 
     test("a rebuilt game answers with its new boards", async () => {

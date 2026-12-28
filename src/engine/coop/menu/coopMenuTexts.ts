@@ -6,22 +6,33 @@ import {formatHudText} from "../../ui/text/hudText";
 import {COLUMN_METRICS} from "../../ui/text/textMetrics";
 import {wrapTextLines} from "../../ui/text/wrapTextLines";
 import {shownCoopAddress} from "../coopNotices";
-import {coopSessionOf, CoopStage} from "../coopSession";
+import {CoopRole, coopSessionOf, CoopStage} from "../coopSession";
 import type {CoopSession} from "../coopSession";
 import {coopSettingsOf} from "../coopSettings";
+import {isQuickPlayOffered} from "../quickPlay/quickPlayOffer";
 import type {CoopAddressEditor} from "./coopAddressEditor";
 import {CoopMenuTextRole, CoopMenuView} from "./coopMenuComponents";
+import type {CoopMenuHintRole, CoopMenuWrittenRole} from "./coopMenuComponents";
+
+export interface CoopMenuLabels {
+    readonly host: string;
+    readonly quickPlay: string;
+}
 
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
 
 export function coopMenuViewOf(session: CoopSession): CoopMenuView {
     if (session.notice !== undefined) return CoopMenuView.Notice;
-    const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
+    const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.FindingMatch || session.stage === CoopStage.Connecting;
     return busy && !session.leaving ? CoopMenuView.Busy : CoopMenuView.Join;
 }
 
-function viewHolding(role: CoopMenuTextRole): CoopMenuView {
+export function isCoopMenuHint(role: CoopMenuTextRole): role is CoopMenuHintRole {
+    return role === CoopMenuTextRole.Hint || role === CoopMenuTextRole.QuickPlayHint;
+}
+
+function viewHolding(role: CoopMenuWrittenRole): CoopMenuView {
     switch (role) {
         case CoopMenuTextRole.Busy:
             return CoopMenuView.Busy;
@@ -40,13 +51,18 @@ function hostNoteOf(world: World, host: string): string {
     return formatHudText(hintTextFor(settings.hostNote, lastInputDeviceOf(world)), {host, port: local!.defaultPort});
 }
 
+function quickPlayNoteOf(world: World, quickPlay: string): string {
+    return isQuickPlayOffered(world) ? formatHudText(hintTextFor(coopSettingsOf(world).match.note, lastInputDeviceOf(world)), {quickPlay}) : NO_TEXT;
+}
+
 function busyTextOf(world: World, session: CoopSession): string {
     const settings = coopSettingsOf(world);
+    if (session.role === CoopRole.Matched) return settings.match.finding;
     if (session.stage === CoopStage.StartingServer) return formatHudText(settings.startingServer, {port: session.port});
     return formatHudText(settings.connecting, {address: shownCoopAddress(settings, session)});
 }
 
-function textOf(world: World, role: CoopMenuTextRole, editor: CoopAddressEditor, host: string): string {
+function textOf(world: World, role: CoopMenuWrittenRole, editor: CoopAddressEditor, labels: CoopMenuLabels): string {
     const session = coopSessionOf(world), settings = coopSettingsOf(world);
     switch (role) {
         case CoopMenuTextRole.Recent:
@@ -54,7 +70,9 @@ function textOf(world: World, role: CoopMenuTextRole, editor: CoopAddressEditor,
         case CoopMenuTextRole.Problem:
             return editor.problem;
         case CoopMenuTextRole.HostNote:
-            return hostNoteOf(world, host);
+            return hostNoteOf(world, labels.host);
+        case CoopMenuTextRole.QuickPlayNote:
+            return quickPlayNoteOf(world, labels.quickPlay);
         case CoopMenuTextRole.Busy:
             return busyTextOf(world, session);
         case CoopMenuTextRole.NoticeHeading:
@@ -64,7 +82,7 @@ function textOf(world: World, role: CoopMenuTextRole, editor: CoopAddressEditor,
     }
 }
 
-export function coopMenuTextIn(view: CoopMenuView, world: World, role: CoopMenuTextRole, editor: CoopAddressEditor, host: string): string | undefined {
+export function coopMenuTextIn(view: CoopMenuView, world: World, role: CoopMenuWrittenRole, editor: CoopAddressEditor, labels: CoopMenuLabels): string | undefined {
     if (viewHolding(role) !== view) return undefined;
-    return wrapTextLines(textOf(world, role, editor, host), coopSettingsOf(world).textColumns, COLUMN_METRICS).join(LINE_SEPARATOR);
+    return wrapTextLines(textOf(world, role, editor, labels), coopSettingsOf(world).textColumns, COLUMN_METRICS).join(LINE_SEPARATOR);
 }

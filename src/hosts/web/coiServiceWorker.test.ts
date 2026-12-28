@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {ONLINE_FOLDER} from "../../engine/leaderboards/onlineProtocol";
+import {ONLINE_FOLDER} from "../../engine/online/onlineAddress";
 import {describe, expect, test} from "../../engine/testing/harness";
 
 const SOURCE = readFileSync(join(__dirname, "coi-serviceworker.js"), "utf8");

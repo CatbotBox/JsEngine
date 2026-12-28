@@ -6,9 +6,28 @@
     "groups": [
       {
         "id": "solo",
+        "players": "One",
         "best": "Highest",
         "min": 1,
         "max": 75000000,
+        "details": [
+          {
+            "id": "wave",
+            "max": 1000
+          }
+        ],
+        "boards": [
+          "NORMAL",
+          "HARD",
+          "EASY"
+        ]
+      },
+      {
+        "id": "coop",
+        "players": "Team",
+        "best": "Highest",
+        "min": 1,
+        "max": 200000000,
         "details": [
           {
             "id": "wave",
@@ -32,6 +51,8 @@
     "bestPlace": "online: your best is {place} of {count}",
     "outsideList": "online: outside the best {count}",
     "needsName": "ENTER A NAME TO SHARE THIS SCORE",
+    "teamPlace": "online: your best team is {place} of {count}",
+    "teamNeedsName": "ENTER A NAME FOR YOUR NEXT MATCH",
     "playerName": "NAME: {name}",
     "noPlayerName": "ENTER A NAME",
     "nameHeading": "Y O U R   N A M E",

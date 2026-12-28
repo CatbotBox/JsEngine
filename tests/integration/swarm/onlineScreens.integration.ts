@@ -300,7 +300,7 @@ async function expectUncovered(game: OnlineSwarm, panelName: string, what: strin
 
 async function checkPhone(phone: PhoneScreen): Promise<void> {
     log(`--- the longest texts on ${phone.label}, with covered edges`);
-    const site = siteWithWidestList(), game = await startOnlineWindow(site, phone, phone.covered), {world} = game;
+    const site = siteWithWidestList(), game = await startOnlineWindow(site, phone), {world} = game;
     fillLocalTable(game);
     if (phone.hasTouchControls) connectTouchControls(world);
     expect(await game.play(), "a run starts");

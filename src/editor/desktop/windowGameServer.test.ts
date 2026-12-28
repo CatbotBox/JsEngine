@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {failureOf, nextTask, waitUntil} from "../../engine/testing/promises";
+import {HostedServerReach} from "../../hosts/server";
 import type {HostedGameServerReport, HostedGameServerRequest} from "../../hosts/server";
 import {GAME_SERVER_ENDED_STARTING, GAME_SERVER_START_REPLACED, WindowGameServer} from "./windowGameServer";
 import type {GameServerProcess} from "./windowGameServer";
@@ -68,12 +69,12 @@ class Fixture {
 }
 
 describe("WindowGameServer", () => {
-    test("starts no process until a start, then hands it the port and the game's own folder", async () => {
+    test("starts no process until a start, then hands it the port, the game's own folder and the local network", async () => {
         const fixture = new Fixture();
         expect([fixture.processes.length, fixture.server.isRunning]).toEqual([0, false]);
         const starting = fixture.server.start(PORT);
         await nextTask();
-        expect(fixture.latest.requests).toEqual([{kind: "start", port: PORT, directory: DATA}]);
+        expect(fixture.latest.requests).toEqual([{kind: "start", port: PORT, directory: DATA, reach: HostedServerReach.LocalNetwork}]);
         fixture.latest.report({kind: "listening", port: PORT, lanAddresses: LAN_ADDRESSES});
         expect([await starting, fixture.server.isRunning]).toEqual([{id: 1, port: PORT, lanAddresses: LAN_ADDRESSES}, true]);
     });

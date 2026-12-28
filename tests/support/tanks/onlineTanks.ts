@@ -2,11 +2,11 @@ import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {PixelRenderSettings} from "../../../src/backends/pixels";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
-import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {Key} from "../../../src/engine/input";
 import {leaderboardsOf} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NetworkClient} from "../../../src/engine/network";
+import type {NetworkClientTransport} from "../../../src/engine/network";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import type {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
@@ -23,6 +23,7 @@ import type {RecordTable} from "../../../demo/tanks/scripts/progress/progress";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {startCellsDemo, startPixelsDemo, TANKS_PROJECT} from "../demoProjects";
 import {PhonePixelPresenter} from "../phoneScreens";
+import type {ScreenWindow} from "../phoneScreens";
 import {TerminalScreen} from "../terminalScreen";
 import type {ScreenUnits} from "../uiPanels";
 import {TanksDriver} from "./tanksDriver";
@@ -36,6 +37,7 @@ export const TERMINAL_SIZE: ScreenUnits = {columns: 80, rows: 24};
 export const TERMINAL_LAYOUT: ScreenUnits = {columns: 80, rows: 23};
 export const MAX_WAIT_FRAMES = 600;
 
+const KEEP_LAST_FRAME = 1;
 const BOT_KILLS_TO_END = 99;
 const NO_LIVES = 0;
 const SETTLE_FRAMES = 5;
@@ -50,9 +52,9 @@ export interface SentPost {
 export interface TanksStart {
     readonly site?: PlatformSite;
     readonly network?: MemoryNetwork;
+    readonly clientTransport?: NetworkClientTransport;
     readonly afterStep?: () => void;
-    readonly window?: PixelPresenterSize;
-    readonly covered?: CoveredScreenEdges;
+    readonly window?: ScreenWindow;
     readonly playerName?: string;
 }
 
@@ -152,14 +154,17 @@ export class TanksGame {
     }
 }
 
-export async function startTanks({site, network, afterStep, window, covered, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
-    const terminal = new MemoryTerminal(TERMINAL_SIZE), store = tipsSeenStore();
+export async function startTanks({site, network, clientTransport = network?.clientTransport, afterStep, window, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
+    const terminal = new MemoryTerminal(TERMINAL_SIZE), store = tipsSeenStore(), presenter = window === undefined ? undefined : new PhonePixelPresenter(window, window.covered);
     const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files, site})}).createDebugWorld();
     await insertSaveData(world, store);
-    if (network !== undefined) world.resources.insert(new NetworkClient(network.clientTransport, network.now));
-    if (window === undefined) await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
-    else await startPixelsDemo(world, new PhonePixelPresenter(window, covered), TANKS_PROJECT);
-    const driver = new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows), afterStep);
+    if (network !== undefined && clientTransport !== undefined) world.resources.insert(new NetworkClient(clientTransport, network.now));
+    if (presenter === undefined) await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
+    else await startPixelsDemo(world, presenter, TANKS_PROJECT);
+    const driver = new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows), () => {
+        presenter?.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
+        afterStep?.();
+    });
     const game = new TanksGame(world, driver, site instanceof ScriptedSite ? site : new ScriptedSite(SITE_FOLDER), store);
     await game.settle();
     if (site !== undefined && playerName !== NO_NAME) leaderboardsOf(world).rename(playerName);

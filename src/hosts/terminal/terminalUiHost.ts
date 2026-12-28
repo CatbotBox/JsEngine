@@ -7,6 +7,7 @@ const SET_SELECTION_DATA = "52";
 const CLIPBOARD_SELECTION = "c";
 const PARAMETER_SEPARATOR = ";";
 const WORLD_HANDLES_CLIPBOARD_KEYS = false;
+const ASSUMED_WRITTEN = true;
 
 function base64OfUtf8(text: string): string {
     const bytes = new TextEncoder().encode(text);
@@ -23,7 +24,10 @@ export function terminalUiHost(output: Pick<TerminalOutput, "write">): UiHost {
     return new UiHost({
         clipboard: {
             nativeEvents: WORLD_HANDLES_CLIPBOARD_KEYS,
-            writeText: text => output.write(osc52ClipboardWrite(text)),
+            writeText: async text => {
+                output.write(osc52ClipboardWrite(text));
+                return ASSUMED_WRITTEN;
+            },
         },
     });
 }

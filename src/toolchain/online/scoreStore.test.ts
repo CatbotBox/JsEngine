@@ -11,6 +11,7 @@ const GAME = "marble";
 const LEVEL = {group: "levels", board: "one"};
 const OTHER_LEVEL = {group: "levels", board: "two"};
 const {Highest, Lowest} = LeaderboardBest;
+const TEAMS = {group: "teams", board: "hard"};
 const PERMISSION_BITS = 0o777;
 const NEWER_FORMAT = 2;
 const HAS_PERMISSIONS = process.platform !== "win32";
@@ -25,6 +26,14 @@ function keep(name: string, score: number, best = Highest, key = LEVEL, game = G
 
 function page(nameOrNone?: string, best = Highest, key = LEVEL, game = GAME): LeaderboardPage {
     return store.page(game, key, best, nameOrNone);
+}
+
+function keepTeam(name: string, score: number, best = Highest): void {
+    store.keepTeam(GAME, TEAMS, best, {name, score, details: {wave: score % 7}});
+}
+
+function teams(nameOrNone?: string): LeaderboardPage {
+    return page(nameOrNone, Highest, TEAMS);
 }
 
 function addsPlayer(name: string, score: number): boolean {
@@ -165,6 +174,48 @@ describe("the score store", () => {
         expect([store.remove("MIA", {game: GAME, ...LEVEL}), store.remove("mia", undefined), store.remove("mia", undefined)]).toEqual([1, 2, 0]);
         expect([store.clear({game: GAME, ...LEVEL}), store.clear({game: GAME, ...LEVEL})]).toEqual([1, 0]);
         expect(store.boards(undefined).map(({path}) => path)).toEqual(["marble/levels/two"]);
+    });
+
+    test("keeps one row a team, whatever the order and case of its names, with its best score", () => {
+        keepTeam("Tom, Mia", 20);
+        keepTeam("mia, TOM", 10);
+        keepTeam("Tom, Mia, Ida", 15);
+        keepTeam("Mia", 5);
+        expect(shown(teams().rows)).toEqual(["1 Tom, Mia 20", "2 Tom, Mia, Ida 15", "3 Mia 5"]);
+        keepTeam("mia, TOM", 21);
+        expect(teams().rows[0]).toEqual({place: 1, name: "mia, TOM", score: 21, details: {wave: 0}});
+    });
+
+    test("has as own row the best team of the asking player, by the whole name", () => {
+        for (const [name, score] of [["Tom, Mia", 20], ["Mia, Ida", 30], ["Miae, Tom", 40]] as const) keepTeam(name, score);
+        expect(["mia", "TOM", "ida", "Mi", "e", "", undefined].map(name => teams(name).own?.name)).toEqual(["Mia, Ida", "Miae, Tom", "Mia, Ida", undefined, undefined, undefined, undefined]);
+        for (let index = 1; index <= 12; index++) keepTeam(`P${index}, Q`, 100 + index);
+        const {rows, own} = teams("Mia");
+        expect([rows.length, own?.place, own?.name]).toEqual([10, 14, "Mia, Ida"]);
+    });
+
+    test("leaves teams alone when one of their players writes the name in another way", () => {
+        keepTeam("Mia, Tom", 20);
+        keepTeam("Mia", 10);
+        expect(addsPlayer("Mia", 1)).toBe(true);
+        keep("MIA", 5);
+        keepTeam("mia", 3);
+        expect([shown(teams().rows), shown(page().rows)]).toEqual([["1 Mia, Tom 20", "2 Mia 10"], ["1 MIA 5"]]);
+    });
+
+    test("keeps the best teams of a full board", () => {
+        for (let index = 1; index <= MOST_KEPT_ROWS + 1; index++) keepTeam(`P${index}, Mia`, index);
+        expect([teams("P1").own, teams("P2").own?.place, teams("mia").own?.place, teams().count]).toEqual([undefined, MOST_KEPT_ROWS, 1, MOST_KEPT_ROWS]);
+    });
+
+    test("removes a player with the teams the player was in, or one team", () => {
+        for (const name of ["Mia, Tom", "Tom, Ida, Mia", "Ida, Tom", "Mia", "Miae, Tom"]) keepTeam(name, 20);
+        keep("Mia", 20);
+        keep("Tom", 10);
+        expect([store.removeTeam("tom, MIA", {game: "tanks", ...TEAMS}), store.removeTeam("tom, MIA", {game: GAME, ...TEAMS}), store.removeTeam("tom, MIA", undefined)]).toEqual([0, 1, 0]);
+        expect(teams().count).toBe(4);
+        expect([store.remove("mia", {game: GAME, ...TEAMS}), store.remove("mia", undefined)]).toEqual([2, 1]);
+        expect([teams().rows, page().rows].map(rows => rows.map(({name}) => name))).toEqual([["Ida, Tom", "Miae, Tom"], ["Tom"]]);
     });
 
     test("takes hostile text as text", () => {

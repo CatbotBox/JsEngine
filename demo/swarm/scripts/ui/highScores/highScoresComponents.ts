@@ -3,6 +3,8 @@ import type {Entity} from "@jsengine/engine/core";
 import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
+const NO_COLUMNS = 0;
+
 export const SwarmHighScoresAction = {
     ShowDevice: "showDevice",
     ShowOnline: "showOnline",
@@ -23,6 +25,7 @@ export class SwarmHighScoresButton extends MenuButtonComponent {
 export class SwarmHighScoresMenu extends Component {
     public static readonly category = SWARM_CATEGORY;
 
+    public panel: Entity = NULL_ENTITY;
     public deviceTab: Entity = NULL_ENTITY;
     public onlineTab: Entity = NULL_ENTITY;
     public difficulty: Entity = NULL_ENTITY;
@@ -36,6 +39,16 @@ export class SwarmHighScoresMenu extends Component {
     public hint: Entity = NULL_ENTITY;
     public status: Entity = NULL_ENTITY;
     public name: Entity = NULL_ENTITY;
+}
+
+export class SwarmHighScoresWidths extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public panelColumns = NO_COLUMNS;
+    public playerNameColumns = NO_COLUMNS;
+    public teamNameColumns = NO_COLUMNS;
+    public widePanelColumns = NO_COLUMNS;
+    public wideTeamNameColumns = NO_COLUMNS;
 }
 
 export class SwarmOnlineScoreRow extends Component {

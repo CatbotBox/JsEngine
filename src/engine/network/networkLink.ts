@@ -1,5 +1,7 @@
 import {NetworkCloseReason} from "./networkCloseReason";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
+import {ReceiveAllowance} from "./receiveAllowance";
+import type {ReceiveLimits} from "./receiveAllowance";
 
 export const NetworkLinkState = {
     Connecting: "connecting",
@@ -50,13 +52,16 @@ export class NetworkLink implements NetworkTransportHandlers {
     private lastPingSentMs = Number.NEGATIVE_INFINITY;
     private readonly incoming: Uint8Array[] = [];
     private nextIncomingIndex = 0;
+    private readonly allowanceOrNone: ReceiveAllowance | undefined;
     private readonly timestampBytes = new Uint8Array(TIMESTAMP_BYTES);
     private readonly timestampView = new DataView(this.timestampBytes.buffer);
 
     public constructor(
         private readonly nowMs: () => number,
         private readonly settings: NetworkLinkSettings = DEFAULT_NETWORK_LINK_SETTINGS,
+        limitsOrNone?: ReceiveLimits,
     ) {
+        this.allowanceOrNone = limitsOrNone === undefined ? undefined : new ReceiveAllowance(limitsOrNone, nowMs, settings.maxMessageBytes);
     }
 
     public get state(): NetworkLinkState {
@@ -127,7 +132,7 @@ export class NetworkLink implements NetworkTransportHandlers {
         const now = this.nowMs();
         const silentMs = now - this.lastReceivedMs;
         if (silentMs > this.settings.timeoutMs) {
-            this.closeWith(NetworkCloseReason.TimedOut, `nothing received for ${silentMs} ms, above the ${this.settings.timeoutMs} ms timeout`);
+            this.closeWith(NetworkCloseReason.TimedOut, `nothing received for ${Math.round(silentMs)} ms, above the ${this.settings.timeoutMs} ms timeout`);
             return;
         }
         if (this._state === NetworkLinkState.Open && now - this.lastPingSentMs >= this.settings.pingIntervalMs) {
@@ -157,6 +162,11 @@ export class NetworkLink implements NetworkTransportHandlers {
         this.lastReceivedMs = this.nowMs();
         if (frame.length > this.settings.maxMessageBytes) {
             this.closeWith(NetworkCloseReason.MessageTooLarge, `received a ${frame.length}-byte frame, above the ${this.settings.maxMessageBytes}-byte message cap`);
+            return;
+        }
+        const allowance = this.allowanceOrNone;
+        if (allowance !== undefined && !allowance.takes(frame.length)) {
+            this.closeWith(NetworkCloseReason.TooManyMessages, `received more than ${allowance.exceededText} a second`);
             return;
         }
         if (frame.length === 0) {

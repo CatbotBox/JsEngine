@@ -21,6 +21,7 @@ export const TanksMenuAction = {
     CancelReset: "cancelReset",
     Resume: "resume",
     RestartStage: "restartStage",
+    CopyInvite: "copyInvite",
     Retry: "retry",
     QuitToTitle: "quitToTitle",
     QuitGame: "quitGame",
@@ -38,6 +39,14 @@ export class TanksMenuButton extends MenuButtonComponent {
     public static readonly category = TANKS_CATEGORY;
 
     public action: TanksMenuAction = TanksMenuAction.Play;
+}
+
+export class TanksRunLabel extends Component {
+    public static readonly category = TANKS_CATEGORY;
+}
+
+export class TanksQuickPlayRow extends Component {
+    public static readonly category = TANKS_CATEGORY;
 }
 
 export class TanksMenuHeading extends Component {

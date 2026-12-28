@@ -15,7 +15,7 @@ export interface UiTextInputState {
 
 export interface UiClipboardHost {
     readonly nativeEvents: boolean;
-    writeText?(text: string): void;
+    writeText?(text: string): Promise<boolean>;
     setCopyText?(text: string): void;
 }
 

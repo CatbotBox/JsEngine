@@ -1,7 +1,8 @@
 import type {World} from "../core/world";
 import {formatHudText} from "../ui/text/hudText";
-import {leaderboardsOf, ScoreSendState} from "./leaderboards";
-import {leaderboardSettingsOf} from "./leaderboardSettings";
+import {LeaderboardListState, leaderboardsOf, ScoreSendState} from "./leaderboards";
+import type {LeaderboardList} from "./leaderboards";
+import {declaredGroupOf, LeaderboardPlayers, leaderboardSettingsOf} from "./leaderboardSettings";
 import type {LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
 import type {LeaderboardPage} from "./onlineProtocol";
 
@@ -17,6 +18,12 @@ export interface ScoreResult {
     readonly lineText: string;
     readonly needsName: boolean;
 }
+
+export interface BoardResult extends ScoreResult {
+    readonly nameButtonText: string;
+}
+
+const NO_BOARD_RESULT: BoardResult = {lineText: NO_LINE, needsName: false, nameButtonText: NO_NAME};
 
 export function ordinalText(place: number): string {
     const isTeen = Math.floor(place % HUNDRED / TEN) === TEENS_TENS_DIGIT;
@@ -55,4 +62,27 @@ export function scoreLineText(world: World, key: LeaderboardKey): string {
 export function scoreResultOf(world: World, key: LeaderboardKey): ScoreResult {
     const leaderboards = leaderboardsOf(world), needsName = leaderboards.offered && leaderboards.sentScoreOf(key)?.state === ScoreSendState.NeedsName;
     return {lineText: needsName ? NO_LINE : scoreLineText(world, key), needsName};
+}
+
+function teamLineText(settings: LeaderboardSettings, {state, page}: LeaderboardList): string {
+    switch (state) {
+        case LeaderboardListState.Loading:
+            return settings.loading;
+        case LeaderboardListState.Unreachable:
+            return settings.unreachable;
+        case LeaderboardListState.Ready:
+            return page?.own === undefined ? NO_LINE : formatHudText(settings.teamPlace, {place: ordinalText(page.own.place), count: page.count});
+    }
+}
+
+export function teamResultOf(world: World, key: LeaderboardKey): ScoreResult {
+    const leaderboards = leaderboardsOf(world), needsName = leaderboards.offered && leaderboards.playerName === NO_NAME;
+    const hasLine = leaderboards.offered && !needsName;
+    return {lineText: hasLine ? teamLineText(leaderboardSettingsOf(world), leaderboards.listOf(key)) : NO_LINE, needsName};
+}
+
+export function boardResultOf(world: World, keyOrNone: LeaderboardKey | undefined): BoardResult {
+    if (keyOrNone === undefined) return NO_BOARD_RESULT;
+    const settings = leaderboardSettingsOf(world), isForTeams = declaredGroupOf(settings.groups, keyOrNone)?.players === LeaderboardPlayers.Team;
+    return isForTeams ? {...teamResultOf(world, keyOrNone), nameButtonText: settings.teamNeedsName} : {...scoreResultOf(world, keyOrNone), nameButtonText: settings.needsName};
 }

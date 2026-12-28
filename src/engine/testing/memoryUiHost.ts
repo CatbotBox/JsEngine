@@ -2,6 +2,7 @@ import type {UiClipboardHost, UiHostMembers, UiTextInputHost, UiTextInputState} 
 import type {UiPointerShape} from "../ui/input/uiPointerShape";
 
 const WORLD_HANDLES_CLIPBOARD_KEYS = false;
+const WRITTEN = true;
 
 export interface MemoryUiHostOptions {
     readonly nativeClipboardEvents?: boolean;
@@ -22,8 +23,9 @@ export class MemoryUiHost implements UiHostMembers {
     public constructor(options: MemoryUiHostOptions = {}) {
         this.clipboard = {
             nativeEvents: options.nativeClipboardEvents ?? WORLD_HANDLES_CLIPBOARD_KEYS,
-            writeText: text => {
+            writeText: async text => {
                 this.writtenTexts.push(text);
+                return WRITTEN;
             },
             setCopyText: text => {
                 this.copyTexts.push(text);

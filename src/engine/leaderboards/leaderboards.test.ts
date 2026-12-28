@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {capturedConsole} from "../testing/consoleCapture";
+import {onlinePlayerNameOf} from "../online/onlinePlayer";
 import {nextTask} from "../testing/promises";
 import {MemorySaveDataStore} from "../saveData/memorySaveDataStore";
 import {LeaderboardListState, ScoreSendState} from "./leaderboards";
@@ -22,8 +23,10 @@ import {
     row,
     ScriptedSite,
     scoreUrl,
+    TEAM_HARD,
     text,
     unreachable,
+    WAVE,
     WAVES,
 } from "./leaderboardTestRig";
 import type {Reply} from "./leaderboardTestRig";
@@ -227,6 +230,39 @@ describe("submitted scores", () => {
         const {leaderboards} = await leaderboardRig(new ScriptedSite()), unknown = {group: "times", board: "course-9"};
         for (const use of [() => leaderboards.submit(unknown, 5000, GEMS), () => leaderboards.refresh(unknown), () => leaderboards.listOf(unknown), () => leaderboards.sentScoreOf(unknown), () => leaderboards.unsentScoreOf(unknown)]) expect(use).toThrow("times/course-9");
         expect(() => leaderboards.submit(COURSE_ONE, 5000, NO_DETAILS)).toThrow("times/course-1");
+    });
+});
+
+describe("the boards of teams", () => {
+    test("take no score of a page, now or kept from before", async () => {
+        const store = new MemorySaveDataStore(), {saveData} = await leaderboardRig(undefined, store);
+        saveData.save(ONLINE_SCORES_DOCUMENT, {playerName: MIA, offered: true, unsent: new Map([["teams/hard", {name: MIA, score: 700, details: WAVE}]])});
+        await saveData.flush();
+        const site = new ScriptedSite(), {leaderboards} = await leaderboardRig(site, store);
+        await settledAfter(leaderboards, () => leaderboards.connect());
+        expect(() => leaderboards.submit(TEAM_HARD, 700, WAVE)).toThrow(`"teams/hard" is for teams`);
+        expect([site.posts, leaderboards.sentScoreOf(TEAM_HARD), leaderboards.unsentScoreOf(TEAM_HARD)]).toEqual([[], undefined, undefined]);
+    });
+
+    test("have an own row while the player is in its team", async () => {
+        const site = new ScriptedSite(), {leaderboards} = await connectedRig(site, MIA), own = row(1, "Bo, mia", 700, WAVE);
+        site.list = json(pageOf(1, [own], own));
+        await settledAfter(leaderboards, () => leaderboards.refresh(TEAM_HARD));
+        expect(leaderboards.listOf(TEAM_HARD).page?.own).toEqual(own);
+        await settledAfter(leaderboards, () => leaderboards.rename("Al"));
+        expect(leaderboards.listOf(TEAM_HARD).page?.own).toBeUndefined();
+    });
+});
+
+describe("the player's name", () => {
+    test("is shared with the rest of the page, from the save data and after each change", async () => {
+        const store = new MemorySaveDataStore(), first = await leaderboardRig(new ScriptedSite(), store);
+        expect(onlinePlayerNameOf(first.world)).toBeUndefined();
+        await settledAfter(first.leaderboards, () => first.leaderboards.connect());
+        await settledAfter(first.leaderboards, () => first.leaderboards.rename(" Mia "));
+        expect([first.leaderboards.rename("..."), onlinePlayerNameOf(first.world)]).toEqual([false, MIA]);
+        await first.saveData.flush();
+        expect(onlinePlayerNameOf((await leaderboardRig(new ScriptedSite(), store)).world)).toBe(MIA);
     });
 });
 

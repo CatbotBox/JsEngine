@@ -60,6 +60,18 @@ test("a press ends a composition before the press arrives, and typing goes on in
     expect([page.registrations.length, page.container.registrations.length]).toEqual([0, 1]);
 });
 
+test("a copy event finds the text to write, and the selection's copy text is back after it, also when the browser refuses", async () => {
+    const page = new FakePage(), supplied: string[] = [], answers = [true, false];
+    const execCommand = (): boolean => {
+        supplied.push(page.host.copyText);
+        return answers[supplied.length - 1];
+    };
+    Object.assign(page, {defaultView: {navigator: {}}, execCommand});
+    page.host.setCopyText("selected");
+    for (const answer of answers) expect([await page.host.writeClipboardText("link"), page.host.copyText]).toEqual([answer, "selected"]);
+    expect(supplied).toEqual(["link", "link"]);
+});
+
 describe("DomUiHost caret placement", () => {
     test("a caret rect in screen units maps to client pixels of the cell area", () => {
         expect(caretClientRect({x: 2.5, y: 3, width: 1, height: 1}, AREA)).toEqual({left: 35, top: 80, width: 10, height: 20});

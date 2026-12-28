@@ -70,6 +70,8 @@ describe("messages from the page to the world", () => {
         ["input is a list of engine input events, each one validated", "inputEvents", [{events: [UP_PRESSED, TYPED_X]}, {events: []}], [{}, {events: "keyDown"}, {events: [UP_PRESSED, {...UP_PRESSED, key: "hyper"}]}]],
         ["presented may return an ArrayBuffer", "presented", [{}, {returnedBuffer: new ArrayBuffer(8)}], [{returnedBuffer: new Uint8ClampedArray(8)}, {returnedBuffer: null}]],
         ["a data asset reload carries the project paths, each a string", "reloadDataAssets", [{paths: ["assets/config.asset.json"]}, {paths: []}], [{}, {paths: "assets/config.asset.json"}, {paths: [7]}]],
+        ["the answer to a copy says which one and whether it was written", "clipboardWritten", [{copyId: 0, written: true}, {copyId: 3, written: false}],
+            [{}, {copyId: 0}, {written: true}, {copyId: -1, written: true}, {copyId: 0, written: "yes"}]],
         ["a new gpu canvas is an OffscreenCanvas", "gpuCanvas", [{canvas: offscreenCanvas()}], [{}, {canvas: {}}, {canvas: null}]],
         ["a polled world's host sends triggers", "trigger", [{}], []],
     ]);
@@ -83,7 +85,7 @@ describe("messages from the world to the page", () => {
         ["a status has text", "status", [{text: "Loading"}], [{}, {text: 7}]],
         ["copy text is text, also when empty", "clipboardText", [{text: "copied"}, {text: ""}], [{}]],
         ["a query parameter to forget has a name", "forgetQueryParameter", [{name: "code"}], [{}, {name: 7}]],
-        ["text for the clipboard is text", "writeClipboard", [{text: "copied"}], [{}, {text: 7}]],
+        ["text for the clipboard is text and numbers its copy", "writeClipboard", [{text: "copied", copyId: 0}], [{copyId: 0}, {text: 7, copyId: 0}, ...[undefined, -1, 0.5, "0"].map(copyId => ({text: "copied", copyId}))]],
         ["an error has a message", "error", [{message: "boom"}], [{}]],
         ["a WebGPU failure has a message", "gpuUnavailable", [{message: "no adapter"}], [{}]],
         ["the text input state is a caret rect or none", "textInputState", [{caretRect}, {caretRect: null}], [{}, ...[{...caretRect, x: Number.NaN}, {...caretRect, width: -1}, {...caretRect, height: undefined}].map(rect => ({caretRect: rect}))]],

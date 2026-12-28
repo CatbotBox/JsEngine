@@ -1,10 +1,11 @@
 import type {World} from "../core/world";
+import {declaredBoardOf} from "./declaredBoard";
 import {LeaderboardListState, leaderboardsOf} from "./leaderboards";
 import {leaderboardSettingsOf} from "./leaderboardSettings";
-import type {LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
+import type {LeaderboardGroup, LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
 import {SHOWN_LEADERBOARD_ROWS} from "./onlineProtocol";
 import type {LeaderboardPage, LeaderboardRow} from "./onlineProtocol";
-import {isSamePlayer} from "./playerName";
+import {isRowOf} from "./teamName";
 
 export const MOST_SHOWN_ROWS = SHOWN_LEADERBOARD_ROWS + 1;
 
@@ -22,8 +23,8 @@ export interface ShownLeaderboard {
     readonly unsentScoreOrNone: number | undefined;
 }
 
-function shownRowsOf({rows, own}: LeaderboardPage, playerName: string): readonly ShownLeaderboardRow[] {
-    const best = rows.map(row => ({...row, isOwn: isSamePlayer(row.name, playerName), followsGap: false}));
+function shownRowsOf({rows, own}: LeaderboardPage, group: LeaderboardGroup, playerName: string): readonly ShownLeaderboardRow[] {
+    const best = rows.map(row => ({...row, isOwn: isRowOf(group, row.name, playerName), followsGap: false}));
     if (own === undefined || best.some(({isOwn}) => isOwn)) return best;
     return [...best, {...own, isOwn: true, followsGap: own.place > best.length + 1}];
 }
@@ -35,10 +36,10 @@ function statusTextOf(settings: LeaderboardSettings, state: LeaderboardListState
 }
 
 export function shownLeaderboardOf(world: World, key: LeaderboardKey): ShownLeaderboard {
-    const leaderboards = leaderboardsOf(world), {state, page} = leaderboards.listOf(key);
+    const leaderboards = leaderboardsOf(world), {state, page} = leaderboards.listOf(key), settings = leaderboardSettingsOf(world);
     return {
-        rows: page === undefined ? NO_ROWS : shownRowsOf(page, leaderboards.playerName),
-        statusText: statusTextOf(leaderboardSettingsOf(world), state, page),
+        rows: page === undefined ? NO_ROWS : shownRowsOf(page, declaredBoardOf(settings, key).group, leaderboards.playerName),
+        statusText: statusTextOf(settings, state, page),
         unsentScoreOrNone: leaderboards.unsentScoreOf(key)?.score,
     };
 }

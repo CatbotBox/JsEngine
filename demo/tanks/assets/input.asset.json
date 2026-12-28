@@ -255,6 +255,28 @@
         "taps": false
       },
       {
+        "name": "quickCoop",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftTrigger"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "quickVersus",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "RightTrigger"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "addressCharacterNext",
         "keys": [],
         "chords": [],

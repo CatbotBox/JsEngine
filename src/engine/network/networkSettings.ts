@@ -3,6 +3,8 @@ import type {World} from "../core/world";
 import type {Int} from "../scene/fieldTypeAliases";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
+import {DEFAULT_CLIENT_RECEIVE_LIMITS} from "./receiveAllowance";
+import type {ReceiveLimits} from "./receiveAllowance";
 
 export const DEFAULT_SNAPSHOTS_PER_SECOND = 20;
 export const DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS = 2;
@@ -34,6 +36,8 @@ export const DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS: SnapshotBandwidthSettings = {
 
 export class NetworkSettings extends Resource implements SnapshotBandwidthSettings, PredictionCorrectionSettings {
     public maxMessageBytes: Int = DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
+    public maxClientBytesPerSecond: Int = DEFAULT_CLIENT_RECEIVE_LIMITS.bytesPerSecond;
+    public maxClientMessagesPerSecond: Int = DEFAULT_CLIENT_RECEIVE_LIMITS.messagesPerSecond;
     public pingIntervalMs = DEFAULT_NETWORK_LINK_SETTINGS.pingIntervalMs;
     public timeoutMs = DEFAULT_NETWORK_LINK_SETTINGS.timeoutMs;
     public snapshotsPerSecond: Int = DEFAULT_SNAPSHOTS_PER_SECOND;
@@ -47,10 +51,18 @@ export class NetworkSettings extends Resource implements SnapshotBandwidthSettin
     public linkSettings(): NetworkLinkSettings {
         return {maxMessageBytes: this.maxMessageBytes, pingIntervalMs: this.pingIntervalMs, timeoutMs: this.timeoutMs};
     }
+
+    public clientReceiveLimits(): ReceiveLimits {
+        return {bytesPerSecond: this.maxClientBytesPerSecond, messagesPerSecond: this.maxClientMessagesPerSecond};
+    }
 }
 
 export function networkLinkSettingsOf(world: World): NetworkLinkSettings {
     return world.resources.tryGet(NetworkSettings)?.linkSettings() ?? DEFAULT_NETWORK_LINK_SETTINGS;
+}
+
+export function clientReceiveLimitsOf(world: World): ReceiveLimits {
+    return world.resources.tryGet(NetworkSettings)?.clientReceiveLimits() ?? DEFAULT_CLIENT_RECEIVE_LIMITS;
 }
 
 export function positionQuantizeStepOf(settings: NetworkSettings | undefined): number {

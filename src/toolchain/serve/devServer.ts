@@ -4,6 +4,8 @@ import {createProjectServer, keptOthersWrites, LaterPairingCodes, LOOPBACK_HOSTN
 import type {EditorSharing, ProjectServer, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
+import {endWithThisProcess} from "../online/matches/endWithProcess";
+import {MatchSite} from "../online/matches/matchSite";
 import {OnlineSite} from "../online/onlineSite";
 import {scoresFileIn} from "../online/scoreStore";
 import {builtProjectSite} from "../projectSites";
@@ -85,7 +87,13 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
     const sessions = servingProjectSessions(projectServer, respond), {websocket} = sessions;
     const onlineSite = options.online === undefined ? undefined : new OnlineSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers});
-    const fetch: typeof sessions.fetch = async (request, server) => await onlineSite?.answer(request, server.requestIP(request)?.address) ?? await sessions.fetch(request, server);
+    const matchSite = onlineSite === undefined ? undefined : new MatchSite({siteFolder: dist, headers, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
+    if (matchSite !== undefined) endWithThisProcess(matchSite);
+    const fetch: typeof sessions.fetch = async (request, server) => {
+        const peerAddress = server.requestIP(request)?.address;
+        if (matchSite?.takes(request) === true) return await matchSite.answer(request, {peerAddress, upgrade: accept => sessions.accept(request, server, accept)});
+        return await onlineSite?.answer(request, peerAddress) ?? await sessions.fetch(request, server);
+    };
     const serveOn = (hostname: string): boolean => {
         try {
             Bun.serve({...PLAIN_FAILURE_ANSWERS, port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: answeringReadableAddresses(fetch), websocket});
@@ -108,6 +116,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
     if (dev) console.log(`dev: ${sourceWatching}`);
     if (options.online !== undefined) console.log(`online scores are on, kept in ${scoresFileIn(options.online.dataFolder)} (${dev ? "leave out --online to turn them off" : "--no-online turns them off"})`);
+    if (matchSite !== undefined && matchSite.games().length > 0) console.log(`players of ${matchSite.games().join(", ")} can find each other: every match runs as a process on this computer`);
     if (options.open !== undefined) openInBrowser(siteUrl + options.open);
 }
 

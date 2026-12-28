@@ -1,7 +1,10 @@
+import {OFFERED, SEAT} from "../../src/engine/coop/quickPlay/matchTestRig";
 import type {DebugWorld, Entity} from "../../src/engine/core";
 import {leaderboardsOf} from "../../src/engine/leaderboards";
 import type {ScoreSubmission} from "../../src/engine/leaderboards";
 import {json, pageOf, row, ScriptedSite} from "../../src/engine/leaderboards/leaderboardTestRig";
+import type {Reply} from "../../src/engine/leaderboards/leaderboardTestRig";
+import type {PlatformSite} from "../../src/engine/platform/platform";
 import {NOT_IN_TREE, UiText, UiTreeIndex} from "../../src/engine/ui";
 
 const FIRST_PLACE = 1;
@@ -10,6 +13,26 @@ const ONE_PLAYER = 1;
 const NO_TEXT = "";
 
 export const PLAYER_NAME = "Mia";
+
+const MATCHES_FOLDER = "/matches";
+const POST = "POST";
+
+export class SiteWithMatches implements PlatformSite {
+    public offer: Reply = OFFERED;
+    public seat: Reply = json(SEAT);
+
+    public constructor(public readonly scores: ScriptedSite) {
+    }
+
+    public get folderUrl(): string {
+        return this.scores.folderUrl;
+    }
+
+    public readonly request = async (url: string, init: RequestInit = {}): Promise<Response> => {
+        if (!url.includes(MATCHES_FOLDER)) return this.scores.request(url, init);
+        return init.method === POST ? this.seat() : this.offer();
+    };
+}
 
 export function siteThatKeepsScores(): ScriptedSite {
     const site = new ScriptedSite();

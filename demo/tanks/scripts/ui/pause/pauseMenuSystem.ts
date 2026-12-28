@@ -21,6 +21,7 @@ import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
 import {TextMemo} from "../../hud/uiTexts";
 import {openTanksSettings} from "../settings/settingsMenu";
+import {PauseInvite} from "./pauseInvite";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -30,6 +31,7 @@ export class TanksPauseMenuSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
     private readonly _menu = new GameMenu(this, TanksMenuButton);
     private readonly _noteText = new TextMemo();
+    private readonly _invite = new PauseInvite(this._menu);
     private _actions!: ProjectInputActions;
 
     override networkRoles(): NetworkRoles {
@@ -64,6 +66,7 @@ export class TanksPauseMenuSystem extends System {
     private open(state: TanksState): void {
         this._menu.open(requirePrefab(this.world.resources.get(TanksConfig).menu.pausePrefab, PAUSE_PREFAB_FIELD, TANKS_CONFIG_FILE));
         this._noteText.forget();
+        this._invite.begin();
         state.paused = isSolo(this.world);
     }
 
@@ -73,6 +76,7 @@ export class TanksPauseMenuSystem extends System {
             return;
         }
         this.refreshNote(state);
+        this._invite.refresh(this.world);
         this._menu.disable(TanksMenuAction.RestartStage, !isSolo(this.world) || playsSurvival(this.world));
         const action = this._menu.run(TanksMenuAction.Resume);
         if (action === undefined) return;
@@ -87,6 +91,9 @@ export class TanksPauseMenuSystem extends System {
             case TanksMenuAction.RestartStage:
                 runRequestsOf(this.world).restartStage = true;
                 this._menu.close();
+                return;
+            case TanksMenuAction.CopyInvite:
+                this._invite.copy(this.world);
                 return;
             case TanksMenuAction.QuitToTitle:
                 this.resume(state);

@@ -4,6 +4,8 @@
   "type": "NetworkSettings",
   "fields": {
     "maxMessageBytes": 262144,
+    "maxClientBytesPerSecond": 262144,
+    "maxClientMessagesPerSecond": 1000,
     "pingIntervalMs": 1000,
     "timeoutMs": 10000,
     "snapshotsPerSecond": 20,

@@ -1,7 +1,7 @@
 import type {World} from "../../engine/core";
 import {NetworkClient} from "../../engine/network/networkClient";
 import {NetworkServer} from "../../engine/network/networkServer";
-import {networkLinkSettingsOf} from "../../engine/network/networkSettings";
+import {clientReceiveLimitsOf, networkLinkSettingsOf} from "../../engine/network/networkSettings";
 import {NetworkStats} from "../../engine/network/networkStats";
 import {NetworkServerSystem} from "../../engine/network/networkSystems";
 import type {NetworkServerTransport} from "../../engine/network/networkTransport";
@@ -35,7 +35,7 @@ export class EditorNetworkServer implements EditorNetworkServerHost {
         resources.remove(NetworkClient);
         this.forgetSessionState();
         const server = resources.insert(new NetworkServer());
-        server.listen(this.transport, ANY_PORT, networkLinkSettingsOf(world), () => world.platform.now());
+        server.listen(this.transport, ANY_PORT, networkLinkSettingsOf(world), () => world.platform.now(), clientReceiveLimitsOf(world));
         this.server = server;
         return true;
     }

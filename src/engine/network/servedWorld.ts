@@ -4,7 +4,7 @@ import type {World} from "../core/world";
 import type {RunningLocalGameServer} from "./localGameServerLauncher";
 import type {NetworkLinkSettings} from "./networkLink";
 import {NetworkServer} from "./networkServer";
-import {networkLinkSettingsOf} from "./networkSettings";
+import {clientReceiveLimitsOf, networkLinkSettingsOf} from "./networkSettings";
 import {NETWORK_SYSTEMS} from "./networkSystems";
 import type {NetworkServerTransport} from "./networkTransport";
 
@@ -33,7 +33,7 @@ export async function startServedWorld(world: World, port: number, start: Served
         const settings = networkLinkSettingsOf(world);
         const server = world.resources.getOrCreate(NetworkServer);
         const transport = await transportFor(settings);
-        const listener = server.listen(transport, port, settings, world.platform.now);
+        const listener = server.listen(transport, port, settings, world.platform.now, clientReceiveLimitsOf(world));
         world.startLoop();
         return new ServedWorld(world, server, listener.port);
     } catch (error) {

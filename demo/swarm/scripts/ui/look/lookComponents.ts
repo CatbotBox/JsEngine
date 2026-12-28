@@ -16,6 +16,13 @@ export class SwarmUiFit extends Component {
     public fixedColumns = CONTENT_WIDTH;
 }
 
+export class SwarmOfferedFit extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public rows = UNSCALED;
+    public minScale = UNSCALED;
+}
+
 export class SwarmGlass extends Component {
     public static readonly category = SWARM_CATEGORY;
 

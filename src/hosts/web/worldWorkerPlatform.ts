@@ -26,6 +26,7 @@ import {QuitHolds} from "../../engine/platform/quitHolds";
 import {DISPLAY_CAPPED_PACING} from "../../engine/platform/framePacing";
 import {displayFrameScheduler} from "./animationFrameScheduler";
 import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
+import {siteOpenedWith} from "./pageSite";
 
 export interface WorldWorkerScope extends BrowserWorkerHost, MaybeAnimationFrameHost {
     postMessage(message: WorldToPageMessage, transfer?: ArrayBuffer[]): void;
@@ -40,6 +41,7 @@ const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
 const PAGE_SENDS_CLIPBOARD_EVENTS = true;
 const NO_QUERY = "";
+const FIRST_COPY_ID = 0;
 
 interface FrameScheduling {
     readonly scheduler: FrameScheduler;
@@ -94,6 +96,8 @@ export class PageConnection {
     private readonly reloadHolds = new QuitHolds();
     private readonly dataAssetReloadListeners = new Set<(paths: readonly string[]) => void>();
     private readonly hostReplyListeners = new Set<HostCommandReplyListener>();
+    private readonly unansweredCopies = new Map<number, (written: boolean) => void>();
+    private nextCopyId = FIRST_COPY_ID;
     private framesInFlight = 0;
     private readyReported = false;
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
@@ -117,7 +121,7 @@ export class PageConnection {
             requestedRasterWorkers: () => requestedRasterWorkers,
             now,
             frameScheduler: scheduling.scheduler,
-            site,
+            site: siteOpenedWith(site, this.query),
             onExit: callback => {
                 const entry = () => callback();
                 this.exitCallbacks.add(entry);
@@ -208,7 +212,7 @@ export class PageConnection {
         return new UiHost({
             clipboard: {
                 nativeEvents: PAGE_SENDS_CLIPBOARD_EVENTS,
-                writeText: text => this.scope.postMessage({type: "writeClipboard", text}),
+                writeText: text => this.writeClipboard(text),
                 setCopyText: text => this.scope.postMessage({type: "clipboardText", text}),
             },
             textInput: {
@@ -283,6 +287,14 @@ export class PageConnection {
         this.reloadHolds.quitAfterSettling(() => this.quitHolds.quitAfterSettling(report), RELOAD_HOLD_TIMEOUT_MS);
     }
 
+    private writeClipboard(text: string): Promise<boolean> {
+        return new Promise(resolve => {
+            const copyId = this.nextCopyId++;
+            this.unansweredCopies.set(copyId, resolve);
+            this.scope.postMessage({type: "writeClipboard", text, copyId});
+        });
+    }
+
     private cellSurface(): CellSurfaceSize {
         const surface = this.surface;
         if (surface.kind !== "cells") throw surfaceMismatch(surface, "cells");
@@ -341,6 +353,10 @@ export class PageConnection {
                 break;
             case "hostReply":
                 for (const listener of [...this.hostReplyListeners]) listener(message.reply);
+                break;
+            case "clipboardWritten":
+                this.unansweredCopies.get(message.copyId)?.(message.written);
+                this.unansweredCopies.delete(message.copyId);
                 break;
             case "gpuCanvas":
                 this.canvas = message.canvas;

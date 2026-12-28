@@ -1,22 +1,19 @@
+import {playerNameOf} from "../online/playerName";
 import type {SaveData} from "../saveData/saveData";
 import {savedDocument} from "../saveData/saveDocument";
 import {SAVED_FLAG, SAVED_TEXT, savedAs, savedGuard, savedMap, savedRecord} from "../saveData/savedShapes";
+import {boardTextOf} from "./declaredBoard";
+import type {DeclaredBoard} from "./declaredBoard";
 import {isBetterScore} from "./leaderboardSettings";
 import type {LeaderboardGroup, LeaderboardKey} from "./leaderboardSettings";
 import {scoreSubmissionFrom} from "./onlineProtocol";
 import type {ScoreDetails, ScoreSubmission} from "./onlineProtocol";
-import {playerNameOf} from "./playerName";
 
 export const NO_PLAYER_NAME = "";
 
 const ANY_PLAYER_NAME = "Player";
 const NOT_OFFERED = false;
 const OFFERED = true;
-
-export interface DeclaredBoard {
-    readonly key: LeaderboardKey;
-    readonly group: LeaderboardGroup;
-}
 
 export interface UnsentScore extends ScoreSubmission, DeclaredBoard {
 }
@@ -36,10 +33,6 @@ export const ONLINE_SCORES_DOCUMENT = savedDocument<SavedOnlineScores>(
     savedAs(savedRecord({playerName: SAVED_TEXT, offered: SAVED_FLAG, unsent: savedMap(SAVED_SUBMISSION)}), (saved): SavedOnlineScores => saved, value => ({...value, unsent: new Map(value.unsent)})),
     () => ({playerName: NO_PLAYER_NAME, offered: NOT_OFFERED, unsent: new Map()}),
 );
-
-export function boardTextOf({group, board}: LeaderboardKey): string {
-    return `${group}/${board}`;
-}
 
 export function fittingScore(group: LeaderboardGroup, name: string, score: number, details: ScoreDetails): ScoreSubmission | undefined {
     const unnamed = name === NO_PLAYER_NAME, submission = scoreSubmissionFrom({name: unnamed ? ANY_PLAYER_NAME : name, score, details}, group);

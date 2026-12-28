@@ -1,9 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {pageSiteOf} from "./pageSite";
+import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
+import {pageSiteOf, siteOpenedWith} from "./pageSite";
 import type {PageSiteScope} from "./pageSite";
 import {FakeScope, INIT, nextTask, openConnection} from "./worldWorkerTestFixtures";
 import {runWorldWorker} from "./worldWorker";
-import type {PageConnection} from "./worldWorkerPlatform";
+import {PageConnection} from "./worldWorkerPlatform";
 
 const SCRIPT_URL = "https://games.example/prefix/marble/main.web-gpu.worker.js?v=3";
 const FOLDER_URL = "https://games.example/prefix/marble/";
@@ -72,6 +73,16 @@ describe("the site a page's worker came from", () => {
         }));
         expect(page.platform.site?.folderUrl).toBe(FOLDER_URL);
         await nextTask();
+    });
+
+    test("carries the match the page was opened with, when it was", async () => {
+        const site = pageSiteOf(new AddressedScope(SCRIPT_URL))!, openedWith = (query: string): string | undefined => siteOpenedWith(site, query)?.openedMatchOrNone;
+        expect(["?match=K7QX2M", "?backend=gpu&match=k7qx2m", "?match=", "?matches=K7QX2M", ""].map(openedWith)).toEqual(["K7QX2M", "k7qx2m", undefined, undefined, undefined]);
+        expect([siteOpenedWith(undefined, "?match=K7QX2M"), siteOpenedWith(site, "")]).toEqual([undefined, site]);
+        const scope = new AddressedScope(SCRIPT_URL), opening = PageConnection.open(scope, new MemoryFileSource(), site);
+        scope.send({...INIT, query: "?match=K7QX2M"});
+        const opened = (await opening).platform.site;
+        expect([opened?.folderUrl, opened?.openedMatchOrNone, await (await opened!.request(FOLDER_URL)).text()]).toEqual([FOLDER_URL, "K7QX2M", FOLDER_URL]);
     });
 
     test("a connection opened without one, as the editor's worker does, has none", async () => {

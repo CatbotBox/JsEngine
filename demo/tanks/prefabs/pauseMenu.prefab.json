@@ -44,7 +44,12 @@
           "border": "double",
           "borderColor": "#40c0ff"
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "TanksOfferedLayout": {
+          "gap": 1,
+          "windowGap": 0.6,
+          "windowPaddingY": 0.55
+        }
       }
     },
     {
@@ -79,6 +84,69 @@
           "foreground": "#7d8794"
         },
         "TanksMenuNote": {}
+      }
+    },
+    {
+      "id": 12,
+      "name": "pauseInvite",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        },
+        "TanksInvitePart": {
+          "part": "Box"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "pauseInviteNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "wrap": "word",
+          "foreground": "#7d8794"
+        },
+        "TanksInvitePart": {
+          "part": "Note"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 28
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "pauseInviteLink",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "wrap": "word",
+          "foreground": "#ffd040"
+        },
+        "TanksInvitePart": {
+          "part": "Link"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 28
+        }
       }
     },
     {
@@ -129,6 +197,24 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "RestartStage"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "pauseCopyInvite",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "COPY INVITE LINK",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "CopyInvite"
         }
       }
     },

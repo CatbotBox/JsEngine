@@ -13,6 +13,7 @@ export const TANKS_HINTS = {
     matchOver: hintIn("prefabs/versus/matchOver.prefab.json", "matchOverHint"),
     settings: hintIn("prefabs/settingsMenu.prefab.json", "settingsHint"),
     coopJoin: hintIn("prefabs/coopMenu.prefab.json", "coopJoinHint"),
+    coopNotice: hintIn("prefabs/coopMenu.prefab.json", "coopNoticeHint"),
     tips: hintIn("prefabs/tips.prefab.json", "tipsLines"),
     tipsDismiss: hintIn("prefabs/tips.prefab.json", "tipsDismiss"),
 } as const;

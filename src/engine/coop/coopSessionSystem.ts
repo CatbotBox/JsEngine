@@ -3,8 +3,8 @@ import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {LocalGameServer, LocalGameServerState} from "../network/localGameServer";
 import {NetworkClient, NetworkClientState} from "../network/networkClient";
-import {hostFailureNotice, joinFailureNotice, lostConnectionNotice} from "./coopNotices";
-import {adoptConnection, connectToOwnServer, CoopRole, coopSessionOf, CoopStage, finishCoop, NO_JOIN_ADDRESS} from "./coopSession";
+import {hostFailureNotice, joinFailureNotice, lostConnectionNotice, matchRefusalNotice} from "./coopNotices";
+import {adoptConnection, connectToMatch, connectToOwnServer, CoopRole, coopSessionOf, CoopStage, finishCoop, NO_JOIN_ADDRESS} from "./coopSession";
 import type {CoopSession} from "./coopSession";
 import {coopSettingsOf} from "./coopSettings";
 import {rememberJoinedAddress} from "./recentJoinAddresses";
@@ -28,6 +28,9 @@ export class CoopSessionSystem extends System {
             case CoopStage.Idle:
                 if (client.state !== NetworkClientState.Disconnected) adoptConnection(session);
                 return;
+            case CoopStage.FindingMatch:
+                this.followMatchSearch(session, client);
+                return;
             case CoopStage.StartingServer:
                 this.followServerStart(session);
                 return;
@@ -38,6 +41,21 @@ export class CoopSessionSystem extends System {
                 this.followConnection(session, client);
                 return;
         }
+    }
+
+    private followMatchSearch(session: CoopSession, client: NetworkClient): void {
+        if (client.state !== NetworkClientState.Disconnected) {
+            adoptConnection(session);
+            return;
+        }
+        const answer = session.matchSearch?.answer;
+        if (answer === undefined) return;
+        if (typeof answer !== "string") {
+            connectToMatch(this.world, session, answer);
+            return;
+        }
+        session.notice = matchRefusalNotice(coopSettingsOf(this.world), answer);
+        finishCoop(session);
     }
 
     private followServerStart(session: CoopSession): void {
@@ -71,7 +89,7 @@ export class CoopSessionSystem extends System {
 
     private followConnection(session: CoopSession, client: NetworkClient): void {
         if (client.state !== NetworkClientState.Disconnected) return;
-        if (!session.leaving) session.notice = lostConnectionNotice(coopSettingsOf(this.world), client);
+        if (!session.leaving) session.notice = lostConnectionNotice(coopSettingsOf(this.world), session, client);
         session.ended = true;
         this.end(session);
     }

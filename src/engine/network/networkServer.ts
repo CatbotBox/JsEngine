@@ -20,6 +20,8 @@ import {positionQuantizeStepOf} from "./networkSettings";
 import type {NetworkSettings} from "./networkSettings";
 import type {NetworkStats} from "./networkStats";
 import type {NetworkListener, NetworkServerTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
+import {DEFAULT_CLIENT_RECEIVE_LIMITS} from "./receiveAllowance";
+import type {ReceiveLimits} from "./receiveAllowance";
 import {ReplicationLayoutCache} from "./replicationLayout";
 import type {ReplicationLayout} from "./replicationLayout";
 
@@ -62,6 +64,7 @@ export class NetworkServer extends Resource {
     public gameMessages: ServerGameMessageHandlers | undefined;
     private listener: NetworkListener | undefined;
     private settings: NetworkLinkSettings = DEFAULT_NETWORK_LINK_SETTINGS;
+    private clientLimits: ReceiveLimits = DEFAULT_CLIENT_RECEIVE_LIMITS;
     private nowMs: () => number = unsetClock;
     private readonly pending: NetworkLink[] = [];
     private readonly joined: NetworkServerConnection[] = [];
@@ -155,10 +158,11 @@ export class NetworkServer extends Resource {
         return this.listener !== undefined;
     }
 
-    public listen(transport: NetworkServerTransport, port: number, settings: NetworkLinkSettings, nowMs: () => number): NetworkListener {
+    public listen(transport: NetworkServerTransport, port: number, settings: NetworkLinkSettings, nowMs: () => number, clientLimits: ReceiveLimits = DEFAULT_CLIENT_RECEIVE_LIMITS): NetworkListener {
         if (this.listener !== undefined) throw new Error(`this NetworkServer already listens on port ${this.listener.port}; close it before listening again`);
         this.settings = settings;
         this.nowMs = nowMs;
+        this.clientLimits = clientLimits;
         const listener = transport.listen(port, connection => this.accept(connection));
         this.listener = listener;
         return listener;
@@ -197,7 +201,7 @@ export class NetworkServer extends Resource {
     }
 
     private accept(connection: NetworkTransportConnection): NetworkTransportHandlers {
-        const link = new NetworkLink(this.nowMs, this.settings);
+        const link = new NetworkLink(this.nowMs, this.settings, this.clientLimits);
         link.accept(connection);
         this.pending.push(link);
         return link;

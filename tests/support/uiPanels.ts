@@ -141,5 +141,5 @@ export function overflowText(outside: readonly Overflow[]): string {
 }
 
 export function fitsScreen(area: PanelArea, columns: number, rows: number): boolean {
-    return area.x >= 0 && area.y >= 0 && area.x + area.width <= columns && area.y + area.height <= rows && area.width > 0 && area.height > 0;
+    return area.width > 0 && area.height > 0 && Math.min(area.x, area.y, columns - area.x - area.width, rows - area.y - area.height) >= -OVERFLOW_TOLERANCE_UNITS;
 }

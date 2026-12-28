@@ -1,19 +1,18 @@
-import {existsSync, mkdirSync} from "fs";
+import {existsSync, mkdirSync, rmSync} from "fs";
 import {join} from "path";
 import type {GameServerFiles} from "../../editor/desktop";
 import {CliError} from "../cliArguments";
 import {displayPath} from "../project";
 import {HOSTED_SERVER_MAIN_FILE, projectSlug} from "../projectLayout";
 import {builtProjectSite, siteProjectFolders} from "../projectSites";
-import {WEB_DIST, WINDOW_DIST} from "../repoPaths";
 import {featureDefines, HOSTED_SERVER_TARGET} from "../targets";
 import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import {requireTargetFeatures, targetFeatureReport} from "./featureReport";
+import {gameServerScriptFile, gameServerScriptIn, WINDOW_GAME_SERVERS} from "./gameServerScripts";
+import type {GameServerPlace} from "./gameServerScripts";
 
-const GAME_SERVERS_FOLDER = join(WINDOW_DIST, "game-servers");
-const SCRIPT_EXTENSION = ".js";
 const READABLE_STACKS_MINIFY = {whitespace: true, syntax: true, identifiers: false} as const;
 
 function hostedServerMainOf(projectFolder: string): string | undefined {
@@ -21,17 +20,13 @@ function hostedServerMainOf(projectFolder: string): string | undefined {
     return existsSync(main) ? main : undefined;
 }
 
-function gameServerScriptOf(projectFolder: string): string {
-    return join(GAME_SERVERS_FOLDER, projectSlug(projectFolder) + SCRIPT_EXTENSION);
-}
-
-async function buildGameServer(projectFolder: string, main: string): Promise<void> {
+async function buildGameServer(projectFolder: string, main: string, scriptsFolder: string): Promise<void> {
     const bundle = `${displayPath(projectFolder)} ${HOSTED_SERVER_TARGET}`;
-    mkdirSync(GAME_SERVERS_FOLDER, {recursive: true});
+    mkdirSync(scriptsFolder, {recursive: true});
     const result = await bundleProjectCode(projectFolder, {
         entrypoints: [main],
-        outdir: GAME_SERVERS_FOLDER,
-        naming: projectSlug(projectFolder) + SCRIPT_EXTENSION,
+        outdir: scriptsFolder,
+        naming: gameServerScriptFile(projectSlug(projectFolder)),
         target: "node",
         format: "cjs",
         minify: READABLE_STACKS_MINIFY,
@@ -45,16 +40,17 @@ async function buildGameServer(projectFolder: string, main: string): Promise<voi
     requireTargetFeatures(targetFeatureReport(HOSTED_SERVER_TARGET, checkBundleFeatures([{...inputs, name: bundle, target: HOSTED_SERVER_TARGET}])));
 }
 
-export async function buildGameServers(project: string | undefined): Promise<void> {
+export async function buildGameServers(project: string | undefined, place: GameServerPlace = WINDOW_GAME_SERVERS): Promise<void> {
     for (const folder of siteProjectFolders(project)) {
         const main = hostedServerMainOf(folder);
-        if (main !== undefined) await buildGameServer(folder, main);
+        if (main === undefined) rmSync(gameServerScriptIn(place, projectSlug(folder)), {force: true});
+        else await buildGameServer(folder, main, place.scriptsFolder);
     }
 }
 
-export function builtGameServerOf(projectFolder: string): GameServerFiles | undefined {
+export function builtGameServerOf(projectFolder: string, place: GameServerPlace = WINDOW_GAME_SERVERS): GameServerFiles | undefined {
     if (hostedServerMainOf(projectFolder) === undefined) return undefined;
-    const script = gameServerScriptOf(projectFolder);
+    const script = gameServerScriptIn(place, projectSlug(projectFolder));
     if (!existsSync(script)) throw new CliError(`${displayPath(script)} does not exist; build the project first (drop --no-build)`);
-    return {script, dataDirectory: builtProjectSite(WEB_DIST, projectFolder)};
+    return {script, dataDirectory: builtProjectSite(place.siteFolder, projectFolder)};
 }

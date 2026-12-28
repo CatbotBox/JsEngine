@@ -32,8 +32,9 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   serve     [--prod] [--no-build] [--no-coi]    dev server for the sample projects, on this computer only (PORT moves it from 8080)
             [--lan]                             --prod only: listens on every interface, so phones and other devices on the network can open it
             [--no-online]                       --prod only: without the online scores of the games that declare leaderboards, which
-                                                --prod keeps in .jsengine/online/scores.sqlite of this checkout and shows to every player
-            [--online]                          dev server only: with those online scores
+                                                --prod keeps in .jsengine/online/scores.sqlite of this checkout and shows to every player,
+                                                and without the matches it runs for games with a server target
+            [--online]                          dev server only: with those online scores and matches
             [--online-data <folder>]            keeps the online scores in that folder instead (from the current folder)
   edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
             [--no-build]                        web and window only
@@ -93,8 +94,9 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--online-data <folder>]
             the online scores jsengine serve keeps, also while it runs: list prints each board with its scores
             (place, name, score, details); remove deletes a player's scores, on one board or on all of them, with
-            names compared as the server does ("mia" is "Mia"; quotes around a name with spaces); clear empties
-            a board; both say how many scores went
+            names compared as the server does ("mia" is "Mia"; quotes around a name with spaces), and the scores
+            of the teams the player was in; "Mia, Tom" removes that team's scores only; clear empties a board;
+            both say how many scores went
   world     start [--backend cells|pixels] [--scene <file>] | status | stop
             entities | get <entity> [Type[.key[.path]]] [--all] | set <entity> <Type.key[.path]> <value>
             step [count] | play | pause | edit

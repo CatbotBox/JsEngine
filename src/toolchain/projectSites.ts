@@ -10,7 +10,7 @@ import {REPO_ROOT, repoRelative} from "./repoPaths";
 const PROJECT_PATH_SEPARATOR = "/";
 const SAMPLE_PROJECT_PATHS: readonly string[] = ["demo/2d", "demo/3d", "demo/swarm"];
 const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio", "demo/marble", "demo/shopkeeper", "demo/tanks"];
-const WEB_SITE_GALLERY_PROJECT_PATHS: readonly string[] = ["demo/tanks", "demo/marble"];
+const WEB_SITE_GALLERY_PROJECT_PATHS: readonly string[] = ["demo/tanks", "demo/marble", "demo/shopkeeper"];
 const EDITOR_APP_PROJECT_PATH = "src/editor/app";
 const DOCUMENTATION_PROJECT_PATH = "docs";
 const SITE_FOLDER_SEPARATOR = "/";

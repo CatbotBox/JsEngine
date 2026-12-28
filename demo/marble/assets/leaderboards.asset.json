@@ -6,6 +6,7 @@
     "groups": [
       {
         "id": "level",
+        "players": "One",
         "best": "Lowest",
         "min": 1000,
         "max": 3600000,
@@ -48,6 +49,7 @@
       },
       {
         "id": "marathon",
+        "players": "One",
         "best": "Lowest",
         "min": 10000,
         "max": 21600000,
@@ -80,6 +82,8 @@
     "bestPlace": "Online: your best is {place} of {count}",
     "outsideList": "Online: outside the best {count}",
     "needsName": "Enter a name to share this time",
+    "teamPlace": "Online: your best team is {place} of {count}",
+    "teamNeedsName": "Enter a name to be on the team list",
     "playerName": "Name: {name}",
     "noPlayerName": "Enter a name",
     "nameHeading": "YOUR NAME",

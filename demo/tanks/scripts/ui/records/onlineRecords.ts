@@ -1,26 +1,30 @@
+import {isQuickPlayOffered} from "@jsengine/engine/coop";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {leaderboardSettingsOf, leaderboardsOf, playerNameText, RestedRefresh, shownLeaderboardOf} from "@jsengine/engine/leaderboards";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {TextColor} from "@jsengine/engine/rendering";
-import {formatHudText, showUiNode, UiButton, UiFocus, writeUiText} from "@jsengine/engine/ui";
+import {formatHudText, showUiNode, UiButton, UiFocus, UiTextMetricsWatch, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../../generated/config";
 import {fineArtOf} from "../../art/tanksArt";
 import {PlateStyle} from "../../art/plateArt";
 import {difficultyAt} from "../../campaign";
-import {otherModeOf, soloLeaderboardOf, soloTableOf} from "../../progress/onlineScores";
-import type {SoloRecordTable} from "../../progress/onlineScores";
+import {otherModeOf, soloTableOf} from "../../progress/onlineScores";
+import {nextRecordTable} from "../../progress/progress";
+import type {RecordTable} from "../../progress/progress";
+import {leaderboardOf} from "../../progress/recordBoards";
 import {TanksMenuAction, TanksMenuNote} from "../menu/menuComponents";
 import type {TanksMenu} from "../menu/menuPage";
 import {openTanksNameMenu} from "../menu/nameMenu";
 import {UiPlates} from "../skin/uiPlates";
 import {titleMenuOf} from "../title/titleMenu";
-import {arrangeOffered, closeGapsForCoveredEdges} from "./offeredLayout";
+import {arrangeOffered, closeGapsForCoveredEdges} from "../menu/offeredLayout";
 import {OnlineRecordRows} from "./onlineRecordRows";
 import {TanksOnlineRows, TanksOnlineStatus, TanksOnlineUnsent, TanksRecordsContent, TanksRecordsPart, TanksRecordsTabs} from "./onlineRecordsComponents";
 import {TanksRecordsDifficulty} from "./recordsComponents";
-import {difficultyFormatOf, onlineTableButtonOf} from "./recordsText";
+import {difficultyFormatOf, onlineTableButtonOf, tableButtonOf} from "./recordsText";
+import {widenForTeams} from "./teamWidth";
 
 const NO_REVISION = -1;
 const NO_TEXT = "";
@@ -32,7 +36,7 @@ type RecordsTabAction = typeof TanksMenuAction.ShowDeviceRecords | typeof TanksM
 const TABS: readonly RecordsTabAction[] = [TanksMenuAction.ShowDeviceRecords, TanksMenuAction.ShowOnlineRecords];
 
 interface ShownBoard {
-    readonly table: SoloRecordTable;
+    readonly table: RecordTable;
     readonly difficulty: string;
     readonly key: LeaderboardKey;
 }
@@ -41,7 +45,9 @@ export class OnlineRecords {
     private readonly _nameMenu = new NameMenuWatch();
     private readonly _loading = new RestedRefresh();
     private readonly _rows = new OnlineRecordRows();
+    private readonly _textMetrics = new UiTextMetricsWatch();
     private _offered = false;
+    private _teamsOffered = false;
     private _tab: RecordsTabAction = TanksMenuAction.ShowDeviceRecords;
     private _board: ShownBoard | undefined;
     private _shownRevision = NO_REVISION;
@@ -54,9 +60,13 @@ export class OnlineRecords {
     }
 
     public reset(): void {
-        this._offered = false;
+        this._offered = this._teamsOffered = false;
         this._tab = TanksMenuAction.ShowDeviceRecords;
         this._loading.cancel();
+    }
+
+    public tableAfter(table: RecordTable): RecordTable {
+        return this._teamsOffered ? nextRecordTable(table) : otherModeOf(table);
     }
 
     public nameMenuTakesInput(world: World): boolean {
@@ -73,6 +83,7 @@ export class OnlineRecords {
     public update(world: World): void {
         this.followOffer(world);
         if (!this._offered) return;
+        this.followTeamsOffer(world);
         if (this.isShown) this.followBoard(world);
         this.paintTabs(world);
     }
@@ -93,6 +104,13 @@ export class OnlineRecords {
         this._rows.addTo(world, this._menu.entities.find(entity => world.entityManager.hasComponent(entity, TanksOnlineRows)) ?? NULL_ENTITY);
     }
 
+    private followTeamsOffer(world: World): void {
+        if (this._teamsOffered || !isQuickPlayOffered(world)) return;
+        this._teamsOffered = true;
+        for (const entity of this._menu.entities) widenForTeams(world, entity, this._teamsOffered);
+        this._shownRevision = NO_REVISION;
+    }
+
     private turnTo(world: World, tab: RecordsTabAction): void {
         this._tab = tab;
         this._menu.focus(tab);
@@ -110,8 +128,8 @@ export class OnlineRecords {
     }
 
     private wantedBoard(world: World): ShownBoard {
-        const menu = titleMenuOf(world), table = soloTableOf(menu.recordTable), difficulty = difficultyAt(world.resources.get(TanksConfig), menu.difficulty).name;
-        return {table, difficulty, key: soloLeaderboardOf(table, difficulty)};
+        const menu = titleMenuOf(world), table = this._teamsOffered ? menu.recordTable : soloTableOf(menu.recordTable), difficulty = difficultyAt(world.resources.get(TanksConfig), menu.difficulty).name;
+        return {table, difficulty, key: leaderboardOf(table, difficulty)};
     }
 
     private followBoard(world: World): void {
@@ -123,7 +141,7 @@ export class OnlineRecords {
         }
         this._loading.update(world);
         const revision = leaderboardsOf(world).revision;
-        if (revision === this._shownRevision) return;
+        if (!this._textMetrics.changed(uiTextMetricsOf(world)) && revision === this._shownRevision) return;
         this._shownRevision = revision;
         this.showBoard(world, wanted);
     }
@@ -132,13 +150,18 @@ export class OnlineRecords {
         const {records, hud} = world.resources.get(TanksConfig), {rows, statusText, unsentScoreOrNone} = shownLeaderboardOf(world, key);
         const hasRows = rows.length > 0, unsentText = unsentScoreOrNone === undefined ? NO_TEXT : formatHudText(records.online.unsentFormat, {notSent: leaderboardSettingsOf(world).notSent, score: unsentScoreOrNone});
         this._menu.write(TanksRecordsDifficulty, formatHudText(difficultyFormatOf(records, table), {difficulty}), TextColor.packedRgb(hud.textRgb));
-        writeUiText(world, this._menu.buttonOf(TanksMenuAction.RecordsTable), onlineTableButtonOf(records, otherModeOf(table)));
+        writeUiText(world, this._menu.buttonOf(TanksMenuAction.RecordsTable), this.tableButtonAfter(world, table));
         this.writeButton(world, TanksMenuAction.EnterName, playerNameText(world));
         this._menu.write(TanksOnlineStatus, statusText);
         this._menu.write(TanksOnlineUnsent, unsentText);
         this._menu.write(TanksMenuNote, hasRows ? [statusText, unsentText].filter(text => text !== NO_TEXT).join(FACT_SEPARATOR) : NO_TEXT, TextColor.packedRgb(hud.dimTextRgb));
         this._rows.fill(world, table, rows);
         this.showParts(world, hasRows ? TanksRecordsContent.OnlineList : TanksRecordsContent.OnlineMessage);
+    }
+
+    private tableButtonAfter(world: World, table: RecordTable): string {
+        const {records} = world.resources.get(TanksConfig);
+        return this._teamsOffered ? tableButtonOf(records, nextRecordTable(table)) : onlineTableButtonOf(records, otherModeOf(soloTableOf(table)));
     }
 
     private showParts(world: World, content: TanksRecordsContent): void {

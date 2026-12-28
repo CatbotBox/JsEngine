@@ -6,7 +6,7 @@ import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
-import type {HostCommandsMessage, PageToWorldMessage} from "./worldWorkerProtocol";
+import type {HostCommandsMessage, PageToWorldMessage, WriteClipboardMessage} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 import type {GpuWorldDisplay, WorldDisplay} from "./worldDisplay";
 
@@ -21,7 +21,7 @@ export interface WorldWorker {
 
 export interface PageUiHost {
     setCopyText(text: string): void;
-    writeClipboardText(text: string): void;
+    writeClipboardText(text: string): Promise<boolean>;
     setTextInput(caretRect: UiScreenRect | null): void;
     setPointerShape(shape: UiPointerShape): void;
 }
@@ -57,6 +57,7 @@ export const STOPPED_STATUS = "Stopped. Reload the page to restart.";
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_COPY_TEXT = "";
+const NOT_WRITTEN = false;
 
 export const SETTLED_FRAME_COUNT = 10;
 export const NO_NEW_FRAME_WAIT_MS = 1000;
@@ -149,6 +150,10 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         const returnedBuffer = frame.rgba.buffer as ArrayBuffer;
         post({type: "presented", returnedBuffer}, [returnedBuffer]);
     };
+    const writeClipboard = async ({text, copyId}: WriteClipboardMessage): Promise<void> => {
+        const written = await options.uiHost?.writeClipboardText(text) ?? NOT_WRITTEN;
+        post({type: "clipboardWritten", copyId, written});
+    };
     const failOnMismatch = (sent: RenderBackendKind): void => {
         close();
         display.showError(surfaceMismatchMessage(options.name, sent, displayBackendOf(display)));
@@ -197,7 +202,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 options.onForgetQueryParameter?.(message.name);
                 break;
             case "writeClipboard":
-                options.uiHost?.writeClipboardText(message.text);
+                void writeClipboard(message);
                 break;
             case "textInputState":
                 options.uiHost?.setTextInput(message.caretRect);

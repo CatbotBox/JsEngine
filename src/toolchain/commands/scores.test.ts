@@ -24,6 +24,10 @@ function keep(game: string, board: string, name: string, score: number): void {
     serving.keep(game, {group: "levels", board}, LeaderboardBest.Lowest, {name, score, details: {falls: score % 10, jewels: 3}});
 }
 
+function keepTeam(name: string, score: number): void {
+    serving.keepTeam("swarm", {group: "teams", board: "HARD"}, LeaderboardBest.Highest, {name, score, details: {wave: 3}});
+}
+
 describe("jsengine scores", () => {
     beforeEach(() => {
         base = mkdtempSync(join(tmpdir(), "jsengine-scores-command-"));
@@ -63,6 +67,16 @@ describe("jsengine scores", () => {
         expect((await printedBy("remove", "Mia"))).toEqual(["removed 0 scores of Mia"]);
     });
 
+    test("lists teams as they are shown, and removes one team or every team of a player", async () => {
+        for (const [name, score] of [["Tom, Mia", 90], ["Mia, Tom, Ida", 80], ["Ida, Tom", 70]] as const) keepTeam(name, score);
+        keep("marble", "one", "Mia", 10);
+        expect((await printedBy("list", "swarm"))[1]).toBe("  1.  Tom, Mia       90  wave=3");
+        expect(await printedBy("remove", "mia,tom")).toEqual(["removed 1 score of the team mia, tom"]);
+        expect(await printedBy("remove", "Mia, Tom", "swarm/teams/HARD")).toEqual(["removed 0 scores of the team Mia, Tom from swarm/teams/HARD"]);
+        expect(await printedBy("remove", "Mia")).toEqual(["removed 2 scores of Mia"]);
+        expect(await printedBy("list")).toEqual(["swarm/teams/HARD: 1 score", "  1.  Ida, Tom  70  wave=3"]);
+    });
+
     test("removes a name that looks like an option", async () => {
         for (const board of ["one", "two"]) keep("marble", board, DASHED_NAME, 10);
         expect(await printedBy("remove", DASHED_NAME, "marble/levels/one")).toEqual([`removed 1 score of ${DASHED_NAME} from marble/levels/one`]);
@@ -84,7 +98,8 @@ describe("jsengine scores", () => {
         }
         expect(await usageErrorOf(scoresCommand(["list", "../marble"]))).toBe(`a game is the name of its folder on the site, in small letters, digits and "-"; got "../marble"`);
         expect(await usageErrorOf(scoresCommand(["remove", "..."]))).toBe(`"..." is not a name a player can have`);
-        expect(await usageErrorOf(scoresCommand(["remove"]))).toBe("jsengine scores remove takes <name> [<game>/<group>/<board>], with quotes around a name that has spaces; got 0 arguments");
+        for (const team of [",", "a, b, c, d, e"]) expect(await usageErrorOf(scoresCommand(["remove", team]))).toBe(`"${team}" is not a team; a team is the names of its players with commas between them, e.g. "Mia, Tom"`);
+        expect(await usageErrorOf(scoresCommand(["remove"]))).toBe("jsengine scores remove takes <name> [<game>/<group>/<board>], with quotes around a name that has spaces and around the names of a team; got 0 arguments");
         expect(await usageErrorOf(scoresCommand(["clear"]))).toBe("jsengine scores clear takes <game>/<group>/<board>; got 0 arguments");
         expect(await usageErrorOf(scoresCommand(["list", "--project", "x"]))).toBe("jsengine scores has no option --project (run jsengine help)");
     });
