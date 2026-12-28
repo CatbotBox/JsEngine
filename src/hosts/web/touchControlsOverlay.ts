@@ -18,7 +18,8 @@ import type {
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
+import {groupedButtonsOf, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesBand, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
@@ -238,10 +239,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput, layout.leftStickLabel));
         if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput, layout.rightStickLabel));
         this.buildTilt(layout, root);
-        if (layout.buttons.length > 0) {
+        for (const {button, label} of pauseButtonsOf(layout)) page.append(root, this.buildButton(button, label, `${TOUCH_CONTROLS_CLASSES.button} ${TOUCH_CONTROLS_CLASSES.pauseButton}`));
+        const grouped = groupedButtonsOf(layout);
+        if (grouped.length > 0) {
             const group = page.createElement();
             group.className = layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
-            for (const button of layout.buttons) page.append(group, this.buildButton(button.button, button.label));
+            for (const {button, label} of grouped) page.append(group, this.buildButton(button, label, TOUCH_CONTROLS_CLASSES.button));
             page.append(root, group);
         }
         this.root = root;
@@ -324,9 +327,9 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         return base;
     }
 
-    private buildButton(button: GamepadButton, label: string): E {
+    private buildButton(button: GamepadButton, label: string, className: string): E {
         const element = this.page.createElement();
-        element.className = TOUCH_CONTROLS_CLASSES.button;
+        element.className = className;
         element.textContent = label;
         const control = new ButtonControl(element, button);
         this.buttons.push(control);
@@ -389,6 +392,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.column, `${area.leftPx}${PIXELS}`);
         root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.rightColumn, `${area.rightPx}${PIXELS}`);
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.columns, reservesColumns(area));
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.band, reservesBand(area));
         this.reserve(area);
     }
 

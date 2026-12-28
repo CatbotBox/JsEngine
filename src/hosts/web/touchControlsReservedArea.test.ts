@@ -21,6 +21,7 @@ const SIZES = {stickPx: STICK_PX, buttonPx: BUTTON_PX, gapPx: GAP_PX};
 const STICK = STICK_PX + 2 * GAP_PX;
 const TWO_BUTTONS = 2 * BUTTON_PX + 3 * GAP_PX;
 const NO_CONTROLS = {leftStick: false};
+const PAUSE = {button: GamepadButton.Start, label: "PAUSE"};
 
 function buttons(count: number): Partial<TouchControlsLayout> {
     return {buttons: Array.from({length: count}, () => ({button: GamepadButton.South, label: "A"}))};
@@ -50,6 +51,8 @@ describe("reservedTouchAreaOf", () => {
         ["a portrait band is as tall as the left stick when that is tallest", buttons(2), PORTRAIT, band(STICK)],
         ["a portrait band holds buttons above a right stick", {rightStick: true, ...buttons(2)}, PORTRAIT, band(STICK + GAP_PX + BUTTON_PX)],
         ["a portrait band holds buttons four to a row", {...NO_CONTROLS, ...buttons(5)}, PORTRAIT, band(TWO_BUTTONS)],
+        ["a pause button has its own place, so two others still share one row", {...NO_CONTROLS, buttons: [...buttons(2).buttons!, PAUSE]}, PORTRAIT, band(BUTTON_PX + 2 * GAP_PX)],
+        ["a pause button alone still has a column to stand in", {...NO_CONTROLS, buttons: [PAUSE]}, LANDSCAPE, columns(BUTTON_PX + 2 * GAP_PX)],
         ["no controls reserve no columns", NO_CONTROLS, LANDSCAPE, NO_RESERVED_AREA],
         ["no controls reserve no band", NO_CONTROLS, PORTRAIT, NO_RESERVED_AREA],
         ["a chosen size is the column width as is", {reservedCssPx: 90}, LANDSCAPE, columns(90)],

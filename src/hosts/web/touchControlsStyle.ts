@@ -15,6 +15,7 @@ import {
 export const TOUCH_CONTROLS_CLASSES = {
     root: "jsengine-touch-controls",
     columns: "jsengine-touch-columns",
+    band: "jsengine-touch-band",
     stick: "jsengine-touch-stick",
     leftStick: "jsengine-touch-stick-left",
     rightStick: "jsengine-touch-stick-right",
@@ -23,6 +24,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     buttons: "jsengine-touch-buttons",
     buttonsAboveStick: "jsengine-touch-buttons-above-stick",
     button: "jsengine-touch-button",
+    pauseButton: "jsengine-touch-pause-button",
     pressed: "jsengine-touch-pressed",
     tilt: "jsengine-touch-tilt",
     tiltOn: "jsengine-touch-tilt-on",
@@ -200,6 +202,11 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     letter-spacing: 0.02em;
     white-space: nowrap;
 }
+.${TOUCH_CONTROLS_CLASSES.pauseButton} {
+    position: absolute;
+    top: calc(var(${GAP}) + ${SAFE_TOP});
+    right: calc(var(${GAP}) + ${SAFE_RIGHT});
+}
 .${TOUCH_CONTROLS_CLASSES.tilt} {
     position: absolute;
     left: calc((100% + ${SAFE_LEFT} - ${SAFE_RIGHT}) / 2);
@@ -245,5 +252,13 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     left: calc((var(${COLUMN}) + ${SAFE_LEFT}) / 2);
     top: calc(var(${GAP}) + ${SAFE_TOP});
     bottom: auto;
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.pauseButton} {
+    right: calc((var(${RIGHT_COLUMN}) + ${SAFE_RIGHT} - var(${BUTTON_SIZE})) / 2);
+}
+.${TOUCH_CONTROLS_CLASSES.band} .${TOUCH_CONTROLS_CLASSES.pauseButton} {
+    top: auto;
+    right: calc((100% + ${SAFE_RIGHT} - ${SAFE_LEFT} - var(${BUTTON_SIZE})) / 2);
+    bottom: calc(var(${BUTTON_SIZE}) * ${TILT_HEIGHT_FRACTION_OF_BUTTON} + 2 * var(${GAP}) + ${SAFE_BOTTOM});
 }
 `;

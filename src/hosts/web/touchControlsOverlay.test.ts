@@ -283,6 +283,11 @@ describe("TouchControlsOverlay visibility", () => {
     });
 });
 
+test("the pause button stands apart from the group of the other buttons", () => {
+    const {page} = installed({buttons: BUTTONS}), labelsOf = (elements: readonly FakeElement[]) => elements.map(({textContent}) => textContent);
+    expect([labelsOf(page.shownWithClass(CLASSES.buttons)[0].children), labelsOf(page.shownWithClass(CLASSES.pauseButton))]).toEqual([["SOUTH"], ["START"]]);
+});
+
 describe("TouchControlsOverlay portrait notice", () => {
     const LANDSCAPE_ONLY = {orientation: TouchControlsOrientation.Landscape};
 

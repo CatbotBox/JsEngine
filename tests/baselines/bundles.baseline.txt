@@ -17,11 +17,11 @@ demo/3d web gpu page: 47 modules, 39265 bytes minified
 demo/3d web gpu worker: 541 modules, 658557 bytes minified
 demo/swarm terminal cells main: 931 modules, 1034652 bytes minified
 demo/swarm web all bootstrap: 9 modules, 2872 bytes minified
-demo/swarm web cells page: 85 modules, 91970 bytes minified
+demo/swarm web cells page: 86 modules, 92785 bytes minified
 demo/swarm web cells worker: 926 modules, 1032807 bytes minified
-demo/swarm web pixels page: 87 modules, 86204 bytes minified
+demo/swarm web pixels page: 88 modules, 87018 bytes minified
 demo/swarm web pixels worker: 960 modules, 1063372 bytes minified
-demo/swarm web gpu page: 89 modules, 86857 bytes minified
+demo/swarm web gpu page: 90 modules, 87672 bytes minified
 demo/swarm web gpu worker: 1012 modules, 1153491 bytes minified
 demo/widgets terminal cells main: 661 modules, 693579 bytes minified
 demo/widgets web all bootstrap: 9 modules, 2966 bytes minified
@@ -41,27 +41,27 @@ demo/audio web gpu page: 58 modules, 52320 bytes minified
 demo/audio web gpu worker: 402 modules, 467578 bytes minified
 demo/marble terminal cells main: 813 modules, 946099 bytes minified
 demo/marble web all bootstrap: 9 modules, 2875 bytes minified
-demo/marble web cells page: 85 modules, 91977 bytes minified
+demo/marble web cells page: 86 modules, 92792 bytes minified
 demo/marble web cells worker: 815 modules, 955438 bytes minified
-demo/marble web pixels page: 87 modules, 86211 bytes minified
+demo/marble web pixels page: 88 modules, 87025 bytes minified
 demo/marble web pixels worker: 842 modules, 982597 bytes minified
-demo/marble web gpu page: 89 modules, 86865 bytes minified
+demo/marble web gpu page: 90 modules, 87680 bytes minified
 demo/marble web gpu worker: 896 modules, 1077210 bytes minified
 demo/shopkeeper terminal cells main: 659 modules, 745904 bytes minified
 demo/shopkeeper web all bootstrap: 9 modules, 2887 bytes minified
-demo/shopkeeper web cells page: 85 modules, 91980 bytes minified
+demo/shopkeeper web cells page: 86 modules, 92795 bytes minified
 demo/shopkeeper web cells worker: 660 modules, 755078 bytes minified
-demo/shopkeeper web pixels page: 85 modules, 85891 bytes minified
+demo/shopkeeper web pixels page: 86 modules, 86705 bytes minified
 demo/shopkeeper web pixels worker: 683 modules, 777614 bytes minified
-demo/shopkeeper web gpu page: 86 modules, 86428 bytes minified
+demo/shopkeeper web gpu page: 87 modules, 87243 bytes minified
 demo/shopkeeper web gpu worker: 736 modules, 868124 bytes minified
 demo/tanks terminal cells main: 921 modules, 1095270 bytes minified
 demo/tanks web all bootstrap: 9 modules, 2872 bytes minified
-demo/tanks web cells page: 85 modules, 91970 bytes minified
+demo/tanks web cells page: 86 modules, 92785 bytes minified
 demo/tanks web cells worker: 914 modules, 1093056 bytes minified
-demo/tanks web pixels page: 85 modules, 85881 bytes minified
+demo/tanks web pixels page: 86 modules, 86695 bytes minified
 demo/tanks web pixels worker: 950 modules, 1123020 bytes minified
-demo/tanks web gpu page: 86 modules, 86413 bytes minified
+demo/tanks web gpu page: 87 modules, 87228 bytes minified
 demo/tanks web gpu worker: 1007 modules, 1217103 bytes minified
 src/editor/app terminal cells main: 1777 modules, 2091737 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
@@ -3115,6 +3115,7 @@ src/editor/app web gpu worker: 1895 modules, 2249058 bytes minified
   src/hosts/web/safeAreaInsets.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/saveDataLocks.ts: 20,22,24,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/slowStartNotice.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
+  src/hosts/web/touchControlsButtonPlaces.ts: 19,21,23,43,45,47,51,53,55,59,61,63
   src/hosts/web/touchControlsOverlay.ts: 19,21,23,43,45,47,51,53,55,59,61,63
   src/hosts/web/touchControlsPageFeature.ts: 19,21,23,43,45,47,51,53,55,59,61,63
   src/hosts/web/touchControlsReservedArea.ts: 19,21,23,43,45,47,51,53,55,59,61,63

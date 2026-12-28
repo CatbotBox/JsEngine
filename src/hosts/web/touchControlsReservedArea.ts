@@ -3,6 +3,7 @@ import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/inp
 import {HALF} from "../../engine/math/units";
 import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
 import type {SafeAreaInsets} from "./safeAreaInsets";
+import {groupedButtonsOf, pauseButtonsOf} from "./touchControlsButtonPlaces";
 import {buttonRowsHeightPx, buttonRowsWidthPx, COLUMN_BUTTONS_PER_ROW, OVERLAY_BUTTONS_PER_ROW} from "./touchControlsSizes";
 import type {TouchControlSizes} from "./touchControlsSizes";
 
@@ -23,6 +24,10 @@ export function reservesColumns(area: ReservedTouchArea): boolean {
     return area.leftPx > NOTHING_PX || area.rightPx > NOTHING_PX;
 }
 
+export function reservesBand(area: ReservedTouchArea): boolean {
+    return area.bottomPx > NOTHING_PX;
+}
+
 export function sameReservedArea(first: ReservedTouchArea, second: ReservedTouchArea): boolean {
     return first.leftPx === second.leftPx && first.rightPx === second.rightPx && first.bottomPx === second.bottomPx;
 }
@@ -31,13 +36,17 @@ function leftStickPx(layout: TouchControlsLayout, sizes: TouchControlSizes): num
     return layout.leftStick ? sizes.stickPx : NOTHING_PX;
 }
 
+function pauseButtonPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
+    return pauseButtonsOf(layout).length > 0 ? sizes.buttonPx : NOTHING_PX;
+}
+
 function rightColumnContentWidthPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
     const stickPx = layout.rightStick ? sizes.stickPx : NOTHING_PX;
-    return Math.max(stickPx, buttonRowsWidthPx(layout.buttons.length, COLUMN_BUTTONS_PER_ROW, sizes));
+    return Math.max(stickPx, pauseButtonPx(layout, sizes), buttonRowsWidthPx(groupedButtonsOf(layout).length, COLUMN_BUTTONS_PER_ROW, sizes));
 }
 
 function rightBandContentHeightPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
-    const buttonsPx = buttonRowsHeightPx(layout.buttons.length, OVERLAY_BUTTONS_PER_ROW, sizes);
+    const buttonsPx = buttonRowsHeightPx(groupedButtonsOf(layout).length, OVERLAY_BUTTONS_PER_ROW, sizes);
     if (!layout.rightStick) return buttonsPx;
     return buttonsPx === NOTHING_PX ? sizes.stickPx : sizes.stickPx + sizes.gapPx + buttonsPx;
 }
@@ -53,7 +62,7 @@ function columnWidthPx(layout: TouchControlsLayout, sizes: TouchControlSizes): n
 
 function bandHeightPx(layout: TouchControlsLayout, sizes: TouchControlSizes): number {
     if (layout.reservedCssPx > FIT_RESERVED_TO_CONTROLS) return layout.reservedCssPx;
-    return fittedPx(Math.max(leftStickPx(layout, sizes), rightBandContentHeightPx(layout, sizes)), sizes);
+    return fittedPx(Math.max(leftStickPx(layout, sizes), pauseButtonPx(layout, sizes), rightBandContentHeightPx(layout, sizes)), sizes);
 }
 
 function withInsetPx(controlsPx: number, insetPx: number): number {
