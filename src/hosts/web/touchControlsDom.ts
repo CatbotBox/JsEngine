@@ -38,7 +38,7 @@ export interface TouchOverlayElementEventMap {
     lostpointercapture: TouchPointerEvent;
     mousedown: DomConsumable;
     touchstart: DomConsumable;
-    touchend: DomConsumable;
+    click: DomConsumable;
     contextmenu: DomConsumable;
 }
 

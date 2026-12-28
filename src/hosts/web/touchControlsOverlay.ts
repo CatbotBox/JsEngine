@@ -25,7 +25,7 @@ import {touchControlSizesOf} from "./touchControlsSizes";
 import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import type {StickDeflection} from "./touchStick";
-import {TiltPermissionState, TouchTiltToggle} from "./touchTiltToggle";
+import {TiltRefusal, TouchTiltToggle} from "./touchTiltToggle";
 import type {TiltToggleListener} from "./touchTiltToggle";
 
 export const TOUCH_CONTROLS_PAD_ID = "Touch controls";
@@ -44,6 +44,7 @@ const PIXELS = "px";
 const CAPTURE: DomListenerOptions = {capture: true};
 const CAPTURE_PASSIVE: DomListenerOptions = {capture: true, passive: true};
 const CANCELABLE: DomListenerOptions = {passive: false};
+const SHOWN = true;
 const PRESSED = true;
 const RELEASED = false;
 const PREVENT_SCROLL = {preventScroll: true} as const;
@@ -53,6 +54,13 @@ const NO_LABEL = "";
 export const PORTRAIT_NOTICE_TITLE = "Best played in landscape or on desktop";
 export const PORTRAIT_NOTICE_DETAIL = "Turn your phone sideways to play";
 export const PORTRAIT_NOTICE_DISMISS = "Play anyway";
+export const TILT_DENIED_TITLE = "Your browser is blocking tilt";
+export const TILT_NOT_ASKED_TITLE = "Your browser did not ask to allow tilt";
+const TILT_HELP_DETAILS = [
+    "iPhone or iPad: close the browser app completely, open the game again, press TILT and choose Allow.",
+    "Android: allow motion sensors in the browser's settings for this site, then press TILT again.",
+];
+export const TILT_HELP_DISMISS = "OK";
 
 enum AutoTouchState {
     NotTouched,
@@ -122,7 +130,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private readonly deflection: StickDeflection = {x: CENTERED, y: CENTERED};
     private readonly leftOutput = new StickOutput(GamepadAxis.LeftX, GamepadAxis.LeftY);
     private readonly rightOutput = new StickOutput(GamepadAxis.RightX, GamepadAxis.RightY);
-    private readonly tiltPermission = new TiltPermissionState();
     private tilt: TouchTiltToggle<E> | undefined = undefined;
     private tiltOutput: StickOutput | undefined = undefined;
     private tiltSending = false;
@@ -130,6 +137,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
     private notice: E | undefined = undefined;
     private noticeDismissed = false;
+    private tiltHelp: E | undefined = undefined;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
         this.autoTouch = page.primaryPointerIsCoarse() ? AutoTouchState.Touched : AutoTouchState.NotTouched;
@@ -248,7 +256,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             page.append(root, group);
         }
         this.root = root;
-        if (layout.orientation === TouchControlsOrientation.Landscape) this.buildNotice();
+        if (layout.orientation === TouchControlsOrientation.Landscape) this.buildPortraitNotice();
         this.positionRoot(root, layout);
         page.mountOverlay(root);
     }
@@ -258,7 +266,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         const sensor = this.page.orientationSensor();
         if (output === undefined || sensor === undefined) return;
         this.tiltOutput = output;
-        this.tilt = new TouchTiltToggle(this.page, sensor, layout.gyro, this.tiltPermission, this);
+        this.tilt = new TouchTiltToggle(this.page, sensor, layout.gyro, this);
         this.page.append(root, this.tilt.element);
     }
 
@@ -273,18 +281,28 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         }
     }
 
-    private buildNotice(): void {
+    private buildPortraitNotice(): void {
+        this.notice = this.mountedNotice(PORTRAIT_NOTICE_TITLE, [PORTRAIT_NOTICE_DETAIL], PORTRAIT_NOTICE_DISMISS, () => {
+            this.noticeDismissed = true;
+            this.showNoticeIfPortrait();
+        });
+    }
+
+    private mountedNotice(titleText: string, detailTexts: readonly string[], dismissText: string, onDismiss: () => void): E {
         const page = this.page;
-        const notice = page.createElement(), title = page.createElement(), detail = page.createElement(), dismiss = page.createElement();
+        const notice = page.createElement(), title = page.createElement(), dismiss = page.createElement();
         notice.className = TOUCH_CONTROLS_CLASSES.notice;
         title.className = TOUCH_CONTROLS_CLASSES.noticeTitle;
-        title.textContent = PORTRAIT_NOTICE_TITLE;
-        detail.className = TOUCH_CONTROLS_CLASSES.noticeDetail;
-        detail.textContent = PORTRAIT_NOTICE_DETAIL;
+        title.textContent = titleText;
         dismiss.className = TOUCH_CONTROLS_CLASSES.noticeDismiss;
-        dismiss.textContent = PORTRAIT_NOTICE_DISMISS;
+        dismiss.textContent = dismissText;
         page.append(notice, title);
-        page.append(notice, detail);
+        for (const text of detailTexts) {
+            const detail = page.createElement();
+            detail.className = TOUCH_CONTROLS_CLASSES.noticeDetail;
+            detail.textContent = text;
+            page.append(notice, detail);
+        }
         page.append(notice, dismiss);
         this.listen(notice, "pointerdown", consume);
         this.listen(notice, "mousedown", consume, CANCELABLE);
@@ -292,11 +310,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.listen(notice, "contextmenu", consume);
         this.listen(dismiss, "pointerdown", event => {
             consume(event);
-            this.noticeDismissed = true;
-            this.showNoticeIfPortrait();
+            onDismiss();
         });
-        this.notice = notice;
         page.mountOverlay(notice);
+        return notice;
     }
 
     private showNoticeIfPortrait(): void {
@@ -356,6 +373,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.root?.remove();
         this.notice?.remove();
         this.notice = undefined;
+        this.closeTiltHelp();
         this.root = undefined;
         this.sticks = [];
         this.buttons = [];
@@ -486,6 +504,17 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.lastTilt.y = CENTERED;
         const output = this.tiltOutput;
         if (output !== undefined && !this.heldByFinger(output)) this.sendStick(output, CENTERED, CENTERED);
+    }
+
+    public tiltRefused(refusal: TiltRefusal): void {
+        this.closeTiltHelp();
+        this.tiltHelp = this.mountedNotice(refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE, TILT_HELP_DETAILS, TILT_HELP_DISMISS, () => this.closeTiltHelp());
+        this.tiltHelp.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, SHOWN);
+    }
+
+    private closeTiltHelp(): void {
+        this.tiltHelp?.remove();
+        this.tiltHelp = undefined;
     }
 
     private onButtonDown(control: ButtonControl<E>, event: TouchPointerEvent): void {

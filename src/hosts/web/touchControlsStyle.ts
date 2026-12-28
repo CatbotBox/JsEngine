@@ -40,6 +40,7 @@ export const KNOB_DIAMETER_FRACTION = 0.44;
 
 const OVERLAY_Z_INDEX = 5;
 const NOTICE_Z_INDEX = OVERLAY_Z_INDEX + 1;
+const NOTICE_DETAIL_MAX_REM = 34;
 const LABEL_MIN_PX = 9;
 const LABEL_VIEWPORT_PERCENT = 2.6;
 const LABEL_MAX_PX = 13;
@@ -155,6 +156,7 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     color: #fff;
 }
 .${TOUCH_CONTROLS_CLASSES.noticeDetail} {
+    max-width: ${NOTICE_DETAIL_MAX_REM}rem;
     color: #aab4c3;
 }
 .${TOUCH_CONTROLS_CLASSES.noticeDismiss} {

@@ -6,14 +6,9 @@ import type {StickDeflection} from "./touchStick";
 import {TiltCalibration} from "./touchTilt";
 import type {TiltReading} from "./touchTilt";
 
-export enum TiltPermission {
-    Unasked,
-    Granted,
+export enum TiltRefusal {
     Denied,
-}
-
-export class TiltPermissionState {
-    public value = TiltPermission.Unasked;
+    NotAsked,
 }
 
 export interface TiltToggleListener {
@@ -21,6 +16,7 @@ export interface TiltToggleListener {
     tiltToggled(): void;
     tilted(deflection: StickDeflection): void;
     tiltStopped(): void;
+    tiltRefused(refusal: TiltRefusal): void;
 }
 
 export const TILT_LABEL = "TILT";
@@ -29,13 +25,11 @@ export const TILT_BLOCKED_LABEL = "TILT BLOCKED";
 export const NO_TILT_READINGS_LABEL = "NO SENSOR";
 
 const GRANTED = "granted";
-const TOUCH_POINTER_TYPE = "touch";
 const CENTERED = 0;
 const SWITCHED_ON = true;
 const SWITCHED_OFF = false;
 
-function consume(event: DomConsumable): void {
-    event.preventDefault();
+function keepFromControls(event: DomConsumable): void {
     event.stopPropagation();
 }
 
@@ -51,16 +45,14 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         private readonly page: TouchOverlayPage<E>,
         private readonly sensor: TouchOrientationSensor,
         private readonly gyro: TouchControlsGyroLayout,
-        private readonly permission: TiltPermissionState,
         private readonly listener: TiltToggleListener,
     ) {
         const element = page.createElement();
         element.className = TOUCH_CONTROLS_CLASSES.tilt;
-        element.textContent = permission.value === TiltPermission.Denied ? TILT_BLOCKED_LABEL : TILT_LABEL;
-        element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltUnavailable, permission.value === TiltPermission.Denied);
+        element.textContent = TILT_LABEL;
         element.addEventListener("pointerdown", this.onPointerDown);
-        element.addEventListener("pointerup", this.onPointerUp);
-        element.addEventListener("touchend", this.onTouchEnd);
+        element.addEventListener("touchstart", keepFromControls);
+        element.addEventListener("click", this.onClick);
         this.element = element;
     }
 
@@ -73,35 +65,24 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         this.requestGeneration++;
         this.stop();
         this.element.removeEventListener("pointerdown", this.onPointerDown);
-        this.element.removeEventListener("pointerup", this.onPointerUp);
-        this.element.removeEventListener("touchend", this.onTouchEnd);
+        this.element.removeEventListener("touchstart", keepFromControls);
+        this.element.removeEventListener("click", this.onClick);
     }
 
     private readonly onPointerDown = (event: TouchPointerEvent): void => {
-        consume(event);
+        keepFromControls(event);
         this.listener.tiltTouched();
     };
 
-    private readonly onPointerUp = (event: TouchPointerEvent): void => {
-        if (event.pointerType === TOUCH_POINTER_TYPE) return;
-        consume(event);
-        this.toggle();
-    };
-
-    private readonly onTouchEnd = (event: DomConsumable): void => {
-        consume(event);
-        this.toggle();
-    };
-
-    private toggle(): void {
+    private readonly onClick = (event: DomConsumable): void => {
+        keepFromControls(event);
         if (this.active) this.stop();
         else this.switchOn();
         this.listener.tiltToggled();
-    }
+    };
 
     private switchOn(): void {
-        if (this.permission.value === TiltPermission.Denied) return;
-        if (this.sensor.requestPermission === undefined || this.permission.value === TiltPermission.Granted) {
+        if (this.sensor.requestPermission === undefined) {
             this.start();
             return;
         }
@@ -110,25 +91,26 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         try {
             answer = this.sensor.requestPermission();
         } catch {
-            this.showBlocked();
+            this.refused(generation, TiltRefusal.NotAsked);
             return;
         }
-        answer.then(result => this.answered(generation, result), () => this.showBlocked());
+        answer.then(result => this.answered(generation, result), () => this.refused(generation, TiltRefusal.NotAsked));
     }
 
     private answered(generation: number, result: string): void {
-        if (result !== GRANTED) {
-            this.permission.value = TiltPermission.Denied;
-            this.showBlocked();
-            return;
-        }
-        this.permission.value = TiltPermission.Granted;
-        if (generation === this.requestGeneration && !this.disposed) this.start();
+        if (result !== GRANTED) this.refused(generation, TiltRefusal.Denied);
+        else if (this.isWaitingFor(generation)) this.start();
     }
 
-    private showBlocked(): void {
+    private isWaitingFor(generation: number): boolean {
+        return generation === this.requestGeneration && !this.disposed;
+    }
+
+    private refused(generation: number, refusal: TiltRefusal): void {
+        if (!this.isWaitingFor(generation)) return;
         this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltUnavailable, SWITCHED_ON);
         this.element.textContent = TILT_BLOCKED_LABEL;
+        this.listener.tiltRefused(refusal);
     }
 
     private start(): void {

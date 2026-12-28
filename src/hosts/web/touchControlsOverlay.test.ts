@@ -15,7 +15,7 @@ import type {SafeAreaInsets} from "./safeAreaInsets";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {gyroLayout, touchLayout} from "./testing/touchLayouts";
 import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
-import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
+import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TILT_DENIED_TITLE, TILT_HELP_DISMISS, TILT_NOT_ASKED_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
 import {NO_RESERVED_AREA} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -538,14 +538,16 @@ const NEUTRAL_GAMMA = 0;
 const PAST_FULL_DEGREES = 30;
 const HALF_TILT_DEGREES = DEFAULT_GYRO_DEADZONE_DEGREES + (DEFAULT_GYRO_FULL_TILT_DEGREES - DEFAULT_GYRO_DEADZONE_DEGREES) * HALF;
 
-class FakeSensor implements TouchOrientationSensor {
-    public requests = 0;
+async function settled(): Promise<void> {
+    await Promise.resolve();
+    await Promise.resolve();
+}
 
+class FakeSensor implements TouchOrientationSensor {
     public constructor(private readonly answer: string) {
     }
 
     public requestPermission(): Promise<string> {
-        this.requests++;
         return Promise.resolve(this.answer);
     }
 }
@@ -562,7 +564,7 @@ function tiltInstalled(sensor: TouchOrientationSensor = {}): TiltInstalled {
     return {
         ...result,
         tap: () => {
-            for (const type of ["pointerdown", "pointerup", "touchend"]) point(page.tilt, type);
+            for (const type of ["pointerdown", "pointerup", "click"]) point(page.tilt, type);
         },
         tiltTo: (betaOffset, gammaOffset) => void page.view.dispatch("deviceorientation", {beta: NEUTRAL_BETA + betaOffset, gamma: NEUTRAL_GAMMA + gammaOffset}),
         listening: () => page.view.listenersOf("deviceorientation").length > 0,
@@ -604,34 +606,43 @@ describe("TouchControlsOverlay tilt", () => {
         expect(blocked.page.tilt.textContent).toBe(TILT_BLOCKED_LABEL);
     });
 
-    test("a touch toggles on touchend only, so its pointerup does not toggle a second time; a mouse toggles on pointerup", () => {
+    test("the toggle leaves a touch its click, which is what lets the browser ask for permission", () => {
         const {page, listening} = tiltInstalled();
-        point(page.tilt, "pointerup");
+        for (const type of ["pointerdown", "touchstart", "pointerup"]) expect([type, point(page.tilt, type).prevented]).toEqual([type, false]);
         expect(listening()).toBe(false);
-        point(page.tilt, "pointerup", FINGER, 0, 0, MOUSE);
+        point(page.tilt, "click");
         expect(listening()).toBe(true);
     });
 
-    test("a granted permission starts tilt once answered and is not asked again", async () => {
+    test("a granted permission starts tilt once answered", async () => {
         const sensor = new FakeSensor("granted"), {tap, listening} = tiltInstalled(sensor);
         tap();
         expect(listening()).toBe(false);
         await Promise.resolve();
         expect(listening()).toBe(true);
-        tap();
-        tap();
-        expect([sensor.requests, listening()]).toEqual([1, true]);
     });
 
-    test("a denied permission marks the toggle unavailable, stays off and is not asked again, also after a rebuild", async () => {
-        const sensor = new FakeSensor("denied"), {overlay, tap, listening, toggleHas} = tiltInstalled(sensor);
-        tap();
-        await Promise.resolve();
-        expect([listening(), toggleHas(CLASSES.tiltUnavailable)]).toEqual([false, true]);
-        overlay.applyLayout(touchLayout(LEFT_GYRO));
-        expect(toggleHas(CLASSES.tiltUnavailable)).toBe(true);
-        tap();
-        expect([listening(), sensor.requests]).toEqual([false, 1]);
+    test("a refused permission stays off and says how to allow tilt; another tap asks again", async () => {
+        const cases: readonly (readonly [() => Promise<string>, string])[] = [
+            [() => Promise.resolve("denied"), TILT_DENIED_TITLE],
+            [() => Promise.reject(new Error("no user gesture")), TILT_NOT_ASKED_TITLE],
+            [() => { throw new Error("not available"); }, TILT_NOT_ASKED_TITLE],
+        ];
+        for (const [refuse, title] of cases) {
+            let answer = refuse;
+            const {page, tap, listening, toggleHas} = tiltInstalled({requestPermission: () => answer()});
+            const helpTitles = () => page.shownWithClass(CLASSES.noticeTitle).map(({textContent}) => textContent);
+            tap();
+            await settled();
+            expect([listening(), toggleHas(CLASSES.tiltUnavailable), helpTitles()]).toEqual([false, true, [title]]);
+            const dismiss = page.shownWithClass(CLASSES.noticeDismiss)[0];
+            point(dismiss, "pointerdown");
+            expect([dismiss.textContent, helpTitles()]).toEqual([TILT_HELP_DISMISS, []]);
+            answer = () => Promise.resolve("granted");
+            tap();
+            await settled();
+            expect([listening(), toggleHas(CLASSES.tiltUnavailable), helpTitles()]).toEqual([true, false, []]);
+        }
     });
 
     test("an answer arriving after the controls were removed starts nothing", async () => {
@@ -689,6 +700,6 @@ describe("TouchControlsOverlay tilt", () => {
         const {page} = tiltInstalled();
         const down = point(page.tilt, "pointerdown");
         page.active = {};
-        expect([down.prevented, point(page.tilt, "touchend").prevented, page.focuses]).toEqual([true, true, [{preventScroll: true}]]);
+        expect([down.prevented, point(page.tilt, "click").prevented, page.focuses]).toEqual([false, false, [{preventScroll: true}]]);
     });
 });
