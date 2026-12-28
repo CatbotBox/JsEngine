@@ -43,7 +43,7 @@ export function titleScoreText(config: HighScoresConfig, book: HighScoreBook, mo
     return {heading: formatHudLines(config.titleLines, {mode: modeName(config, mode), difficulty}), columns: rowColumns(config, config.titleColumns, rows, NO_NEW_ENTRY)};
 }
 
-export function gameOverScoreText(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number, rowLimit: number): HighScoreText {
+export function gameOverScoreText(config: HighScoresConfig, formats: readonly string[], book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number, rowLimit: number): HighScoreText {
     const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, newEntry);
-    return {heading: formatHudLines(config.gameOverLines, {mode: modeName(config, mode), difficulty}), columns: rowColumns(config, config.gameOverColumns, rows, newEntry)};
+    return {heading: formatHudLines(config.gameOverLines, {mode: modeName(config, mode), difficulty}), columns: rowColumns(config, formats, rows, newEntry)};
 }

@@ -10,6 +10,7 @@ import {FIRST_SHIP_MODEL, Ship} from "../../player/shipComponents";
 import {SwarmHud, SwarmHudVitals} from "./hudComponents";
 import {SwarmConfig, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import type {ShipModel} from "../../../generated/config";
+import {SwarmArenaFrameSystem} from "../../arena/arenaFrame";
 import {ShipContactSystem} from "../../combat/shipContactSystem";
 import {effectivePicksOf} from "../../augments/augmentPicks";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
@@ -43,7 +44,7 @@ export class SwarmHudSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipContactSystem];
+        return [ShipContactSystem, SwarmArenaFrameSystem];
     }
 
     protected onCreate(): void {

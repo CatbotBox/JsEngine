@@ -5,7 +5,7 @@ import {Camera, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSaf
 import type {CoveredScreenEdges} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {UiLayoutSystem, UiOffset, UiRect, UiScale, UiSize, UiWholeScreen} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmArenaSystem} from "./arena";
 import {SwarmArenaFrame} from "./arenaComponents";
@@ -109,6 +109,30 @@ describe("the arena frame on a screen with covered edges", () => {
         ]);
         cover({left: NOTCH / WIDE_WIDTH, top: HOME_BAR / PHONE_ROWS, right: NOTCH_OVER_ARENA / WIDE_WIDTH, bottom: HOME_BAR / PHONE_ROWS});
         expect(bars.map(bar => shownAt(bar))).toEqual(uncovered);
+    });
+
+    test("once the run is over the HUD has all of an upright screen that nothing covers, and goes back for the next run", () => {
+        const state = world.resources.insert(new SwarmState()), covered = {...NO_COVERED_SCREEN_EDGES, top: NOTCH / TALL_ROWS, bottom: HOME_BAR / TALL_ROWS};
+        state.phase = SwarmPhase.Playing;
+        show(PHONE_WIDTH, TALL_ROWS, covered);
+        const beforeTheEnd = shownAt(hud), barsBefore = bars.map(bar => shownAt(bar));
+        state.phase = SwarmPhase.GameOver;
+        world.step();
+        expect(shownAt(hud)).toEqual([0, NOTCH, PHONE_WIDTH, TALL_ROWS - NOTCH - HOME_BAR]);
+        expect(bars.map(bar => shownAt(bar))).toEqual(barsBefore);
+        state.phase = SwarmPhase.Playing;
+        world.step();
+        expect(shownAt(hud)).toEqual(beforeTheEnd);
+    });
+
+    test("the end of a run leaves the HUD of a wide screen where it is", () => {
+        const state = world.resources.insert(new SwarmState());
+        state.phase = SwarmPhase.Playing;
+        show(WIDE_WIDTH, PHONE_ROWS, PHONE_COVERED);
+        const beforeTheEnd = shownAt(hud);
+        state.phase = SwarmPhase.GameOver;
+        world.step();
+        expect(shownAt(hud)).toEqual(beforeTheEnd);
     });
 
     test("an enlarged HUD covers the same part of the screen", () => {

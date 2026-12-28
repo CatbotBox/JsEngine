@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import type {BoardResult} from "@jsengine/engine/leaderboards";
-import {COLUMN_METRICS, formatHudLines, formatHudText, lineWidthUnits} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudLines, formatHudText, lineWidthUnits, wrapTextLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {GameOverLayout, StatRow, SwarmConfig} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
@@ -15,6 +15,11 @@ const NOT_PICKED = 0;
 const FACT_VALUE_GAP = "  ";
 const FACT_COLUMN_GAP = "     ";
 const NO_GAP = "";
+
+export interface ContentColumns {
+    readonly augments: number;
+    readonly nextUnlock: number;
+}
 
 export interface GameOverContent {
     readonly layout: GameOverLayout;
@@ -40,6 +45,10 @@ function packedLines(texts: readonly string[], separator: string, columns: numbe
     return lines;
 }
 
+function fittedLines(line: string, columns: number): readonly string[] {
+    return lineWidthUnits(line, COLUMN_METRICS) > columns ? wrapTextLines(line, columns, COLUMN_METRICS) : [line];
+}
+
 function factColumns(config: SwarmConfig, facts: readonly StatRow[], rows: number, values: HudValues): TableColumn[] {
     const colors = config.hud.colors, columns: TableColumn[] = [];
     for (let first = 0; first < facts.length; first += rows) {
@@ -50,14 +59,14 @@ function factColumns(config: SwarmConfig, facts: readonly StatRow[], rows: numbe
     return columns;
 }
 
-export function gameOverContent(world: World, frame: HudFrame, layout: GameOverLayout, values: HudValues, columns: number): GameOverContent {
+export function gameOverContent(world: World, frame: HudFrame, layout: GameOverLayout, values: HudValues, columns: ContentColumns): GameOverContent {
     const config = frame.swarmConfig, banner = config.hud.gameOver, owned = ownedAugmentTexts(config, layout.augmentFormat, frame);
     return {
         layout,
         facts: factColumns(config, banner.facts, layout.factRows, values),
-        augments: owned.length === 0 ? formatHudLines(banner.noAugmentLines, values) : packedLines(owned, layout.augmentSeparator, Math.min(layout.augmentColumns, columns)),
+        augments: owned.length === 0 ? formatHudLines(banner.noAugmentLines, values) : packedLines(owned, layout.augmentSeparator, Math.min(layout.augmentColumns, columns.augments)),
         scores: gameOverScoresText(world, config, frame.names.difficulty, layout.scoreRows),
         online: runResultOf(world),
-        nextUnlock: nextUnlockLines(world, config, frame.state, frame.names.difficulty),
+        nextUnlock: nextUnlockLines(world, config, frame.state, frame.names.difficulty).flatMap(line => fittedLines(line, columns.nextUnlock)),
     };
 }

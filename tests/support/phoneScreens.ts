@@ -43,6 +43,11 @@ export const PHONE_SCREENS: readonly PhoneScreen[] = [
     phoneScreen("an upright phone above its touch controls", 390, 480, {top: 47}, WITH_TOUCH_CONTROLS),
 ];
 
+export const UPRIGHT_PHONE_SCREENS: readonly PhoneScreen[] = [
+    phoneScreen("an upright phone with a notch", 390, 844, {top: 47, bottom: 34}, WITHOUT_TOUCH_CONTROLS),
+    phoneScreen("a large upright phone with a Dynamic Island", 430, 932, {top: 59, bottom: 34}, WITHOUT_TOUCH_CONTROLS),
+];
+
 export function connectTouchControls(world: DebugWorld): void {
     world.resources.getOrCreate(Input).enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_PAD_ID, standardMapping: STANDARD_MAPPING});
 }
