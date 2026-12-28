@@ -398,6 +398,41 @@ describe("the matches of a site", () => {
         expect([printed.errors.filter(line => line.startsWith("a match of tanks crashed: ")).length, printed.errors.filter(line => line.endsWith("a bug")).length, printed.errors.filter(line => line.startsWith("tanks starts no matches for 5 minutes")).length]).toEqual([3, 3, 1]);
     });
 
+    test("that drop a player take nobody before their process is gone", async () => {
+        const seat = await seatOf(quickPlay(TANKS)), player = await playing(TANKS, seat);
+        player.socket.drop();
+        expect(await refusalOf(invite(TANKS, seat.code))).toEqual([404, "ended"]);
+        const other = await seatOf(quickPlay(TANKS));
+        expect([other.code === seat.code, children.started.length]).toEqual([false, 2]);
+        children.started[0].end(KILLED);
+        expect((await seatOf(quickPlay(TANKS))).code).toBe(other.code);
+    });
+
+    test("that drop players take seats again after the answer to a later question, and keep the others", async () => {
+        const seats = [];
+        for (let count = 0; count < 3; count++) seats.push(await seatOf(quickPlay(TANKS)));
+        const [first, second, staying] = [await playing(TANKS, seats[0]), await playing(TANKS, seats[1]), await playing(TANKS, seats[2])], [{code}] = seats, [child] = children.started;
+        child.residentBytesOrFrozen = undefined;
+        clock.pass(SIGN_OF_LIFE_INTERVAL_MS);
+        first.socket.drop();
+        second.socket.drop();
+        child.showAlive();
+        expect(await refusalOf(invite(TANKS, code))).toEqual([404, "ended"]);
+        clock.pass(SIGN_OF_LIFE_INTERVAL_MS);
+        expect(await refusalOf(invite(TANKS, code))).toEqual([404, "ended"]);
+        child.showAlive();
+        expect([(await seatOf(invite(TANKS, code))).code, (await seatOf(quickPlay(TANKS))).code]).toEqual([code, code]);
+        expect([staying.browser.closes, children.started.length]).toEqual([0, 1]);
+    });
+
+    test("that a player leaves, or that close a player's socket on purpose, still take seats", async () => {
+        const seats = [await seatOf(quickPlay(TANKS)), await seatOf(quickPlay(TANKS))], leaving = await playing(TANKS, seats[0]), sentAway = await playing(TANKS, seats[1]);
+        leaving.handlers.closed("closedByPeer", "");
+        leaving.socket.drop();
+        sentAway.socket.closeWith(1000);
+        expect([(await seatOf(invite(TANKS, seats[0].code))).code, (await seatOf(quickPlay(TANKS))).code]).toEqual([seats[0].code, seats[0].code]);
+    });
+
     test("that can't start or never answer are refused to everybody who waits", async () => {
         answersAtOnce = false;
         const silent = [quickPlay(TANKS), quickPlay(TANKS)];

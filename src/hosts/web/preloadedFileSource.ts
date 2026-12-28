@@ -3,6 +3,8 @@ import {normalizePath} from "../../engine/platform/paths";
 import {loadFetchingAsNeeded} from "../../engine/project/loadFetchingAsNeeded";
 import {createGunzip, forEachChunk, readStream, sizeMismatch} from "./fetchedByteStreams";
 import type {FetchFile, FetchFileOptions} from "./fetchedByteStreams";
+import {NO_FILE_VERSIONS, OUTDATED_FILE_STATUS, OUTDATED_PAGE_TEXT, versionedUrl} from "./fileVersions";
+import type {FileVersions} from "./fileVersions";
 
 const HTTP_NOT_FOUND = 404;
 const REVALIDATED: FetchFileOptions = {cache: "no-cache"};
@@ -49,6 +51,8 @@ interface LazyLoad {
 export class PreloadedFileSource implements FileSource {
     private readonly entries = new Map<string, PreloadedFile>();
     private readonly lazyLoads = new Map<string, LazyLoad>();
+    private readonly versions = new Map<string, string>();
+    private listsEveryFile = false;
     private readonly baseUrl: string;
     private readonly fetchFile: FetchFile;
     private missRecorder: string[] | undefined;
@@ -60,6 +64,11 @@ export class PreloadedFileSource implements FileSource {
 
     public urlFor(path: string): string {
         return this.baseUrl + encodeURI(normalizePath(path));
+    }
+
+    public useVersions(versionsOfEveryFile: FileVersions): void {
+        this.addVersions(versionsOfEveryFile);
+        this.listsEveryFile = true;
     }
 
     public async preload(entries: readonly (string | PreloadEntry)[], onProgress?: (progress: PreloadProgress) => void): Promise<void> {
@@ -122,7 +131,8 @@ export class PreloadedFileSource implements FileSource {
         onProgress?.({loadedFiles: totalFiles, totalFiles, loadedBytes: totalBytes, totalBytes});
     }
 
-    public async refetch(paths: readonly string[]): Promise<void> {
+    public async refetch(paths: readonly string[], versions: FileVersions = NO_FILE_VERSIONS): Promise<void> {
+        this.addVersions(versions);
         const unique = [...new Set(paths.map(normalizePath))];
         await Promise.all(unique.map(path => this.preloadOne({path}, ignoreBytes, REVALIDATED)));
     }
@@ -189,6 +199,23 @@ export class PreloadedFileSource implements FileSource {
         return {size: entry.size, mtimeMs: entry.mtimeMs};
     }
 
+    private addVersions(versions: FileVersions): void {
+        for (const [path, version] of Object.entries(versions)) this.versions.set(normalizePath(path), version);
+    }
+
+    private isListed(path: string): boolean {
+        return this.versions.has(normalizePath(path));
+    }
+
+    private absent(path: string): undefined {
+        if (this.isListed(path)) throw new Error(OUTDATED_PAGE_TEXT);
+        return undefined;
+    }
+
+    private versionedUrlFor(path: string): string {
+        return versionedUrl(this.urlFor(path), this.versions.get(normalizePath(path)));
+    }
+
     private registerLazy(entry: PreloadEntry): void {
         if (entry.size === undefined) throw new Error(`${entry.path} is listed lazy, which needs its size`);
         const path = normalizePath(entry.path);
@@ -244,9 +271,10 @@ export class PreloadedFileSource implements FileSource {
     }
 
     private async fetchPlainOrUndefined(entry: PreloadEntry, onBytes: (count: number) => void, fetchOptions?: FetchFileOptions): Promise<Uint8Array | undefined> {
-        const url = this.urlFor(entry.path);
+        if (this.listsEveryFile && !this.isListed(entry.path)) return undefined;
+        const url = this.versionedUrlFor(entry.path);
         const response = await this.fetchFile(url, fetchOptions);
-        if (response.status === HTTP_NOT_FOUND) return undefined;
+        if (response.status === HTTP_NOT_FOUND) return this.absent(entry.path);
         if (!response.ok) throw httpFailure(entry.path, url, response.status);
         if (response.body === undefined || response.body === null) {
             const bytes = new Uint8Array(await response.arrayBuffer());
@@ -257,18 +285,17 @@ export class PreloadedFileSource implements FileSource {
     }
 
     private async fetchGzipPartsOrUndefined(entry: PreloadEntry, parts: readonly number[], onBytes: (count: number) => void): Promise<Uint8Array | undefined> {
-        const url = this.urlFor(entry.path);
         const gunzip = createGunzip(entry.path);
         const writer = gunzip.writable.getWriter();
         const output = readStream(gunzip.readable, entry.size, entry.path);
         output.catch(() => undefined);
         try {
             for (let part = 0; part < parts.length; part++) {
-                const partUrl = `${url}.gz.part${part}`;
+                const partPath = `${entry.path}.gz.part${part}`, partUrl = this.versionedUrlFor(partPath);
                 const response = await this.fetchFile(partUrl);
                 if (part === 0 && response.status === HTTP_NOT_FOUND) {
                     await writer.abort().catch(() => undefined);
-                    return undefined;
+                    return this.absent(partPath);
                 }
                 if (!response.ok) throw httpFailure(`${entry.path} (part ${part})`, partUrl, response.status);
                 let received = 0;
@@ -314,6 +341,7 @@ function transferBytesOf(entry: PreloadEntry): number {
 }
 
 function httpFailure(what: string, url: string, status: number): Error {
+    if (status === OUTDATED_FILE_STATUS) return new Error(OUTDATED_PAGE_TEXT);
     return new Error(`Could not preload ${what} from ${url}: HTTP ${status}`);
 }
 

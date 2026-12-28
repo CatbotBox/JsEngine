@@ -70,7 +70,7 @@ class RockPage extends EarlyStartPage {
     public readonly replacedBy: string[] = [];
     public readonly unlocks: string[] = [];
     public readonly dataset: {firstFrame?: string, autostart?: string} = {};
-    public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement()};
+    public readonly elements = {play: new PageElement(), terminal: new PageElement(), "focus-hint": new PageElement(), "file-versions": {textContent: null as string | null}};
     public keyOrNull: string | null = null;
     public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, querySelector: () => this.keyElementOrNull(), getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
     public readonly stored = new Map<string, string>();
@@ -342,6 +342,17 @@ describe("an autostarted page whose gpu device is lost", () => {
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect([replacedBy, displays[0].errors, workers[0].terminated]).toEqual([[], [`Could not start Rock: ${LOST}`], true]);
     });
+});
+
+describe("a page that lists the versions of its files", () => {
+    test("asks for its worker by version, also for the one it falls back to, and tells each the version of the asset list", async () => void await capturedConsole(() => {
+        const {workers} = open("?backend=gpu&autostart=1", NOTHING_STORED, null, undefined, ({elements}) => {
+            elements["file-versions"].textContent = JSON.stringify({[GPU_WORKER]: "g1", [PIXELS_WORKER]: "p1", "jsengine.assets.json": "l1"});
+        });
+        workers[0].emit({type: "gpuUnavailable", message: LOST});
+        expect(workers.map(({url}) => url)).toEqual([`${GPU_WORKER}?v=g1`, `${PIXELS_WORKER}?v=p1`]);
+        expect(workers.map(({posted}) => (posted[0] as {readonly assetListVersion?: string}).assetListVersion)).toEqual(["l1", "l1"]);
+    }));
 });
 
 function keysGivenTo(workers: readonly PageWorker[]): unknown[] {

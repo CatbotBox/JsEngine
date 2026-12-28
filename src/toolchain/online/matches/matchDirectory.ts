@@ -30,6 +30,7 @@ export class Match implements MatchKind {
     public readonly version: string;
     public readonly places = new Map<string, Place>();
     public closesAtMs = NEVER_MS;
+    public isInDoubt = false;
 
     public constructor(public readonly code: string, {game, mode, version}: MatchKind) {
         this.game = game;
@@ -95,7 +96,7 @@ export class MatchDirectory {
     }
 
     public takesSeats(match: Match): boolean {
-        return match.closesAtMs - this.now() >= SEAT_HOLD_MS;
+        return !match.isInDoubt && match.closesAtMs - this.now() >= SEAT_HOLD_MS;
     }
 
     public placesOf(client: string): number {

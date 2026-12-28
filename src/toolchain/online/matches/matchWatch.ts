@@ -18,6 +18,10 @@ export interface MatchWatchOptions {
 
 export class MatchWatch {
     private unansweredQuestions = 0;
+    private questions = 0;
+    private answers = 0;
+    private awaitedAnswer = 0;
+    private aliveOrNone: (() => void) | undefined;
     private reports = 0;
     private errorBytes = 0;
     private cancelQuestionOrNone: (() => void) | undefined;
@@ -33,9 +37,16 @@ export class MatchWatch {
         this.cancelQuestionOrNone?.();
     }
 
+    public onNextSignOfLife(alive: () => void): void {
+        this.awaitedAnswer = this.questions + 1;
+        this.aliveOrNone = alive;
+    }
+
     public answered(residentBytes: number): void {
         this.unansweredQuestions = 0;
+        this.answers = Math.min(this.answers + 1, this.questions);
         if (residentBytes > MAX_MATCH_MEMORY_BYTES) this.options.giveUp(`it used ${Math.round(residentBytes / BYTES_PER_MB)} MB of memory`);
+        else if (this.answers >= this.awaitedAnswer) this.showAlive();
     }
 
     public countReport(): void {
@@ -48,12 +59,19 @@ export class MatchWatch {
         if (this.errorBytes > MAX_ERROR_BYTES_PER_INTERVAL) this.options.giveUp("it printed too many errors");
     }
 
+    private showAlive(): void {
+        const alive = this.aliveOrNone;
+        this.aliveOrNone = undefined;
+        alive?.();
+    }
+
     private question(): void {
         if (this.unansweredQuestions >= MAX_UNANSWERED_QUESTIONS) {
             this.options.giveUp(`it gave no sign of life for ${MATCH_SILENCE_MS} ms`);
             return;
         }
         this.unansweredQuestions++;
+        this.questions++;
         this.reports = 0;
         this.errorBytes = 0;
         this.start();

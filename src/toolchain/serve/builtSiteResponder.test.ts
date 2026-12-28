@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import {builtSiteResponder} from "./builtSiteResponder";
 
 const HTTP_FOUND = 302;
+const HTTP_NOT_FOUND = 404;
 const SITE = "https://games.example";
 
 let folder: string;
@@ -33,5 +34,10 @@ describe("a game's folder asked for without its last slash", () => {
             const location = await redirectedFrom(SITE + path);
             expect(location).toBe(`${SITE}${path}/`);
         }
+    });
+
+    test("a file that is gone when it is answered is not found", async () => {
+        const response = await builtSiteResponder(folder, {}, async () => undefined)(new Request(`${SITE}/tanks/`));
+        expect([response.status, response.headers.get("Cache-Control")]).toEqual([HTTP_NOT_FOUND, null]);
     });
 });

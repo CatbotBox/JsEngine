@@ -1,9 +1,11 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {failureOf, nextTask} from "../../engine/testing/promises";
+import {OUTDATED_FILE_STATUS, OUTDATED_PAGE_TEXT} from "./fileVersions";
 import type {PreloadProgress} from "./preloadedFileSource";
 import {WebProjectAssetFiles} from "./webProjectAssets";
 import {projectAssetManifestPath} from "./projectAssetManifest";
 import type {ProjectAssetManifest} from "./projectAssetManifest";
+import {projectFilePreload} from "./projectFilePreload";
 import {FakeSite} from "./testing/servedFiles";
 
 const DIRECTORY = "games/demo";
@@ -91,6 +93,34 @@ describe("WebProjectAssetFiles", () => {
         const statuses: string[] = [];
         await WebProjectAssetFiles.open(servedSite({prefabs: [], files: []}).fileSource(), DIRECTORY, text => statuses.push(text));
         expect(statuses).toEqual([]);
+    });
+
+    test("asks the server again for the list, by its version when the page knows it, and for the rest by the versions in the list", async () => {
+        const model = sitePath("model.cache"), big = sitePath("big.cache"), listUrl = `${MANIFEST_PATH}?v=l1`, unlisted = sitePath("menu.scene.json");
+        const site = new FakeSite({
+            [listUrl]: JSON.stringify({...MANIFEST, versions: {[model]: "m1", [big]: "b1", [unlisted]: "s1"}}),
+            [`${model}?v=m1`]: UP_FRONT_TEXT,
+            [`${big}?v=b1`]: LAZY_TEXT,
+            [`${unlisted}?v=s1`]: "{}",
+        });
+        const files = site.fileSource(), {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, DIRECTORY, undefined, "l1");
+        await preloaded;
+        await assets.ensureLoaded(["big.cache"]);
+        await projectFilePreload(files, DIRECTORY)(["menu.scene.json"]);
+        expect([site.requested, site.caches]).toEqual([[listUrl, `${model}?v=m1`, `${big}?v=b1`, `${unlisted}?v=s1`], ["no-cache", undefined, undefined, undefined]]);
+    });
+
+    test("without versions it asks the server again for the list too, and for every file by its plain address", async () => {
+        const site = servedSite();
+        await WebProjectAssetFiles.open(site.fileSource(), DIRECTORY);
+        expect([site.requested, site.caches]).toEqual([[MANIFEST_PATH, sitePath("model.cache")], ["no-cache", undefined]]);
+    });
+
+    test("an old page's list is refused before any other file is asked for", async () => {
+        const site = servedSite(), listUrl = `${MANIFEST_PATH}?v=old`;
+        site.failures.set(listUrl, OUTDATED_FILE_STATUS);
+        expect(await failureOf(WebProjectAssetFiles.openPreloading(site.fileSource(), DIRECTORY, undefined, "old"))).toBe(OUTDATED_PAGE_TEXT);
+        expect(site.requested).toEqual([listUrl]);
     });
 
     test("a site built without the asset list fails, naming the file and the build command", async () => {

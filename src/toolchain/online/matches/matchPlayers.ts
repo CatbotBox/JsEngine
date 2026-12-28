@@ -9,6 +9,7 @@ export const PLAYER_LIMITS: ReceiveLimits = {bytesPerSecond: 256 * KIB, messages
 export const MATCH_LIMITS: ReceiveLimits = {bytesPerSecond: 2048 * KIB, messagesPerSecond: 4000};
 export const MAX_WAITING_BYTES = 256 * KIB;
 export const MATCH_ANSWER_TIMEOUT_MS = 10_000;
+export const WEBSOCKET_ABNORMAL_CLOSURE_CODE = 1006;
 
 const BINARY_TYPE = "arraybuffer";
 const LOOPBACK_ADDRESS = "ws://127.0.0.1";
@@ -23,6 +24,7 @@ export interface MatchPlayerOptions {
     readonly browser: NetworkTransportConnection;
     readonly match: MatchSocket;
     readonly clock: MatchClock;
+    readonly dropped: () => void;
     readonly left: () => void;
 }
 
@@ -47,8 +49,8 @@ export class MatchPlayer implements NetworkTransportHandlers {
         match.binaryType = BINARY_TYPE;
         match.onopen = () => this.matchOpened();
         match.onmessage = event => this.matchSent(event);
-        match.onclose = () => this.end();
-        match.onerror = () => this.end();
+        match.onclose = ({code}) => this.matchClosed(code);
+        match.onerror = () => this.matchDropped();
     }
 
     public opened(): void {
@@ -84,6 +86,17 @@ export class MatchPlayer implements NetworkTransportHandlers {
         this.isOpen = true;
         this.cancelAnswerDeadline();
         for (const message of this.waiting.splice(0)) this.sendToMatch(message);
+    }
+
+    private matchClosed(code: number): void {
+        if (code === WEBSOCKET_ABNORMAL_CLOSURE_CODE) this.matchDropped();
+        else this.end();
+    }
+
+    private matchDropped(): void {
+        if (this.hasLeft) return;
+        this.options.dropped();
+        this.end();
     }
 
     private matchSent({data}: WebSocketMessageEvent): void {

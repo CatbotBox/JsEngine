@@ -16,6 +16,7 @@ import {DevSiteGenerator} from "./devSiteGenerator";
 import {keptOwnerKey} from "./keptOwnerKey";
 import {servingProjectSessions} from "./projectSessionServing";
 import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
+import {productionSiteResponder, VersionedCaching} from "./siteFiles";
 import {errorText} from "../../engine/debugging/errorText";
 
 export const ServedReach = {
@@ -77,7 +78,8 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES, ownerKey: keptOwnerKey(), othersWrites: keptOthersWrites(), nestedProjectOrNone: options.nestedProjectOrNone});
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
-    const respondToBuiltSite = builtSiteResponder(dist, headers);
+    const versionedCaching = options.isolated ? VersionedCaching.Forever : VersionedCaching.AskedAgain;
+    const respondToBuiltSite = options.prod ? productionSiteResponder(dist, {headers, versionedCaching}) : builtSiteResponder(dist, headers);
     const respondToSite: SiteResponder = async request => {
         if (devEvents !== undefined && new URL(request.url).pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
         return await respondToBuiltSite(request);

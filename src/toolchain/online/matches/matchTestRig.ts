@@ -2,6 +2,7 @@ import type {NetworkTransportConnection} from "../../../engine/network";
 import type {HostedGameServerRequest} from "../../../hosts/server";
 import type {MatchChild, MatchChildEnd, MatchChildListener, StartMatchChild} from "./matchChild";
 import type {MatchClock} from "./matchClock";
+import {WEBSOCKET_ABNORMAL_CLOSURE_CODE} from "./matchPlayers";
 import type {MatchSocket} from "./matchPlayers";
 
 interface Timer {
@@ -58,7 +59,11 @@ export class FakeChild implements MatchChild {
             return;
         }
         this.questions++;
-        if (this.residentBytesOrFrozen !== undefined) this.report({kind: "alive", residentBytes: this.residentBytesOrFrozen});
+        if (this.residentBytesOrFrozen !== undefined) this.showAlive(this.residentBytesOrFrozen);
+    }
+
+    public showAlive(residentBytes = USUAL_MEMORY_BYTES): void {
+        this.report({kind: "alive", residentBytes});
     }
 
     public kill(): void {
@@ -123,7 +128,11 @@ export class FakeMatchSocket implements MatchSocket {
     }
 
     public drop(): void {
-        this.onclose?.({code: 1006, reason: ""});
+        this.closeWith(WEBSOCKET_ABNORMAL_CLOSURE_CODE);
+    }
+
+    public closeWith(code: number): void {
+        this.onclose?.({code, reason: ""});
     }
 }
 

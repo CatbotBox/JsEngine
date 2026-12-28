@@ -2,8 +2,10 @@ import {existsSync, readdirSync, readFileSync, rmSync} from "fs";
 import {basename, dirname, join, relative} from "path";
 import {afterAll, describe, expect, test} from "../../engine/testing/harness";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
-import {sceneText} from "../../engine/testing/sceneDocuments";
+import {failureOf} from "../../engine/testing/promises";
+import {dataAssetText, sceneText} from "../../engine/testing/sceneDocuments";
 import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
+import {fileVersionOf} from "../fileVersion";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {projectSlug} from "../projectLayout";
 import {slashed, webDistOf} from "../repoPaths";
@@ -118,6 +120,52 @@ for (const kind of [PRODUCTION, DEVELOPMENT]) {
         }, BUILD_TIMEOUT_MS);
     });
 }
+
+describe("the file versions of a production build", () => {
+    const listFile = "jsengine.assets.json", pageFile = "index.html";
+    const LISTED_VERSIONS = /id="file-versions">([^<]*)</;
+
+    test("are those of the files on disk, in the list and on the page, and the same for every build of the same sources", async () => {
+        const project = bookProject(), site = await BuiltSite.of(project, PRODUCTION);
+        try {
+            const versionOnDisk = (file: string) => fileVersionOf(readFileSync(join(site.folder, file)));
+            const versionsOnDisk = (files: readonly string[]) => Object.fromEntries(files.map(file => [file, versionOnDisk(file)]));
+            const page = site.read(pageFile), list = site.read(listFile), slug = projectSlug(site.folder), bundles = RENDER_BACKEND_KINDS.flatMap(backend => [`${slug}-${backend}.js`, site.workerFile(backend)]);
+            expect(site.manifest().versions).toEqual(versionsOnDisk(site.files.filter(file => file !== listFile && file !== pageFile)));
+            expect([`${HOSTED_PATH}/${HOSTED_NOTE_FILE}`, "scenes/main.scene.json", GUIDE_FILE].filter(file => site.manifest().versions?.[file] === undefined)).toEqual([]);
+            expect(site.files.some(file => file.startsWith(CHUNKS_FOLDER) && site.importsOf(file, STATIC_IMPORT).some(imported => bundles.includes(imported)))).toBe(false);
+            expect(JSON.parse(LISTED_VERSIONS.exec(page)?.[1] ?? "{}")).toEqual(versionsOnDisk([...bundles, listFile]));
+            expect([`src="${slug}.js?v=${versionOnDisk(`${slug}.js`)}"`, `href="demo.css?v=${versionOnDisk("demo.css")}"`].filter(reference => !page.includes(reference))).toEqual([]);
+            const again = await BuiltSite.of(project, PRODUCTION);
+            expect([again.read(pageFile) === page, again.read(listFile) === list]).toEqual([true, true]);
+        } finally {
+            site.remove();
+        }
+    }, BUILD_TIMEOUT_MS);
+
+    test("do not let a project file take the place of the page or the list, which are written last", async () => {
+        for (const taken of [pageFile, listFile]) {
+            const project = bookProject(), folder = join(webDistOf(PRODUCTION.prod), projectSlug(project.folder));
+            project.write("assets/guide.asset.json", dataAssetText("Guide", {text: {path: taken}}));
+            project.write(taken, "a file of the project");
+            try {
+                expect((await failureOf(BuiltSite.of(project, PRODUCTION))).includes(`would overwrite ${basename(folder)}/${taken}`)).toBe(true);
+            } finally {
+                rmSync(folder, {recursive: true, force: true});
+                project.dispose();
+            }
+        }
+    }, BUILD_TIMEOUT_MS);
+
+    test("are in no development build", async () => {
+        const site = await BuiltSite.of(bookProject(), DEVELOPMENT);
+        try {
+            expect([site.manifest().versions, /\?v=|file-versions|onerror/.test(site.read(pageFile))]).toEqual([undefined, false]);
+        } finally {
+            site.remove();
+        }
+    }, BUILD_TIMEOUT_MS);
+});
 
 describe("a web build of a project in a folder reached through a link", () => {
     test("has the listed project's code in files of its own, and takes its name from the link", async () => {

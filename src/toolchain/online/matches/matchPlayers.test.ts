@@ -12,6 +12,7 @@ let browser: FakeBrowser;
 let match: FakeMatchSocket;
 let player: MatchPlayer;
 let departures: number;
+let closesAtDrops: number[];
 
 function send(bytes: number): void {
     player.received(new Uint8Array(bytes));
@@ -39,7 +40,8 @@ describe("a player's connection to a match", () => {
         browser = new FakeBrowser();
         match = new FakeMatchSocket(PORT);
         departures = 0;
-        player = new MatchPlayer({browser, match, clock, left: () => departures++});
+        closesAtDrops = [];
+        player = new MatchPlayer({browser, match, clock, dropped: () => closesAtDrops.push(browser.closes), left: () => departures++});
         player.opened();
     });
 
@@ -111,10 +113,35 @@ describe("a player's connection to a match", () => {
         match.onerror?.({});
         expect(endings()).toEqual(ENDED);
         const other = new FakeMatchSocket(PORT), otherBrowser = new FakeBrowser();
-        new MatchPlayer({browser: otherBrowser, match: other, clock, left: () => undefined});
+        new MatchPlayer({browser: otherBrowser, match: other, clock, dropped: () => undefined, left: () => undefined});
         other.open();
         other.deliver("text");
         expect([otherBrowser.received, otherBrowser.closes]).toEqual([[], 1]);
+    });
+
+    test("says once that the match dropped it, before the browser hears of it", () => {
+        match.open();
+        match.onerror?.({});
+        match.drop();
+        expect([closesAtDrops, endings()]).toEqual([[0], ENDED]);
+    });
+
+    test("is dropped by a close without a code of its own, also before the match answered", () => {
+        match.drop();
+        match.onerror?.({});
+        expect([closesAtDrops, endings()]).toEqual([[0], ENDED]);
+    });
+
+    test("is not dropped when the match closes it on purpose or the player leaves", () => {
+        match.open();
+        match.closeWith(NORMAL_CLOSE);
+        match.drop();
+        expect([closesAtDrops, endings()]).toEqual([[], ENDED]);
+        const other = new FakeMatchSocket(PORT), leaving = new MatchPlayer({browser, match: other, clock, dropped: () => closesAtDrops.push(browser.closes), left: () => undefined});
+        leaving.closed();
+        other.drop();
+        other.onerror?.({});
+        expect(closesAtDrops).toEqual([]);
     });
 
     test("ends with a message above 64 KiB", () => {

@@ -1,6 +1,8 @@
 import {renderBackendFromQuery} from "./pageQueryParameters";
 import {startsByItself} from "../../engine/project/pageAutostart";
-import {watchEarlyClick} from "./earlyPageStart";
+import {PLAY_ELEMENT_ID, watchEarlyClick} from "./earlyPageStart";
+import {GAME_NOT_LOADED_TEXT, pageFileVersions, versionedUrl} from "./fileVersions";
+import {STATUS_ELEMENT_ID, STATUS_ERROR_CLASS} from "./pageStatusElement";
 import {isRenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 
@@ -90,17 +92,28 @@ export function loadRenderBackendScript(scripts: RenderBackendScripts, options: 
     void loadChosenRenderBackendScript(scripts, options);
 }
 
+function showScriptNotLoaded(): void {
+    document.getElementById(PLAY_ELEMENT_ID)?.remove();
+    const status = document.createElement("div");
+    status.id = STATUS_ELEMENT_ID;
+    status.className = STATUS_ERROR_CLASS;
+    status.textContent = GAME_NOT_LOADED_TEXT;
+    document.body.append(status);
+}
+
 async function loadChosenRenderBackendScript(scripts: RenderBackendScripts, options: RenderBackendScriptOptions): Promise<void> {
     const requested = renderBackendFromQuery(location.search, options.defaultBackend);
     const gpuScript = scripts.gpu !== undefined;
     const usable = requested === GPU_BACKEND && gpuScript && await webGpuUsable(navigator, HTMLCanvasElement.prototype);
     const choice = chooseRenderBackend(requested, {gpuScript, webGpuUsable: usable});
     if (choice.fallbackReason !== undefined) console.warn(gpuFallbackWarning(choice.fallbackReason));
+    const source = scriptOf(scripts, choice.backend);
     const script = document.createElement("script");
     script.type = MODULE_SCRIPT_TYPE;
-    script.src = scriptOf(scripts, choice.backend);
+    script.src = versionedUrl(source, pageFileVersions(document)[source]);
     script.addEventListener("load", () => {
         document.documentElement.dataset.renderBackend = choice.backend;
     }, {once: true});
+    script.addEventListener("error", showScriptNotLoaded, {once: true});
     document.body.append(script);
 }

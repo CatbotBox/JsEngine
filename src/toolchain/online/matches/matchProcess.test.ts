@@ -184,6 +184,20 @@ describe("a match that is watched", () => {
         expect([child.kills, ends]).toEqual([1, [[MatchEnd.Crashed, "it sent the site too many messages"]]]);
     });
 
+    test("shows that it is alive with the answer to a later question only, once", () => {
+        let signs = 0;
+        child.residentBytesOrFrozen = undefined;
+        clock.pass(SIGN_OF_LIFE_INTERVAL_MS * 2);
+        process.onNextSignOfLife(() => signs++);
+        for (let count = 0; count < 3; count++) child.showAlive();
+        expect(signs).toBe(0);
+        clock.pass(SIGN_OF_LIFE_INTERVAL_MS);
+        expect(signs).toBe(0);
+        child.showAlive();
+        child.showAlive();
+        expect(signs).toBe(1);
+    });
+
     test("is not asked any more once it stops", () => {
         void process.stop();
         clock.pass(MATCH_SILENCE_MS * 2);

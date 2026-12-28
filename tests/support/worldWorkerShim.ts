@@ -1,6 +1,7 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import {PROJECT_ASSET_MANIFEST_FILE} from "../../src/hosts/web/projectAssetManifest";
+import {QUERY_OR_FRAGMENT} from "../../src/hosts/desktop";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolchain/build/projectAssets";
 import {WEB_PROJECT_DIRECTORY} from "../../src/toolchain/projectLayout";
@@ -32,8 +33,7 @@ async function builtAssetManifest(): Promise<Uint8Array> {
     return assetManifest;
 }
 
-async function served(url: string): Promise<Uint8Array | undefined> {
-    const path = decodeURI(url);
+async function served(path: string): Promise<Uint8Array | undefined> {
     if (!SERVING_BUILT_SITE && path === PROJECT_ASSET_MANIFEST_FILE) return await builtAssetManifest();
     try {
         return new Uint8Array(readFileSync(join(PROJECT_FILES, path)));
@@ -43,8 +43,9 @@ async function served(url: string): Promise<Uint8Array | undefined> {
 }
 
 async function fetchServed(url: string): Promise<Response> {
-    (globalThis as {postMessage?: (message: unknown) => void}).postMessage?.({type: "verify-fetch", url});
-    const bytes = await served(url);
+    const [plainUrl] = url.split(QUERY_OR_FRAGMENT, 1);
+    (globalThis as {postMessage?: (message: unknown) => void}).postMessage?.({type: "verify-fetch", url: plainUrl});
+    const bytes = await served(decodeURI(plainUrl));
     if (bytes === undefined) return new Response("Not found", {status: 404});
     return new Response(paced(bytes));
 }

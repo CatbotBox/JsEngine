@@ -182,6 +182,7 @@ export class SiteMatches {
             browser,
             match: openSocket(running.portOrNone!),
             clock,
+            dropped: () => this.doubt(running),
             left: () => {
                 running.players.delete(player);
                 this.directory.leave(running.match, seat);
@@ -189,6 +190,11 @@ export class SiteMatches {
         });
         running.players.add(player);
         return player;
+    }
+
+    private doubt({match, process}: RunningMatch): void {
+        match.isInDoubt = true;
+        process.onNextSignOfLife(() => match.isInDoubt = false);
     }
 
     private takeNoMore(running: RunningMatch): void {

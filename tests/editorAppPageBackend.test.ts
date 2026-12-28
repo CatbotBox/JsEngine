@@ -54,7 +54,7 @@ class FakeAppEditorPage {
     public constructor(gpuOrNone: WebGpuOrNone, transfer: CanvasTransfer) {
         const canvasPrototype = transfer === CanvasTransfer.Supported ? {transferControlToOffscreen: () => undefined} : {};
         const page = {
-            document: {documentElement: {dataset: this.dataset}, createElement: () => new FakeScript(), body: {append: (script: FakeScript) => this.appended.push(script)}},
+            document: {documentElement: {dataset: this.dataset}, createElement: () => new FakeScript(), getElementById: () => null, body: {append: (script: FakeScript) => this.appended.push(script)}},
             location: {search: EDITOR_APP_QUERY, protocol: PAGE_PROTOCOL},
             navigator: gpuOrNone === undefined ? {} : {gpu: gpuOrNone},
             HTMLCanvasElement: {prototype: canvasPrototype},
