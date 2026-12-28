@@ -10,7 +10,7 @@ import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/gene
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore} from "../../../demo/swarm/scripts/progress/progress";
 import {PLAYER_NAME, shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";
-import {connectTouchControls, holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
+import {connectTouchControls, holdTouchStick, PHONE_SCREENS, releaseTouchStick, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";
 import {overflowText, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {wrongButtonsUnderFinger} from "../../support/uiPointer";
@@ -350,7 +350,7 @@ async function main(): Promise<void> {
     await checkPadLetters();
     await checkFit(await startOnlineTerminal(siteWithWidestList(), SMALLEST_TERMINAL), "the smallest terminal");
     for (const window of WINDOWS) await checkFit(await startOnlineWindow(siteWithWidestList(), window), `${window.widthPx}x${window.heightPx} pixels`);
-    for (const phone of PHONE_SCREENS) await checkPhone(phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkPhone(phone);
     finishSwarmTest("swarm online screens");
 }
 

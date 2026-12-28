@@ -494,6 +494,9 @@
       "gameOverColumns": [
         "string"
       ],
+      "uprightGameOverColumns": [
+        "string"
+      ],
       "emptyLines": "textLines",
       "newEntryMarker": "string",
       "customRunLines": "textLines",
@@ -2353,6 +2356,14 @@
           "   W{wave}",
           "   {ship}",
           "   x{bestCombo}",
+          "{marker}"
+        ],
+        "uprightGameOverColumns": [
+          "{rank}. ",
+          "{score}",
+          "  W{wave}",
+          "  {ship}",
+          "  x{bestCombo}",
           "{marker}"
         ],
         "emptyLines": [

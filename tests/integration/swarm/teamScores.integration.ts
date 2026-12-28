@@ -19,7 +19,7 @@ import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore, swarmProgressOf} from "../../../demo/swarm/scripts/progress/progress";
 import {shownEntities, shownTexts, siteThatKeepsScores, SiteWithMatches, takePlayerName} from "../../support/onlineScores";
-import {PHONE_SCREENS} from "../../support/phoneScreens";
+import {PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
 import type {ScreenWindow} from "../../support/phoneScreens";
 import {fitsScreen, overflowText, panelArea, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
@@ -397,7 +397,7 @@ async function main(): Promise<void> {
     await checkWithoutMatches();
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
-    for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkFit(phone.label, phone);
     finishSwarmTest("swarm team scores integration test");
 }
 

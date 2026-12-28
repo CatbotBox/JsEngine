@@ -7,6 +7,7 @@ import {SwarmHudSystem} from "../hud/hud";
 import {SwarmUiFit} from "./lookComponents";
 import {drawsInCells, enclosingScaleOf, fittedScale, scaleWithin, uiRootOf, uiSpaceOf} from "./uiSpace";
 import type {FitLimits} from "./uiSpace";
+import {fitLimitsOf} from "./uprightFit";
 
 const UNSCALED = 1;
 const CONTENT_WIDTH = 0;
@@ -45,7 +46,7 @@ export class SwarmUiFitSystem extends System {
 
     private scaleFor(entity: Entity, fit: FitLimits): number {
         const {columns, rows} = uiSpaceOf(this.world, uiRootOf(this.world, entity)), enclosing = enclosingScaleOf(this.world, entity);
-        return scaleWithin(this.world, fittedScale(fit, {columns: columns / enclosing, rows: rows / enclosing}), enclosing);
+        return scaleWithin(this.world, fittedScale(fitLimitsOf(this.world, entity, fit), {columns: columns / enclosing, rows: rows / enclosing}), enclosing);
     }
 
     private widen(entity: Entity, parentColumns: number): void {

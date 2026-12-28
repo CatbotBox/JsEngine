@@ -10,6 +10,7 @@ import type {HighScoreText} from "../../progress/highScoreText";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf, TitlePanel} from "../title/titleMenu";
 import {uncoveredSpaceOf} from "../look/uiSpace";
+import {isScreenUpright} from "../look/uprightFit";
 import type {TableColumn} from "./hudTable";
 
 const NO_COLUMNS: HighScoreText["columns"] = [];
@@ -43,5 +44,6 @@ export function gameOverScoresText(world: World, swarmConfig: SwarmConfig, diffi
     const progress = swarmProgressOf(world), mode = highScoreModeNow(world), recorded = progress.newHighScore, scores = swarmConfig.hud.highScores;
     if (world.resources.get(SwarmState).customRun) return {heading: formatHudLines(scores.customRunLines, {}), columns: NO_COLUMNS};
     const newEntry = recorded !== undefined && recorded.mode === mode && recorded.difficulty === difficulty ? recorded.rank : NO_NEW_ENTRY;
-    return gameOverScoreText(scores, progress.highScores, mode, difficulty, newEntry, rowLimit);
+    const formats = isScreenUpright(world) ? scores.uprightGameOverColumns : scores.gameOverColumns;
+    return gameOverScoreText(scores, formats, progress.highScores, mode, difficulty, newEntry, rowLimit);
 }

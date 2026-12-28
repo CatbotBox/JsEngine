@@ -4,11 +4,12 @@ import {formatHudLines, UiLayout, UiOffset, writeUiText} from "@jsengine/engine/
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
 import {drawsInCells, fittedScale, ownScaleOf} from "../look/uiSpace";
+import {fitLimitsOf, uprightFitOf} from "../look/uprightFit";
 import type {SwarmHud} from "./hudComponents";
 import {SwarmGameOverTexts} from "./hudPanelComponents";
 import type {HudFrame} from "./hudValues";
 import {gameOverContent} from "./gameOverContent";
-import type {GameOverContent} from "./gameOverContent";
+import type {ContentColumns, GameOverContent} from "./gameOverContent";
 import {scoreColumns} from "./hudScoreTables";
 import {paintLabel, showNode, showOptionalLines} from "./hudLabels";
 import {rowCount, showTable} from "./hudTable";
@@ -18,7 +19,11 @@ const UNSCALED = 1;
 const BORDER_ROWS = 2;
 const BUTTON_ROWS = 1.4;
 const TOP_AND_BOTTOM = 2;
-const SIDE_COLUMNS = 8;
+const BORDER_COLUMNS = 2;
+const BOTH_SIDES = 2;
+const SIDE_PADDING = 3;
+const UPRIGHT_SIDE_PADDING = 1;
+const UNLIMITED = Number.POSITIVE_INFINITY;
 const NO_ROWS = 0;
 const ONE_ROW = 1;
 const NO_TEXT = "";
@@ -61,11 +66,13 @@ export class HudGameOver {
         showNode(world, nodes.nameButton, content.online.needsName);
         showOptionalLines(world, nodes.nextUnlock, content.nextUnlock);
         writeUiText(world, this._prompt, promptLines.join(LINE_SEPARATOR));
-        const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout), gap = content.layout.gapRows;
-        if (layout === undefined || layout.gap === gap) return;
+        const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout), gap = content.layout.gapRows, sides = this.sidePaddingIn(world);
+        if (layout === undefined || (layout.gap === gap && layout.paddingLeft === sides)) return;
         layout.gap = gap;
         layout.paddingTop = gap;
         layout.paddingBottom = gap;
+        layout.paddingLeft = sides;
+        layout.paddingRight = sides;
     }
 
     public setShown(world: World, shown: boolean): void {
@@ -81,16 +88,27 @@ export class HudGameOver {
         if (offset !== undefined) offset.y = rows;
     }
 
+    private sidePaddingIn(world: World): number {
+        return uprightFitOf(world, this._root) === undefined ? SIDE_PADDING : UPRIGHT_SIDE_PADDING;
+    }
+
+    private contentColumns(world: World, columns: number): ContentColumns {
+        const upright = uprightFitOf(world, this._root), sides = BORDER_COLUMNS + this.sidePaddingIn(world) * BOTH_SIDES;
+        if (upright === undefined) return {augments: columns - sides, nextUnlock: UNLIMITED};
+        const fitting = Math.min(columns, upright.columns) - sides;
+        return {augments: fitting, nextUnlock: fitting};
+    }
+
     private fittedContent(world: World, frame: HudFrame, nodes: SwarmGameOverTexts, values: HudValues, promptLines: readonly string[]): GameOverContent {
         const banner = frame.swarmConfig.hud.gameOver, inCells = drawsInCells(world);
-        const fit = world.entityManager.getComponent<SwarmUiFit>(this._root, SwarmUiFit), scale = inCells || fit === undefined ? UNSCALED : fittedScale(fit, frame);
-        const rows = (frame.rows - (inCells ? banner.clearHudRows * TOP_AND_BOTTOM : NO_ROWS)) / scale;
+        const fit = world.entityManager.getComponent<SwarmUiFit>(this._root, SwarmUiFit), scale = inCells || fit === undefined ? UNSCALED : fittedScale(fitLimitsOf(world, this._root, fit), frame);
+        const rows = (frame.rows - (inCells ? banner.clearHudRows * TOP_AND_BOTTOM : NO_ROWS)) / scale, columns = this.contentColumns(world, frame.columns / scale);
         const buttonRows = inCells ? UNSCALED : BUTTON_ROWS;
         const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + buttonRows + promptLines.length;
         let content!: GameOverContent;
         for (const layout of banner.layouts) {
             if (inCells && !Number.isInteger(layout.gapRows)) continue;
-            content = gameOverContent(world, frame, layout, values, frame.columns / scale - SIDE_COLUMNS);
+            content = gameOverContent(world, frame, layout, values, columns);
             const roomRows = this.showsOnline(content) && !inCells ? rows - Math.abs(PANEL_ROWS_ABOVE_CENTRE) * TOP_AND_BOTTOM / scale : rows;
             if (headingRows + this.contentRows(content, buttonRows) <= roomRows) return content;
         }

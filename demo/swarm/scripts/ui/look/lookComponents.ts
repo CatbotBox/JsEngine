@@ -23,6 +23,13 @@ export class SwarmOfferedFit extends Component {
     public minScale = UNSCALED;
 }
 
+export class SwarmUprightFit extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public columns = UNSCALED;
+    public rows = UNSCALED;
+}
+
 export class SwarmGlass extends Component {
     public static readonly category = SWARM_CATEGORY;
 

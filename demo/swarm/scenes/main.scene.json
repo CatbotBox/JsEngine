@@ -1450,6 +1450,10 @@
           "minScale": 0.75,
           "maxScale": 1.5
         },
+        "SwarmUprightFit": {
+          "columns": 60,
+          "rows": 28
+        },
         "UiScale": {
           "scale": 1
         },
@@ -1748,7 +1752,8 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#ffd060"
+          "foreground": "#ffd060",
+          "alignX": "center"
         }
       }
     },
