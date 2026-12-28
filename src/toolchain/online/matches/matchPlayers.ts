@@ -1,15 +1,13 @@
-import {WEBSOCKET_NORMAL_CLOSURE_CODE} from "../../../engine/network";
-import type {NetworkTransportConnection, NetworkTransportHandlers, WebSocketLike, WebSocketMessageEvent} from "../../../engine/network";
+import {ReceiveAllowance, WEBSOCKET_NORMAL_CLOSURE_CODE} from "../../../engine/network";
+import type {NetworkTransportConnection, NetworkTransportHandlers, ReceiveLimits, WebSocketLike, WebSocketMessageEvent} from "../../../engine/network";
 import type {MatchClock} from "./matchClock";
 
 const KIB = 1024;
-const MS_PER_SECOND = 1000;
 
 export const MAX_PLAYER_MESSAGE_BYTES = 64 * KIB;
-export const MAX_PLAYER_BYTES_PER_SECOND = 256 * KIB;
-export const MAX_MATCH_BYTES_PER_SECOND = 2048 * KIB;
+export const PLAYER_LIMITS: ReceiveLimits = {bytesPerSecond: 256 * KIB, messagesPerSecond: 1000};
+export const MATCH_LIMITS: ReceiveLimits = {bytesPerSecond: 2048 * KIB, messagesPerSecond: 4000};
 export const MAX_WAITING_BYTES = 256 * KIB;
-export const MESSAGE_COST_BYTES = 256;
 export const MATCH_ANSWER_TIMEOUT_MS = 10_000;
 
 const BINARY_TYPE = "arraybuffer";
@@ -32,26 +30,9 @@ export function openLoopbackSocket(port: number): MatchSocket {
     return new WebSocket(`${LOOPBACK_ADDRESS}:${port}`);
 }
 
-class ByteAllowance {
-    private leftBytes: number;
-    private filledMs: number;
-
-    public constructor(private readonly bytesPerSecond: number, private readonly now: () => number) {
-        this.leftBytes = bytesPerSecond;
-        this.filledMs = now();
-    }
-
-    public takes(messageBytes: number): boolean {
-        const nowMs = this.now(), addedBytes = (nowMs - this.filledMs) * this.bytesPerSecond / MS_PER_SECOND;
-        this.leftBytes = Math.min(this.bytesPerSecond, this.leftBytes + addedBytes) - messageBytes - MESSAGE_COST_BYTES;
-        this.filledMs = nowMs;
-        return this.leftBytes >= 0;
-    }
-}
-
 export class MatchPlayer implements NetworkTransportHandlers {
-    private readonly playerAllowance: ByteAllowance;
-    private readonly matchAllowance: ByteAllowance;
+    private readonly playerAllowance: ReceiveAllowance;
+    private readonly matchAllowance: ReceiveAllowance;
     private readonly waiting: Uint8Array<ArrayBuffer>[] = [];
     private readonly cancelAnswerDeadline: () => void;
     private waitingBytes = 0;
@@ -60,8 +41,8 @@ export class MatchPlayer implements NetworkTransportHandlers {
 
     public constructor(private readonly options: MatchPlayerOptions) {
         const {match, clock} = options;
-        this.playerAllowance = new ByteAllowance(MAX_PLAYER_BYTES_PER_SECOND, clock.now);
-        this.matchAllowance = new ByteAllowance(MAX_MATCH_BYTES_PER_SECOND, clock.now);
+        this.playerAllowance = new ReceiveAllowance(PLAYER_LIMITS, clock.now);
+        this.matchAllowance = new ReceiveAllowance(MATCH_LIMITS, clock.now);
         this.cancelAnswerDeadline = clock.after(MATCH_ANSWER_TIMEOUT_MS, () => this.end());
         match.binaryType = BINARY_TYPE;
         match.onopen = () => this.matchOpened();

@@ -21,6 +21,7 @@ const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 export const NETWORK_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(NetworkSettings, "NetworkSettings").integer("maxMessageBytes", AT_LEAST_ONE)
+        .integer("maxClientBytesPerSecond", AT_LEAST_ONE).integer("maxClientMessagesPerSecond", AT_LEAST_ONE)
         .number("pingIntervalMs", NON_NEGATIVE).number("timeoutMs", NON_NEGATIVE)
         .integer("snapshotsPerSecond", AT_LEAST_ONE).number("interpolationDelaySnapshots", NON_NEGATIVE)
         .number("positionQuantizeStep", NON_NEGATIVE).number("relevancyRadiusUnits", NON_NEGATIVE)

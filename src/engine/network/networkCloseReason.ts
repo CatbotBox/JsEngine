@@ -4,6 +4,7 @@ export const NetworkCloseReason = {
     Refused: "refused",
     TimedOut: "timedOut",
     MessageTooLarge: "messageTooLarge",
+    TooManyMessages: "tooManyMessages",
     MalformedMessage: "malformedMessage",
     TransportError: "transportError",
 } as const;

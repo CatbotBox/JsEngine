@@ -48,6 +48,7 @@ const STARTS_PER_CLIENT = 4;
 const LARGEST_MESSAGE_BYTES = 65_536;
 const FAST_MESSAGES = 6;
 const TINY_MESSAGES = 5_000;
+const MESSAGES_AFTER_A_STALL = 610;
 const CLEAN_CLOSE_CODE = 1000;
 const TEXT_CLOSE_CODE = 1003;
 const MESSAGE_TOO_BIG_CODE = 1009;
@@ -147,6 +148,8 @@ async function checkMessages(site: ServedSite): Promise<void> {
     expect(await closed(large) && large.closeCode === MESSAGE_TOO_BIG_CODE, `a larger one closes the socket (${large.closeCode})`);
     for (let count = 0; count < FAST_MESSAGES; count++) fast.sendAll(new Uint8Array(LARGEST_MESSAGE_BYTES));
     expect(await closed(fast), `more than 256 KiB a second closes it (${fast.closeCode})`);
+    for (let count = 0; count < MESSAGES_AFTER_A_STALL; count++) tiny.send(1);
+    expect(await waitUntil(() => tiny.messages.length === MESSAGES_AFTER_A_STALL, SOON_MS) && tiny.closeCode === undefined, "what waited during a stall of ten seconds passes at once");
     for (let count = 0; count < TINY_MESSAGES; count++) tiny.send(1);
     expect(await closed(tiny), `a flood of tiny messages closes it (${tiny.closeCode})`);
     text.sendAll("hello");

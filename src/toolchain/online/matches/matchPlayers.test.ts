@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../../engine/testing/harness";
-import {MATCH_ANSWER_TIMEOUT_MS, MatchPlayer, MAX_MATCH_BYTES_PER_SECOND, MAX_PLAYER_BYTES_PER_SECOND, MAX_PLAYER_MESSAGE_BYTES, MAX_WAITING_BYTES, MESSAGE_COST_BYTES} from "./matchPlayers";
+import {MATCH_ANSWER_TIMEOUT_MS, MATCH_LIMITS, MatchPlayer, MAX_PLAYER_MESSAGE_BYTES, MAX_WAITING_BYTES, PLAYER_LIMITS} from "./matchPlayers";
 import {FakeBrowser, FakeMatchSocket, ManualClock} from "./matchTestRig";
 
 const PORT = 43210;
@@ -91,11 +91,19 @@ describe("a player's connection to a match", () => {
         match.open();
         const message = new Uint8Array(MAX_PLAYER_MESSAGE_BYTES);
         for (let second = 0; second < 5; second++) {
-            for (let sent = 0; sent + message.length + MESSAGE_COST_BYTES <= MAX_MATCH_BYTES_PER_SECOND; sent += message.length + MESSAGE_COST_BYTES) match.deliver(message.buffer);
+            for (let sent = 0; sent + message.length <= MATCH_LIMITS.bytesPerSecond; sent += message.length) match.deliver(message.buffer);
             clock.pass(SECOND_MS);
         }
         expect(endings()).toEqual(STILL_THERE);
-        for (let sent = 0; sent <= MAX_MATCH_BYTES_PER_SECOND; sent += message.length) match.deliver(message.buffer);
+        for (let sent = 0; sent <= MATCH_LIMITS.bytesPerSecond; sent += message.length) match.deliver(message.buffer);
+        expect(endings()).toEqual(ENDED);
+    });
+
+    test("ends when the match sends more than 4000 messages a second", () => {
+        match.open();
+        for (let count = 0; count < MATCH_LIMITS.messagesPerSecond; count++) match.deliver(new ArrayBuffer(1));
+        expect(endings()).toEqual(STILL_THERE);
+        match.deliver(new ArrayBuffer(1));
         expect(endings()).toEqual(ENDED);
     });
 
@@ -120,20 +128,20 @@ describe("a player's connection to a match", () => {
     test("ends when large messages come faster than 256 KiB a second", () => {
         match.open();
         for (let second = 0; second < 10; second++) {
-            for (let count = 0; count < 3; count++) send(MAX_PLAYER_MESSAGE_BYTES);
+            for (let count = 0; count < 4; count++) send(MAX_PLAYER_MESSAGE_BYTES);
             clock.pass(SECOND_MS);
         }
         expect(endings()).toEqual(STILL_THERE);
-        expect(sentUntilClosed(MAX_PLAYER_MESSAGE_BYTES)).toBe(3);
+        expect(sentUntilClosed(MAX_PLAYER_MESSAGE_BYTES)).toBe(4);
         expect(endings()).toEqual(ENDED);
     });
 
     test("ends when tiny messages come too fast, but takes ten seconds of play at once after a stall", () => {
         match.open();
-        for (let count = 0; count < 600; count++) send(42);
+        for (let count = 0; count < 610; count++) send(43);
         expect(endings()).toEqual(STILL_THERE);
         clock.pass(SECOND_MS);
-        expect(sentUntilClosed(0)).toBe(MAX_PLAYER_BYTES_PER_SECOND / MESSAGE_COST_BYTES);
+        expect(sentUntilClosed(0)).toBe(PLAYER_LIMITS.messagesPerSecond);
     });
 
     test("keeps at most 256 KiB waiting for a match that does not answer", () => {

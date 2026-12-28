@@ -9,6 +9,8 @@ export type {
 } from "./networkTransport";
 export {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
 export type {NetworkLinkSettings} from "./networkLink";
+export {DEFAULT_CLIENT_RECEIVE_LIMITS, ReceiveAllowance} from "./receiveAllowance";
+export type {ReceiveLimits} from "./receiveAllowance";
 export {
     closeReasonOfWebSocketCode,
     WEBSOCKET_GOING_AWAY_CODE,
@@ -54,6 +56,7 @@ export {
     DEFAULT_RELEVANCY_RADIUS_UNITS,
     DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS,
     DEFAULT_SNAPSHOTS_PER_SECOND,
+    clientReceiveLimitsOf,
     NetworkSettings,
     networkLinkSettingsOf,
     NO_SNAPSHOT_BUDGET_BYTES,
