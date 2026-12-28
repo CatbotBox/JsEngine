@@ -75,6 +75,25 @@ export class DecalPool {
         this._spawnFrames[slot] = world.time.frameCount;
     }
 
+    public owns(entity: Entity, slot: number): boolean {
+        return this._entities[slot] === entity;
+    }
+
+    public takeBack(entity: Entity, {slot, placement, fadeMs, opacity}: Readonly<Decal>, {x, y}: Readonly<LocalPosition>, {tint, image}: Readonly<Sprite>): boolean {
+        while (this.slotCount <= slot) this.addSlot();
+        if (this.placements[slot] !== NO_PLACEMENTS) return false;
+        this._entities[slot] = entity;
+        this.xs[slot] = x;
+        this.ys[slot] = y;
+        this.rgbs[slot] = tint;
+        this.opacities[slot] = opacity;
+        this.fadesMs[slot] = fadeMs;
+        this.images[slot] = image;
+        this.placements[slot] = placement;
+        this._next = this.slotCount;
+        return true;
+    }
+
     private isLive(world: World, slot: number): boolean {
         const entity = this._entities[slot];
         return this._spawnFrames[slot] === world.time.frameCount || world.entityManager.exists(entity);

@@ -1,4 +1,4 @@
-import {System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, SystemCtor} from "@jsengine/engine/core";
 import {asFloat32Array, MAT4_ELEMENT} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
@@ -12,6 +12,7 @@ import {dressBelt, dressBeltArrow, dressPlatform, dressSweeperPart} from "./dres
 import {dressBoostPad, dressGoal, dressJumpSocket, dressJumpSpring, dressLandingMark, dressMarker} from "./dressPads";
 import {dressBumper, dressGem, dressRaceGhost} from "./dressSolids";
 import {dressGate, dressSwitchButton, dressSwitchHousing} from "./dressSwitches";
+import {Decoration} from "./lookComponents";
 import {SizedMeshes} from "./partLayouts";
 import type {Point} from "./partAssembler";
 import type {Dress} from "./piece";
@@ -26,6 +27,7 @@ const PIECES: readonly (readonly [piece: ComponentCtor<Component>, dress: Dress]
 ];
 const PARTS_BY_PARENT: readonly (readonly [parent: ComponentCtor<Component>, dress: Dress])[] = [[SweeperArm, dressSweeperPart], [FloorSwitch, dressSwitchHousing], [JumpPad, dressJumpSocket]];
 const ROWS = {read: {localToWorld: LocalToWorld}, write: {mesh: RenderMesh}};
+const DECORATION_ROWS = {read: {decoration: Decoration}};
 const SCALE_STEPS_PER_UNIT = 1000;
 
 interface PieceRow {
@@ -41,6 +43,7 @@ function roundedScale(scale: Point): Point {
 
 export class PieceDressingSystem extends System {
     private readonly meshes = this.createEntityQuery([RenderMesh, LocalToWorld]);
+    private readonly decorations = this.createEntityQuery([Decoration]);
     private readonly dressed = new Set<Entity>();
     private readonly sized = new SizedMeshes();
 
@@ -59,7 +62,11 @@ export class PieceDressingSystem extends System {
 
     onUpdate(): void {
         if (!richLooksShown(this.world)) return;
-        this.meshes.stream(ROWS, {includeEntity: true, includeDisabled: true, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions"}).consume(this.dress);
+        const added = {includeEntity: true, includeDisabled: true, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions"} as const;
+        this.decorations.stream(DECORATION_ROWS, added).consume(({entity, decoration}) => {
+            if (!decoration.isHeld) commandBufferOf(this.world).destroyEntity(entity);
+        });
+        this.meshes.stream(ROWS, added).consume(this.dress);
     }
 
     private readonly dress = ({entity, localToWorld, mesh}: PieceRow): typeof Unchanged | undefined => {

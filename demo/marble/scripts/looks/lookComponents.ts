@@ -2,6 +2,14 @@ import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Color} from "@jsengine/engine/rendering";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
+import {componentSchema} from "@jsengine/engine/scene";
+import {MARBLE_CATEGORY} from "../components";
+
+export class Decoration extends Component {
+    public static readonly schema = componentSchema(Decoration, "Decoration").presenceOnly().category(MARBLE_CATEGORY).build();
+
+    public isHeld = false;
+}
 
 export class PiecePart extends Component {
     public constructor(public owner: Entity = NULL_ENTITY) {
