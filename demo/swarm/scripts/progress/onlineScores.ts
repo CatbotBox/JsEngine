@@ -1,33 +1,39 @@
+import {CoopRole, coopSessionOf} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
-import {leaderboardsOf, scoreResultOf} from "@jsengine/engine/leaderboards";
-import type {LeaderboardKey, ScoreResult} from "@jsengine/engine/leaderboards";
+import {boardResultOf, leaderboardsOf} from "@jsengine/engine/leaderboards";
+import type {BoardResult} from "@jsengine/engine/leaderboards";
 import type {SwarmState} from "../../generated/config";
-import {isNetworked, isPlayPhase} from "../session";
+import {isConnectedClient, isNetworked, isPlayPhase} from "../session";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
+import {HighScoreMode} from "./highScores";
 import type {HighScoreEntry} from "./highScores";
 import {swarmProgressOf} from "./progress";
+import {leaderboardOf, scoreDetailsOf} from "./scoreBoards";
 
-const SOLO_GROUP = "solo";
-const NOTHING_SENT: ScoreResult = {lineText: "", needsName: false};
-const NOTHING_SENT_REVISION = -1;
-
-export function soloLeaderboardOf(difficulty: string): LeaderboardKey {
-    return {group: SOLO_GROUP, board: difficulty};
-}
+const NO_RESULT_REVISION = -1;
 
 export function sendSoloScore(world: World, difficulty: string, {score, wave}: HighScoreEntry): void {
-    const board = soloLeaderboardOf(difficulty);
-    leaderboardsOf(world).submit(board, score, {wave});
-    swarmProgressOf(world).sentBoard = board;
+    const board = leaderboardOf(HighScoreMode.Solo, difficulty);
+    leaderboardsOf(world).submit(board, score, scoreDetailsOf(wave));
+    swarmProgressOf(world).runBoard = board;
 }
 
-export function sentRunResultOf(world: World): ScoreResult {
-    const board = swarmProgressOf(world).sentBoard;
-    return board === undefined ? NOTHING_SENT : scoreResultOf(world, board);
+export function isInMatch(world: World): boolean {
+    return isConnectedClient(world) && coopSessionOf(world).role === CoopRole.Matched;
 }
 
-export function sentRunRevisionOf(world: World): number {
-    return swarmProgressOf(world).sentBoard === undefined ? NOTHING_SENT_REVISION : leaderboardsOf(world).revision;
+export function loadTeamResult(world: World, difficulty: string): void {
+    const board = leaderboardOf(HighScoreMode.Coop, difficulty);
+    leaderboardsOf(world).refresh(board);
+    swarmProgressOf(world).runBoard = board;
+}
+
+export function runResultOf(world: World): BoardResult {
+    return boardResultOf(world, swarmProgressOf(world).runBoard);
+}
+
+export function runResultRevisionOf(world: World): number {
+    return swarmProgressOf(world).runBoard === undefined ? NO_RESULT_REVISION : leaderboardsOf(world).revision;
 }
 
 function playsWithChangedSettings(world: World, state: SwarmState): boolean {

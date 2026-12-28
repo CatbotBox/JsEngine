@@ -6,7 +6,8 @@ import {particlesOf} from "@jsengine/engine/particles";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Ship} from "../player/shipComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import {presentsEffects} from "../session";
+import {reportTeamRun} from "../progress/teamRunReport";
+import {isServerHost, presentsEffects} from "../session";
 import {playGameOverSound} from "../audio/sounds";
 import {breakCombo} from "../fx/killScoring";
 import {startHitStop} from "../fx/impactFeel";
@@ -87,6 +88,7 @@ export class ShipContactSystem extends System {
             return;
         }
         state.phase = SwarmPhase.GameOver;
+        if (isServerHost(world)) reportTeamRun(world, state);
         if (!effects) return;
         shakeCamera(world, feel.shake.gameOver);
         playGameOverSound(world);

@@ -17,6 +17,7 @@
           "align": "center"
         },
         "SwarmHighScoresMenu": {
+          "panel": 2,
           "deviceTab": 6,
           "onlineTab": 7,
           "difficulty": 9,
@@ -65,6 +66,13 @@
           "minScale": 0.75,
           "maxScale": 1.5,
           "fixedColumns": 60
+        },
+        "SwarmHighScoresWidths": {
+          "panelColumns": 60,
+          "playerNameColumns": 18,
+          "teamNameColumns": 26,
+          "widePanelColumns": 76,
+          "wideTeamNameColumns": 42
         },
         "UiScale": {
           "scale": 1

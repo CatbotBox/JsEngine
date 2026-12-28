@@ -1,6 +1,5 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {leaderboardSettingsOf} from "@jsengine/engine/leaderboards";
 import {formatHudLines, UiLayout, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
@@ -58,7 +57,7 @@ export class HudGameOver {
         showOptionalLines(world, nodes.scoresHeading, content.scores.heading);
         showTable(world, nodes.scores, scoreColumns(config.colors, content.scores.columns));
         showOptionalLines(world, nodes.online, [content.online.lineText]);
-        writeUiText(world, nodes.nameButton, leaderboardSettingsOf(world).needsName);
+        writeUiText(world, nodes.nameButton, content.online.nameButtonText);
         showNode(world, nodes.nameButton, content.online.needsName);
         showOptionalLines(world, nodes.nextUnlock, content.nextUnlock);
         writeUiText(world, this._prompt, promptLines.join(LINE_SEPARATOR));

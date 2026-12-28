@@ -12,7 +12,7 @@ import {ShipContactSystem} from "../combat/shipContactSystem";
 import {SwarmHudSystem} from "../ui/hud/hud";
 import {HighScoreMode} from "./highScores";
 import {lowestShipWave} from "./lifetimeStats";
-import {sendSoloScore, SoloRunWatch} from "./onlineScores";
+import {isInMatch, loadTeamResult, sendSoloScore, SoloRunWatch} from "./onlineScores";
 import {recordHighScore, swarmProgressOf, unlockedNames, unlockOption, UnlockedOption} from "./progress";
 import {loadSwarmProgress} from "./progressLoading";
 import {difficultyOf} from "../flow/runOptions";
@@ -28,6 +28,7 @@ const NO_HIT_POINTS = 0;
 const NO_DIFFICULTY = "";
 const UNKNOWN_SHIP = "";
 const NO_COUNT = 0;
+const FEWEST_TEAM_PLAYERS = 2;
 const BOSS_ROWS = {read: {boss: Boss, enemy: Enemy}};
 const SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
 
@@ -78,7 +79,7 @@ export class SwarmProgressSystem extends System {
         if (isPlayPhase(state.phase)) {
             this._sawPlay = true;
             progress.newHighScore = undefined;
-            progress.sentBoard = undefined;
+            progress.runBoard = undefined;
         }
         if (!state.customRun) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {
@@ -155,6 +156,11 @@ export class SwarmProgressSystem extends System {
         const entry = {score: state.score, wave: state.wave, ship: this.localShipName(config), bestCombo: state.bestCombo, date: todayText(this.world)};
         recordHighScore(this.world, mode, difficulty.name, entry, config.hud.highScores.tableSize);
         if (this._soloRun.counts) sendSoloScore(this.world, difficulty.name, entry);
+        if (this.isInTeam()) loadTeamResult(this.world, difficulty.name);
+    }
+
+    private isInTeam(): boolean {
+        return isInMatch(this.world) && this._ships.entityCountIncludingDisabled() >= FEWEST_TEAM_PLAYERS;
     }
 
     private localShipName(config: SwarmConfig): string {

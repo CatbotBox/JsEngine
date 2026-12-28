@@ -1,10 +1,12 @@
+import {isQuickPlayOffered} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {leaderboardsOf, RestedRefresh} from "@jsengine/engine/leaderboards";
+import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {UiEvents, UiFocus, UiRect} from "@jsengine/engine/ui";
+import {UiEvents, UiFocus, UiRect, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue, MenuStep} from "@jsengine/engine/ui/gameMenu";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -12,10 +14,11 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {cycledOption, difficultyAt} from "../../flow/runOptions";
 import {HighScoreMode} from "../../progress/highScores";
-import {soloLeaderboardOf} from "../../progress/onlineScores";
 import {swarmProgressOf} from "../../progress/progress";
+import {leaderboardOf} from "../../progress/scoreBoards";
 import {SWARM_CONFIG_FILE} from "../../session";
 import {ChangeWatch} from "../hud/changeWatch";
+import {screenSpaceOf} from "../look/uiSpace";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {SwarmHighScoresAction, SwarmHighScoresButton, SwarmHighScoresMenu} from "./highScoresComponents";
 import {openSwarmNameMenu, SwarmHighScoresState} from "./highScoresState";
@@ -153,12 +156,13 @@ export class SwarmHighScoresSystem extends System {
 
     private switchMode(): void {
         this._mode = this._mode === HighScoreMode.Solo ? HighScoreMode.Coop : HighScoreMode.Solo;
+        this.loadOnlineListAfterRest();
         cueMenu(this.world, MenuCue.Move);
     }
 
     private cycleDifficulty(step: number): void {
         this._difficulty = cycledOption(this._difficulty, step, this.world.resources.get(SwarmConfig).difficulties.length, DIFFICULTIES_LIST);
-        if (this._source === HighScoresSource.Online) this._loading.afterRest(soloLeaderboardOf(this.difficultyName()));
+        this.loadOnlineListAfterRest();
         cueMenu(this.world, MenuCue.Move);
     }
 
@@ -167,15 +171,29 @@ export class SwarmHighScoresSystem extends System {
     }
 
     private loadOnlineList(): void {
-        if (this._source === HighScoresSource.Online) this._loading.now(this.world, soloLeaderboardOf(this.difficultyName()));
+        if (this._source === HighScoresSource.Online) this._loading.now(this.world, this.shownBoard());
         else this._loading.cancel();
     }
 
+    private loadOnlineListAfterRest(): void {
+        if (this._source === HighScoresSource.Online) this._loading.afterRest(this.shownBoard());
+    }
+
+    private shownBoard(): LeaderboardKey {
+        return leaderboardOf(this.shownMode(), this.difficultyName());
+    }
+
+    private shownMode(): HighScoreMode {
+        return this._source === HighScoresSource.Online && !isQuickPlayOffered(this.world) ? HighScoreMode.Solo : this._mode;
+    }
+
     private refresh(): void {
-        const focused = this.world.resources.getOrCreate(UiFocus).focused, difficulty = this.difficultyName();
+        const focused = this.world.resources.getOrCreate(UiFocus).focused, difficulty = this.difficultyName(), mode = this.shownMode(), teamsOffered = isQuickPlayOffered(this.world);
+        const screen = screenSpaceOf(this.world), metrics = uiTextMetricsOf(this.world);
         const nodes = this.entityManager.getComponent<SwarmHighScoresMenu>(this._menu.root, SwarmHighScoresMenu);
-        for (const value of [this._source, this._mode, difficulty, focused, swarmProgressOf(this.world).revision, leaderboardsOf(this.world).revision]) this._watch.see(value);
+        for (const value of [this._source, mode, difficulty, focused, teamsOffered, swarmProgressOf(this.world).revision, leaderboardsOf(this.world).revision]) this._watch.see(value);
+        for (const value of [screen.columns, screen.rows, metrics, metrics.version]) this._watch.see(value);
         if (!this._watch.takeChanged() || nodes === undefined) return;
-        this._view.show(this.world, nodes, {source: this._source, mode: this._mode, difficulty, focused});
+        this._view.show(this.world, nodes, {source: this._source, mode, difficulty, focused, teamsOffered});
     }
 }

@@ -1,6 +1,7 @@
 import {App, createSystems, NetworkRoles} from "../../../src/engine/core";
 import type {World} from "../../../src/engine/core";
 import {NETWORK_SYSTEMS, networkLinkSettingsOf, NetworkServer} from "../../../src/engine/network";
+import type {PlatformMatchHost} from "../../../src/engine/platform";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
@@ -19,12 +20,12 @@ export interface SwarmServerWorld {
     readonly url: string;
 }
 
-export function seededSwarmPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
+export function seededSwarmPlatform(matchHost?: PlatformMatchHost): MemoryPlatform {
+    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate, matchHost});
 }
 
-export async function startSwarmServerWorld(network: MemoryNetwork): Promise<SwarmServerWorld> {
-    const world = new App({platform: seededSwarmPlatform()}).createWorld();
+export async function startSwarmServerWorld(network: MemoryNetwork, matchHost?: PlatformMatchHost): Promise<SwarmServerWorld> {
+    const world = new App({platform: seededSwarmPlatform(matchHost)}).createWorld();
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
     await SWARM_PROJECT.startProject(world, {directory: SWARM_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     const server = world.resources.getOrCreate(NetworkServer);

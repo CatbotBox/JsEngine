@@ -45,7 +45,7 @@ export class SwarmProgress extends Resource {
     public seenTips = false;
     public hiddenTips = NO_TIPS;
     public newHighScore: NewHighScore | undefined = undefined;
-    public sentBoard: LeaderboardKey | undefined = undefined;
+    public runBoard: LeaderboardKey | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
     public revision = 0;
 }

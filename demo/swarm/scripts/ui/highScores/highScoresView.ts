@@ -5,14 +5,15 @@ import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/box
 import {SwarmConfig} from "../../../generated/config";
 import {HighScoreMode} from "../../progress/highScores";
 import {titleScoreText} from "../../progress/highScoreText";
-import {soloLeaderboardOf} from "../../progress/onlineScores";
 import {swarmProgressOf} from "../../progress/progress";
+import {leaderboardOf} from "../../progress/scoreBoards";
 import {paintButtonLabel, showNode, showOptionalLines} from "../hud/hudLabels";
 import {scoreColumns} from "../hud/hudScoreTables";
 import {showTable} from "../hud/hudTable";
 import type {TableColumn} from "../hud/hudTable";
 import type {SwarmHighScoresMenu} from "./highScoresComponents";
 import {OnlineScoreRows} from "./onlineScoreRows";
+import {nameColumnsIn, widenForTeams} from "./teamColumns";
 
 const LIST_SEPARATOR = "   ";
 const NO_TEXT = "";
@@ -32,6 +33,7 @@ export interface HighScoresChoice {
     readonly mode: HighScoreMode;
     readonly difficulty: string;
     readonly focused: Entity;
+    readonly teamsOffered: boolean;
 }
 
 export class HighScoresView {
@@ -47,10 +49,11 @@ export class HighScoresView {
         writeUiText(world, nodes.difficulty, formatHudText(hud.title.difficultyPickerFormat, {difficulty: choice.difficulty}));
         writeUiText(world, nodes.mode, formatHudText(menu.highScores.modePickerFormat, {mode: choice.mode === HighScoreMode.Coop ? coopName : soloName}));
         writeUiText(world, nodes.name, playerNameText(world));
-        showNode(world, nodes.mode, !online);
-        showNode(world, nodes.soloOnly, online);
+        showNode(world, nodes.mode, !online || choice.teamsOffered);
+        showNode(world, nodes.soloOnly, online && !choice.teamsOffered);
         showNode(world, nodes.name, online);
-        if (online) this.showOnline(world, nodes, choice.difficulty);
+        if (choice.teamsOffered) widenForTeams(world, nodes.panel);
+        if (online) this.showOnline(world, nodes, choice);
         else this.showDevice(world, nodes, choice);
     }
 
@@ -63,13 +66,13 @@ export class HighScoresView {
         this.showStatus(world, nodes, NO_TEXT);
     }
 
-    private showOnline(world: World, nodes: Readonly<SwarmHighScoresMenu>, difficulty: string): void {
-        const {rows, statusText, unsentScoreOrNone} = shownLeaderboardOf(world, soloLeaderboardOf(difficulty)), empty = rows.length === 0;
+    private showOnline(world: World, nodes: Readonly<SwarmHighScoresMenu>, {mode, difficulty}: HighScoresChoice): void {
+        const {rows, statusText, unsentScoreOrNone} = shownLeaderboardOf(world, leaderboardOf(mode, difficulty)), empty = rows.length === 0;
         const {unsentFormat} = world.resources.get(SwarmConfig).menu.highScores, {notSent} = leaderboardSettingsOf(world);
         const unsentText = unsentScoreOrNone === undefined ? NO_TEXT : formatHudText(unsentFormat, {notSent, score: unsentScoreOrNone});
         showNode(world, nodes.deviceTable, HIDDEN);
         showNode(world, nodes.onlineRows, !empty);
-        this._onlineRows.show(world, nodes.onlineRows, rows);
+        this._onlineRows.show(world, nodes.onlineRows, {rows, mode, nameColumns: nameColumnsIn(world, nodes.panel, mode)});
         this.showMessage(world, nodes, empty ? [statusText] : NO_LINES, unsentText);
         this.showStatus(world, nodes, empty ? NO_TEXT : [statusText, unsentText].filter(text => text !== NO_TEXT).join(LIST_SEPARATOR));
     }

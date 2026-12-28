@@ -46,7 +46,7 @@ export const GAME_OVER_PANEL = "gameOverPanel";
 export const NAME_PANEL = "nameMenuPanel";
 
 export interface SwarmConnection {
-    readonly network: MemoryNetwork;
+    readonly network: Pick<MemoryNetwork, "clientTransport" | "now">;
     readonly clientTransport?: NetworkClientTransport;
     readonly afterStep: () => void;
 }

@@ -9,7 +9,7 @@ import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {restartSharesPlayKey} from "../../input/controls/boundActions";
 import {swarmControlsOf} from "../../input/controls/swarmControls";
-import {sentRunResultOf} from "../../progress/onlineScores";
+import {runResultOf} from "../../progress/onlineScores";
 import {ShipCommandSystem} from "../../player/shipCommandSystem";
 import {openSwarmNameMenu} from "../highScores/highScoresState";
 import {SwarmHud} from "../hud/hudComponents";
@@ -91,7 +91,7 @@ export class SwarmGameOverMenuSystem extends System {
         const closed = nameMenu === NameMenuPhase.Closed;
         this.world.resources.getOrCreate(SwarmRunRequests).restartKeyAccepted = closed;
         if (closed) this.runMenu();
-        else if (nameMenu === NameMenuPhase.JustClosed && !sentRunResultOf(this.world).needsName) this._menu.focus(SwarmGameOverAction.Retry);
+        else if (nameMenu === NameMenuPhase.JustClosed && !runResultOf(this.world).needsName) this._menu.focus(SwarmGameOverAction.Retry);
     }
 
     private runMenu(): void {
