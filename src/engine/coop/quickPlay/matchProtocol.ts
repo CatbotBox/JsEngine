@@ -1,5 +1,6 @@
 import {jsonRecordOf} from "../../online/jsonRecord";
 import {onlinePath} from "../../online/onlineAddress";
+import {playerNameOf} from "../../online/playerName";
 
 export const MATCHES_FOLDER = "matches";
 export const MATCH_PLAY_FOLDER = "play";
@@ -33,6 +34,7 @@ export interface MatchesOffer {
 
 export interface InviteRequest {
     readonly version: string;
+    readonly name?: string;
 }
 
 export interface MatchRequest extends InviteRequest {
@@ -84,13 +86,14 @@ export function matchesOfferFrom(data: unknown): MatchesOffer | undefined {
 }
 
 export function inviteRequestFrom(data: unknown): InviteRequest | undefined {
-    const version = jsonRecordOf(data)?.version;
-    return isMatchVersion(version) ? {version} : undefined;
+    const request = jsonRecordOf(data), version = request?.version, typedName = request?.name;
+    const name = typeof typedName === "string" ? playerNameOf(typedName) : undefined;
+    return isMatchVersion(version) ? {version, ...(name === undefined ? {} : {name})} : undefined;
 }
 
 export function matchRequestFrom(data: unknown): MatchRequest | undefined {
     const invite = inviteRequestFrom(data), mode = jsonRecordOf(data)?.mode;
-    return invite === undefined || !isMatchMode(mode) ? undefined : {mode, version: invite.version};
+    return invite === undefined || !isMatchMode(mode) ? undefined : {mode, ...invite};
 }
 
 export function matchSeatFrom(data: unknown): MatchSeat | undefined {

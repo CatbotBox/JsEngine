@@ -7,6 +7,11 @@ export enum LeaderboardBest {
     Highest = "highest",
 }
 
+export enum LeaderboardPlayers {
+    One = "one",
+    Team = "team",
+}
+
 export class LeaderboardDetail {
     public id = "";
     public max: Int = 0;
@@ -14,6 +19,7 @@ export class LeaderboardDetail {
 
 export class LeaderboardGroup {
     public id = "";
+    public players: LeaderboardPlayers = LeaderboardPlayers.One;
     public best: LeaderboardBest = LeaderboardBest.Highest;
     public min: Int = 0;
     public max: Int = 0;
@@ -38,6 +44,8 @@ export class LeaderboardSettings extends Resource {
     public bestPlace = "Online: your best is {place} of {count}";
     public outsideList = "Online: outside the best {count}";
     public needsName = "Enter a name to share this score";
+    public teamPlace = "Online: your best team is {place} of {count}";
+    public teamNeedsName = "Enter a name to be on the team list";
     public playerName = "Name: {name}";
     public noPlayerName = "Enter a name";
     public nameHeading = "YOUR NAME";

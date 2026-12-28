@@ -1,11 +1,11 @@
 import type {Entity, World} from "../../core";
+import {PLAYER_NAME_MAX_CHARACTERS, typedPlayerName} from "../../online/playerName";
 import {codePointCount} from "../../ui/text/codePoints";
 import {COLLAPSE_SELECTION} from "../../ui/text/textEditing";
 import type {TextEditing} from "../../ui/text/textEditing";
 import {UNLIMITED_LENGTH} from "../../ui/text/textLength";
 import {UiTextField} from "../../ui/textField/uiTextField";
 import {UiTextFieldEdit} from "../../ui/textField/uiTextFieldEdit";
-import {PLAYER_NAME_MAX_CHARACTERS, typedPlayerName} from "../playerName";
 
 export const SPACE = " ";
 

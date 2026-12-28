@@ -1,5 +1,5 @@
 import {errorText} from "../../engine/debugging/errorText";
-import {isBoardId, playerNameOf} from "../../engine/leaderboards";
+import {isBoardId, playerNameOf, TEAM_NAME_SEPARATOR, teamNameFrom} from "../../engine/leaderboards";
 import type {LeaderboardRow} from "../../engine/leaderboards";
 import {CliError, EXIT_SUCCESS, parseArguments, usageError} from "../cliArguments";
 import type {ParsedArguments} from "../cliArguments";
@@ -20,6 +20,7 @@ const PATH_SEPARATOR = "/";
 const BOARD_PARTS = 3;
 const BOARD_FORM = "<game>/<group>/<board>";
 const BOARD_EXAMPLE = "marble/levels/level-1";
+const TEAM_EXAMPLE = "\"Mia, Tom\"";
 const ROW_INDENT = "  ";
 const COLUMN_GAP = "  ";
 const DETAIL_GAP = " ";
@@ -34,8 +35,13 @@ interface ExpectedArguments {
 }
 
 const LIST_ARGUMENTS: ExpectedArguments = {fewest: 0, most: 1, form: "[<game>]"};
-const REMOVE_ARGUMENTS: ExpectedArguments = {fewest: 1, most: 2, form: `<name> [${BOARD_FORM}], with quotes around a name that has spaces`};
+const REMOVE_ARGUMENTS: ExpectedArguments = {fewest: 1, most: 2, form: `<name> [${BOARD_FORM}], with quotes around a name that has spaces and around the names of a team`};
 const CLEAR_ARGUMENTS: ExpectedArguments = {fewest: 1, most: 1, form: BOARD_FORM};
+
+interface Removal {
+    readonly owner: string;
+    readonly removeFrom: (store: ScoreStore, boardOrNone: GameBoard | undefined) => number;
+}
 
 type StoreUse = (store: ScoreStore, scoresFile: string) => void;
 
@@ -58,6 +64,21 @@ function playerOf(text: string): string {
     const name = playerNameOf(text);
     if (name === undefined) throw usageError(`"${text}" is not a name a player can have`);
     return name;
+}
+
+function teamOf(text: string): string {
+    const team = teamNameFrom(text);
+    if (team === undefined) throw usageError(`"${text}" is not a team; a team is the names of its players with commas between them, e.g. ${TEAM_EXAMPLE}`);
+    return team;
+}
+
+function removalOf(text: string): Removal {
+    if (text.includes(TEAM_NAME_SEPARATOR)) {
+        const team = teamOf(text);
+        return {owner: `the team ${team}`, removeFrom: (store, board) => store.removeTeam(team, board)};
+    }
+    const name = playerOf(text);
+    return {owner: name, removeFrom: (store, board) => store.remove(name, board)};
 }
 
 function requireArguments(operation: string, given: readonly string[], {fewest, most, form}: ExpectedArguments): void {
@@ -97,8 +118,8 @@ function listScores(parsed: ParsedArguments): CommandResult {
 
 function removeScores(parsed: ParsedArguments): CommandResult {
     requireArguments(REMOVE_OPERATION, parsed.positionals, REMOVE_ARGUMENTS);
-    const [text, boardText] = parsed.positionals, name = playerOf(text), board = boardText === undefined ? undefined : boardOf(boardText);
-    return useStore(parsed, store => console.log(`removed ${counted(store.remove(name, board), "score")} of ${name}${board === undefined ? "" : ` from ${boardPathOf(board)}`}`));
+    const [text, boardText] = parsed.positionals, {owner, removeFrom} = removalOf(text), board = boardText === undefined ? undefined : boardOf(boardText);
+    return useStore(parsed, store => console.log(`removed ${counted(removeFrom(store, board), "score")} of ${owner}${board === undefined ? "" : ` from ${boardPathOf(board)}`}`));
 }
 
 function clearScores(parsed: ParsedArguments): CommandResult {

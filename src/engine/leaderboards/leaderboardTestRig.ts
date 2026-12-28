@@ -1,10 +1,11 @@
 import {World} from "../core/world";
 import {MemorySaveDataStore} from "../saveData/memorySaveDataStore";
 import {SaveData} from "../saveData/saveData";
+import {OnlinePlayer} from "../online/onlinePlayer";
 import type {PlatformSite} from "../platform/platform";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {Leaderboards} from "./leaderboards";
-import {LeaderboardBest, LeaderboardGroup, LeaderboardSettings} from "./leaderboardSettings";
+import {LeaderboardBest, LeaderboardGroup, LeaderboardPlayers, LeaderboardSettings} from "./leaderboardSettings";
 import type {LeaderboardKey} from "./leaderboardSettings";
 import {ONLINE_FORMAT, ONLINE_VERSION} from "./onlineProtocol";
 import type {LeaderboardPage, LeaderboardRow, OnlineOffer, ScoreDetails} from "./onlineProtocol";
@@ -14,8 +15,10 @@ export const OFFER_URL = "https://games.example/play/__online/marble";
 export const COURSE_ONE: LeaderboardKey = {group: "times", board: "course-1"};
 export const COURSE_TWO: LeaderboardKey = {group: "times", board: "course-2"};
 export const WAVES: LeaderboardKey = {group: "waves", board: "endless"};
+export const TEAM_HARD: LeaderboardKey = {group: "teams", board: "hard"};
 export const OFFER: OnlineOffer = {format: ONLINE_FORMAT, version: ONLINE_VERSION, leaderboards: true};
 export const GEMS: ScoreDetails = {gems: 2};
+export const WAVE: ScoreDetails = {wave: 3};
 export const NO_DETAILS: ScoreDetails = {};
 export const HTML_PAGE = "<!doctype html><title>Games</title>";
 export const NOT_FOUND = 404;
@@ -104,7 +107,8 @@ export function testLeaderboardSettings(): LeaderboardSettings {
         id: "times", best: LeaderboardBest.Lowest, min: 100, max: 60_000, details: [{id: "gems", max: 5}], boards: [COURSE_ONE.board, COURSE_TWO.board],
     });
     const waves = Object.assign(new LeaderboardGroup(), {id: "waves", max: 1000, boards: [WAVES.board]});
-    return Object.assign(new LeaderboardSettings(), {groups: [times, waves]});
+    const teams = Object.assign(new LeaderboardGroup(), {id: "teams", players: LeaderboardPlayers.Team, min: 1, max: 1000, details: [{id: "wave", max: 50}], boards: [TEAM_HARD.board]});
+    return Object.assign(new LeaderboardSettings(), {groups: [times, waves, teams]});
 }
 
 export interface LeaderboardRig {
@@ -116,7 +120,7 @@ export interface LeaderboardRig {
 export async function leaderboardRig(site: PlatformSite | undefined, store: MemorySaveDataStore = new MemorySaveDataStore(), requestTimeoutMs: number = TEST_REQUEST_TIMEOUT_MS): Promise<LeaderboardRig> {
     const world = new World({platform: new MemoryPlatform({site})});
     const saveData = world.resources.insert(await SaveData.open(store)), settings = world.resources.insert(testLeaderboardSettings());
-    return {world, saveData, leaderboards: world.resources.insert(new Leaderboards({site, settings, saveData, requestTimeoutMs}))};
+    return {world, saveData, leaderboards: world.resources.insert(new Leaderboards({site, settings, saveData, player: world.resources.getOrCreate(OnlinePlayer), requestTimeoutMs}))};
 }
 
 export async function connectedRig(site: PlatformSite, playerName: string, store?: MemorySaveDataStore): Promise<LeaderboardRig> {

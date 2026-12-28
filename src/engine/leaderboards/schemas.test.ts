@@ -5,7 +5,7 @@ import {dataAssetsOf, serializeDataAsset} from "../scene/dataAssets";
 import {registerSchemaEntries} from "../scene/schemaEntries";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {dataAssetText} from "../testing/sceneDocuments";
-import {LeaderboardBest, LeaderboardGroup, LeaderboardSettings} from "./leaderboardSettings";
+import {LeaderboardBest, LeaderboardGroup, LeaderboardPlayers, LeaderboardSettings} from "./leaderboardSettings";
 import {testLeaderboardSettings} from "./leaderboardTestRig";
 import {LEADERBOARD_SETTINGS_SCHEMA_ENTRY, LEADERBOARD_SETTINGS_TYPE_NAME} from "./schemas";
 
@@ -30,7 +30,7 @@ describe("the LeaderboardSettings data asset", () => {
 
     test("fields left out keep their defaults", () => {
         const {groups: [group], place} = loaded(dataAssetText(LEADERBOARD_SETTINGS_TYPE_NAME, {groups: [{id: "waves", boards: ["endless"]}]}));
-        expect([{...group}, place]).toEqual([{id: "waves", best: LeaderboardBest.Highest, min: 0, max: 0, details: [], boards: ["endless"]}, new LeaderboardSettings().place]);
+        expect([{...group}, place]).toEqual([{id: "waves", players: LeaderboardPlayers.One, best: LeaderboardBest.Highest, min: 0, max: 0, details: [], boards: ["endless"]}, new LeaderboardSettings().place]);
         expect(group).toBeInstanceOf(LeaderboardGroup);
     });
 });

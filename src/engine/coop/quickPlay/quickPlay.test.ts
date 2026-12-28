@@ -1,5 +1,6 @@
 import {heldReply, HTML_PAGE, json, text, unreachable} from "../../leaderboards/leaderboardTestRig";
 import {LocalGameServer} from "../../network/localGameServer";
+import {OnlinePlayer} from "../../online/onlinePlayer";
 import {memoryNetworkUrl} from "../../testing/memoryNetwork";
 import {describe, expect, test} from "../../testing/harness";
 import {nextTask} from "../../testing/promises";
@@ -44,6 +45,21 @@ describe("quick play", () => {
         joinMatch(player.world, SEAT.code.toLowerCase());
         await player.settle();
         expect([site.posts, player.session.stage]).toEqual([[[`${MATCHES_URL}/${SEAT.code}`, {version: VERSION}]], CoopStage.Connected]);
+    });
+
+    test("sends the player's name when there is one", async () => {
+        const site = new MatchSite(), player = await offeredPlayer(site), {world} = player;
+        site.answer = refusal(MatchRefusal.Full);
+        const shared = world.resources.getOrCreate(OnlinePlayer), names: (string | undefined)[] = [undefined, "Mia", "Zoë"];
+        for (const name of names) {
+            shared.nameOrNone = name;
+            quickPlay(world, COOP_MODE);
+            await player.settle();
+            joinMatch(world, SEAT.code);
+            await player.settle();
+        }
+        const find = {mode: COOP_MODE, version: VERSION}, join = {version: VERSION};
+        expect(site.posts.map(([, body]) => body)).toEqual([find, join, {...find, name: "Mia"}, {...join, name: "Mia"}, {...find, name: "Zoë"}, {...join, name: "Zoë"}]);
     });
 
     test("says each refusal in one sentence, and offers quick play when the match was full or over", async () => {

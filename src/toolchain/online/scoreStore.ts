@@ -1,7 +1,7 @@
 import {Database} from "bun:sqlite";
 import {chmodSync, mkdirSync, statSync, writeFileSync} from "fs";
 import {dirname, join} from "path";
-import {isBetterScore, LeaderboardBest, playerKeyOf, SHOWN_LEADERBOARD_ROWS} from "../../engine/leaderboards";
+import {isBetterScore, LeaderboardBest, playerKeyOf, SHOWN_LEADERBOARD_ROWS, teamKeyOf} from "../../engine/leaderboards";
 import type {LeaderboardKey, LeaderboardPage, LeaderboardRow, ScoreDetails, ScoreSubmission} from "../../engine/leaderboards";
 import {CliError} from "../cliArguments";
 import {PRIVATE_FILE_MODE, PRIVATE_FOLDER_MODE} from "../userStateFolder";
@@ -17,8 +17,11 @@ const HIGHEST_FIRST = -1;
 const BOARD_SEPARATOR = "/";
 const APPEND = "a";
 const NO_PLAYER = "";
+const IS_OWN = 1;
 const EMPTY_PAGE: LeaderboardPage = {count: 0, rows: []};
 
+const IS_ROW_OF_PLAYER = "(player = $player or instr(player, $teamPart) > 0)";
+const IS_IN_PLACE = "($game is null or (game = $game and board = $board))";
 const CREATE_TABLES = `
     create table scores (
         game text not null, board text not null, player text not null,
@@ -32,9 +35,9 @@ const CREATE_TABLES = `
 `;
 const SELECT_PAGE = `
     select * from (
-        select player, name, score, details, count(*) over () as count, row_number() over (order by score * $direction, sequence) as place
+        select name, score, details, count(*) over () as count, row_number() over (order by score * $direction, sequence) as place, ${IS_ROW_OF_PLAYER} as isOwn
         from scores where game = $game and board = $board
-    ) where place <= $shown or player = $player order by place
+    ) where place <= $shown or isOwn order by place limit $shown + 1
 `;
 const SELECT_BOARDS = `
     select game, board, name, score, details, row_number() over (partition by game, board order by score * direction, sequence) as place
@@ -57,7 +60,8 @@ const TRIM_BOARD = `
         select player from scores where game = $game and board = $board order by score * $direction, sequence limit -1 offset $kept
     )
 `;
-const REMOVE_PLAYER = "delete from scores where player = $player and ($game is null or (game = $game and board = $board))";
+const REMOVE_PLAYER = `delete from scores where ${IS_ROW_OF_PLAYER} and ${IS_IN_PLACE}`;
+const REMOVE_TEAM = `delete from scores where player = $player and ${IS_IN_PLACE}`;
 const CLEAR_BOARD = "delete from scores where game = $game and board = $board";
 
 export interface GameBoard extends LeaderboardKey {
@@ -85,7 +89,7 @@ interface StoredRow {
 }
 
 interface StoredPageRow extends StoredRow {
-    readonly player: string;
+    readonly isOwn: number;
     readonly count: number;
 }
 
@@ -119,14 +123,29 @@ function rowOf({place, name, score, details}: StoredRow): LeaderboardRow {
     return {place, name, score, details: JSON.parse(details) as ScoreDetails};
 }
 
-function pageOf(rows: readonly StoredPageRow[], player: string): LeaderboardPage {
+function playerValuesOf(name: string): BoundValues {
+    return {player: playerKeyOf(name), teamPart: teamKeyOf(name)};
+}
+
+function placeValuesOf(boardOrNone: GameBoard | undefined): BoundValues {
+    return boardOrNone === undefined ? {game: null, board: null} : {game: boardOrNone.game, board: storedBoardOf(boardOrNone)};
+}
+
+function pageOf(rows: readonly StoredPageRow[]): LeaderboardPage {
     if (rows.length === 0) return EMPTY_PAGE;
-    const own = rows.find(row => row.player === player);
+    const own = rows.find(({isOwn}) => isOwn === IS_OWN);
     return {count: rows[0].count, rows: rows.filter(({place}) => place <= SHOWN_LEADERBOARD_ROWS).map(rowOf), ...(own === undefined ? {} : {own: rowOf(own)})};
 }
 
-function readPage(database: Database, board: RankedBoard, player: string): LeaderboardPage {
-    return pageOf(database.query<StoredPageRow, BoundValues>(SELECT_PAGE).all({...board, player, shown: SHOWN_LEADERBOARD_ROWS}), player);
+function readPage(database: Database, board: RankedBoard, playerName: string): LeaderboardPage {
+    return pageOf(database.query<StoredPageRow, BoundValues>(SELECT_PAGE).all({...board, ...playerValuesOf(playerName), shown: SHOWN_LEADERBOARD_ROWS}));
+}
+
+function keepBest(database: Database, {game, board, direction}: RankedBoard, best: LeaderboardBest, player: string, {name, score, details}: ScoreSubmission): void {
+    const kept = database.query<{readonly score: number}, BoundValues>(SELECT_SCORE).get({game, board, player});
+    database.query(KEEP_DIRECTION).run({game, board, direction});
+    if (kept === null || isBetterScore(best, score, kept.score)) database.query(KEEP_SCORE).run({game, board, player, name, score, details: JSON.stringify(details)});
+    database.query(TRIM_BOARD).run({game, board, direction, kept: MOST_KEPT_ROWS});
 }
 
 function fileIdOf(path: string): number | undefined {
@@ -177,21 +196,22 @@ export class ScoreStore {
     }
 
     public page(game: string, key: LeaderboardKey, best: LeaderboardBest, nameOrNone: string | undefined): LeaderboardPage {
-        const database = this.existingDatabase(), player = nameOrNone === undefined ? NO_PLAYER : playerKeyOf(nameOrNone);
-        return database === undefined ? EMPTY_PAGE : readPage(database, {game, board: storedBoardOf(key), direction: directionOf(best)}, player);
+        const database = this.existingDatabase();
+        return database === undefined ? EMPTY_PAGE : readPage(database, {game, board: storedBoardOf(key), direction: directionOf(best)}, nameOrNone ?? NO_PLAYER);
     }
 
-    public keep(game: string, key: LeaderboardKey, best: LeaderboardBest, {name, score, details}: ScoreSubmission): LeaderboardPage {
-        const database = this.existingDatabase() ?? this.createdDatabase();
-        const place = {game, board: storedBoardOf(key)}, direction = directionOf(best), player = playerKeyOf(name);
-        return database.transaction(() => {
-            const kept = database.query<{readonly score: number}, BoundValues>(SELECT_SCORE).get({...place, player});
-            database.query(KEEP_DIRECTION).run({...place, direction});
-            if (kept === null || isBetterScore(best, score, kept.score)) database.query(KEEP_SCORE).run({...place, player, name, score, details: JSON.stringify(details)});
+    public keep(game: string, key: LeaderboardKey, best: LeaderboardBest, submission: ScoreSubmission): LeaderboardPage {
+        const board = {game, board: storedBoardOf(key), direction: directionOf(best)}, {name} = submission, player = playerKeyOf(name);
+        return this.changed(database => {
+            keepBest(database, board, best, player, submission);
             database.query(RENAME_PLAYER).run({player, name});
-            database.query(TRIM_BOARD).run({...place, direction, kept: MOST_KEPT_ROWS});
-            return readPage(database, {...place, direction}, player);
-        }).immediate();
+            return readPage(database, board, name);
+        });
+    }
+
+    public keepTeam(game: string, key: LeaderboardKey, best: LeaderboardBest, submission: ScoreSubmission): void {
+        const board = {game, board: storedBoardOf(key), direction: directionOf(best)};
+        this.changed(database => keepBest(database, board, best, teamKeyOf(submission.name), submission));
     }
 
     public addsPlayer(game: string, key: LeaderboardKey, best: LeaderboardBest, {name, score}: ScoreSubmission): boolean {
@@ -213,9 +233,12 @@ export class ScoreStore {
         return [...rowsByPath].map(([path, rows]) => ({path, rows}));
     }
 
-    public remove(name: string, boardOrNone: GameBoard | undefined): number {
-        const place = boardOrNone === undefined ? {game: null, board: null} : {game: boardOrNone.game, board: storedBoardOf(boardOrNone)};
-        return this.existingDatabase()?.query(REMOVE_PLAYER).run({...place, player: playerKeyOf(name)}).changes ?? 0;
+    public remove(playerName: string, boardOrNone: GameBoard | undefined): number {
+        return this.existingDatabase()?.query(REMOVE_PLAYER).run({...placeValuesOf(boardOrNone), ...playerValuesOf(playerName)}).changes ?? 0;
+    }
+
+    public removeTeam(teamName: string, boardOrNone: GameBoard | undefined): number {
+        return this.existingDatabase()?.query(REMOVE_TEAM).run({...placeValuesOf(boardOrNone), player: teamKeyOf(teamName)}).changes ?? 0;
     }
 
     public clear(board: GameBoard): number {
@@ -225,6 +248,11 @@ export class ScoreStore {
     public close(): void {
         this.connectionOrNone?.database.close();
         this.connectionOrNone = undefined;
+    }
+
+    private changed<Result>(change: (database: Database) => Result): Result {
+        const database = this.existingDatabase() ?? this.createdDatabase();
+        return database.transaction(() => change(database)).immediate();
     }
 
     private existingDatabase(): Database | undefined {

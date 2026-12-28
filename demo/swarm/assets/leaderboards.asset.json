@@ -6,6 +6,7 @@
     "groups": [
       {
         "id": "solo",
+        "players": "One",
         "best": "Highest",
         "min": 1,
         "max": 75000000,
@@ -32,6 +33,8 @@
     "bestPlace": "online: your best is {place} of {count}",
     "outsideList": "online: outside the best {count}",
     "needsName": "ENTER A NAME TO SHARE THIS SCORE",
+    "teamPlace": "online: your best team is {place} of {count}",
+    "teamNeedsName": "ENTER A NAME TO BE ON THE TEAM LIST",
     "playerName": "NAME: {name}",
     "noPlayerName": "ENTER A NAME",
     "nameHeading": "Y O U R   N A M E",

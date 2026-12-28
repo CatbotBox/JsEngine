@@ -1,6 +1,7 @@
 import type {World} from "../core/world";
 import {formatHudText} from "../ui/text/hudText";
-import {leaderboardsOf, ScoreSendState} from "./leaderboards";
+import {LeaderboardListState, leaderboardsOf, ScoreSendState} from "./leaderboards";
+import type {LeaderboardList} from "./leaderboards";
 import {leaderboardSettingsOf} from "./leaderboardSettings";
 import type {LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
 import type {LeaderboardPage} from "./onlineProtocol";
@@ -55,4 +56,21 @@ export function scoreLineText(world: World, key: LeaderboardKey): string {
 export function scoreResultOf(world: World, key: LeaderboardKey): ScoreResult {
     const leaderboards = leaderboardsOf(world), needsName = leaderboards.offered && leaderboards.sentScoreOf(key)?.state === ScoreSendState.NeedsName;
     return {lineText: needsName ? NO_LINE : scoreLineText(world, key), needsName};
+}
+
+function teamLineText(settings: LeaderboardSettings, {state, page}: LeaderboardList): string {
+    switch (state) {
+        case LeaderboardListState.Loading:
+            return settings.loading;
+        case LeaderboardListState.Unreachable:
+            return settings.unreachable;
+        case LeaderboardListState.Ready:
+            return page?.own === undefined ? NO_LINE : formatHudText(settings.teamPlace, {place: ordinalText(page.own.place), count: page.count});
+    }
+}
+
+export function teamResultOf(world: World, key: LeaderboardKey): ScoreResult {
+    const leaderboards = leaderboardsOf(world), needsName = leaderboards.offered && leaderboards.playerName === NO_NAME;
+    const hasLine = leaderboards.offered && !needsName;
+    return {lineText: hasLine ? teamLineText(leaderboardSettingsOf(world), leaderboards.listOf(key)) : NO_LINE, needsName};
 }

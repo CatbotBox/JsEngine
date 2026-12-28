@@ -1,17 +1,21 @@
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
+import {OnlinePlayer} from "../online/onlinePlayer";
+import {playerNameOf} from "../online/playerName";
 import type {SiteAnswer} from "../online/siteRequests";
 import type {PlatformSite} from "../platform/platform";
 import {saveDataOf} from "../saveData/saveData";
 import type {SaveData} from "../saveData/saveData";
-import {declaredGroupOf, leaderboardSettingsOf} from "./leaderboardSettings";
+import {boardTextOf, declaredBoardOf, requireDeclaredDetails, requirePlayerBoard} from "./declaredBoard";
+import type {DeclaredBoard} from "./declaredBoard";
+import {leaderboardSettingsOf} from "./leaderboardSettings";
 import type {LeaderboardKey, LeaderboardSettings} from "./leaderboardSettings";
 import {leaderboardPageFrom, onlineOfferFrom} from "./onlineProtocol";
 import type {LeaderboardPage, ScoreDetails} from "./onlineProtocol";
 import {OnlineSite, SITE_REQUEST_TIMEOUT_MS} from "./onlineSite";
-import {isSamePlayer, playerNameOf} from "./playerName";
-import {boardTextOf, fittingScore, NO_PLAYER_NAME, UnsentScores} from "./unsentScores";
-import type {DeclaredBoard, UnsentScore} from "./unsentScores";
+import {isRowOf} from "./teamName";
+import {fittingScore, NO_PLAYER_NAME, UnsentScores} from "./unsentScores";
+import type {UnsentScore} from "./unsentScores";
 
 export enum LeaderboardListState {
     Loading,
@@ -41,6 +45,7 @@ export interface LeaderboardsOptions {
     readonly site: PlatformSite | undefined;
     readonly settings: LeaderboardSettings;
     readonly saveData: SaveData;
+    readonly player?: OnlinePlayer;
     readonly requestTimeoutMs?: number;
 }
 
@@ -77,15 +82,11 @@ function pageIn(answer: SiteAnswer | undefined, {group}: DeclaredBoard): Leaderb
     return answer?.ok === true ? leaderboardPageFrom(answer.data, group) : undefined;
 }
 
-function requireDeclaredDetails({key, group}: DeclaredBoard, details: ScoreDetails): void {
-    const declared = group.details.map(({id}) => id).sort(), given = Object.keys(details).sort();
-    if (declared.join() !== given.join()) throw new Error(`A score of the leaderboard "${boardTextOf(key)}" has the details "${declared.join(", ")}", not "${given.join(", ")}"`);
-}
-
 export class Leaderboards extends Resource {
     private readonly _site: OnlineSite | undefined;
     private readonly _settings: LeaderboardSettings;
     private readonly _unsent: UnsentScores;
+    private readonly _player: OnlinePlayer;
     private readonly _lists = new Map<string, BoardList>();
     private readonly _sentScores = new Map<string, SentScore>();
     private readonly _underWay = new Set<Promise<void>>();
@@ -94,11 +95,13 @@ export class Leaderboards extends Resource {
     private _sending = false;
     private _revision = 0;
 
-    public constructor({site, settings, saveData, requestTimeoutMs = SITE_REQUEST_TIMEOUT_MS}: LeaderboardsOptions) {
+    public constructor({site, settings, saveData, player = new OnlinePlayer(), requestTimeoutMs = SITE_REQUEST_TIMEOUT_MS}: LeaderboardsOptions) {
         super();
         this._site = OnlineSite.of(site, requestTimeoutMs);
         this._settings = settings;
         this._unsent = new UnsentScores(saveData, settings.groups);
+        this._player = player;
+        this.sharePlayerName();
         this._offer = this._site === undefined ? SiteOffer.NotOffered : SiteOffer.Unknown;
     }
 
@@ -118,6 +121,7 @@ export class Leaderboards extends Resource {
         const name = playerNameOf(text);
         if (name === undefined || this._offer === SiteOffer.NotOffered) return false;
         this._unsent.rename(name);
+        this.sharePlayerName();
         this.replaceSendStates(ScoreSendState.NeedsName, ScoreSendState.Sending);
         this.changed();
         this.proceed();
@@ -130,6 +134,7 @@ export class Leaderboards extends Resource {
 
     public submit(key: LeaderboardKey, score: number, details: ScoreDetails): void {
         const declared = this.declared(key), submission = fittingScore(declared.group, this.playerName, score, details);
+        requirePlayerBoard(declared);
         requireDeclaredDetails(declared, details);
         if (this._offer === SiteOffer.NotOffered) return;
         if (submission === undefined) {
@@ -157,7 +162,7 @@ export class Leaderboards extends Resource {
         const list = this._lists.get(boardTextOf(this.declared(key).key));
         if (list === undefined) return {state: this.unloadedState()};
         const {state, page} = list;
-        return {state, page: page?.own === undefined || isSamePlayer(page.own.name, this.playerName) ? page : {...page, own: undefined}};
+        return {state, page: page?.own === undefined || isRowOf(list.group, page.own.name, this.playerName) ? page : {...page, own: undefined}};
     }
 
     public sentScoreOf(key: LeaderboardKey): SentScore | undefined {
@@ -173,9 +178,11 @@ export class Leaderboards extends Resource {
     }
 
     private declared(key: LeaderboardKey): DeclaredBoard {
-        const group = declaredGroupOf(this._settings.groups, key);
-        if (group === undefined) throw new Error(`The leaderboard "${boardTextOf(key)}" is not declared in the LeaderboardSettings`);
-        return {key, group};
+        return declaredBoardOf(this._settings, key);
+    }
+
+    private sharePlayerName(): void {
+        this._player.nameOrNone = this.playerName === NO_PLAYER_NAME ? undefined : this.playerName;
     }
 
     private unloadedState(): LeaderboardListState {
@@ -270,7 +277,7 @@ export class Leaderboards extends Resource {
         const list = this.listFor(score);
         list.request = undefined;
         list.page = page;
-        list.state = isSamePlayer(score.name, this.playerName) ? LeaderboardListState.Ready : LeaderboardListState.Loading;
+        list.state = isRowOf(score.group, score.name, this.playerName) ? LeaderboardListState.Ready : LeaderboardListState.Loading;
     }
 
     private finishSentScore(key: LeaderboardKey, state: ScoreSendState): void {
@@ -284,6 +291,7 @@ export class Leaderboards extends Resource {
 }
 
 export function leaderboardsOf(world: World): Leaderboards {
-    return world.resources.tryGet(Leaderboards)
-        ?? world.resources.insert(new Leaderboards({site: world.platform.site, settings: leaderboardSettingsOf(world), saveData: saveDataOf(world)}));
+    const {resources, platform: {site}} = world;
+    return resources.tryGet(Leaderboards)
+        ?? resources.insert(new Leaderboards({site, settings: leaderboardSettingsOf(world), saveData: saveDataOf(world), player: resources.getOrCreate(OnlinePlayer)}));
 }

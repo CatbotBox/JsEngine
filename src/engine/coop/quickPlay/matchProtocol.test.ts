@@ -1,3 +1,4 @@
+import {PLAYER_NAME_MAX_CHARACTERS} from "../../online/playerName";
 import {describe, expect, test} from "../../testing/harness";
 import {
     inviteRequestFrom, isMatchMode, isMatchSeat, isMatchVersion, MATCH_CODE_CHARACTERS, MATCH_CODE_LENGTH, matchCodeFrom, matchesOfferFrom, matchesPath, matchPath, matchPlayPath, MatchRefusal,
@@ -7,6 +8,7 @@ import {SEAT, VERSION} from "./matchTestRig";
 
 const NOT_RECORDS: readonly unknown[] = [undefined, null, "yes", 5, []];
 const LONGEST_MODE = "a".repeat(24);
+const LONGEST_NAME = "\u1E9E".repeat(PLAYER_NAME_MAX_CHARACTERS);
 const LONGEST_VERSION = "f".repeat(64);
 const FIRST_PRINTABLE_CODE = 0x20;
 const DELETE_CODE = 0x7f;
@@ -45,7 +47,13 @@ describe("the match protocol", () => {
         expect([matchRequestFrom({mode: "", version: VERSION}), inviteRequestFrom({version: VERSION, mode: 5})]).toEqual([{mode: "", version: VERSION}, {version: VERSION}]);
         refusedBy(matchRequestFrom, {version: VERSION}, {mode: "coop"}, {mode: "Coop", version: VERSION}, {mode: 1, version: VERSION});
         refusedBy(inviteRequestFrom, {version: "?"});
-        expect(JSON.stringify({mode: LONGEST_MODE, version: LONGEST_VERSION}).length <= MAX_MATCH_BODY_BYTES).toBe(true);
+        const longest = {mode: LONGEST_MODE, version: LONGEST_VERSION, name: LONGEST_NAME};
+        expect([matchRequestFrom(longest), new TextEncoder().encode(JSON.stringify(longest)).length <= MAX_MATCH_BODY_BYTES]).toEqual([longest, true]);
+    });
+
+    test("cleans the player's name in a request, and goes on without one that can't be used", () => {
+        expect([matchRequestFrom({mode: "", version: VERSION, name: " <Mia>, Tom "}), inviteRequestFrom({version: VERSION, name: "Mia"})]).toEqual([{mode: "", version: VERSION, name: "Mia Tom"}, {version: VERSION, name: "Mia"}]);
+        for (const name of ["", "...", 5, null, ["Mia"], {}]) expect([JSON.stringify(inviteRequestFrom({version: VERSION, name})), matchRequestFrom({mode: "", version: VERSION, name})?.name]).toEqual([JSON.stringify({version: VERSION}), undefined]);
     });
 
     test("reads a seat only when every part of it is usable", () => {

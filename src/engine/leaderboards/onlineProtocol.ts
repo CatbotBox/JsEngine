@@ -1,7 +1,9 @@
 import {jsonRecordOf} from "../online/jsonRecord";
 import {onlinePath} from "../online/onlineAddress";
+import {playerNameOf} from "../online/playerName";
+import {LeaderboardPlayers} from "./leaderboardSettings";
 import type {LeaderboardGroup, LeaderboardKey} from "./leaderboardSettings";
-import {playerNameOf} from "./playerName";
+import {rowNameOf, teamNameOf} from "./teamName";
 
 export const SCORES_FOLDER = "scores";
 export const ONLINE_FORMAT = "jsengine-online";
@@ -21,10 +23,13 @@ export interface OnlineOffer {
 
 export type ScoreDetails = Readonly<Record<string, number>>;
 
-export interface ScoreSubmission {
-    readonly name: string;
+export interface ScoreAmounts {
     readonly score: number;
     readonly details: ScoreDetails;
+}
+
+export interface ScoreSubmission extends ScoreAmounts {
+    readonly name: string;
 }
 
 export interface LeaderboardRow extends ScoreSubmission {
@@ -66,16 +71,30 @@ function scoreDetailsFrom(data: unknown, group: LeaderboardGroup): ScoreDetails 
     return fits ? values as ScoreDetails : undefined;
 }
 
+export function scoreAmountsFrom(data: unknown, group: LeaderboardGroup): ScoreAmounts | undefined {
+    const amounts = jsonRecordOf(data), score = amounts?.score, details = scoreDetailsFrom(amounts?.details, group);
+    return details === undefined || !isWholeNumber(score, group.min, group.max) ? undefined : {score, details};
+}
+
+function submissionOf(nameOrNone: string | undefined, data: unknown, group: LeaderboardGroup): ScoreSubmission | undefined {
+    const amounts = scoreAmountsFrom(data, group);
+    return nameOrNone === undefined || amounts === undefined ? undefined : {name: nameOrNone, ...amounts};
+}
+
 export function scoreSubmissionFrom(data: unknown, group: LeaderboardGroup): ScoreSubmission | undefined {
-    const submission = jsonRecordOf(data);
-    if (submission === undefined || typeof submission.name !== "string") return undefined;
-    const name = playerNameOf(submission.name), {score} = submission, details = scoreDetailsFrom(submission.details, group);
-    return name === undefined || details === undefined || !isWholeNumber(score, group.min, group.max) ? undefined : {name, score, details};
+    const name = jsonRecordOf(data)?.name;
+    return group.players !== LeaderboardPlayers.One || typeof name !== "string" ? undefined : submissionOf(playerNameOf(name), data, group);
+}
+
+export function teamSubmissionFrom(data: unknown, group: LeaderboardGroup, playerNames: readonly (string | undefined)[]): ScoreSubmission | undefined {
+    return group.players === LeaderboardPlayers.Team ? submissionOf(teamNameOf(playerNames), data, group) : undefined;
 }
 
 function leaderboardRowFrom(data: unknown, group: LeaderboardGroup): LeaderboardRow | undefined {
-    const submission = scoreSubmissionFrom(data, group), place = jsonRecordOf(data)?.place;
-    return submission === undefined || !isAmount(place, FIRST_PLACE) ? undefined : {place, ...submission};
+    const row = jsonRecordOf(data), name = row?.name, place = row?.place;
+    if (typeof name !== "string" || !isAmount(place, FIRST_PLACE)) return undefined;
+    const submission = submissionOf(rowNameOf(group, name), data, group);
+    return submission && {place, ...submission};
 }
 
 export function leaderboardPageFrom(data: unknown, group: LeaderboardGroup): LeaderboardPage | undefined {

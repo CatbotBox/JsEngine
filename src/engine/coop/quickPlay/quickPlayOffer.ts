@@ -24,12 +24,12 @@ export class QuickPlayOffer extends Resource {
         return this._state;
     }
 
-    public find(mode: string): Promise<MatchAnswer> {
-        return this.askWithVersion(version => this._requests.find({mode, version}));
+    public find(mode: string, playerNameOrNone?: string): Promise<MatchAnswer> {
+        return this.askWithVersion(version => this._requests.find({mode, version, name: playerNameOrNone}));
     }
 
-    public join(code: string): Promise<MatchAnswer> {
-        return this.askWithVersion(version => this._requests.join(code, {version}));
+    public join(code: string, playerNameOrNone?: string): Promise<MatchAnswer> {
+        return this.askWithVersion(version => this._requests.join(code, {version, name: playerNameOrNone}));
     }
 
     public takeOpenedMatch(): string | undefined {

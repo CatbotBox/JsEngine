@@ -93,8 +93,9 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--online-data <folder>]
             the online scores jsengine serve keeps, also while it runs: list prints each board with its scores
             (place, name, score, details); remove deletes a player's scores, on one board or on all of them, with
-            names compared as the server does ("mia" is "Mia"; quotes around a name with spaces); clear empties
-            a board; both say how many scores went
+            names compared as the server does ("mia" is "Mia"; quotes around a name with spaces), and the scores
+            of the teams the player was in; "Mia, Tom" removes that team's scores only; clear empties a board;
+            both say how many scores went
   world     start [--backend cells|pixels] [--scene <file>] | status | stop
             entities | get <entity> [Type[.key[.path]]] [--all] | set <entity> <Type.key[.path]> <value>
             step [count] | play | pause | edit
