@@ -5,12 +5,13 @@ import {ConsoleRecorder} from "../src/backends/gpu/testing/consoleRecorder";
 import {nextTask} from "../src/engine/testing/promises";
 import {gpuFallbackWarning, loadRenderBackendScript, WEBGPU_UNUSABLE_REASON} from "../src/hosts/web/renderBackendBootstrap";
 import type {RenderBackendScripts} from "../src/hosts/web/renderBackendBootstrap";
+import {FakeDomTarget} from "../src/hosts/web/testing/fakeDomTarget";
 import type {ProjectTarget} from "../src/engine/project/projectTargets";
 import {declaredTargetDefaults} from "../src/toolchain/project";
 import {projectSlug, webBundleFile, webPageBundle} from "../src/toolchain/projectLayout";
 import {editorAppFolder} from "../src/toolchain/projectSites";
 
-const PAGE_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement"] as const;
+const PAGE_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement", "addEventListener", "removeEventListener"] as const;
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const PIXELS_BACKEND: RenderBackendKind = "pixels";
 const CELLS_BACKEND: RenderBackendKind = "cells";
@@ -47,6 +48,7 @@ class FakeScript {
 class FakeAppEditorPage {
     public readonly appended: FakeScript[] = [];
     public readonly dataset: {renderBackend?: string} = {};
+    private readonly events = new FakeDomTarget();
     private readonly saved = PAGE_GLOBALS.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
 
     public constructor(gpuOrNone: WebGpuOrNone, transfer: CanvasTransfer) {
@@ -56,6 +58,8 @@ class FakeAppEditorPage {
             location: {search: EDITOR_APP_QUERY, protocol: PAGE_PROTOCOL},
             navigator: gpuOrNone === undefined ? {} : {gpu: gpuOrNone},
             HTMLCanvasElement: {prototype: canvasPrototype},
+            addEventListener: this.events.addEventListener.bind(this.events),
+            removeEventListener: this.events.removeEventListener.bind(this.events),
         };
         for (const name of PAGE_GLOBALS) Object.defineProperty(globalThis, name, {value: page[name], configurable: true, writable: true});
     }
