@@ -5,6 +5,7 @@
   "fields": {
     "visibility": "Auto",
     "leftStick": true,
+    "leftStickStyle": "Stick",
     "rightStick": false,
     "leftStickLabel": "",
     "rightStickLabel": "",
