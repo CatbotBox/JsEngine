@@ -156,11 +156,11 @@ describe("a match that is watched", () => {
         expect(child.kills).toBe(0);
     });
 
-    test("is killed above 512 MB of memory", () => {
+    test("is killed above its share of memory", () => {
         child.residentBytesOrFrozen = MAX_MATCH_MEMORY_BYTES * 2;
         clock.pass(SIGN_OF_LIFE_INTERVAL_MS);
         child.end(KILLED);
-        expect([child.kills, failures, ends]).toEqual([1, 1, [[MatchEnd.Crashed, "it used 1024 MB of memory"]]]);
+        expect([child.kills, failures, ends]).toEqual([1, 1, [[MatchEnd.Crashed, "it used 640 MB of memory"]]]);
     });
 
     test("is killed when it floods the site with messages or errors, and heard no more", () => {
