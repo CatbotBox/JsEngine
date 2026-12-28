@@ -5,6 +5,15 @@ html, body {
     background: #000;
     color: #d8dee9;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
 }
 
 #terminal {
@@ -51,6 +60,7 @@ html, body {
     color: inherit;
     font: inherit;
     text-align: center;
+    outline: none;
     cursor: pointer;
 }
 
