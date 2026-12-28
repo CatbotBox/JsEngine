@@ -68,6 +68,10 @@ export class MatchProcess {
         return this.child.lastErrors;
     }
 
+    public onNextSignOfLife(alive: () => void): void {
+        this.watch.onNextSignOfLife(alive);
+    }
+
     public stop(): Promise<void> {
         if (this.cancelKillOrNone === undefined) {
             this.watch.stop();

@@ -45,6 +45,7 @@ const EXPIRED_TEST_EXIT_CODE = 1;
 const PLAYERS_PER_MATCH = 4;
 const TWO_PLAYERS = 2;
 const STARTS_PER_CLIENT = 4;
+const NEWEST_MATCH = STARTS_PER_CLIENT - 1;
 const LARGEST_MESSAGE_BYTES = 65_536;
 const FAST_MESSAGES = 6;
 const TINY_MESSAGES = 5_000;
@@ -65,6 +66,7 @@ const SENT_TO_FROZEN_BYTES = 16_384;
 const SCORED_GAME = "marble";
 const SCORED_BOARD = {group: "levels", board: "level-1"};
 const SCORED_GROUPS = [{id: SCORED_BOARD.group, best: "Lowest", min: 1, max: 600_000, details: [], boards: [SCORED_BOARD.board]}];
+const DROPPING_GAMES = ["first", "second", "third", "fourth", "fifth", "sixth"];
 const CAN_FREEZE = process.platform !== "win32";
 const {CountPlayers, Finish, BreakDown, Hang, Flood, FloodErrors, FloodSite, FillMemory} = ScriptedCommand;
 
@@ -174,8 +176,8 @@ async function checkTunnels(site: ServedSite): Promise<void> {
         expect(answers.filter(({status}) => status === 200).length === STARTS_PER_CLIENT && refused.status === 429 && refused.reason === "tooSoon" && refused.retryAfterSeconds > 0, `a client behind the tunnel starts ${STARTS_PER_CLIENT} matches and no more (${answers.map(({status}) => status).join()}, retry after ${refused.retryAfterSeconds} s)`);
         const spoofing = new MatchVisitor(proxy.port, PUBLIC_ORIGIN, {[TEST_CLIENT_HEADER]: CLIENT, "x-forwarded-for": "198.51.100.77"});
         expect((await spoofing.quickPlay("tunnels", {mode: "another"})).status === 429, "an address it writes itself does not help");
-        const joined = await other.play("tunnels", SOON_MS, {mode: modes[0]}), started = await other.quickPlay("tunnels", {mode: "another"});
-        expect(joined.seat.code === answers[0].seatOrNone?.code && started.status === 200, "another client joins one of them through the tunnel and starts its own");
+        const joined = await other.play("tunnels", SOON_MS, {mode: modes[NEWEST_MATCH]}), started = await other.quickPlay("tunnels", {mode: "another"});
+        expect(joined.seat.code === answers[NEWEST_MATCH].seatOrNone?.code && started.status === 200, "another client joins one of them through the tunnel and starts its own");
         expect((await joined.socket.answerTo(SOON_MS, 5))?.join() === "5", "and plays through it");
         joined.socket.leave();
     });
@@ -211,6 +213,19 @@ async function checkEmptyMatches(site: ServedSite): Promise<void> {
     socket.leave();
     const leftMs = performance.now();
     expect(await site.endsAll("emptied", EMPTY_MS + TIMER_SLACK_MS) && performance.now() - leftMs >= EMPTY_MS - TIMER_SLACK_MS, `and ends a minute after its last player left (after ${Math.round(performance.now() - leftMs)} ms)`);
+}
+
+async function checkSeatsAfterADrop(site: ServedSite): Promise<void> {
+    const visitor = site.visitor(), codes: string[] = [];
+    for (const game of DROPPING_GAMES) {
+        const {socket, seat} = await visitor.play(game, SOON_MS);
+        kill(site.runningOf(game));
+        await closed(socket);
+        const {seatOrNone: next, reason} = await visitor.quickPlay(game);
+        codes.push(next?.code === seat.code ? "the same match" : next === undefined ? `${reason}` : "another match");
+        kill(site.runningOf(game));
+    }
+    expect(codes.every(code => code === "another match"), `whoever asks right after a match was killed gets another one (${codes.join(", ")})`);
 }
 
 async function checkBrokenMatches(site: ServedSite): Promise<void> {
@@ -372,11 +387,13 @@ async function checkScriptedMatches(folder: string): Promise<void> {
     const meeting = await ServedSite.ofScripted(join(folder, "meeting"), {meeting: Playing, other: Playing, strangers: Playing, messages: Playing, rebuilt: Playing});
     const tunnels = await ServedSite.ofScripted(join(folder, "tunnels"), {tunnels: Playing});
     const ending = await ServedSite.ofScripted(join(folder, "ending"), {emptied: Playing, unvisited: Playing, stubborn: Stubborn});
+    const dropping = await ServedSite.ofScripted(join(folder, "dropping"), Object.fromEntries(DROPPING_GAMES.map(game => [game, Playing])));
     const broken = await ServedSite.ofScripted(join(folder, "broken"), {finished: Playing, crashing: Playing, breaking: Breaking, silent: Silent});
     await Promise.all([
         checkMeeting(meeting).then(() => checkStrangers(meeting)).then(() => checkMessages(meeting)).then(() => checkRebuild(meeting)),
         checkTunnels(tunnels),
         checkEmptyMatches(ending),
+        checkSeatsAfterADrop(dropping),
         checkBrokenMatches(broken),
     ]);
 }

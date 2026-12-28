@@ -145,6 +145,14 @@ describe("the directory of matches", () => {
         expect([directory.takesSeats(match), directory.find(KIND), directory.matchWith(KIND.game, match.code)]).toEqual([false, undefined, match]);
     });
 
+    test("gives no seat in a match in doubt, and keeps those it gave", () => {
+        const match = startedMatch(), seat = heldSeat(match);
+        match.isInDoubt = true;
+        expect([directory.takesSeats(match), directory.find(KIND), directory.take(match, seat)]).toEqual([false, undefined, true]);
+        match.isInDoubt = false;
+        expect([directory.takesSeats(match), directory.find(KIND)]).toEqual([true, match]);
+    });
+
     test("does not count a player who leaves twice", () => {
         const match = startedMatch(), seat = player(match);
         fill(match, 1);
