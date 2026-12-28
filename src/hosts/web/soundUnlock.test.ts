@@ -1,11 +1,15 @@
-import {AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
-import {describe, expect, test} from "../../engine/testing/harness";
+import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
+import {scopedChannelName} from "../../engine/hostCommands/hostCommandScopeNames";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
+import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {audioBatch, audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAudioFakes";
+import {closeUnclaimedAudioContext, watchEarlyClick} from "./earlyPageStart";
 import type {GamepadSource} from "./gamepadSource";
 import {GAMEPAD_WATCH_INTERVAL_MS, watchPlayerInput} from "./playerInputWatch";
 import type {PlayerInputWindow} from "./playerInputWatch";
+import {audioContextClassOf, EarlyStartPage} from "./testing/earlyStartPage";
 import {connectedPage} from "./testing/fakeWorldWorker";
-import {createWebAudioPageFeature} from "./webAudioPageFeature";
+import {createBrowserAudioContext, createWebAudioPageFeature} from "./webAudioPageFeature";
 
 const CLIP = 1;
 const CLIP_BYTES = 4;
@@ -15,6 +19,8 @@ const FIRST_EFFECT_VOICE = 3;
 const LATER_EFFECT_VOICE = 9;
 const EFFECTS = 5;
 const BUFFER = {duration: 1};
+const SCOPE = "1";
+const REPLACED_GLOBALS = ["window", "AudioContext"] as const;
 const LISTENED_EVENTS = ["keydown", "pointerdown", "pointerup", "touchend"];
 
 class GuardedAudioContext extends FakeAudioContext {
@@ -159,5 +165,97 @@ describe("the sound of an autostarted page", () => {
         expect([context.suspends, context.state, view.listeners.size]).toEqual([1, "suspended", 0]);
         play(audioRecord(AUDIO_OPCODES.resume));
         expect(context.state).toBe("running");
+    });
+});
+
+describe("the sound of a page whose play button was tapped before its bundle ran", () => {
+    const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
+
+    function tappedPage(createContext: () => GuardedAudioContext) {
+        const tapped = new EarlyStartPage(), view = new PlayedWindow(), contexts: GuardedAudioContext[] = [];
+        tapped.AudioContext = audioContextClassOf(() => {
+            const context = createContext();
+            contexts.push(context);
+            return context;
+        });
+        const globals = {window: tapped, AudioContext: tapped.AudioContext};
+        for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
+        watchEarlyClick(tapped);
+        tapped.tapPlay();
+        const start = async () => {
+            const feature = createWebAudioPageFeature(createBrowserAudioContext, onInput => watchPlayerInput(view, onInput));
+            feature.unlockOnceAllowed();
+            closeUnclaimedAudioContext(tapped);
+            const {worker, page} = connectedPage();
+            const uninstall = feature.install({container: {} as HTMLElement, page});
+            await settled();
+            return {worker, uninstall};
+        };
+        return {view, contexts, start};
+    }
+
+    function guardedContext(allowed: boolean): GuardedAudioContext {
+        const context = new GuardedAudioContext();
+        context.allowed = allowed;
+        return context;
+    }
+
+    beforeEach(() => {
+        for (const name of REPLACED_GLOBALS) savedGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    });
+
+    afterEach(() => {
+        for (const [name, saved] of savedGlobals) {
+            if (saved === undefined) delete (globalThis as Record<string, unknown>)[name];
+            else Object.defineProperty(globalThis, name, saved);
+        }
+    });
+
+    test("plays through the context the tap resumed, and nothing keeps listening", async () => {
+        const {view, contexts, start} = tappedPage(() => guardedContext(true));
+        const {uninstall} = await start();
+        expect([contexts.length, contexts[0].state, contexts[0].closes, view.listeners.size, view.intervals.size]).toEqual([1, "running", 0, 0, 0]);
+        uninstall();
+        expect(contexts[0].closes).toBe(1);
+    });
+
+    test("gives a scope a context of its own", async () => {
+        const {contexts, start} = tappedPage(() => guardedContext(true));
+        const {worker} = await start();
+        worker.emit({type: "hostCommands", ...audioBatch([audioRecord(AUDIO_OPCODES.stopAll)]), channels: [scopedChannelName(AUDIO_CHANNEL_NAME, SCOPE)]});
+        await settled();
+        expect(contexts.map(({gains}) => gains.length)).toEqual([1, 1]);
+    });
+
+    test("comes on with the player's next input when the tap's context is still suspended", async () => {
+        const {view, contexts, start} = tappedPage(() => guardedContext(false));
+        await start();
+        expect([contexts.length, [...view.listeners.keys()]]).toEqual([1, LISTENED_EVENTS]);
+        contexts[0].allowed = true;
+        view.listeners.get("pointerdown")!();
+        await settled();
+        expect([contexts[0].state, view.listeners.size, view.intervals.size]).toEqual(["running", 0, 0]);
+    });
+
+    test("comes on with the player's next input when every resume so far was rejected", async () => {
+        const {view, contexts, start} = tappedPage(() => {
+            const context = guardedContext(false), resume = context.resume.bind(context);
+            context.resume = () => context.allowed ? resume() : Promise.reject(new Error("not allowed"));
+            return context;
+        });
+        await start();
+        expect([contexts[0].state, view.listeners.size]).toEqual(["suspended", LISTENED_EVENTS.length]);
+        contexts[0].allowed = true;
+        view.listeners.get("keydown")!();
+        await settled();
+        expect([contexts[0].state, view.listeners.size]).toEqual(["running", 0]);
+    });
+
+    test("stays silent with one warning when the browser's AudioContext throws", async () => {
+        const {view, start} = tappedPage(() => {
+            throw new Error("no audio device");
+        });
+        const {warnings} = await capturedConsole(async () => void await start());
+        expect([warnings.length, view.listeners.size]).toEqual([1, 0]);
     });
 });

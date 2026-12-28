@@ -1,9 +1,15 @@
-import {describe, expect, test} from "../../engine/testing/harness";
-import {chooseRenderBackend, gpuFallbackWarning, pageDefaultRenderBackend, webGpuUsable} from "./renderBackendBootstrap";
+import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
+import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {settled} from "../../engine/testing/webAudioFakes";
+import {closeUnclaimedAudioContext, takeEarlyClick} from "./earlyPageStart";
+import {chooseRenderBackend, gpuFallbackWarning, loadRenderBackendScript, pageDefaultRenderBackend, webGpuUsable} from "./renderBackendBootstrap";
 import type {OffscreenTransferCanvas, WebGpuAdapter, WebGpuNavigator} from "./renderBackendBootstrap";
+import {EarlyStartPage} from "./testing/earlyStartPage";
 
 const TRANSFERABLE_CANVAS: OffscreenTransferCanvas = {transferControlToOffscreen: () => undefined};
 const OLD_CANVAS: OffscreenTransferCanvas = {};
+const SCRIPTS = {cells: "cells.js", pixels: "pixels.js", gpu: "gpu.js"};
+const REPLACED_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement", "AudioContext", "addEventListener", "removeEventListener"] as const;
 
 function fail(): never {
     throw new Error("blocked");
@@ -53,5 +59,76 @@ describe("pageDefaultRenderBackend", () => {
         expect(pageDefaultRenderBackend(pageDeclaring("pixels"))).toBe("pixels");
         expect(pageDefaultRenderBackend(pageDeclaring("vector"))).toBeUndefined();
         expect(pageDefaultRenderBackend(pageDeclaring())).toBeUndefined();
+    });
+});
+
+describe("loadRenderBackendScript", () => {
+    const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
+
+    function bootstrapped(search: string, autostart?: string) {
+        const page = new EarlyStartPage(), loaded: string[] = [];
+        let answerAdapter: (adapter: WebGpuAdapter) => void = () => undefined;
+        const globals = {
+            document: {
+                documentElement: {dataset: {autostart}},
+                createElement: () => ({src: "", addEventListener: () => undefined}),
+                body: {append: ({src}: {readonly src: string}) => loaded.push(src)},
+            },
+            location: {search},
+            navigator: navigatorWith(() => new Promise(answer => answerAdapter = answer)),
+            HTMLCanvasElement: {prototype: TRANSFERABLE_CANVAS},
+            AudioContext: undefined,
+            addEventListener: page.addEventListener.bind(page),
+            removeEventListener: page.removeEventListener.bind(page),
+        };
+        for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
+        loadRenderBackendScript(SCRIPTS);
+        return {page, loaded, answerAdapter: () => answerAdapter({})};
+    }
+
+    beforeEach(() => {
+        for (const name of REPLACED_GLOBALS) savedGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    });
+
+    afterEach(() => {
+        closeUnclaimedAudioContext(globalThis);
+        for (const [name, saved] of savedGlobals) {
+            if (saved === undefined) delete (globalThis as Record<string, unknown>)[name];
+            else Object.defineProperty(globalThis, name, saved);
+        }
+    });
+
+    test("remembers a tap while the adapter is awaited", async () => {
+        const {page, loaded, answerAdapter} = bootstrapped("?backend=gpu");
+        page.tapPlay();
+        expect(loaded).toEqual([]);
+        answerAdapter();
+        await settled();
+        expect([loaded, takeEarlyClick(globalThis)]).toEqual([[SCRIPTS.gpu], true]);
+    });
+
+    test("remembers a tap while the page bundle downloads, on every backend", async () => {
+        for (const backend of ["cells", "pixels", "gpu"] as const) {
+            const {page, loaded, answerAdapter} = bootstrapped(`?backend=${backend}`);
+            answerAdapter();
+            await settled();
+            expect(loaded).toEqual([SCRIPTS[backend]]);
+            page.tapPlay();
+            expect(takeEarlyClick(globalThis)).toBe(true);
+        }
+    });
+
+    test("loads a page without a play button, whose taps mean nothing", () => {
+        const {page, loaded} = bootstrapped("?backend=pixels");
+        page.tapElsewhere();
+        expect([loaded, takeEarlyClick(globalThis)]).toEqual([[SCRIPTS.pixels], false]);
+    });
+
+    test("listens for no tap on a page that starts by itself", () => {
+        for (const [search, autostart] of [["?autostart=1", undefined], ["", PAGE_AUTOSTARTS]] as const) {
+            const {page, loaded} = bootstrapped(search, autostart);
+            expect([loaded, page.clickListeners]).toEqual([[SCRIPTS.cells], 0]);
+        }
+        expect(bootstrapped("?autostart=0", PAGE_AUTOSTARTS).page.clickListeners).toBe(1);
     });
 });

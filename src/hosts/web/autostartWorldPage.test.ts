@@ -2,11 +2,14 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
+import {FakeAudioContext} from "../../engine/testing/webAudioFakes";
+import {claimEarlyAudioContext, watchEarlyClick} from "./earlyPageStart";
 import {FIRST_FRAME_EVENT} from "./firstFrameSignal";
 import {GPU_DEVICE_LOST_NOTICE_KEY} from "./gpuDeviceLostReload";
 import {offscreenCanvas} from "./offscreenCanvasTestFixtures";
 import type {PageHostFeature} from "./pageHostFeature";
 import type {LaunchKeyElement} from "./pageLaunchKey";
+import {audioContextClassOf, EarlyStartPage} from "./testing/earlyStartPage";
 import {FakeAnimationFrames} from "./testing/fakeAnimationFrames";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {FakeWorldWorker} from "./testing/fakeWorldWorker";
@@ -57,7 +60,10 @@ class PageWorker extends FakeWorldWorker {
     }
 }
 
-class RockPage extends FakeDomTarget {
+class RockPage extends EarlyStartPage {
+    public readonly audioContexts: FakeAudioContext[] = [];
+    public readonly claimedContexts: unknown[] = [];
+    public claimsSound = false;
     public readonly workers: PageWorker[] = [];
     public readonly displays: {readonly errors: string[], focuses: number, disposed: boolean}[] = [];
     public readonly signals: string[] = [];
@@ -76,6 +82,11 @@ class RockPage extends FakeDomTarget {
     public constructor(public readonly search: string, autostart?: string) {
         super();
         this.dataset.autostart = autostart;
+        this.AudioContext = audioContextClassOf(() => {
+            const context = new FakeAudioContext();
+            this.audioContexts.push(context);
+            return context;
+        });
     }
 
     public get location() {
@@ -102,6 +113,14 @@ class RockPage extends FakeDomTarget {
     public drawFrames(): void {
         for (let frame = 0; frame < FRAMES; frame++) this.animationFrames.refresh(this.nowMs += FRAME_MS);
     }
+}
+
+function nothingEarly(): void {
+}
+
+function tappedEarly(tapped: RockPage): void {
+    watchEarlyClick(tapped);
+    tapped.tapPlay();
 }
 
 let page: RockPage;
@@ -135,13 +154,18 @@ function openOnPixels(): RockPage {
     return opened;
 }
 
-function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null, autostart?: string): RockPage {
+function open(search: string, stored: Readonly<Record<string, string>> = {}, keyOrNull: string | null = null, autostart?: string, beforePageBundle: (page: RockPage) => void = nothingEarly): RockPage {
     page = new RockPage(search, autostart);
     page.keyOrNull = keyOrNull;
     for (const [key, value] of Object.entries(stored)) page.stored.set(key, value);
     const globals = {window: page, document: page.document, location: page.location, sessionStorage: page.sessionStorage, Worker: PageWorker};
     for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
-    const sound: PageHostFeature = {unlock: () => page.unlocks.push("clicked"), unlockOnceAllowed: () => page.unlocks.push("onceAllowed"), install: () => () => undefined};
+    beforePageBundle(page);
+    const unlocked = (how: string): void => {
+        page.unlocks.push(how);
+        if (page.claimsSound) page.claimedContexts.push(claimEarlyAudioContext(page));
+    };
+    const sound: PageHostFeature = {unlock: () => unlocked("clicked"), unlockOnceAllowed: () => unlocked("onceAllowed"), install: () => () => undefined};
     startWorldPage(GPU_WORKER, "Rock", () => rockDisplay(true), [sound], {workerUrl: PIXELS_WORKER, createDisplay: () => rockDisplay(false)});
     return page;
 }
@@ -175,6 +199,51 @@ describe("a world page opened with ?autostart=1", () => {
         page.dispatch("focus");
         expect(displays[0].focuses).toBe(0);
     });
+});
+
+describe("a world page whose play button was tapped before its bundle ran", () => {
+    test("starts at once and only once, with its key, keeps the hint and does not follow the page's focus", () => {
+        const {workers, elements, unlocks, displays, clickListeners} = open("?backend=gpu", NOTHING_STORED, KEY, undefined, tappedEarly);
+        page.tapPlay();
+        elements.play.dispatch("click");
+        expect([workers.map(({url}) => url), keysGivenTo(workers), clickListeners]).toEqual([[GPU_WORKER], [KEY], 0]);
+        expect([elements.play.removed, elements.play.focuses, elements["focus-hint"].removed, unlocks]).toEqual([true, 0, false, ["onceAllowed"]]);
+        page.dispatch("focus");
+        expect(displays[0].focuses).toBe(0);
+    });
+
+    test("starts once for two early taps", () => {
+        const {workers, audioContexts} = open("?backend=gpu", NOTHING_STORED, null, undefined, tapped => {
+            tappedEarly(tapped);
+            tapped.tapPlay();
+        });
+        expect([workers.length, audioContexts.length]).toEqual([1, 1]);
+    });
+
+    test("waits for a click when it was watched but not tapped, and unlocks sound as any click does", () => {
+        const {workers, elements, unlocks, audioContexts, clickListeners} = open("?backend=gpu", NOTHING_STORED, null, undefined, watchEarlyClick);
+        expect([workers.length, clickListeners]).toEqual([0, 0]);
+        elements.play.dispatch("click");
+        expect([workers.length, unlocks, audioContexts.length]).toEqual([1, ["clicked"], 0]);
+    });
+
+    test("closes the tap's audio context in a game without sound", () => {
+        expect(open("?backend=gpu", NOTHING_STORED, null, undefined, tappedEarly).audioContexts.map(({closes}) => closes)).toEqual([1]);
+    });
+
+    test("leaves the tap's audio context open to the sound that claims it", () => {
+        const {audioContexts, claimedContexts} = open("?backend=gpu", NOTHING_STORED, null, undefined, tapped => {
+            tapped.claimsSound = true;
+            tappedEarly(tapped);
+        });
+        expect(claimedContexts.map(context => context === audioContexts[0])).toEqual([true]);
+        expect(audioContexts.map(({closes}) => closes)).toEqual([0]);
+    });
+
+    test("warns on the console that its last gpu device was lost", async () => void await capturedConsole(({warnings}) => {
+        const {elements} = open("?backend=pixels", {[GPU_DEVICE_LOST_NOTICE_KEY]: LOST}, null, undefined, tappedEarly);
+        expect([warnings, elements.play.notices]).toEqual([[LOST], []]);
+    }));
 });
 
 describe("a world page that says it starts by itself", () => {

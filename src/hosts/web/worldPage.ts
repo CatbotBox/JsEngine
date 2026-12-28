@@ -11,6 +11,7 @@ import {canvasContentCheck} from "./canvasContentCheck";
 import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";
+import {closeUnclaimedAudioContext, PLAY_ELEMENT_ID, takeEarlyClick} from "./earlyPageStart";
 import {focusGameWithPage} from "./embeddedFocus";
 import type {FocusContainer, FocusView} from "./embeddedFocus";
 import {FirstFrameSignal} from "./firstFrameSignal";
@@ -33,7 +34,6 @@ export interface WorldPageLaunch {
 const NO_PAGE_HOST_FEATURES: readonly PageHostFeature[] = [];
 const NO_GPU_STARTUP_FALLBACK = undefined;
 const PAGE_HIDE_EVENT = "pagehide";
-const PLAY_ELEMENT_ID = "play";
 const FOCUS_HINT_ELEMENT_ID = "focus-hint";
 
 export const WORKER_ANSWER_WAIT_MS = 1000;
@@ -138,7 +138,7 @@ function warnOnConsole(notice: string): void {
     console.warn(notice);
 }
 
-type PageStart = "clicked" | "autostarted";
+type PageStart = "clicked" | "clickedEarly" | "autostarted";
 
 interface WorldPageRun {
     readonly name: string;
@@ -157,10 +157,11 @@ export function startWorldPage(
         start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window), launchKeyOrNone: keyAtLoadOrNone ?? takeLaunchKey(document)}, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
-    if (startsByItself(location.search, document.documentElement.dataset.autostart)) {
+    const clickedEarly = takeEarlyClick(window), autostarted = startsByItself(location.search, document.documentElement.dataset.autostart);
+    if (autostarted || clickedEarly) {
         if (deviceLostNotice !== undefined) warnOnConsole(deviceLostNotice);
-        document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();
-        startAs("autostarted");
+        if (autostarted) document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();
+        startAs(autostarted ? "autostarted" : "clickedEarly");
         return;
     }
     showGpuDeviceLostNotice(play, deviceLostNotice, warnOnConsole);
@@ -170,9 +171,10 @@ export function startWorldPage(
 
 function unlockFeatures({features, pageStart}: WorldPageRun): void {
     for (const feature of features) {
-        if (pageStart === "autostarted") feature.unlockOnceAllowed?.();
-        else feature.unlock?.();
+        if (pageStart === "clicked") feature.unlock?.();
+        else feature.unlockOnceAllowed?.();
     }
+    closeUnclaimedAudioContext(window);
 }
 
 function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrNone: WorldPageLaunch | undefined): void {

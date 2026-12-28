@@ -1,4 +1,5 @@
 import {AUDIO_CHANNEL_NAME} from "../../engine/audio/audioCommands";
+import {claimEarlyAudioContext} from "./earlyPageStart";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {HostCommandReplier, ScopedHostCommandHandler} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
@@ -18,8 +19,15 @@ export type PlayerInputWatcher = (onInput: () => void) => () => void;
 
 const NO_AUDIO_MESSAGE = "This browser has no Web Audio (AudioContext); the game stays silent";
 
-function createBrowserAudioContext(): WebAudioContext | undefined {
-    return typeof AudioContext === "undefined" ? undefined : new AudioContext();
+export function createBrowserAudioContext(): WebAudioContext | undefined {
+    const early = claimEarlyAudioContext(window);
+    if (early !== undefined) return early;
+    if (typeof AudioContext === "undefined") return undefined;
+    try {
+        return new AudioContext();
+    } catch {
+        return undefined;
+    }
 }
 
 function watchPageInput(onInput: () => void): () => void {
