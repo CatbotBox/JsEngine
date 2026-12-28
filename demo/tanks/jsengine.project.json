@@ -75,10 +75,12 @@
   },
   "targets": {
     "web": {
-      "backend": "gpu"
+      "backend": "gpu",
+      "pixelScale": 1
     },
     "window": {
-      "backend": "gpu"
+      "backend": "gpu",
+      "pixelScale": 1
     },
     "terminal": {},
     "server": {

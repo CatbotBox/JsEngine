@@ -3,6 +3,7 @@ import {componentOf, createUiTestWorld, labelled, scaled} from "../../testing/ui
 import {World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {insertRenderBackendMarker} from "../../rendering/renderBackend";
+import {DevicePixelRatio} from "../../rendering/devicePixelRatio";
 import type {RenderBackendKind} from "../../rendering/renderBackend";
 import {ScreenSize} from "../../rendering/screenSize";
 import {UiDisplaySettings} from "./uiDisplaySettings";
@@ -95,6 +96,15 @@ describe("UiScreenFitSystem", () => {
         fit.referenceRows = LARGER_SCREEN.rows;
         expect(rootScales()).toEqual([UNSCALED * HALF]);
         expect(fit.fittedScale).toBe(UNSCALED * HALF);
+    });
+
+    test("a screen smaller than the reference is drawn no smaller than the device pixel ratio while the minimum layout fits", () => {
+        world.resources.insert(Object.assign(new DevicePixelRatio(), {ratio: DOUBLE}));
+        const {width, height} = {width: DEFAULT_REFERENCE_COLUMNS * DOUBLE, height: DEFAULT_REFERENCE_ROWS * DOUBLE};
+        resize(width, height);
+        world.resources.insert(Object.assign(new UiScreenFit(), {referenceColumns: width, referenceRows: height}));
+        label("score");
+        expect(rootScales()).toEqual([DOUBLE]);
     });
 
     test("removing UiScreenFit returns to the display scale", () => {

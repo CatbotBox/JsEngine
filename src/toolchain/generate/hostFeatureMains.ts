@@ -14,6 +14,7 @@ import type {RenderBackendKind} from "../../engine/rendering";
 import {changeSetting, GAME_SETTINGS_SYSTEMS, resetGameSettings, useGameSettings} from "../../engine/gameSettings";
 import {SaveData, saveDataOf} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
+import {UI_SCREEN_FIT_SYSTEMS} from "../../engine/ui";
 import {UI_NODE_TYPE_NAMES} from "../../engine/ui/node/uiNodeTypeNames";
 import {engineSystemListOf} from "./engineCatalog";
 import type {CatalogSystemList} from "./engineCatalog";
@@ -113,6 +114,7 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "device pixel ratio",
+        systemLists: [UI_SCREEN_FIT_SYSTEMS],
         broughtByCode: [DevicePixelRatio],
         pageDisplays: {
             pixels: {entryPoint: "hosts/web/pixels", name: "pixelCanvasDisplayAtDevicePixels"},

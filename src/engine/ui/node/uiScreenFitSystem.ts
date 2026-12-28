@@ -1,4 +1,5 @@
 import {System} from "../../core";
+import {DevicePixelRatio} from "../../rendering/devicePixelRatio";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UI_LOOKS, uiLookOf} from "../uiLook";
 import {UiLayoutHooks} from "./uiLayoutHooks";
@@ -30,7 +31,7 @@ export class UiScreenFitSystem extends System {
     private displayScaleFor(requestedScale: number, screenColumns: number, screenRows: number): number {
         const fit = this.world.resources.tryGet(UiScreenFit);
         if (fit === undefined || uiLookOf(this.world) !== UI_LOOKS.window) return requestedScale;
-        return fit.fitDisplayScale(requestedScale, screenColumns, screenRows);
+        return fit.fitDisplayScale(requestedScale, screenColumns, screenRows, this.world.resources.tryGet(DevicePixelRatio)?.ratio);
     }
 }
 

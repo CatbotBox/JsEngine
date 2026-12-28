@@ -11,6 +11,8 @@ bars of the browser.
 
 An iPhone draws with WebGPU from iOS 26 on. On an older one the engine uses its `pixels` backend, which is slower and simpler.
 
+A phone packs two or three pixels into the space of one. By default the engine draws one of its own for each such group, which keeps sizes the same on every screen but makes text soft. A game that sizes itself to the screen can use every pixel: set `"pixelScale": 1` for the `web` target in `jsengine.project.json`. A game with a `UiScreenFit` asset, or one that reads `DevicePixelRatio`, already does.
+
 ## Add it to the home screen
 
 On Android, open the address in Chrome. Choose **Add to Home screen** in the menu with the three dots, then **Install**.

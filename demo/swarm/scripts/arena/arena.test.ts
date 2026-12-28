@@ -13,6 +13,7 @@ const HASHED_PIXELS = {widthPx: 640, heightPx: 384};
 const PHONE_BESIDE_CONTROLS = {widthPx: 570, heightPx: 390};
 const ZOOMED_PIXELS_PER_UNIT = 4;
 const FITTED_PHONE_PIXELS_PER_UNIT = 3;
+const PHONE_PIXEL_RATIO = 3;
 const ZOOMABLE = true;
 const SHARED_ARENA = false;
 
@@ -45,6 +46,12 @@ describe("pixelsPerUnitFittingArena", () => {
         const pixelsPerUnit = pixelsPerUnitFittingArena(fitted, smallScreen(), ZOOMABLE, PHONE_BESIDE_CONTROLS.widthPx, PHONE_BESIDE_CONTROLS.heightPx)!;
         expect([pixelsPerUnit, fitted.uiScaleMultiplier]).toEqual([ZOOMED_PIXELS_PER_UNIT, SMALL_UI_SCALE_MULTIPLIER]);
         expect(PHONE_BESIDE_CONTROLS.widthPx / pixelsPerUnit >= ARENA_WIDTH_UNITS * MIN_ARENA_FRACTION).toBe(true);
+    });
+
+    test("a phone drawn at its device pixels shows as much of the arena as at one pixel per CSS pixel", () => {
+        const fitted = arena(), {widthPx, heightPx} = PHONE_BESIDE_CONTROLS;
+        const pixelsPerUnit = pixelsPerUnitFittingArena(fitted, smallScreen(), ZOOMABLE, widthPx * PHONE_PIXEL_RATIO, heightPx * PHONE_PIXEL_RATIO, PHONE_PIXEL_RATIO);
+        expect([pixelsPerUnit, fitted.uiScaleMultiplier]).toEqual([ZOOMED_PIXELS_PER_UNIT * PHONE_PIXEL_RATIO, SMALL_UI_SCALE_MULTIPLIER]);
     });
 
     test("a shared arena is never zoomed past, only its UI scales up", () => {

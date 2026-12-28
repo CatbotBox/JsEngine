@@ -22,13 +22,17 @@ const CO_OP: InstalledFeatures = {
     terminal: ["installLocalGameServer", "installNetworkClient", "installSaveData"],
 };
 
+function withDevicePixels(features: InstalledFeatures): InstalledFeatures {
+    return {...features, page: [...features.page, "gpuCanvasDisplayAtDevicePixels"].sort(), worker: [...features.worker, "installDevicePixelRatio"].sort()};
+}
+
 const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
     "demo/2d": {page: ["GAMEPAD_PAGE_FEATURE"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "demo/3d": {page: [], worker: ["installDefaultUiFontText"], terminal: []},
     "demo/audio": {page: ["webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
-    "demo/marble": ONE_PLAYER,
+    "demo/marble": withDevicePixels(ONE_PLAYER),
     "demo/shopkeeper": ONE_PLAYER,
-    "demo/swarm": CO_OP,
+    "demo/swarm": withDevicePixels(CO_OP),
     "demo/tanks": CO_OP,
     "demo/widgets": {page: ["webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "src/editor/app": {
