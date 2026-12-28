@@ -6,6 +6,7 @@ import {Key} from "../../../src/engine/input";
 import {leaderboardsOf} from "../../../src/engine/leaderboards";
 import {ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NetworkClient} from "../../../src/engine/network";
+import type {NetworkClientTransport} from "../../../src/engine/network";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import type {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
@@ -48,6 +49,7 @@ export interface SentPost {
 export interface TanksStart {
     readonly site?: PlatformSite;
     readonly network?: MemoryNetwork;
+    readonly clientTransport?: NetworkClientTransport;
     readonly afterStep?: () => void;
     readonly window?: PixelPresenterSize;
     readonly playerName?: string;
@@ -149,11 +151,11 @@ export class TanksGame {
     }
 }
 
-export async function startTanks({site, network, afterStep, window, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
+export async function startTanks({site, network, clientTransport = network?.clientTransport, afterStep, window, playerName = PLAYER}: TanksStart): Promise<TanksGame> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE), store = tipsSeenStore();
     const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files, site})}).createDebugWorld();
     await insertSaveData(world, store);
-    if (network !== undefined) world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    if (network !== undefined && clientTransport !== undefined) world.resources.insert(new NetworkClient(clientTransport, network.now));
     if (window === undefined) await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
     else await startPixelsDemo(world, new MemoryPixelPresenter(window), TANKS_PROJECT);
     const driver = new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows), afterStep);

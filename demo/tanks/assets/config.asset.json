@@ -489,6 +489,12 @@
       "joiningStatus": "string",
       "pauseNote": "string"
     },
+    "CoopInviteConfig": {
+      "copyButton": "string",
+      "copiedButton": "string",
+      "note": "string",
+      "refusedNote": "string"
+    },
     "CoopConfig": {
       "extraBotsPerPlayer": "integer",
       "killsToWinPerExtraPlayer": "number",
@@ -496,7 +502,10 @@
       "joinProtectionMs": "number",
       "hud": "CoopHudConfig",
       "hostCoopButton": "string",
-      "hostSurvivalButton": "string"
+      "hostSurvivalButton": "string",
+      "quickCoopButton": "string",
+      "quickSurvivalButton": "string",
+      "invite": "CoopInviteConfig"
     },
     "TankShapeKind": "enum<Standard=standard|Heavy=heavy>",
     "TankModel": "enum<Allrounder=allrounder|Rusher=rusher|Flanker=flanker|Sniper=sniper|Heavy=heavy>",
@@ -805,7 +814,15 @@
         "pauseNote": "the co-op run keeps going"
       },
       "hostCoopButton": " HOST CO-OP ",
-      "hostSurvivalButton": " HOST SURVIVAL "
+      "hostSurvivalButton": " HOST SURVIVAL ",
+      "quickCoopButton": " QUICK CO-OP ",
+      "quickSurvivalButton": " QUICK SURVIVAL ",
+      "invite": {
+        "copyButton": "COPY INVITE LINK",
+        "copiedButton": "LINK COPIED",
+        "note": "send friends this link",
+        "refusedNote": "not copied, copy it by hand"
+      }
     },
     "arenas": [
       {

@@ -84,6 +84,78 @@
       }
     },
     {
+      "id": 28,
+      "name": "coopQuickPlay",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 2
+        },
+        "TanksQuickPlayRow": {}
+      }
+    },
+    {
+      "id": 29,
+      "name": "coopQuickCoopButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": " QUICK CO-OP "
+        },
+        "UiButton": {},
+        "CoopMenuButton": {
+          "action": "QuickPlay",
+          "hostedMode": "coop",
+          "hostInput": "quickCoop"
+        },
+        "TanksRunLabel": {}
+      }
+    },
+    {
+      "id": 30,
+      "name": "coopQuickVersusButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": " QUICK VERSUS "
+        },
+        "UiButton": {},
+        "CoopMenuButton": {
+          "action": "QuickPlay",
+          "hostedMode": "versus",
+          "hostInput": "quickVersus"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "coopQuickPlayNote",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7d8794"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayNote"
+        }
+      }
+    },
+    {
       "id": 5,
       "name": "coopAddressRow",
       "enabled": true,
@@ -227,7 +299,8 @@
           "action": "Host",
           "hostedMode": "coop",
           "hostInput": "hostCoop"
-        }
+        },
+        "TanksRunLabel": {}
       }
     },
     {
@@ -300,6 +373,31 @@
           "keys": "Enter join, Tab next, Esc back",
           "pad": "SOUTH join, NORTH host co-op, WEST host versus,\nD-PAD edit, LB/RB recent, EAST back",
           "touch": "tap join, tap HOST CO-OP or HOST VERSUS, tap back"
+        },
+        "CoopMenuText": {
+          "role": "Hint"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "coopQuickPlayHint",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "Enter select, Tab next, Esc back",
+          "foreground": "#40c0ff"
+        },
+        "ControlHintText": {
+          "keys": "Enter select, Tab next, Esc back",
+          "pad": "SOUTH select, D-PAD choose or edit, LB/RB recent, EAST back",
+          "touch": "tap quick play or join, tap back"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayHint"
         }
       }
     },
@@ -455,7 +553,8 @@
         },
         "UiLayout": {
           "direction": "row",
-          "justify": "center"
+          "justify": "center",
+          "gap": 2
         }
       }
     },
@@ -478,6 +577,24 @@
       }
     },
     {
+      "id": 33,
+      "name": "coopNoticeQuickPlay",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": " QUICK PLAY "
+        },
+        "UiButton": {},
+        "CoopMenuButton": {
+          "action": "QuickPlay",
+          "hostedMode": "coop"
+        }
+      }
+    },
+    {
       "id": 27,
       "name": "coopNoticeHint",
       "enabled": true,
@@ -494,6 +611,32 @@
           "keys": "Enter ok",
           "pad": "SOUTH ok",
           "touch": "tap ok"
+        },
+        "CoopMenuText": {
+          "role": "Hint"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "coopNoticeQuickPlayHint",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "Left/Right choose, Enter select, Esc ok",
+          "foreground": "#40c0ff",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "Left/Right choose, Enter select, Esc ok",
+          "pad": "D-PAD choose, SOUTH select, EAST ok",
+          "touch": "tap ok or quick play"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayHint"
         }
       }
     }

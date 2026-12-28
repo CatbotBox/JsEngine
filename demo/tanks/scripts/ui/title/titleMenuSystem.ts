@@ -1,6 +1,6 @@
-import {canJoinCoop} from "@jsengine/engine/coop";
-import {CoopMenuButton, CoopMenuSystem, isCoopMenuOpen, openCoopMenu} from "@jsengine/engine/coop/menu";
-import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {canJoinCoop, isQuickPlayOffered} from "@jsengine/engine/coop";
+import {CoopMenuAction, CoopMenuButton, CoopMenuSystem, isCoopMenuOpen, openCoopMenu} from "@jsengine/engine/coop/menu";
+import {BeforeTranslationSystemGroup, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {quittingOffered, quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
@@ -11,15 +11,17 @@ import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
-import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
-import {HostedMode, hostsSurvival} from "../../online/teamRequests";
+import {TanksMenuAction, TanksMenuButton, TanksQuickPlayRow, TanksRunLabel} from "../menu/menuComponents";
+import {choosesSurvival, HostedMode} from "../../online/teamRequests";
 import {saveRunOptions} from "../../progress/progress";
 import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {stepTitleStage, titleStageOf} from "./titleStages";
 import {TanksTitle} from "./titleComponents";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
-const HOST_BUTTON_ROWS = {read: {button: CoopMenuButton}, write: {label: UiText}};
+const RUN_LABEL_ROWS = {read: {button: CoopMenuButton}, write: {label: UiText}};
+const COOP_BUTTON_ROWS = {write: {button: CoopMenuButton}};
+const QUICK_PLAY_ROWS = {read: {row: TanksQuickPlayRow}};
 const NEXT_CHOICE = 1;
 const PREVIOUS_CHOICE = -1;
 const SAME_CHOICE = 0;
@@ -37,7 +39,9 @@ const STEPPED_ROWS: readonly SteppedRow[] = [
 
 export class TanksTitleMenuSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
-    private _hostButtons = this.createEntityQuery([CoopMenuButton, UiText]);
+    private _runLabels = this.createEntityQuery([TanksRunLabel, CoopMenuButton, UiText]);
+    private _quickPlayRows = this.createEntityQuery([TanksQuickPlayRow]);
+    private _coopButtons = this.createEntityQuery([CoopMenuButton]);
     private readonly _menu = new GameMenu(this, TanksMenuButton);
     private _actions!: ProjectInputActions;
     private _coopWasOpen = false;
@@ -78,7 +82,8 @@ export class TanksTitleMenuSystem extends System {
         if (coopClosed) this._menu.focus(TanksMenuAction.Coop);
         this._menu.disable(TanksMenuAction.Coop, !canJoinCoop(this.world));
         if (coopOpen) {
-            this.labelHostButton();
+            this.showChosenRun();
+            this.showQuickPlayRow();
             return;
         }
         const input = this.world.resources.get(Input);
@@ -92,13 +97,25 @@ export class TanksTitleMenuSystem extends System {
         else if (action !== undefined) this.choose(action);
     }
 
-    private labelHostButton(): void {
-        const {hostCoopButton, hostSurvivalButton} = this.world.resources.get(TanksConfig).coop, text = hostsSurvival(this.world) ? hostSurvivalButton : hostCoopButton;
-        this._hostButtons.stream(HOST_BUTTON_ROWS).consume(({button, label}) => {
-            if (button.hostedMode !== HostedMode.Coop || label.text === text) return Unchanged;
+    private showChosenRun(): void {
+        const {hostCoopButton, hostSurvivalButton, quickCoopButton, quickSurvivalButton} = this.world.resources.get(TanksConfig).coop, survival = choosesSurvival(this.world);
+        const hostText = survival ? hostSurvivalButton : hostCoopButton, quickText = survival ? quickSurvivalButton : quickCoopButton, mode = survival ? HostedMode.Survival : HostedMode.Coop;
+        this._runLabels.stream(RUN_LABEL_ROWS, INCLUDING_DISABLED).consume(({button, label}) => {
+            const text = button.action === CoopMenuAction.QuickPlay ? quickText : hostText;
+            if (label.text === text) return Unchanged;
             label.text = text;
             return undefined;
         });
+        this._coopButtons.stream(COOP_BUTTON_ROWS, INCLUDING_DISABLED).consume(({button}) => {
+            if (button.action !== CoopMenuAction.QuickPlay || button.hostedMode === HostedMode.Versus || button.hostedMode === mode) return Unchanged;
+            button.hostedMode = mode;
+            return undefined;
+        });
+    }
+
+    private showQuickPlayRow(): void {
+        const offered = isQuickPlayOffered(this.world);
+        this._quickPlayRows.stream(QUICK_PLAY_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => showUiNode(this.world, entity, offered));
     }
 
     private choose(action: TanksMenuAction): void {

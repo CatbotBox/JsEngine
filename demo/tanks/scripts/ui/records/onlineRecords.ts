@@ -16,7 +16,7 @@ import type {TanksMenu} from "../menu/menuPage";
 import {openTanksNameMenu} from "../menu/nameMenu";
 import {UiPlates} from "../skin/uiPlates";
 import {titleMenuOf} from "../title/titleMenu";
-import {arrangeOffered} from "./offeredLayout";
+import {arrangeOffered} from "../menu/offeredLayout";
 import {OnlineRecordRows} from "./onlineRecordRows";
 import {TanksOnlineRows, TanksOnlineStatus, TanksOnlineUnsent, TanksRecordsContent, TanksRecordsPart, TanksRecordsTabs} from "./onlineRecordsComponents";
 import {TanksRecordsDifficulty} from "./recordsComponents";
