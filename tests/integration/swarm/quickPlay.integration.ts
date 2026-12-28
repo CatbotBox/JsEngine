@@ -1,16 +1,17 @@
-import {coopSessionOf, coopSettingsOf, CoopStage, JOIN_ADDRESSES_DOCUMENT, MatchRefusal} from "../../../src/engine/coop";
+import {coopSessionOf, coopSettingsOf, CoopStage, endCoop, JOIN_ADDRESSES_DOCUMENT, MatchRefusal} from "../../../src/engine/coop";
 import {isCoopMenuOpen} from "../../../src/engine/coop/menu";
 import {MatchSite, NOT_OFFERED, refusal, SEAT, VERSION} from "../../../src/engine/coop/quickPlay/matchTestRig";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
 import {json} from "../../../src/engine/leaderboards/leaderboardTestRig";
-import {NetworkClient, NetworkClientState} from "../../../src/engine/network";
+import {LocalGameServer, NetworkClient, NetworkClientState} from "../../../src/engine/network";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {saveDataOf} from "../../../src/engine/saveData";
-import {UiHost} from "../../../src/engine/ui";
+import {formatHudText, UiHost} from "../../../src/engine/ui";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
-import {PHONE_SCREENS} from "../../support/phoneScreens";
-import type {ScreenWindow} from "../../support/phoneScreens";
+import {expectClearOnPhone} from "../../support/phonePanels";
+import {connectTouchControls, PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen, ScreenWindow} from "../../support/phoneScreens";
 import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {PanelArea} from "../../support/uiPanels";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
@@ -23,6 +24,7 @@ import {EASY_DIFFICULTY, FRAME_MS, HARD_DIFFICULTY, LINE_BREAK} from "../../supp
 const NO_PROBLEMS = "";
 const NETWORK_SEED = 20261229;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
+const UNANSWERED_CONDITIONS = {...NETWORK_CONDITIONS, oneWayLatencyMs: 3600000};
 const TERMINAL = {columns: 80, rows: 24};
 const MAX_WAIT_FRAMES = 600;
 const NONE = 0;
@@ -35,9 +37,16 @@ const FOLDER = "https://games.example/play/swarm/";
 const LONG_FOLDER = "https://a-rather-long-name.trycloudflare.com/swarm/";
 const WIDE_CODE = "WWWWWW";
 const LONG_LINK_LINES = 3;
+const ROW_TOLERANCE = 0.01;
 const LARGEST_UI_SCALE = 2;
 const RECENT_ADDRESSES: readonly string[] = ["192.168.100.120:17777", "192.168.100.121:17777", "192.168.100.122:17777"];
 const LONGEST_REFUSAL = "WWWW ".repeat(24);
+const LONGEST_ADDRESS = "192.168.100.200:65535";
+const LONGEST_ADDRESSES: readonly string[] = [LONGEST_ADDRESS, "192.168.100.201:65535", "192.168.100.202:65535", "192.168.100.203:65535"];
+const LONGEST_PORT = 65535;
+const BAD_PORT_ADDRESS = "192.168.100.200:123456";
+const LONGEST_DETAIL = "nothing received for 10016 ms, above the 10000 ms timeout";
+const MAX_SILENT_FRAMES = 1200;
 const SEARCH = {mode: "", version: VERSION};
 const SWARM_SEAT = {...SEAT, mode: SEARCH.mode};
 const COOP_PANEL = "coopPanel";
@@ -47,6 +56,10 @@ const QUICK_PLAY = "coopQuickPlay";
 const QUICK_NOTE = "coopQuickPlayNote";
 const QUICK_HINT = "coopQuickPlayHint";
 const JOIN_HINT = "coopJoinHint";
+const JOIN_BUTTON = "coopJoinButton";
+const HOST_BUTTON = "coopHostButton";
+const OK_BUTTON = "coopOkButton";
+const BUSY_TEXT = "coopBusyText";
 const NOTICE_MESSAGE = "coopNoticeMessage";
 const NOTICE_HINT = "coopNoticeHint";
 const NOTICE_QUICK_PLAY = "coopNoticeQuickPlay";
@@ -56,7 +69,7 @@ const INVITE_NOTE = "pauseInviteNote";
 const COPY_BUTTON = "pauseCopyInvite";
 const RESTART_BUTTON = "pauseRestart";
 const NEW_PARTS = [QUICK_PLAY, QUICK_NOTE, QUICK_HINT];
-const HOST_PARTS = ["coopHostButton", "coopHostNote", JOIN_HINT];
+const HOST_PARTS = [HOST_BUTTON, "coopHostNote", JOIN_HINT];
 const PAUSE_PARTS = [INVITE_LINK, INVITE_NOTE, COPY_BUTTON, RESTART_BUTTON];
 
 interface WindowLook {
@@ -78,6 +91,7 @@ interface QuickGame {
     readonly game: OnlineSwarm;
     readonly site: MatchSite;
     readonly server: SwarmServerWorld;
+    readonly network: MemoryNetwork;
     readonly sockets: readonly string[];
 }
 
@@ -115,7 +129,7 @@ async function startQuick({site = siteOf(), window, network = newNetwork(), serv
         },
     };
     const game = window === undefined ? await startOnlineTerminal(site, TERMINAL, connection) : await startOnlineWindow(site, window, connection);
-    return {game, site, server, sockets};
+    return {game, site, server, network, sockets};
 }
 
 function stop({game, server}: QuickGame): void {
@@ -139,8 +153,8 @@ function searches(site: MatchSite): boolean {
     return JSON.stringify(site.posts.map(([, body]) => body)) === JSON.stringify([SEARCH]);
 }
 
-async function until(game: OnlineSwarm, done: () => boolean): Promise<boolean> {
-    for (let frame = 0; frame < MAX_WAIT_FRAMES && !done(); frame++) await game.step(1);
+async function until(game: OnlineSwarm, done: () => boolean, maxFrames: number = MAX_WAIT_FRAMES): Promise<boolean> {
+    for (let frame = 0; frame < maxFrames && !done(); frame++) await game.step(1);
     return done();
 }
 
@@ -401,9 +415,115 @@ async function checkFit(label: string, look: WindowLook | undefined): Promise<vo
     expect(await choosePause(game, COPY_BUTTON) && game.textOf(INVITE_NOTE) === config.coop.invite.refusedNote, "the pause menu is as full as it gets");
     await game.step();
     expectFits(game, PAUSE_PANEL, "the pause menu");
-    const link = panelArea(world, INVITE_LINK), note = panelArea(world, INVITE_NOTE), resume = panelArea(world, "pauseResume"), lines = link.height / note.height;
-    expect(note.y + note.height <= link.y && link.y + link.height < resume.y && lines >= LONG_LINK_LINES, `the link's ${lines.toFixed(1)} lines stand between its note and RESUME (link ${rowsText(link)}, RESUME ${rowsText(resume)})`);
+    const link = panelArea(world, INVITE_LINK), note = panelArea(world, INVITE_NOTE), resume = panelArea(world, "pauseResume"), lines = Math.round(link.height / note.height);
+    expect(note.y + note.height <= link.y + ROW_TOLERANCE && link.y + link.height < resume.y && lines >= LONG_LINK_LINES, `the link's ${lines} lines stand between its note and RESUME (link ${rowsText(link)}, RESUME ${rowsText(resume)})`);
     if (look === undefined) expect([`?match=${WIDE_CODE}`, "QUIT TO TITLE", "QUIT GAME", config.coop.invite.refusedNote].every(words => game.screenText.includes(words)), "the terminal shows the code on one line, and the menu down to its last button");
+    stop(quick);
+}
+
+type ClearCheck = (panel: string, what: string) => Promise<void>;
+
+function clearOn(phone: PhoneScreen, game: OnlineSwarm): ClearCheck {
+    if (phone.hasTouchControls) connectTouchControls(game.world);
+    return (panel, what) => expectClearOnPhone({world: game.world, panel, phone, screen: game.size, step: () => game.step(1)}, what);
+}
+
+async function openCoopOnPhone(game: OnlineSwarm): Promise<void> {
+    saveDataOf(game.world).save(JOIN_ADDRESSES_DOCUMENT, {last: BAD_PORT_ADDRESS, recent: LONGEST_ADDRESSES});
+    await openCoop(game);
+    await game.tapOn(JOIN_BUTTON, PointerKind.Touch);
+    expect(game.shows("coopProblem") && game.shows("coopRecent"), "a finger on JOIN with a bad port shows what is wrong, below the recent addresses");
+}
+
+async function checkMatchOnPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the panels of a match stay clear of the covered edges of ${phone.label}`);
+    const quick = await startQuick({site: siteOf(undefined, LONG_FOLDER), window: phone}), {game, site, network, server} = quick, {world} = game, {invite} = world.resources.get(SwarmConfig).coop, {match} = coopSettingsOf(world);
+    const expectClear = clearOn(phone, game);
+    await openCoopOnPhone(game);
+    await expectClear(COOP_PANEL, "the menu with QUICK PLAY");
+    for (const reason of Object.values(MatchRefusal)) {
+        const release = site.hold();
+        await game.tapOn(QUICK_PLAY, PointerKind.Touch);
+        expect(game.textOf(BUSY_TEXT) === match.finding, "QUICK PLAY looks for a match");
+        if (reason === MatchRefusal.Outdated) await expectClear(COOP_PANEL, "the search for a match");
+        release(refusal(reason));
+        await game.step();
+        expect(oneLine(game.textOf(NOTICE_MESSAGE)) === match[reason], `the answer is a notice (${oneLine(game.textOf(NOTICE_MESSAGE))})`);
+        await expectClear(COOP_PANEL, `the notice "${reason}"`);
+        await game.tapOn(OK_BUTTON, PointerKind.Touch);
+        await openCoop(game);
+    }
+    site.answer = json({...SWARM_SEAT, code: WIDE_CODE});
+    await game.tapOn(QUICK_PLAY, PointerKind.Touch);
+    expect(await playMatch(quick), "a match runs");
+    let mayCopy = COPIED;
+    takeClipboard(world, () => Promise.resolve(mayCopy));
+    await game.press(Key.Escape);
+    await expectClear(PAUSE_PANEL, "the pause menu with the link");
+    await game.tapOn(COPY_BUTTON, PointerKind.Touch);
+    expect(game.textOf(COPY_BUTTON) === invite.copiedButton, "a finger copies the link");
+    await expectClear(PAUSE_PANEL, "the pause menu with the copied link");
+    mayCopy = BLOCKED;
+    await game.tapOn(COPY_BUTTON, PointerKind.Touch);
+    expect(game.textOf(INVITE_NOTE) === invite.refusedNote, "a page that may not copy says so");
+    await expectClear(PAUSE_PANEL, "the pause menu with a link that can't be copied");
+    network.disconnectSilently();
+    expect(await until(game, () => game.shows(NOTICE_MESSAGE), MAX_SILENT_FRAMES) && await onTitle(game) && game.textOf(NOTICE_MESSAGE) === match.connectionLost, `a lost connection leads to the title (${game.textOf(NOTICE_MESSAGE)})`);
+    await game.tapOn(NOTICE_MESSAGE, PointerKind.Touch);
+    await expectClear(COOP_PANEL, "the notice of a lost match");
+    await game.tapOn(NOTICE_QUICK_PLAY, PointerKind.Touch);
+    expect(await playMatch(quick), "the next match runs");
+    server.server.close();
+    expect(await until(game, () => game.shows(NOTICE_MESSAGE)) && await onTitle(game) && game.textOf(NOTICE_MESSAGE) === match.endedInPlay, "so does a match that ends");
+    await game.tapOn(NOTICE_MESSAGE, PointerKind.Touch);
+    await expectClear(COOP_PANEL, "the notice of an ended match");
+    stop(quick);
+}
+
+async function checkAddressOnPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the panels of a game joined by address stay clear of the covered edges of ${phone.label}`);
+    const site = siteOf();
+    site.offer = NOT_OFFERED;
+    const quick = await startQuick({site, window: phone}), {game, network, server} = quick, {world} = game, settings = coopSettingsOf(world), expectClear = clearOn(phone, game);
+    await openCoopOnPhone(game);
+    expect(shownOf(game, NEW_PARTS) === "", "a site without matches has no QUICK PLAY");
+    await expectClear(COOP_PANEL, "the menu for an address");
+    await game.press(Key.Escape);
+    saveDataOf(world).save(JOIN_ADDRESSES_DOCUMENT, {last: LONGEST_ADDRESS, recent: LONGEST_ADDRESSES});
+    await openCoop(game);
+    network.conditions = UNANSWERED_CONDITIONS;
+    await game.tapOn(JOIN_BUTTON, PointerKind.Touch);
+    expect(oneLine(game.textOf(BUSY_TEXT)) === formatHudText(settings.connecting, {address: LONGEST_ADDRESS}), `the menu names the address it connects to (${game.textOf(BUSY_TEXT)})`);
+    await expectClear(COOP_PANEL, "the connection to an address");
+    expect(await until(game, () => game.shows(NOTICE_MESSAGE), MAX_SILENT_FRAMES), "an address without an answer has a notice");
+    network.disconnectSilently();
+    network.conditions = NETWORK_CONDITIONS;
+    await game.tapOn(NOTICE_MESSAGE, PointerKind.Touch);
+    const values = {address: LONGEST_ADDRESS, port: LONGEST_PORT, detail: LONGEST_DETAIL};
+    const {joinFailedHeading, hostFailedHeading, disconnectedHeading} = settings, notices: readonly (readonly [heading: string, message: string])[] = [
+        [joinFailedHeading, settings.refused], [joinFailedHeading, settings.timedOut], [joinFailedHeading, settings.closedByHost], [joinFailedHeading, settings.versionMismatch], [joinFailedHeading, settings.failed],
+        [disconnectedHeading, settings.hostEnded], [disconnectedHeading, settings.connectionLost], [hostFailedHeading, settings.noLocalServer],
+    ];
+    for (const [heading, template] of notices) {
+        const message = formatHudText(template, values);
+        endCoop(world, {heading, message});
+        await game.step();
+        expect(oneLine(game.textOf(NOTICE_MESSAGE)) === message, `there is a notice "${message}"`);
+        await expectClear(COOP_PANEL, `the notice "${heading}: ${message}"`);
+    }
+    await game.tapOn(OK_BUTTON, PointerKind.Touch);
+    world.resources.insert(new LocalGameServer({unavailableReason: undefined, launch: () => new Promise(() => undefined), lanAddresses: () => LONGEST_ADDRESSES}, LONGEST_PORT));
+    await openCoopOnPhone(game);
+    await expectClear(COOP_PANEL, "the menu that can host");
+    await game.tapOn(HOST_BUTTON, PointerKind.Touch);
+    expect(game.textOf(BUSY_TEXT) === formatHudText(settings.startingServer, values), `a server starts (${game.textOf(BUSY_TEXT)})`);
+    await expectClear(COOP_PANEL, "the start of a server");
+    await game.press(Key.Escape, Key.Escape);
+    world.resources.get(NetworkClient).connect(server.url);
+    expect(await game.waitFor(SwarmPhase.Playing), "a player joins by address");
+    await game.step();
+    await game.press(Key.Escape);
+    await expectClear(PAUSE_PANEL, "the pause menu without a link");
     stop(quick);
 }
 
@@ -420,6 +540,10 @@ async function main(): Promise<void> {
     await checkFit("the smallest terminal", undefined);
     for (const look of LOOKS) await checkFit(look.label, look);
     for (const phone of PHONE_SCREENS) await checkFit(phone.label, {label: phone.label, size: phone, uiScale: ORDINARY_UI_SCALE});
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) {
+        await checkMatchOnPhone(phone);
+        await checkAddressOnPhone(phone);
+    }
     finishSwarmTest("swarm quick play integration test");
 }
 

@@ -2,13 +2,14 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {activeRenderBackend, coveredScreenEdgesOf, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {UI_SIZE_MODES, UiScale, UiScaleSnapping, UiSize} from "@jsengine/engine/ui";
+import {UI_SIZE_MODES, UiOffset, UiScale, UiScaleSnapping, UiSize} from "@jsengine/engine/ui";
 import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 
 const CELLS_BACKEND = "cells";
 const UNSCALED = 1;
 const ONE_PIXEL = 1;
 const WHOLE_SCREEN = 1;
+const NO_ROWS = 0;
 const UNBOUNDED = Number.POSITIVE_INFINITY;
 
 export interface UiSpace {
@@ -46,6 +47,11 @@ export function uiSpaceOf(world: World, root: Entity): UiSpace {
     };
 }
 
+export function uncoveredRowsAbove(world: World, root: Entity): number {
+    const top = world.entityManager.getComponent<UiOffset>(root, UiOffset)?.y ?? NO_ROWS, {rows} = screenSpaceOf(world);
+    return rows === UNBOUNDED ? top : top - rows * coveredScreenEdgesOf(world).top;
+}
+
 export function uiRootOf(world: World, entity: Entity): Entity {
     let root = entity;
     for (let parent = parentOf(world, root); parent !== NULL_ENTITY; parent = parentOf(world, root)) root = parent;
@@ -69,6 +75,11 @@ export function scaleWithin(world: World, scale: number, enclosingScale: number)
     if (snapping === undefined || effective <= wanted) return scale;
     const pixels = snapping.deviceUnitsPerUiUnitX(effective);
     return effective * (pixels - ONE_PIXEL) / pixels / displayScale;
+}
+
+export function drawnScaleWithin(world: World, scale: number, enclosingScale: number): number {
+    const snapping = world.resources.tryGet(UiScaleSnapping), displayScale = swarmUiScaleOf(world) * enclosingScale, within = scaleWithin(world, scale, enclosingScale);
+    return snapping === undefined ? within : snapping.effectiveScale(within * displayScale) / displayScale;
 }
 
 export function pixelsPerColumnIn(world: World, entity: Entity): number {

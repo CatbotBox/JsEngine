@@ -7,7 +7,7 @@ import {TanksConfig} from "../../../generated/config";
 import {TANKS_CATEGORY} from "../../components";
 import {TanksMenuAction} from "../menu/menuComponents";
 import type {TanksMenuButton} from "../menu/menuComponents";
-import {arrangeOffered} from "../menu/offeredLayout";
+import {arrangeOffered, closeGapsForCoveredEdges} from "../menu/offeredLayout";
 
 const SHOWN = true;
 const HIDDEN = false;
@@ -50,6 +50,7 @@ export class PauseInvite {
         showUiNode(world, copy, SHOWN);
         writeUiText(world, copy, invite.button);
         for (const entity of this._menu.entities) {
+            closeGapsForCoveredEdges(world, entity);
             switch (world.entityManager.getComponent<TanksInvitePart>(entity, TanksInvitePart)?.part) {
                 case InvitePartKind.Box:
                     showUiNode(world, entity, SHOWN);

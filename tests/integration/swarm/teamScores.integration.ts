@@ -2,7 +2,7 @@ import {coopSessionOf} from "../../../src/engine/coop";
 import {isCoopMenuOpen} from "../../../src/engine/coop/menu";
 import {NOT_OFFERED, SEAT} from "../../../src/engine/coop/quickPlay/matchTestRig";
 import {EntityQuery} from "../../../src/engine/core";
-import {Key} from "../../../src/engine/input";
+import {Key, PointerKind} from "../../../src/engine/input";
 import {Leaderboards, leaderboardSettingsOf, leaderboardsOf} from "../../../src/engine/leaderboards";
 import {heldReply, json, pageOf, row, unreachable} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import type {Reply} from "../../../src/engine/leaderboards/leaderboardTestRig";
@@ -19,8 +19,9 @@ import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore, swarmProgressOf} from "../../../demo/swarm/scripts/progress/progress";
 import {shownEntities, shownTexts, siteThatKeepsScores, SiteWithMatches, takePlayerName} from "../../support/onlineScores";
-import {PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
-import type {ScreenWindow} from "../../support/phoneScreens";
+import {expectClearOnPhone} from "../../support/phonePanels";
+import {connectTouchControls, PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen, ScreenWindow} from "../../support/phoneScreens";
 import {fitsScreen, overflowText, panelArea, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
@@ -65,6 +66,10 @@ const MODE_BUTTON = "highScoresMode";
 const SOLO_ONLY = "highScoresSoloOnly";
 const LONGEST_SHIP = "INTERCEPTOR";
 const BEST_COMBO = 999;
+const MOST_KILLS = 99999;
+const LONGEST_RUN_MS = 35999000;
+const MANY_PICKS = 9;
+const LONGEST_HINT = "clear wave 10 or later without a bomb";
 
 const WINDOWS: readonly (readonly [label: string, size: ScreenWindow])[] = [
     ["1280x720", {widthPx: 1280, heightPx: 720}], ["1600x1000", {widthPx: 1600, heightPx: 1000}], ["1920x1080", {widthPx: 1920, heightPx: 1080}],
@@ -389,6 +394,59 @@ async function checkFit(label: string, window: ScreenWindow | undefined): Promis
     match.stop();
 }
 
+function fillRun({state, players}: Match): void {
+    const [{game}] = players, {augments, shipModels, difficulties} = game.world.resources.get(SwarmConfig);
+    for (const {unlock} of [...shipModels, ...difficulties]) if (unlock.hint !== NO_NAME) unlock.hint = LONGEST_HINT;
+    fillLocalTable(game);
+    for (const run of [state, ...players.map(({game: {driver}}) => driver.state)]) {
+        Object.assign(run, {augmentPicks: augments.list.map(() => MANY_PICKS), bestCombo: BEST_COMBO, kills: MOST_KILLS, runTimeMs: LONGEST_RUN_MS});
+    }
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the longest teams stay clear of the covered edges of ${phone.label}`);
+    const site = newSite(), list = await openOnline(site, phone), {world} = list;
+    const clearIn = (game: OnlineSwarm, panel: string, what: string): Promise<void> => expectClearOnPhone({world: game.world, panel, phone, screen: game.size, step: () => game.step(ONE)}, what);
+    if (phone.hasTouchControls) connectTouchControls(world);
+    fillLocalTable(list);
+    site.scores.list = fullTeams();
+    await switchMode(list);
+    await clearIn(list, HIGH_SCORES_PANEL, "the co-op list");
+    site.scores.list = unreachable;
+    await list.tapOn("highScoresOnlineTab", PointerKind.Touch);
+    await shownListLoaded(list);
+    expect(list.shows("highScoresStatus"), "without the site the old list stays, with a line that says so");
+    await clearIn(list, HIGH_SCORES_PANEL, "the old co-op list");
+    await list.tapOn("highScoresDeviceTab", PointerKind.Touch);
+    expect(list.textOf(MODE_BUTTON) === "< CO-OP >", "THIS DEVICE shows its co-op scores");
+    await clearIn(list, HIGH_SCORES_PANEL, "the co-op scores of this device");
+    world.stop();
+
+    const match = await Match.start(), player = await match.addPlayer(NO_NAME, phone), {game} = player, over = (what: string): Promise<void> => clearIn(game, GAME_OVER_PANEL, `game over ${what}`);
+    if (phone.hasTouchControls) connectTouchControls(game.world);
+    await match.joinByQuickPlay(player);
+    await match.joinByQuickPlay(await match.addPlayer(PLAYER));
+    fillRun(match);
+    player.site.scores.list = fullTeams();
+    expect(await match.runEnds(TOP_TEAM_SCORE) && game.shows(NAME_BUTTON), "game over in a match has the name button");
+    await over("with the name button");
+    await takePlayerName(game.world, OWN_LONG_NAME);
+    leaderboardsOf(game.world).refresh({group: "coop", board: NORMAL});
+    await match.settle();
+    expect(game.textOf(RESULT_LINE) === `online: your best team is ${OWN_PLACE}th of ${TEAM_COUNT}`, `then the team's place (${game.textOf(RESULT_LINE)})`);
+    await over("with the team's place");
+    match.stop();
+
+    const hosted = await Match.start(), guest = await hosted.addPlayer(PLAYER, phone);
+    if (phone.hasTouchControls) connectTouchControls(guest.game.world);
+    await hosted.joinByAddress(guest);
+    await hosted.joinByAddress(await hosted.addPlayer(NO_NAME));
+    fillRun(hosted);
+    expect(await hosted.runEnds(TOP_TEAM_SCORE) && !guest.game.shows(RESULT_LINE) && !guest.game.shows(NAME_BUTTON), "game over in a game joined by address has neither");
+    await clearIn(guest.game, GAME_OVER_PANEL, "game over without an online line");
+    hosted.stop();
+}
+
 async function main(): Promise<void> {
     await checkServerReports();
     await checkTeamResult();
@@ -398,6 +456,7 @@ async function main(): Promise<void> {
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
     for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkFit(phone.label, phone);
+    for (const phone of [...PHONE_SCREENS, ...UPRIGHT_PHONE_SCREENS]) await checkPhone(phone);
     finishSwarmTest("swarm team scores integration test");
 }
 
