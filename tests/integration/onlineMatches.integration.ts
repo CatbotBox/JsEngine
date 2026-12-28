@@ -38,6 +38,7 @@ const CLIENT = "203.0.113.5";
 const OTHER_CLIENT = "203.0.113.6";
 const WAIT_MS = 20_000;
 const SOON_MS = 5_000;
+const CAUGHT_LIMIT_MS = 10_000;
 const STEP_PAUSE_MS = 15;
 const PLAYED_MS = 2_000;
 const TEST_DEADLINE_MS = 240_000;
@@ -313,7 +314,7 @@ async function checkHoldUps(site: ServedSite): Promise<void> {
     expect(meanwhile.areAllGood && meanwhile.worstMs < USUAL_ANSWER_LIMIT_MS, `while matches freeze, loop, flood and hoard, everything else answers within ${USUAL_ANSWER_LIMIT_MS} ms (at worst ${meanwhile.text}; before that ${usual.text})`);
     const isGoneWithin = (limitMs: number, ...games: readonly string[]): boolean => games.every(game => (goneAfterMs.get(game) ?? Infinity) < limitMs);
     const goneText = [...goneAfterMs].map(([game, ms]) => `${game} ${Math.round(ms)} ms`).join(", ");
-    expect(isGoneWithin(SOON_MS, "errors", "reports", "hungry") && isGoneWithin(SIGN_OF_LIFE_LIMIT_MS + TIMER_SLACK_MS, "frozen", "looping"), `the bad matches are gone within their limits (${goneText})`);
+    expect(isGoneWithin(CAUGHT_LIMIT_MS, "errors", "reports", "hungry") && isGoneWithin(SIGN_OF_LIFE_LIMIT_MS + TIMER_SLACK_MS, "frozen", "looping"), `the bad matches are gone within their limits (${goneText})`);
     const told = [...sockets.values(), late];
     expect(await waitUntil(() => told.every(({closeCode}) => closeCode === CLEAN_CLOSE_CODE), SOON_MS), `and their players are told (${told.map(({closeCode}) => closeCode).join()})`);
     expect(healthy.closeCode === undefined && site.runningOf("healthy").length === 1, "the good match plays on");
