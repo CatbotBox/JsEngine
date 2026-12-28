@@ -3,11 +3,10 @@ import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges
 import {focusIsInEmbeddingPage} from "./embeddedFocus";
 import {coveredContainerFractions, mountSafeAreaProbe} from "./safeAreaInsets";
 import type {SafeAreaProbe} from "./safeAreaInsets";
+import {STATUS_ELEMENT_ID, STATUS_ERROR_CLASS} from "./pageStatusElement";
 import type {SurfaceSize} from "./worldWorkerProtocol";
 
 const UNFOCUSED_CLASS = "terminal-unfocused";
-const STATUS_ELEMENT_ID = "status";
-const ERROR_CLASS = "error";
 const IN_TAB_ORDER = 0;
 const FALLBACK_DEVICE_PIXEL_RATIO = 1;
 const OPAQUE_CANVAS: CanvasRenderingContext2DSettings = {alpha: false};
@@ -188,7 +187,7 @@ export class CanvasDisplayShell<Frame> {
     public showError(text: string): void {
         this.showingError = true;
         this.status.textContent = text;
-        this.status.classList.add(ERROR_CLASS);
+        this.status.classList.add(STATUS_ERROR_CLASS);
         this.status.hidden = false;
         console.error(text);
     }

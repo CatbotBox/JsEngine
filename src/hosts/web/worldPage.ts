@@ -14,10 +14,13 @@ import type {DomUiHostDisplay} from "./domUiHost";
 import {closeUnclaimedAudioContext, PLAY_ELEMENT_ID, takeEarlyClick} from "./earlyPageStart";
 import {focusGameWithPage} from "./embeddedFocus";
 import type {FocusContainer, FocusView} from "./embeddedFocus";
+import {pageFileVersions, versionedUrl} from "./fileVersions";
+import type {FileVersions} from "./fileVersions";
 import {FirstFrameSignal} from "./firstFrameSignal";
 import {forgetQueryParameter} from "./pageAddress";
 import type {PageHostFeature} from "./pageHostFeature";
 import {takeLaunchKey} from "./pageLaunchKey";
+import {PROJECT_ASSET_MANIFEST_FILE} from "./projectAssetManifest";
 import {asksForPixelsBackend, gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
@@ -146,6 +149,7 @@ interface WorldPageRun {
     readonly pageStart: PageStart;
     readonly firstFrame: FirstFrameSignal;
     readonly launchKeyOrNone: string | undefined;
+    readonly fileVersions: FileVersions;
 }
 
 export function startWorldPage(
@@ -154,7 +158,14 @@ export function startWorldPage(
     const play = document.getElementById(PLAY_ELEMENT_ID)!, keyAtLoadOrNone = takeLaunchKey(document);
     const startAs = (pageStart: PageStart): void => {
         play.remove();
-        start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window), launchKeyOrNone: keyAtLoadOrNone ?? takeLaunchKey(document)}, gpuStartupFallbackOrNone);
+        start({workerUrl, createDisplay}, {
+            name,
+            features,
+            pageStart,
+            firstFrame: new FirstFrameSignal(window),
+            launchKeyOrNone: keyAtLoadOrNone ?? takeLaunchKey(document),
+            fileVersions: pageFileVersions(document),
+        }, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
     const clickedEarly = takeEarlyClick(window), autostarted = startsByItself(location.search, document.documentElement.dataset.autostart);
@@ -182,7 +193,7 @@ function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrN
     const container = document.getElementById("terminal")!;
     const display = launch.createDisplay(container, location.search);
     const uiHost = new DomUiHost(container, display);
-    const worker = new Worker(launch.workerUrl, {type: "module"});
+    const worker = new Worker(versionedUrl(launch.workerUrl, run.fileVersions[launch.workerUrl]), {type: "module"});
     const leaving = new PageLeaving(window);
     const startFallback = (fallback: WorldPageLaunch, message: string): void => {
         warnOnConsole(gpuStartupFallbackNotice(message));
@@ -205,6 +216,7 @@ function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrN
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
         query: location.search,
         launchKeyOrNone: run.launchKeyOrNone,
+        assetListVersionOrNone: run.fileVersions[PROJECT_ASSET_MANIFEST_FILE],
         onFramesSettled: () => stopWatchingFrames = run.firstFrame.sendOnceVisible(canvasContentCheck(display.canvas)),
         onQuit: () => leaving.quit(),
         onForgetQueryParameter: name => forgetQueryParameter(window, name),

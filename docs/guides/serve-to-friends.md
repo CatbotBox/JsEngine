@@ -16,6 +16,8 @@ This builds the games and serves them at `http://localhost:8080/`. Marble, for e
 - `PORT=9000` in front of the command moves the server to another port.
 - `--lan` opens it to the other devices in your network. Without it only your computer can reach the server.
 
+The server sends its files compressed, and browsers keep them. A second visit downloads only what has changed since the first.
+
 Stop a running server before you start another one on the same port. Linux allows both, and each request then goes to one of the
 two. After an update of the engine, restart the server as well.
 
@@ -54,7 +56,8 @@ Eight full matches and the server need about 750 MB and one core. If the server 
 `OOMPolicy=continue` in it. With the default, systemd stops the whole server when one match is killed for its memory.
 
 When you build a game again, matches that are under way go on with the old version. Pages that are still open have to be reloaded
-before they can join a new match.
+before they can join a new match. A page from before the build never gets files of the new one: if it needs a file that has changed,
+it asks the player to reload.
 
 ## Online scores
 

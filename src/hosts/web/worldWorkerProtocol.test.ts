@@ -63,6 +63,7 @@ describe("messages from the page to the world", () => {
                 .map(safeArea => ({surface: {...PIXEL_SURFACE, safeArea}}))],
         ["init may carry an OffscreenCanvas and nothing else in its place", "init", [{...PIXEL_INIT, canvas: offscreenCanvas()}], [{...PIXEL_INIT, canvas: {}}, {...PIXEL_INIT, canvas: null}]],
         ["init may carry the key of the page's server", "init", [{...INIT, launchKey: "a-key"}], [{...INIT, launchKey: 7}, {...INIT, launchKey: null}]],
+        ["init may carry the version of the asset list", "init", [{...INIT, assetListVersion: "a1"}], [{...INIT, assetListVersion: 7}, {...INIT, assetListVersion: null}]],
         ["init may carry the page's query string", "init", [{...INIT, query: JOIN_QUERY}, {...INIT, query: ""}], [{...INIT, query: 7}, {...INIT, query: null}]],
         ["init may say how its host runs the world, free running or polled", "init",
             [{kind: "freeRunning"}, {kind: "polled", repeat: "once"}, {kind: "polled", repeat: "untilRemoved"}].map(runMode => ({...INIT, runMode})),
@@ -100,6 +101,10 @@ describe("messages from the world to the page", () => {
     test("anything without a known type is no message", () => {
         for (const message of [null, "frame", {}, {type: "written"}]) expect([isWorldToPageMessage(message), isPageToWorldMessage(message)]).toEqual([false, false]);
     });
+});
+
+test("the worker's page connection has the asset list version the page sent, or none", async () => {
+    expect([(await openConnection(undefined, undefined, {...INIT, assetListVersion: "a1"})).assetListVersionOrNone, (await openConnection()).assetListVersionOrNone]).toEqual(["a1", undefined]);
 });
 
 test("the worker's page connection has the query the page sent, or none", async () => {

@@ -2,7 +2,6 @@ import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpath
 import {dirname, extname, join, posix, relative} from "path";
 import {gzipSync} from "zlib";
 import {nodePlatform} from "../../hosts/terminal";
-import {QUERY_OR_FRAGMENT} from "../../hosts/desktop";
 import {gzipPartPath} from "../../hosts/server";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
@@ -10,6 +9,7 @@ import {isWebInstallable, targetSettingsOf} from "../../engine/project/projectTa
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
+import type {FileVersions} from "../../hosts/web/fileVersions";
 import {projectAssetManifestPath} from "../../hosts/web/projectAssetManifest";
 import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {CliError} from "../cliArguments";
@@ -32,6 +32,7 @@ import {checkedProjectFolders, editorAppFolder, siteProjectFolders} from "../pro
 import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
+import {fileVersionOf} from "../fileVersion";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
@@ -48,7 +49,9 @@ import type {TargetFeatureReport} from "./featureReport";
 import {writeHomeScreenApp} from "./homeScreenApp";
 import {isHomeScreenIcon} from "./homeScreenIcons";
 import {withHomeScreenHead} from "./homeScreenPage";
+import {pageReferencesOf} from "./pageReferences";
 import {projectPageHtml, withAutostartHead} from "./projectPage";
+import {fileVersionsIn, pageWithFileVersions} from "./siteFileVersions";
 import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./windowBuild";
 
 export interface WebBuildOptions {
@@ -114,8 +117,8 @@ const CHUNK_HASH_PLACEHOLDER = "[hash]";
 const CHUNKS_FOLDER = "chunks";
 const NO_CHUNKS: BundleChunks = {withEntry: [], onDemand: []};
 const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
-const PAGE_RESOURCE_REFERENCE = /<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g;
-const EXTERNAL_REFERENCE = /^[a-z]+:|^\/\//i;
+const PROJECT_ASSET_LIST = projectAssetManifestPath(WEB_PROJECT_DIRECTORY);
+const FILES_WRITTEN_LAST: ReadonlySet<string> = new Set([PROJECT_ASSET_LIST, SITE_PAGE]);
 
 const KB = 1024;
 const MB = 1024 * 1024;
@@ -179,11 +182,6 @@ function guard(problems: readonly string[], message: string): void {
 function copyInto(fromDirectory: string, names: readonly string[], toDirectory: string): void {
     mkdirSync(toDirectory, {recursive: true});
     for (const name of names) copyFileSync(join(fromDirectory, name), join(toDirectory, name));
-}
-
-function sitePathOf(reference: string, pageFolder: string): string {
-    const [path] = reference.split(QUERY_OR_FRAGMENT, 1);
-    return path.startsWith(SITE_PATH_SEPARATOR) ? posix.normalize(path.slice(SITE_PATH_SEPARATOR.length)) : posix.join(pageFolder, path);
 }
 
 function isEditorApp(project: SiteProject): boolean {
@@ -320,32 +318,53 @@ class WebSiteBuild {
     private async writeProject(project: SiteProject): Promise<BuiltProject> {
         copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
-        this.writeProjectPage(project);
+        const page = this.projectPage(project);
         if (this.isInstallable(project)) writeHomeScreenApp({folder: project.folder, slug: project.slug, name: readProjectManifest(project.folder).name}, join(this.out, project.slug));
         const assets = await this.writeProjectAssets(project);
-        return {
-            project,
-            manifest: assets.manifest,
-            dataFiles: this.writeProjectDataFiles(project, project.folder),
-            hostedDataFiles: hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path))),
-            assetFiles: assets.files,
-        };
+        const dataFiles = this.writeProjectDataFiles(project, project.folder);
+        const hostedDataFiles = hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path)));
+        this.writeAssetListAndPage(project, assets.manifest, page);
+        return {project, manifest: assets.manifest, dataFiles, hostedDataFiles, assetFiles: assets.files};
+    }
+
+    private writeAssetListAndPage(project: SiteProject, manifest: ProjectAssetManifest, page: string): void {
+        const folder = join(this.out, project.slug), listFile = join(folder, PROJECT_ASSET_LIST), pageFile = join(folder, SITE_PAGE);
+        if (!this.options.prod) {
+            writeFileSync(listFile, JSON.stringify(manifest, null, DEV_MANIFEST_INDENT_SPACES));
+            writeFileSync(pageFile, page);
+            return;
+        }
+        const versions = fileVersionsIn(folder, outputFiles(folder).map(path => slashed(relative(folder, path))));
+        const list = Buffer.from(JSON.stringify({...manifest, versions}));
+        writeFileSync(listFile, list);
+        writeFileSync(pageFile, this.versionedPage(project, page, {...versions, [PROJECT_ASSET_LIST]: fileVersionOf(list)}));
+    }
+
+    private versionedPage(project: SiteProject, page: string, versions: FileVersions): string {
+        const {slug} = project;
+        const bundles = RENDER_BACKEND_KINDS.flatMap(backend => [webPageBundle(slug, backend), webWorkerBundle(slug, backend)]).map(webBundleFile);
+        return pageWithFileVersions(page, {
+            name: displayPath(join(project.folder, PROJECT_WEB_PAGE_FILE)),
+            siteFolder: slug,
+            bootstrap: webBundleFile(webPageBootstrapBundle(slug)),
+            filesItAsksFor: [...bundles, PROJECT_ASSET_LIST],
+        }, versions);
     }
 
     private isInstallable(project: SiteProject): boolean {
         return this.options.target === WEB_TARGET && isWebInstallable(readProjectManifest(project.folder).targets);
     }
 
-    private writeProjectPage(project: SiteProject): void {
+    private projectPage(project: SiteProject): string {
         const handWritten = join(project.folder, PROJECT_WEB_PAGE_FILE);
-        const page = posix.join(project.slug, SITE_PAGE);
         const bootstrap = webBundleFile(webPageBootstrapBundle(project.slug));
         const html = existsSync(handWritten) ? readFileSync(handWritten, "utf8") : this.generatedPageHtml(project, bootstrap);
         const startingHtml = withAutostartHead(html, displayPath(handWritten));
-        writeFileSync(join(this.out, page), this.isInstallable(project) ? withHomeScreenHead(startingHtml, displayPath(handWritten), readProjectManifest(project.folder).name) : startingHtml);
-        if (!this.pageReferences(page).includes(posix.join(project.slug, bootstrap))) {
+        const page = this.isInstallable(project) ? withHomeScreenHead(startingHtml, displayPath(handWritten), readProjectManifest(project.folder).name) : startingHtml;
+        if (!pageReferencesOf(page, project.slug).includes(posix.join(project.slug, bootstrap))) {
             throw new CliError(`${displayPath(handWritten)} does not load ${bootstrap}, the script that starts the game; add <script type="module" src="${bootstrap}"></script>`);
         }
+        return page;
     }
 
     private generatedPageHtml(project: SiteProject, bootstrap: string): string {
@@ -365,7 +384,7 @@ class WebSiteBuild {
         const directory = join(this.out, project.slug);
         const target = join(directory, path);
         if (!isInside(directory, target)) throw new CliError(`${displayPath(source)} is outside ${displayPath(project.folder)}; a web build ships only files inside the project folder`);
-        if (existsSync(target)) throw new CliError(`${displayPath(source)} would overwrite ${this.siteRelative(target)}, which the web build writes itself; rename it`);
+        if (existsSync(target) || FILES_WRITTEN_LAST.has(slashed(relative(directory, target)))) throw new CliError(`${displayPath(source)} would overwrite ${this.siteRelative(target)}, which the web build writes itself; rename it`);
         mkdirSync(dirname(target), {recursive: true});
         return target;
     }
@@ -424,8 +443,6 @@ class WebSiteBuild {
             return file;
         });
         const manifest: ProjectAssetManifest = {prefabs: built.prefabs, files, ...(built.splashFiles === undefined ? {} : {splashFiles: built.splashFiles})};
-        const manifestPath = join(this.out, project.slug, projectAssetManifestPath(WEB_PROJECT_DIRECTORY));
-        writeFileSync(manifestPath, JSON.stringify(manifest, null, this.options.prod ? undefined : DEV_MANIFEST_INDENT_SPACES));
         return {manifest, files: written};
     }
 
@@ -458,9 +475,7 @@ class WebSiteBuild {
     }
 
     private pageReferences(page: string): string[] {
-        const html = readFileSync(join(this.out, page), "utf8");
-        return [...html.matchAll(PAGE_RESOURCE_REFERENCE)].map(match => match[1]).filter(path => !EXTERNAL_REFERENCE.test(path))
-            .map(reference => sitePathOf(reference, posix.dirname(page)));
+        return pageReferencesOf(readFileSync(join(this.out, page), "utf8"), posix.dirname(page));
     }
 
     private pageResources(page: string): string[] {
@@ -483,7 +498,7 @@ class WebSiteBuild {
                             posix.join(project.slug, webBundleFile(webPageBundle(project.slug, backend))),
                             worker,
                             ...this.chunksOf(worker).withEntry,
-                            posix.join(project.slug, projectAssetManifestPath(WEB_PROJECT_DIRECTORY)),
+                            posix.join(project.slug, PROJECT_ASSET_LIST),
                             ...dataFiles,
                         ],
                         upFront: upFrontFiles(manifest),

@@ -2,9 +2,11 @@ import {PAGE_AUTOSTARTS} from "../../engine/project/pageAutostart";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {settled} from "../../engine/testing/webAudioFakes";
 import {closeUnclaimedAudioContext, takeEarlyClick} from "./earlyPageStart";
+import type {FileVersions} from "./fileVersions";
 import {chooseRenderBackend, gpuFallbackWarning, loadRenderBackendScript, pageDefaultRenderBackend, webGpuUsable} from "./renderBackendBootstrap";
 import type {OffscreenTransferCanvas, WebGpuAdapter, WebGpuNavigator} from "./renderBackendBootstrap";
 import {EarlyStartPage} from "./testing/earlyStartPage";
+import {FakeDomTarget} from "./testing/fakeDomTarget";
 
 const TRANSFERABLE_CANVAS: OffscreenTransferCanvas = {transferControlToOffscreen: () => undefined};
 const OLD_CANVAS: OffscreenTransferCanvas = {};
@@ -65,14 +67,38 @@ describe("pageDefaultRenderBackend", () => {
 describe("loadRenderBackendScript", () => {
     const savedGlobals = new Map<string, PropertyDescriptor | undefined>();
 
-    function bootstrapped(search: string, autostart?: string) {
-        const page = new EarlyStartPage(), loaded: string[] = [];
+    interface FakeElement {
+        readonly tag: string;
+        readonly listeners: FakeDomTarget;
+        src?: string;
+        id?: string;
+        className?: string;
+        textContent?: string;
+    }
+
+    function fakeElement(tag: string): FakeElement {
+        const listeners = new FakeDomTarget();
+        return Object.assign({tag, listeners}, {addEventListener: listeners.addEventListener.bind(listeners)});
+    }
+
+    function bootstrapped(search: string, autostart?: string, fileVersions?: FileVersions) {
+        const page = new EarlyStartPage(), loaded: string[] = [], appended: FakeElement[] = [], removed: string[] = [];
+        const elements: Readonly<Record<string, object>> = {
+            play: {remove: () => removed.push("play")},
+            ...(fileVersions === undefined ? {} : {"file-versions": {textContent: JSON.stringify(fileVersions)}}),
+        };
         let answerAdapter: (adapter: WebGpuAdapter) => void = () => undefined;
         const globals = {
             document: {
                 documentElement: {dataset: {autostart}},
-                createElement: () => ({src: "", addEventListener: () => undefined}),
-                body: {append: ({src}: {readonly src: string}) => loaded.push(src)},
+                getElementById: (id: string) => elements[id] ?? null,
+                createElement: fakeElement,
+                body: {
+                    append: (element: FakeElement) => {
+                        appended.push(element);
+                        if (element.src !== undefined) loaded.push(element.src);
+                    },
+                },
             },
             location: {search},
             navigator: navigatorWith(() => new Promise(answer => answerAdapter = answer)),
@@ -83,7 +109,7 @@ describe("loadRenderBackendScript", () => {
         };
         for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
         loadRenderBackendScript(SCRIPTS);
-        return {page, loaded, answerAdapter: () => answerAdapter({})};
+        return {page, loaded, appended, removed, answerAdapter: () => answerAdapter({})};
     }
 
     beforeEach(() => {
@@ -122,6 +148,19 @@ describe("loadRenderBackendScript", () => {
         const {page, loaded} = bootstrapped("?backend=pixels");
         page.tapElsewhere();
         expect([loaded, takeEarlyClick(globalThis)]).toEqual([[SCRIPTS.pixels], false]);
+    });
+
+    test("asks for the page bundle by its version when the page lists one", () => {
+        expect(bootstrapped("?backend=pixels", undefined, {[SCRIPTS.pixels]: "p1", [SCRIPTS.gpu]: "g1"}).loaded).toEqual([`${SCRIPTS.pixels}?v=p1`]);
+        expect(bootstrapped("?backend=cells", undefined, {[SCRIPTS.pixels]: "p1"}).loaded).toEqual([SCRIPTS.cells]);
+    });
+
+    test("a page bundle that cannot be loaded leaves an error on the page in place of the play button", () => {
+        const {appended, removed} = bootstrapped("?backend=pixels"), [script] = appended;
+        expect([appended.length, removed]).toEqual([1, []]);
+        script.listeners.dispatch("error");
+        const {id, className, textContent} = appended[1];
+        expect([removed, id, className, textContent]).toEqual([["play"], "status", "error", "The game could not be loaded. Reload the page."]);
     });
 
     test("listens for no tap on a page that starts by itself", () => {

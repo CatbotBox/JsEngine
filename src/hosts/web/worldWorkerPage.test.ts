@@ -26,6 +26,12 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(worker.posted.map(message => "launchKey" in message ? message.launchKey : undefined)).toEqual(["a-key", undefined]);
     });
 
+    test("the asset list's version goes with init, or nothing in its place", () => {
+        const versioned = connectedPage({assetListVersionOrNone: "a1"}).worker.posted[0], plain = connectedPage().worker.posted[0];
+        expect(versioned).toEqual({type: "init", surface: CELL_SURFACE, requestedRasterWorkers: undefined, query: undefined, assetListVersion: "a1"});
+        expect("assetListVersion" in plain).toBe(false);
+    });
+
     test("a gpu display transfers its canvas in init and receives screen units", () => {
         const {display, worker} = connectedPage({}, new FakeGpuDisplay());
         expect([worker.posted[0], worker.transfers[0]]).toEqual([{type: "init", surface: PIXEL_SURFACE, requestedRasterWorkers: undefined, query: undefined, canvas: display.canvas}, [display.canvas]]);
@@ -157,5 +163,13 @@ describe("connectWorldWorker (the page's end)", () => {
         worker.emit({type: "error", message: "manifest missing"});
         expect(display.shown.slice(1)).toEqual(["error: Error in the demo: kaboom", "error: Could not start the demo: manifest missing"]);
         expect([worker.terminated, quits]).toEqual([true, 0]);
+    });
+
+    test("an error without a message is a script that could not be loaded, unless the worker was already heard", () => {
+        const silent = connectedPage(), heard = connectedPage();
+        silent.worker.dispatch("error", {});
+        heard.worker.emit({type: "status", text: "Loading"});
+        heard.worker.dispatch("error", {});
+        expect([silent, heard].map(({display}) => display.shown.at(-1))).toEqual(["error: The game could not be loaded. Reload the page.", "error: Error in the demo: the world worker failed"]);
     });
 });

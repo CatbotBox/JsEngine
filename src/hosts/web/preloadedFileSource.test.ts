@@ -1,5 +1,6 @@
 import {gzipSync} from "zlib";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {OUTDATED_FILE_STATUS, OUTDATED_PAGE_TEXT} from "./fileVersions";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {PreloadProgress} from "./preloadedFileSource";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
@@ -217,5 +218,76 @@ describe("PreloadedFileSource gzip parts", () => {
             const message = await failureOf(files.preload([{path: "a.bin", size, gzipParts: listedParts}]));
             expect([message === NO_ERROR, messageHas.filter(part => !message.includes(part)), files.exists("a.bin")]).toEqual([messageHas.includes(NO_ERROR), [], false]);
         }
+    });
+});
+
+describe("PreloadedFileSource with file versions", () => {
+    const text = "one two three four ".repeat(50), {served: partsServed, parts} = gzipParts("big one.txt", new TextEncoder().encode(text), [20]);
+    const versions = {"plain file.txt": "a1", "big one.txt.gz.part0": "b0", "big one.txt.gz.part1": "b1", "later.txt": "c1", "data/unlisted.json": "d1"};
+    const versionedSite = (): FakeSite => new FakeSite({
+        "plain%20file.txt?v=a1": "plain",
+        "big%20one.txt.gz.part0?v=b0": partsServed["big one.txt.gz.part0"],
+        "big%20one.txt.gz.part1?v=b1": partsServed["big one.txt.gz.part1"],
+        "later.txt?v=c1": "later",
+        "data/unlisted.json?v=d1": "{}",
+        "added.txt": "by a later build",
+    });
+
+    test("a file without a version is not there, and is not asked for", async () => {
+        const site = versionedSite(), files = site.fileSource();
+        files.useVersions(versions);
+        await files.preload(["added.txt"]);
+        expect([files.exists("added.txt"), site.requested]).toEqual([false, []]);
+    });
+
+    test("a file with a version that is gone says that the page is out of date", async () => {
+        const site = new FakeSite({}), files = site.fileSource();
+        files.useVersions(versions);
+        const gone = [files.preload(["plain file.txt"]), files.preload([{path: "big one.txt", size: text.length, gzipParts: parts}])];
+        expect(await Promise.all(gone.map(failureOf))).toEqual(gone.map(() => OUTDATED_PAGE_TEXT));
+    });
+
+    test("a list that is asked for by its version leaves other files as they were", async () => {
+        const site = new FakeSite({"list.json?v=e1": "{}", "added.txt": "found"}), files = site.fileSource();
+        await files.refetch(["list.json"], {"list.json": "e1"});
+        await files.preload(["added.txt", "missing.txt"]);
+        expect([files.readText("list.json"), files.readText("added.txt"), files.exists("missing.txt")]).toEqual(["{}", "found", false]);
+    });
+
+    test("asks for plain files, gzip parts, lazy files and files that are in no list by their versions", async () => {
+        const site = versionedSite(), files = site.fileSource();
+        files.useVersions(versions);
+        await files.preload(["plain file.txt", {path: "big one.txt", size: text.length, gzipParts: parts}, {path: "later.txt", size: 5, lazy: true}]);
+        await files.ensureLoaded(["./later.txt"]);
+        await files.preload(["data/unlisted.json"]);
+        expect([...site.requested].sort()).toEqual(Object.keys(site.served).filter(url => url !== "added.txt").sort());
+        expect(["plain file.txt", "big one.txt", "later.txt", "data/unlisted.json"].map(path => files.readText(path))).toEqual(["plain", text, "later", "{}"]);
+        expect(files.urlFor("plain file.txt")).toBe("plain%20file.txt");
+    });
+
+    test("a refused version says that the page is out of date, and never that the file is missing", async () => {
+        const site = versionedSite(), files = site.fileSource();
+        files.useVersions(versions);
+        for (const url of Object.keys(site.served)) site.failures.set(url, OUTDATED_FILE_STATUS);
+        await files.preload([{path: "later.txt", size: 5, lazy: true}]);
+        const refused = [
+            files.preload(["plain file.txt"]),
+            files.preload([{path: "big one.txt", size: text.length, gzipParts: parts}]),
+            files.ensureLoaded(["later.txt"]),
+            files.refetch(["data/unlisted.json"]),
+        ];
+        expect(await Promise.all(refused.map(failureOf))).toEqual(refused.map(() => OUTDATED_PAGE_TEXT));
+    });
+
+    test("a lazy file that was refused stays listed and can be asked for again", async () => {
+        const site = versionedSite(), files = site.fileSource();
+        files.useVersions(versions);
+        await files.preload([{path: "later.txt", size: 5, lazy: true}]);
+        site.failures.set("later.txt?v=c1", OUTDATED_FILE_STATUS);
+        expect(await failureOf(files.ensureLoaded(["later.txt"]))).toBe(OUTDATED_PAGE_TEXT);
+        expect([files.exists("later.txt"), files.isPending("later.txt")]).toEqual([true, true]);
+        site.failures.clear();
+        await files.ensureLoaded(["later.txt"]);
+        expect(files.readText("later.txt")).toBe("later");
     });
 });

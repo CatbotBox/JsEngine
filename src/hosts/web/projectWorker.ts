@@ -49,7 +49,7 @@ export async function reloadProjectDataAssets(world: World, files: RefetchableFi
 }
 
 async function startProjectInWorker(world: World, page: PageConnection, files: PreloadedFileSource, project: WorkerProject): Promise<void> {
-    const {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, project.directory, text => page.showStatus(text));
+    const {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, project.directory, text => page.showStatus(text), page.assetListVersionOrNone);
     const started = await project.startProject(world, {
         directory: project.directory,
         preload: projectFilePreload(files, project.directory),

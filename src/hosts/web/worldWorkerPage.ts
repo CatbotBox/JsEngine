@@ -6,6 +6,8 @@ import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
+import {GAME_NOT_LOADED_TEXT} from "./fileVersions";
+import {SlowStartNotice} from "./slowStartNotice";
 import type {HostCommandsMessage, PageToWorldMessage, WriteClipboardMessage} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 import type {GpuWorldDisplay, WorldDisplay} from "./worldDisplay";
@@ -31,6 +33,7 @@ export interface WorldWorkerPageOptions {
     readonly requestedRasterWorkers?: number;
     readonly query?: string;
     readonly launchKeyOrNone?: string;
+    readonly assetListVersionOrNone?: string;
     readonly onReady?: () => void;
     readonly onFramesSettled?: () => void;
     readonly onQuit?: () => void;
@@ -57,6 +60,7 @@ export const STOPPED_STATUS = "Stopped. Reload the page to restart.";
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_COPY_TEXT = "";
+const UNEXPLAINED_WORKER_PROBLEM = "the world worker failed";
 const NOT_WRITTEN = false;
 
 export const SETTLED_FRAME_COUNT = 10;
@@ -82,6 +86,12 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     let stopWatchingResize: (() => void) | undefined;
     let closed = false;
     let started = false;
+    let heardFromWorker = false;
+    const slowStart = new SlowStartNotice(text => display.showStatus(text));
+    const showStatus = (text: string): void => {
+        display.showStatus(text);
+        slowStart.statusShown(text);
+    };
     let framesSettled = false;
     let shownFrames = 0;
     let newFrameWait: ReturnType<typeof setTimeout> | undefined;
@@ -107,6 +117,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         if (closed) return;
         closed = true;
         clearTimeout(newFrameWait);
+        slowStart.end();
         pendingInput.length = 0;
         stopWatchingResize?.();
         stopWatchingResize = undefined;
@@ -179,19 +190,23 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     worker.addEventListener("message", event => {
         const message = event.data;
         if (closed || !isWorldToPageMessage(message)) return;
+        heardFromWorker = true;
         switch (message.type) {
             case "frame":
+                slowStart.end();
                 if ("presentCells" in display) display.presentCells(message.frame, acknowledge);
                 else failOnMismatch("cells");
                 break;
             case "pixelFrame":
+                slowStart.end();
                 if ("presentPixels" in display) display.presentPixels(message.frame, acknowledgeReturningBufferOf(message.frame));
                 else failOnMismatch("pixels");
                 break;
             case "status":
-                display.showStatus(message.text);
+                showStatus(message.text);
                 break;
             case "screenUnit":
+                slowStart.end();
                 if (isGpuDisplay(display)) display.showScreenUnit(message.pixelsPerScreenUnitX, message.pixelsPerScreenUnitY);
                 else failOnMismatch(GPU_BACKEND);
                 break;
@@ -221,6 +236,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 break;
             case "ready":
                 started = true;
+                slowStart.end();
                 display.hideStatus();
                 options.onReady?.();
                 reportFramesSettled();
@@ -250,12 +266,22 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         }
     });
     worker.addEventListener("error", event => {
-        if (!closed) display.showError(`Error in ${options.name}: ${event.message ?? "the world worker failed"}`);
+        if (closed) return;
+        slowStart.end();
+        const problemOrNone = event.message || undefined, scriptNotLoaded = problemOrNone === undefined && !heardFromWorker;
+        display.showError(scriptNotLoaded ? GAME_NOT_LOADED_TEXT : `Error in ${options.name}: ${problemOrNone ?? UNEXPLAINED_WORKER_PROBLEM}`);
     });
 
-    display.showStatus(startingStatus(options.name));
-    const launchKey = options.launchKeyOrNone;
-    const init = {type: "init", surface: display.surfaceSize(), requestedRasterWorkers: options.requestedRasterWorkers, query: options.query, ...(launchKey === undefined ? {} : {launchKey})} as const;
+    showStatus(startingStatus(options.name));
+    const launchKey = options.launchKeyOrNone, assetListVersion = options.assetListVersionOrNone;
+    const init = {
+        type: "init",
+        surface: display.surfaceSize(),
+        requestedRasterWorkers: options.requestedRasterWorkers,
+        query: options.query,
+        ...(launchKey === undefined ? {} : {launchKey}),
+        ...(assetListVersion === undefined ? {} : {assetListVersion}),
+    } as const;
     if (isGpuDisplay(display)) {
         const canvas = display.transferCanvas();
         post({...init, canvas}, [canvas]);

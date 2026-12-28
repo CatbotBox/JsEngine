@@ -80,6 +80,7 @@ export class PageConnection {
     public readonly platform: Platform;
     public readonly query: string;
     public readonly launchKeyOrNone: string | undefined;
+    public readonly assetListVersionOrNone: string | undefined;
 
     private surface: SurfaceSize;
     private canvas: OffscreenCanvas | undefined;
@@ -109,6 +110,7 @@ export class PageConnection {
         this.canvas = init.canvas;
         this.query = init.query ?? NO_QUERY;
         this.launchKeyOrNone = init.launchKey;
+        this.assetListVersionOrNone = init.assetListVersion;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
         const scheduling = frameSchedulingOf(scope, init, now);
