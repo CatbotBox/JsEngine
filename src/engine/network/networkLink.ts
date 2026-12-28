@@ -127,7 +127,7 @@ export class NetworkLink implements NetworkTransportHandlers {
         const now = this.nowMs();
         const silentMs = now - this.lastReceivedMs;
         if (silentMs > this.settings.timeoutMs) {
-            this.closeWith(NetworkCloseReason.TimedOut, `nothing received for ${silentMs} ms, above the ${this.settings.timeoutMs} ms timeout`);
+            this.closeWith(NetworkCloseReason.TimedOut, `nothing received for ${Math.round(silentMs)} ms, above the ${this.settings.timeoutMs} ms timeout`);
             return;
         }
         if (this._state === NetworkLinkState.Open && now - this.lastPingSentMs >= this.settings.pingIntervalMs) {

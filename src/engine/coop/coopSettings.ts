@@ -33,7 +33,7 @@ export class CoopMatchTexts implements Readonly<Record<MatchRefusal, string>> {
     public tooSoon = "That was one try too many, so wait a little and try again.";
     public failed = "The match could not be joined, so try again in a moment.";
     public endedInPlay = "The match ended.";
-    public connectionLost = "Lost the connection to the match: {detail}";
+    public connectionLost = "The connection to the match was lost.";
 }
 
 export class CoopSettings extends Resource {

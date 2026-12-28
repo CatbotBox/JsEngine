@@ -45,7 +45,7 @@
       "tooSoon": "That was one try too many, so wait a little and try again.",
       "failed": "The match could not be joined, so try again in a moment.",
       "endedInPlay": "The match ended.",
-      "connectionLost": "Lost the connection to the match: {detail}"
+      "connectionLost": "The connection to the match was lost."
     }
   }
 }

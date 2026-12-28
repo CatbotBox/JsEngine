@@ -47,8 +47,8 @@ export function joinFailureNotice(settings: CoopSettings, session: CoopSession, 
 
 export function lostConnectionNotice(settings: CoopSettings, session: CoopSession, client: NetworkClient): CoopNotice {
     const heading = settings.disconnectedHeading, wasEnded = client.closeReason === NetworkCloseReason.ClosedByPeer, matched = session.role === CoopRole.Matched;
-    if (!wasEnded) return {heading, message: formatHudText(matched ? settings.match.connectionLost : settings.connectionLost, {detail: client.closeDetail})};
-    return matched ? {heading, message: settings.match.endedInPlay, offersQuickPlay: OFFERS_QUICK_PLAY} : {heading, message: settings.hostEnded};
+    if (matched) return {heading, message: wasEnded ? settings.match.endedInPlay : settings.match.connectionLost, offersQuickPlay: OFFERS_QUICK_PLAY};
+    return {heading, message: wasEnded ? settings.hostEnded : formatHudText(settings.connectionLost, {detail: client.closeDetail})};
 }
 
 export function hostFailureNotice(settings: CoopSettings, failure: string): CoopNotice {

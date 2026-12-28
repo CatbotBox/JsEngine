@@ -196,7 +196,7 @@ describe("quick play", () => {
         expect([session.stage, session.notice?.message, session.matchCode, inviteLinkOf(world)]).toEqual([CoopStage.Idle, failed, NO_MATCH_CODE, undefined]);
     });
 
-    test("a match that ends says so and offers another, a lost connection says that", async () => {
+    test("a match that ends and one that is lost say so and offer another", async () => {
         const player = await matchedPlayer(), {world, session, match, network} = player, {match: texts, disconnectedHeading} = coopSettingsOf(world);
         match.close();
         await player.settle();
@@ -208,7 +208,7 @@ describe("quick play", () => {
         network.disconnectSilently();
         network.advance(SILENT_MS);
         await player.settle();
-        expect([session.notice?.message.startsWith("Lost the connection to the match: "), session.noticeOffersQuickPlay, takeCoopEnded(world)]).toEqual([true, false, true]);
+        expect([session.notice?.message, session.noticeOffersQuickPlay, takeCoopEnded(world)]).toEqual([texts.connectionLost, true, true]);
     });
 
     test("leaves a match without a notice, and a hosted session after it has no code", async () => {
