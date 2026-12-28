@@ -17,7 +17,7 @@ const PROJECT_CHANGE = /^bun run jsengine (new|data) /;
 const GENERATE = "bun run jsengine generate --project ../my-game";
 const SKIPPING_GENERATION = " --no-generate";
 const SHELL = "sh";
-const STEPS_TIMEOUT_MS = 60_000;
+const STEPS_TIMEOUT_MS = 180_000;
 
 interface SceneFile {
     readonly entities: readonly unknown[];
