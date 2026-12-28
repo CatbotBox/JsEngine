@@ -8,7 +8,6 @@ import {NetworkClient, NetworkClientState, NetworkServer} from "../../../src/eng
 import type {NetworkTransportHandlers} from "../../../src/engine/network";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {UiFocus, UiHost, UiText} from "../../../src/engine/ui";
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {ServerMode, TanksMode, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import {HostedMode} from "../../../demo/tanks/scripts/online/teamRequests";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -20,9 +19,12 @@ import {MAX_WAIT_FRAMES, startTanks, TERMINAL_LAYOUT} from "../../support/tanks/
 import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
-import {fitsScreen, overflowText, panelArea, panelShown, partsOutside} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {ScreenWindow} from "../../support/phoneScreens";
+import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 
+const NO_PROBLEMS = "";
 const NETWORK_SEED = 20261229;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
 const FRAME_MS = 1000 / 60;
@@ -54,7 +56,7 @@ const PLATE_RIM: ScreenUnits = {columns: 1, rows: 1};
 const NO_RIM: ScreenUnits = {columns: 0, rows: 0};
 const LONGEST_REFUSAL = "WWWW ".repeat(TWO * TWO * TWO);
 
-const WINDOWS: readonly (readonly [label: string, size: PixelPresenterSize])[] = [
+const WINDOWS: readonly (readonly [label: string, size: ScreenWindow])[] = [
     ["1280x720", {widthPx: 1280, heightPx: 720}], ["1920x1080", {widthPx: 1920, heightPx: 1080}],
     ["a phone at 844x390", {widthPx: 1688, heightPx: 780}], ["a phone at 390x844", {widthPx: 780, heightPx: 1688}],
 ];
@@ -365,13 +367,13 @@ async function checkOtherPauses(): Promise<void> {
 }
 
 function expectFits({world}: TanksGame, panel: string, screen: ScreenUnits, label: string): void {
-    const outside = partsOutside(world, panel, screen).filter(({name}) => !PLATES.includes(name)), rim = shownEntities(world, "plate").length > NONE ? PLATE_RIM : NO_RIM;
+    const problems = problemsBesideCoveredEdges(world, panel, screen), outside = partsOutside(world, panel, screen).filter(({name}) => !PLATES.includes(name)), rim = shownEntities(world, "plate").length > NONE ? PLATE_RIM : NO_RIM;
     const {x, y, width, height} = panelArea(world, panel), framed = {x: x - rim.columns, y: y - rim.rows, width: width + rim.columns * TWO, height: height + rim.rows * TWO};
-    expect(panelShown(world, panel) && outside.length === NONE && fitsScreen(framed, screen.columns, screen.rows),
-        `${label}: ${panel} fits ${screen.columns.toFixed(ONE)}x${screen.rows.toFixed(ONE)} with its frame (columns ${framed.x.toFixed(TWO)} to ${(framed.x + framed.width).toFixed(TWO)}, rows ${framed.y.toFixed(TWO)} to ${(framed.y + framed.height).toFixed(TWO)}; ${overflowText(outside)})`);
+    expect(panelShown(world, panel) && outside.length === NONE && problems === NO_PROBLEMS && fitsScreen(framed, screen.columns, screen.rows),
+        `${label}: ${panel} fits ${screen.columns.toFixed(ONE)}x${screen.rows.toFixed(ONE)} with its frame (columns ${framed.x.toFixed(TWO)} to ${(framed.x + framed.width).toFixed(TWO)}, rows ${framed.y.toFixed(TWO)} to ${(framed.y + framed.height).toFixed(TWO)}; ${overflowText(outside)}; ${problems})`);
 }
 
-async function checkFit(label: string, window: PixelPresenterSize | undefined): Promise<void> {
+async function checkFit(label: string, window: ScreenWindow | undefined): Promise<void> {
     log(`--- everything fits ${label}`);
     const site = offeringSite(undefined, LONG_FOLDER), quick = await startQuick({site, window}), {game} = quick, {world, driver} = game, screen = window === undefined ? TERMINAL_LAYOUT : game.screenUnits(window);
     world.resources.get(TanksRunOptions).run = TanksRun.Survival;
@@ -417,6 +419,7 @@ async function main(): Promise<void> {
     await checkOtherPauses();
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
+    for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
     finishTest("tanks quick play integration test");
 }
 

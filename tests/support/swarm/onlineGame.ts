@@ -1,4 +1,3 @@
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
@@ -10,7 +9,6 @@ import {NetworkClient} from "../../../src/engine/network";
 import type {NetworkClientTransport} from "../../../src/engine/network";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import {Camera, ScreenSize} from "../../../src/engine/rendering";
-import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import type {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -24,6 +22,7 @@ import {pendingWorkSettled} from "../demoFrameHashScripts";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../demoProjects";
 import {isInUiTree, shownEntities, shownTexts} from "../onlineScores";
 import {PhonePixelPresenter} from "../phoneScreens";
+import type {ScreenWindow} from "../phoneScreens";
 import {TerminalScreen} from "../terminalScreen";
 import {panelArea} from "../uiPanels";
 import type {ScreenUnits} from "../uiPanels";
@@ -182,11 +181,7 @@ export async function startOnlineTerminal(site: PlatformSite | undefined, size: 
     return game;
 }
 
-export interface SwarmWindow extends PixelPresenterSize {
-    readonly covered?: CoveredScreenEdges;
-}
-
-export async function startOnlineWindow(site: PlatformSite | undefined, window: SwarmWindow, connection?: SwarmConnection): Promise<OnlineSwarm> {
+export async function startOnlineWindow(site: PlatformSite | undefined, window: ScreenWindow, connection?: SwarmConnection): Promise<OnlineSwarm> {
     const {world, platform} = await newOnlineWorld(site, connection), presenter = new PhonePixelPresenter(window, window.covered);
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
     const driver = new SwarmDriver(world, () => {

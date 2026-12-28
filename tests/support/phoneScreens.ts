@@ -10,7 +10,11 @@ const STANDARD_MAPPING = true;
 const FULL_TILT = 1;
 const RELEASED = 0;
 
-export interface PhoneScreen extends PixelPresenterSize {
+export interface ScreenWindow extends PixelPresenterSize {
+    readonly covered?: CoveredScreenEdges;
+}
+
+export interface PhoneScreen extends ScreenWindow {
     readonly label: string;
     readonly covered: CoveredScreenEdges;
     readonly hasTouchControls: boolean;

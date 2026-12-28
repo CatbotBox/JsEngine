@@ -1,4 +1,3 @@
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {coopSessionOf, coopSettingsOf, CoopStage, JOIN_ADDRESSES_DOCUMENT, MatchRefusal} from "../../../src/engine/coop";
 import {isCoopMenuOpen} from "../../../src/engine/coop/menu";
 import {MatchSite, NOT_OFFERED, refusal, SEAT, VERSION} from "../../../src/engine/coop/quickPlay/matchTestRig";
@@ -10,7 +9,9 @@ import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {saveDataOf} from "../../../src/engine/saveData";
 import {UiHost} from "../../../src/engine/ui";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
-import {fitsScreen, overflowText, panelArea, panelShown, partsOutside} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {ScreenWindow} from "../../support/phoneScreens";
+import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {PanelArea} from "../../support/uiPanels";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
@@ -19,6 +20,7 @@ import type {OnlineSwarm, SwarmConnection} from "../../support/swarm/onlineGame"
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {EASY_DIFFICULTY, FRAME_MS, HARD_DIFFICULTY, LINE_BREAK} from "../../support/swarm/testConstants";
 
+const NO_PROBLEMS = "";
 const NETWORK_SEED = 20261229;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
 const TERMINAL = {columns: 80, rows: 24};
@@ -59,7 +61,7 @@ const PAUSE_PARTS = [INVITE_LINK, INVITE_NOTE, COPY_BUTTON, RESTART_BUTTON];
 
 interface WindowLook {
     readonly label: string;
-    readonly size: PixelPresenterSize;
+    readonly size: ScreenWindow;
     readonly uiScale: number;
 }
 
@@ -81,7 +83,7 @@ interface QuickGame {
 
 interface QuickStart {
     readonly site?: MatchSite;
-    readonly window?: PixelPresenterSize;
+    readonly window?: ScreenWindow;
     readonly server?: SwarmServerWorld;
     readonly network?: MemoryNetwork;
     readonly afterStep?: () => void;
@@ -364,8 +366,8 @@ function rowsText({y, height}: PanelArea): string {
 }
 
 function expectFits(game: OnlineSwarm, panel: string, what: string): void {
-    const outside = partsOutside(game.world, panel, game.size), area = panelArea(game.world, panel), {columns, rows} = game.size;
-    expect(panelShown(game.world, panel) && outside.length === NONE && fitsScreen(area, columns, rows), `${what} fits ${columns.toFixed(1)}x${rows.toFixed(1)} (${rowsText(area)}; ${overflowText(outside)})`);
+    const problems = problemsBesideCoveredEdges(game.world, panel, game.size), outside = partsOutside(game.world, panel, game.size), area = panelArea(game.world, panel), {columns, rows} = game.size;
+    expect(panelShown(game.world, panel) && outside.length === NONE && problems === NO_PROBLEMS && fitsScreen(area, columns, rows), `${what} fits ${columns.toFixed(1)}x${rows.toFixed(1)} (${rowsText(area)}; ${overflowText(outside)}; ${problems})`);
 }
 
 async function checkFit(label: string, look: WindowLook | undefined): Promise<void> {
@@ -417,6 +419,7 @@ async function main(): Promise<void> {
     await checkOtherPauses();
     await checkFit("the smallest terminal", undefined);
     for (const look of LOOKS) await checkFit(look.label, look);
+    for (const phone of PHONE_SCREENS) await checkFit(phone.label, {label: phone.label, size: phone, uiScale: ORDINARY_UI_SCALE});
     finishSwarmTest("swarm quick play integration test");
 }
 

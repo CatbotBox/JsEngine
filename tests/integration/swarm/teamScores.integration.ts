@@ -1,4 +1,3 @@
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {coopSessionOf} from "../../../src/engine/coop";
 import {isCoopMenuOpen} from "../../../src/engine/coop/menu";
 import {NOT_OFFERED, SEAT} from "../../../src/engine/coop/quickPlay/matchTestRig";
@@ -20,7 +19,9 @@ import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore, swarmProgressOf} from "../../../demo/swarm/scripts/progress/progress";
 import {shownEntities, shownTexts, siteThatKeepsScores, SiteWithMatches, takePlayerName} from "../../support/onlineScores";
-import {fitsScreen, overflowText, panelArea, partsOutside} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {ScreenWindow} from "../../support/phoneScreens";
+import {fitsScreen, overflowText, panelArea, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {GAME_OVER_PANEL, HIGH_SCORES_PANEL, HIGHEST_WAVE, startOnlineTerminal, startOnlineWindow} from "../../support/swarm/onlineGame";
@@ -28,6 +29,7 @@ import type {OnlineSwarm} from "../../support/swarm/onlineGame";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {EASY_DIFFICULTY, FRAME_MS, LAST_LIFE} from "../../support/swarm/testConstants";
 
+const NO_PROBLEMS = "";
 const SWARM_MODE = "";
 const NETWORK_SEED = 20261230;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
@@ -64,7 +66,7 @@ const SOLO_ONLY = "highScoresSoloOnly";
 const LONGEST_SHIP = "INTERCEPTOR";
 const BEST_COMBO = 999;
 
-const WINDOWS: readonly (readonly [label: string, size: PixelPresenterSize])[] = [
+const WINDOWS: readonly (readonly [label: string, size: ScreenWindow])[] = [
     ["1280x720", {widthPx: 1280, heightPx: 720}], ["1600x1000", {widthPx: 1600, heightPx: 1000}], ["1920x1080", {widthPx: 1920, heightPx: 1080}],
     ["a phone at 844x390", {widthPx: 844, heightPx: 390}], ["a phone at 390x844, two pixels a point", {widthPx: 780, heightPx: 1688}],
 ];
@@ -100,7 +102,7 @@ class Match {
         return this.players[NONE].game;
     }
 
-    public async addPlayer(playerName: string, window?: PixelPresenterSize): Promise<MatchPlayer> {
+    public async addPlayer(playerName: string, window?: ScreenWindow): Promise<MatchPlayer> {
         const site = newSite(), leads = this.players.length === NONE;
         const connection = {
             network: this.network,
@@ -281,7 +283,7 @@ function fullTeams(): Reply {
     return json(pageOf(TEAM_COUNT, Array.from({length: TEN_ROWS}, (_, index) => row(index + ONE, index === ONE ? "Zoë, Tom" : LONG_TEAM, TOP_TEAM_SCORE - index, details)), own));
 }
 
-async function openOnline(site: SiteWithMatches, window?: PixelPresenterSize): Promise<OnlineSwarm> {
+async function openOnline(site: SiteWithMatches, window?: ScreenWindow): Promise<OnlineSwarm> {
     const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: NETWORK_CONDITIONS}), connection = {network, afterStep: () => undefined};
     const game = window === undefined ? await startOnlineTerminal(site, TERMINAL, connection) : await startOnlineWindow(site, window, connection);
     await takePlayerName(game.world, OWN_LONG_NAME);
@@ -346,8 +348,8 @@ async function checkWithoutMatches(): Promise<void> {
 }
 
 function expectFits(game: OnlineSwarm, panelName: string, what: string): void {
-    const outside = partsOutside(game.world, panelName, game.size), {columns, rows} = game.size;
-    expect(shownEntities(game.world, panelName).length === ONE && outside.length === NONE && fitsScreen(panelArea(game.world, panelName), columns, rows), `${what} fits ${columns.toFixed(ONE)}x${rows.toFixed(ONE)} (${overflowText(outside)})`);
+    const problems = problemsBesideCoveredEdges(game.world, panelName, game.size), outside = partsOutside(game.world, panelName, game.size), {columns, rows} = game.size;
+    expect(shownEntities(game.world, panelName).length === ONE && outside.length === NONE && problems === NO_PROBLEMS && fitsScreen(panelArea(game.world, panelName), columns, rows), `${what} fits ${columns.toFixed(ONE)}x${rows.toFixed(ONE)} (${overflowText(outside)}; ${problems})`);
 }
 
 function fillLocalTable({world}: OnlineSwarm): void {
@@ -357,7 +359,7 @@ function fillLocalTable({world}: OnlineSwarm): void {
     }
 }
 
-async function checkFit(label: string, window: PixelPresenterSize | undefined): Promise<void> {
+async function checkFit(label: string, window: ScreenWindow | undefined): Promise<void> {
     log(`--- the longest teams fit ${label}`);
     const site = newSite(), list = await openOnline(site, window);
     site.scores.list = fullTeams();
@@ -395,6 +397,7 @@ async function main(): Promise<void> {
     await checkWithoutMatches();
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
+    for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
     finishSwarmTest("swarm team scores integration test");
 }
 

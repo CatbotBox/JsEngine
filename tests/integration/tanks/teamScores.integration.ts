@@ -14,7 +14,6 @@ import {SaveData} from "../../../src/engine/saveData";
 import {TextColor} from "../../../src/engine/rendering";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {UiText} from "../../../src/engine/ui";
-import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {ServerMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import {BOT_TEAM, TankRound} from "../../../demo/tanks/scripts/components";
 import {HostedMode, requestTeamRetry} from "../../../demo/tanks/scripts/online/teamRequests";
@@ -29,9 +28,12 @@ import {KILLS, MAX_WAIT_FRAMES, NORMAL, PLAYER, startTanks, TERMINAL_LAYOUT} fro
 import type {TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
-import {fitsScreen, overflowText, panelArea, panelShown, partsOutside} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {ScreenWindow} from "../../support/phoneScreens";
+import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
 
+const NO_PROBLEMS = "";
 const NETWORK_SEED = 20261230;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
 const FRAME_MS = 1000 / 60;
@@ -70,7 +72,7 @@ const PLATES: readonly string[] = ["plate", "focusPlate"];
 const PLATE_RIM: ScreenUnits = {columns: 1, rows: 1};
 const NO_RIM: ScreenUnits = {columns: 0, rows: 0};
 
-const WINDOWS: readonly (readonly [label: string, size: PixelPresenterSize])[] = [
+const WINDOWS: readonly (readonly [label: string, size: ScreenWindow])[] = [
     ["1280x720", {widthPx: 1280, heightPx: 720}], ["1920x1080", {widthPx: 1920, heightPx: 1080}],
     ["a phone at 844x390", {widthPx: 1688, heightPx: 780}], ["a phone at 390x844", {widthPx: 780, heightPx: 1688}],
 ];
@@ -269,7 +271,7 @@ function fullTeams(survival: boolean): Reply {
     return json(pageOf(TEAM_COUNT, Array.from({length: TEN_ROWS}, (_, index) => row(index + ONE, index === ONE ? "Mia, Tom" : LONG_TEAM, topScore - index, details)), ownRow));
 }
 
-async function openOnline(site: SiteWithMatches, window?: PixelPresenterSize): Promise<TanksGame> {
+async function openOnline(site: SiteWithMatches, window?: ScreenWindow): Promise<TanksGame> {
     const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: NETWORK_CONDITIONS}), game = await startTanks({site, window, network, playerName: OWN_LONG_NAME});
     expect(await game.choose(TanksMenuAction.Records) && panelShown(game.world, RECORDS_PANEL) && await game.choose(TanksMenuAction.ShowOnlineRecords), "RECORDS opens, and ONLINE is chosen");
     return game;
@@ -320,12 +322,12 @@ async function checkWithoutMatches(): Promise<void> {
 }
 
 function expectFits({world}: TanksGame, screen: ScreenUnits, label: string): void {
-    const outside = partsOutside(world, RECORDS_PANEL, screen).filter(({name}) => !PLATES.includes(name)), rim = shownEntities(world, "plate").length > NONE ? PLATE_RIM : NO_RIM;
+    const problems = problemsBesideCoveredEdges(world, RECORDS_PANEL, screen), outside = partsOutside(world, RECORDS_PANEL, screen).filter(({name}) => !PLATES.includes(name)), rim = shownEntities(world, "plate").length > NONE ? PLATE_RIM : NO_RIM;
     const {x, y, width, height} = panelArea(world, RECORDS_PANEL), framed = {x: x - rim.columns, y: y - rim.rows, width: width + rim.columns * TWO, height: height + rim.rows * TWO};
-    expect(outside.length === NONE && fitsScreen(framed, screen.columns, screen.rows), `${label} fits ${screen.columns.toFixed(ONE)}x${screen.rows.toFixed(ONE)} with its frame (columns ${framed.x.toFixed(TWO)} to ${(framed.x + framed.width).toFixed(TWO)}; ${overflowText(outside)})`);
+    expect(outside.length === NONE && problems === NO_PROBLEMS && fitsScreen(framed, screen.columns, screen.rows), `${label} fits ${screen.columns.toFixed(ONE)}x${screen.rows.toFixed(ONE)} with its frame (columns ${framed.x.toFixed(TWO)} to ${(framed.x + framed.width).toFixed(TWO)}; ${overflowText(outside)}; ${problems})`);
 }
 
-async function checkFit(label: string, window: PixelPresenterSize | undefined): Promise<void> {
+async function checkFit(label: string, window: ScreenWindow | undefined): Promise<void> {
     log(`--- the longest teams fit ${label}`);
     const site = new SiteWithMatches(siteThatKeepsScores()), game = await openOnline(site, window), screen = window === undefined ? TERMINAL_LAYOUT : game.screenUnits(window);
     site.scores.list = fullTeams(false);
@@ -349,6 +351,7 @@ async function main(): Promise<void> {
     await checkWithoutMatches();
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
+    for (const phone of PHONE_SCREENS) await checkFit(phone.label, phone);
     finishTest("tanks team scores integration test");
 }
 
