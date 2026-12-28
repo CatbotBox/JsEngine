@@ -6,8 +6,7 @@ import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonSystem, UiB
 import {PlateStyle} from "../../art/plateArt";
 import {fineArtOf} from "../../art/tanksArt";
 import {isPlateBeside, paintPlate} from "./plateParts";
-import {UiPlates} from "./uiPlates";
-import type {UiPlate} from "./uiPlates";
+import {UiPlate, UiPlates} from "./uiPlates";
 
 const PLATE_NAME = "plate";
 const FOCUS_PLATE_NAME = "focusPlate";
@@ -18,6 +17,8 @@ const BEHIND = 0.5;
 const PLATE_INDEX = 0;
 const FOCUS_INDEX = 1;
 const PANEL_ROWS = {write: {box: UiBox}};
+const PLATE_ROWS = {write: {plate: UiPlate}};
+const WITH_DISABLED_ENTITIES = {includeEntity: true, includeDisabled: true} as const;
 
 function centredOffset(): UiOffset {
     return Object.assign(new UiOffset(), {anchorX: CENTRED, anchorY: CENTRED});
@@ -25,6 +26,7 @@ function centredOffset(): UiOffset {
 
 export class UiSkinSystem extends System {
     private _boxes = this.createEntityQuery([UiBox, UiRect]);
+    private _plates = this.createEntityQuery([UiPlate]);
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -49,6 +51,7 @@ export class UiSkinSystem extends System {
     onUpdate(): void {
         if (fineArtOf(this.world) === undefined) return;
         const plates = this.world.resources.getOrCreate(UiPlates);
+        this.takePlatesBack(plates);
         this._boxes.stream(PANEL_ROWS, {includeEntity: true}).consume(({entity, box}) => {
             if (box.border !== PANEL_BORDER) return Unchanged;
             if (plates.of(entity) === undefined) plates.ask(entity, TextColor.isDefault(box.background) ? PlateStyle.Badge : PlateStyle.Panel, TextColor.rgbOf(box.borderColor), true);
@@ -61,12 +64,24 @@ export class UiSkinSystem extends System {
         this.keepFocusPlate(plates);
     }
 
+    private takePlatesBack(plates: UiPlates): void {
+        this._plates.stream(PLATE_ROWS, WITH_DISABLED_ENTITIES).consume(({entity, plate}) => {
+            if (plate.entity === entity) return Unchanged;
+            plate.entity = entity;
+            plates.takeBack(plate);
+            return undefined;
+        });
+    }
+
     private keepPlate(plates: UiPlates, plate: UiPlate): void {
-        const entities = this.world.entityManager;
-        if (!entities.exists(plate.host)) {
+        if (!this.world.entityManager.exists(plate.host)) {
             this.dropPlateEntity(plate.entity);
             plates.drop(plate.host);
-        } else if (plate.entity === NULL_ENTITY) plate.entity = entities.createEntity(PLATE_NAME, this.plateComponents(plate.host));
+        } else if (plate.entity === NULL_ENTITY) this.createPlateEntity(plate, PLATE_NAME, this.plateComponents(plate.host));
+    }
+
+    private createPlateEntity(plate: UiPlate, name: string, components: readonly Component[]): void {
+        plate.entity = this.world.entityManager.createEntity(name, [plate, ...components]);
     }
 
     private dropPlateEntity(plate: Entity): void {
@@ -95,8 +110,8 @@ export class UiSkinSystem extends System {
         const focusPlate = plates.focus, host = this.panelOf(plates, this.world.resources.getOrCreate(UiFocus).focused);
         if (focusPlate.host === host) return;
         this.dropPlateEntity(focusPlate.entity);
-        focusPlate.host = host;
-        focusPlate.entity = host === NULL_ENTITY ? NULL_ENTITY : this.world.entityManager.createEntity(FOCUS_PLATE_NAME, [new Parent(host, FOCUS_INDEX), centredOffset(), new UiImage()]);
+        plates.focus = Object.assign(new UiPlate(), {host, style: PlateStyle.Focus});
+        if (host !== NULL_ENTITY) this.createPlateEntity(plates.focus, FOCUS_PLATE_NAME, [new Parent(host, FOCUS_INDEX), centredOffset(), new UiImage()]);
     }
 
     private panelOf(plates: UiPlates, focused: Entity): Entity {

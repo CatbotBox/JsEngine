@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {UiFocus, UiOffset} from "@jsengine/engine/ui";
 import type {InputEvent} from "@jsengine/engine/input";
 import {MS_PER_SECOND, Quaternions, Vec} from "@jsengine/engine/math";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale} from "@jsengine/engine/translation";
 import {MarbleAttractRuns, MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
 import type {TitleAttract} from "../generated/config";
@@ -72,8 +72,7 @@ export class MarbleTitleAttractSystem extends System {
     private readonly _rollAxis = Vec.alloc3();
     private readonly _roll = Vec.alloc4();
     private readonly _rotation = Vec.alloc4();
-    private _marble: Entity = NULL_ENTITY;
-    private _shown = HIDDEN;
+    private readonly _marble = new SpawnedPiece(this, "attractMarble");
     private _cut = true;
     private _awakeAnchorY = CENTRED;
     private _focusBeforeSleep: Entity = NULL_ENTITY;
@@ -105,9 +104,9 @@ export class MarbleTitleAttractSystem extends System {
             this.stop(attract);
             return;
         }
-        if (!this.world.entityManager.exists(this._marble)) {
+        if (!this._marble.exists) {
             this.stop(attract);
-            this.spawnMarble();
+            this._marble.spawn(requirePrefab(this._config.prefab, ATTRACT_PREFAB_FIELD, MARBLE_CONFIG_FILE));
             return;
         }
         this.refocusAfterWaking();
@@ -126,12 +125,6 @@ export class MarbleTitleAttractSystem extends System {
             if (wakesTitle(events[i], deadzone)) return true;
         }
         return false;
-    }
-
-    private spawnMarble(): void {
-        const prefab = requirePrefab(this._config.prefab, ATTRACT_PREFAB_FIELD, MARBLE_CONFIG_FILE);
-        this._marble = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).root;
-        this._shown = HIDDEN;
     }
 
     private tracks(): readonly GhostTrack[] {
@@ -164,7 +157,7 @@ export class MarbleTitleAttractSystem extends System {
             this.wakeTitle();
         }
         attract.playing = false;
-        this.show(HIDDEN);
+        this._marble.show(HIDDEN);
     }
 
     private sleepTitle(): void {
@@ -217,7 +210,7 @@ export class MarbleTitleAttractSystem extends System {
         this.tiltTowardAcceleration(attract, config, track);
         this._marbles.stream(MARBLE_ROWS, WITH_DISABLED).consume(this.placeMarble);
         this._cut = false;
-        this.show(SHOWN);
+        this._marble.show(SHOWN);
     }
 
     private tiltTowardAcceleration(attract: AttractPlayback, config: MarbleConfig, track: GhostTrack): void {
@@ -246,11 +239,5 @@ export class MarbleTitleAttractSystem extends System {
         Quaternions.qFromAxisAngleInto(this._roll, this._rollAxis, distance / radiusUnits);
         Quaternions.qMulInto(this._rotation, this._roll, this._rotation);
         Quaternions.qNormalizeInto(this._rotation, this._rotation);
-    }
-
-    private show(visible: boolean): void {
-        if (visible === this._shown || !this.world.entityManager.exists(this._marble)) return;
-        this._shown = visible;
-        commandBufferOf(this.world).setEnabledState(this._marble, visible);
     }
 }

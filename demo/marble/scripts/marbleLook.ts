@@ -1,4 +1,4 @@
-import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {ease, Ease, lerpPackedRgb} from "@jsengine/engine/animation";
 import {Vec} from "@jsengine/engine/math";
@@ -7,7 +7,7 @@ import {AfterPhysicsSystemGroup, TranslationAfterPhysicsSystem} from "@jsengine/
 import type {Color} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
 import {Marble, MarbleGhost} from "./components";
 import {fractionBetween} from "./fractions";
@@ -47,8 +47,7 @@ export class MarbleLookSystem extends System {
     private readonly landing = {xUnits: NO_DROP_UNITS, yUnits: NO_DROP_UNITS, zUnits: NO_DROP_UNITS};
     private readonly marbleUnits = Vec.alloc3();
     private readonly marbleRotation = Vec.alloc4();
-    private ghost: Entity = NULL_ENTITY;
-    private ghostShown = HIDDEN;
+    private readonly ghost = new SpawnedPiece(this, "marbleGhost");
     private hiddenMarble: Entity = NULL_ENTITY;
     private hiddenMesh: Mesh | undefined;
     private restColor: Color = NO_COLOR;
@@ -75,19 +74,14 @@ export class MarbleLookSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(MarbleState), config = this.world.resources.get(MarbleConfig);
         if (state.paused) return;
-        if (!this.world.entityManager.exists(this.ghost)) {
-            this.spawnGhost(config.respawnDrop);
+        if (!this.ghost.exists) {
+            this.ghost.spawn(requirePrefab(config.respawnDrop.ghostPrefab, GHOST_PREFAB_FIELD, MARBLE_CONFIG_FILE));
             return;
         }
         this.advanceDrop(state, config);
         const offset = dropInOffsetUnits(state, config.respawnDrop);
         this.lookAtMarbles(config, offset);
-        this.showGhost(offset > NO_DROP_UNITS);
-    }
-
-    private spawnGhost(drop: RespawnDrop): void {
-        this.ghost = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(drop.ghostPrefab, GHOST_PREFAB_FIELD, MARBLE_CONFIG_FILE)).root;
-        this.ghostShown = HIDDEN;
+        this.ghost.show(offset > NO_DROP_UNITS);
     }
 
     private advanceDrop(state: MarbleState, config: MarbleConfig): void {
@@ -144,11 +138,5 @@ export class MarbleLookSystem extends System {
         this.hiddenMarble = NULL_ENTITY;
         this.hiddenMesh = undefined;
         return true;
-    }
-
-    private showGhost(visible: boolean): void {
-        if (visible === this.ghostShown) return;
-        this.ghostShown = visible;
-        commandBufferOf(this.world).setEnabledState(this.ghost, visible);
     }
 }

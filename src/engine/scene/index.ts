@@ -101,6 +101,8 @@ export {PrefabSpawner, prefabSpawnerOf} from "./prefabSpawner";
 export {PrefabTemplate, SpawnedPrefab} from "./prefabTemplate";
 export type {PrefabSourcePathReceiver} from "./prefabSpawner";
 export type {PrefabSpawnerSettings} from "./prefabCompiler";
+export {NamedPiece, SpawnedPiece} from "./spawnedPiece";
+export {NAMED_PIECE_SCHEMA_ENTRY} from "./spawnedPieceSchema";
 export {
     DATA_ASSET_FILE_SUFFIX,
     DATA_ASSET_FORMAT,
