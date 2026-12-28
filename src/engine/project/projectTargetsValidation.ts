@@ -5,7 +5,7 @@ import {ANY_FREE_PORT, INSTALLABLE_TARGET, isPixelScale, isPort, MAX_PORT, PROJE
 import type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTargetSettings, WebTargetSettings} from "./projectTargets";
 
 const TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY];
-const INSTALLABLE_TARGET_SETTING_KEYS: readonly string[] = [...TARGET_SETTING_KEYS, TARGET_INSTALLABLE_KEY];
+const INSTALLABLE_TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_INSTALLABLE_KEY];
 const SERVER_SETTING_KEYS: readonly string[] = [SERVER_PORT_KEY];
 
 type JsonFields = {readonly [key: string]: unknown};
