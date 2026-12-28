@@ -26,6 +26,7 @@ export class MatchVisitorSocket {
     public readonly messages: Uint8Array[] = [];
     public closeCode: number | undefined;
     public isOpen = false;
+    public hasEnded = false;
     private readonly socket: WebSocket;
 
     public constructor(url: string, headers: HeaderValues) {
@@ -33,8 +34,11 @@ export class MatchVisitorSocket {
         socket.binaryType = "arraybuffer";
         socket.onopen = () => this.isOpen = true;
         socket.onmessage = ({data}) => this.messages.push(new Uint8Array(data as ArrayBuffer));
-        socket.onclose = ({code}) => this.closeCode = code;
-        socket.onerror = () => undefined;
+        socket.onclose = ({code}) => {
+            this.closeCode = code;
+            this.hasEnded = true;
+        };
+        socket.onerror = () => this.hasEnded ||= !this.isOpen;
         this.socket = socket;
     }
 

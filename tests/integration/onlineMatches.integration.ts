@@ -71,7 +71,7 @@ const {CountPlayers, Finish, BreakDown, Hang, Flood, FloodErrors, FloodSite, Fil
 recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
 
 function closed(socket: MatchVisitorSocket, deadlineMs: number = SOON_MS): Promise<boolean> {
-    return waitUntil(() => socket.closeCode !== undefined, deadlineMs);
+    return waitUntil(() => socket.hasEnded, deadlineMs);
 }
 
 function kill(processes: readonly number[]): void {
