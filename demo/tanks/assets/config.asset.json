@@ -2304,7 +2304,7 @@
         "fire": {
           "keys": "Space",
           "pad": "SOUTH/RB",
-          "touch": "FIRE"
+          "touch": "auto"
         },
         "pause": {
           "keys": "Esc",

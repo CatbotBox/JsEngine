@@ -777,6 +777,14 @@ describe("TouchControlsOverlay track levers", () => {
         expect(padEvents().slice(beforeButton + 1)).toEqual([padUp(South, TOUCH_CONTROLS_PAD)]);
     });
 
+    test("a finger that slides from a lever over the pause button does not pause", () => {
+        const {page, right, padEvents} = leversInstalled();
+        page.button("START").rect = {left: 0, top: 0, width: CONTAINER_RECT.width, height: CONTAINER_RECT.height + STICK_RECT.height};
+        point(right, "pointerdown");
+        point(right, "pointermove", FINGER, 0, -LEVER_TRAVEL_PX);
+        expect(padEvents().some(event => event.type === "gamepadButton")).toBe(false);
+    });
+
     test("held levers are released when the layout changes, and the buttons sit above them", () => {
         const {page, left, overlay, padEvents} = leversInstalled();
         expect(page.shownWithClass(CLASSES.buttonsAboveLever).length).toBe(1);

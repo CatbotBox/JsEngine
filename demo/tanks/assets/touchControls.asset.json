@@ -11,10 +11,6 @@
     "rightStickLabel": "RIGHT",
     "buttons": [
       {
-        "button": "South",
-        "label": "FIRE"
-      },
-      {
         "button": "Start",
         "label": "PAUSE"
       }

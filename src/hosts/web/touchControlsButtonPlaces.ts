@@ -9,7 +9,7 @@ export function hasTrackLevers({leftStick, leftStickStyle}: TouchControlsLayout)
     return leftStick && leftStickStyle === TouchStickStyle.TrackLevers;
 }
 
-export function isPauseButton({button}: TouchControlsLayoutButton): boolean {
+export function isPauseButton({button}: Pick<TouchControlsLayoutButton, "button">): boolean {
     return button === PAUSE_BUTTON;
 }
 

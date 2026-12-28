@@ -156,7 +156,7 @@ its middle and it points up at once, which is what aiming needs. Without a right
 
 A tank can have two levers instead of a stick, one for each track. Write `"leftStickStyle": "TrackLevers"`. Both levers up drives
 ahead, one up and one down turns on the spot. Your game still reads the left stick, so its code stays the same. A thumb that slides from
-a lever onto a button presses it and keeps the lever pushed.
+a lever onto a button presses it and keeps the lever pushed; only the pause button (`Start`) needs its own tap.
 
 ## Name the right button
 

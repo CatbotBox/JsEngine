@@ -18,7 +18,7 @@ import type {
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {groupedButtonsOf, hasTrackLevers, isMainButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {groupedButtonsOf, hasTrackLevers, isMainButton, isPauseButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesBand, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
@@ -532,6 +532,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     public leverFingerMoved(event: TouchPointerEvent): void {
         consume(event);
         for (const button of this.buttons) {
+            if (isPauseButton(button)) continue;
             const over = contains(button.element.getBoundingClientRect(), event.clientX, event.clientY);
             if (over && !button.pointers.has(event.pointerId)) this.pressButton(button, event.pointerId);
             else if (!over) this.liftFromButton(button, event.pointerId);

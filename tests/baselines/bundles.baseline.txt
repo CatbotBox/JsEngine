@@ -17,11 +17,11 @@ demo/3d web gpu page: 47 modules, 39265 bytes minified
 demo/3d web gpu worker: 541 modules, 658557 bytes minified
 demo/swarm terminal cells main: 932 modules, 1034950 bytes minified
 demo/swarm web all bootstrap: 9 modules, 2872 bytes minified
-demo/swarm web cells page: 88 modules, 99480 bytes minified
+demo/swarm web cells page: 88 modules, 99498 bytes minified
 demo/swarm web cells worker: 927 modules, 1033099 bytes minified
-demo/swarm web pixels page: 90 modules, 93713 bytes minified
+demo/swarm web pixels page: 90 modules, 93731 bytes minified
 demo/swarm web pixels worker: 961 modules, 1063670 bytes minified
-demo/swarm web gpu page: 92 modules, 94363 bytes minified
+demo/swarm web gpu page: 92 modules, 94381 bytes minified
 demo/swarm web gpu worker: 1013 modules, 1153789 bytes minified
 demo/widgets terminal cells main: 661 modules, 693579 bytes minified
 demo/widgets web all bootstrap: 9 modules, 2966 bytes minified
@@ -41,28 +41,28 @@ demo/audio web gpu page: 58 modules, 52320 bytes minified
 demo/audio web gpu worker: 402 modules, 467578 bytes minified
 demo/marble terminal cells main: 814 modules, 946397 bytes minified
 demo/marble web all bootstrap: 9 modules, 2875 bytes minified
-demo/marble web cells page: 88 modules, 99487 bytes minified
+demo/marble web cells page: 88 modules, 99505 bytes minified
 demo/marble web cells worker: 816 modules, 955734 bytes minified
-demo/marble web pixels page: 90 modules, 93720 bytes minified
+demo/marble web pixels page: 90 modules, 93738 bytes minified
 demo/marble web pixels worker: 843 modules, 982894 bytes minified
-demo/marble web gpu page: 92 modules, 94371 bytes minified
+demo/marble web gpu page: 92 modules, 94389 bytes minified
 demo/marble web gpu worker: 897 modules, 1077502 bytes minified
 demo/shopkeeper terminal cells main: 660 modules, 746200 bytes minified
 demo/shopkeeper web all bootstrap: 9 modules, 2887 bytes minified
-demo/shopkeeper web cells page: 88 modules, 99490 bytes minified
+demo/shopkeeper web cells page: 88 modules, 99508 bytes minified
 demo/shopkeeper web cells worker: 661 modules, 755374 bytes minified
-demo/shopkeeper web pixels page: 88 modules, 93400 bytes minified
+demo/shopkeeper web pixels page: 88 modules, 93418 bytes minified
 demo/shopkeeper web pixels worker: 684 modules, 777910 bytes minified
-demo/shopkeeper web gpu page: 89 modules, 93934 bytes minified
+demo/shopkeeper web gpu page: 89 modules, 93952 bytes minified
 demo/shopkeeper web gpu worker: 737 modules, 868420 bytes minified
-demo/tanks terminal cells main: 922 modules, 1095568 bytes minified
+demo/tanks terminal cells main: 923 modules, 1096126 bytes minified
 demo/tanks web all bootstrap: 9 modules, 2872 bytes minified
-demo/tanks web cells page: 88 modules, 99480 bytes minified
-demo/tanks web cells worker: 915 modules, 1093353 bytes minified
-demo/tanks web pixels page: 88 modules, 93390 bytes minified
-demo/tanks web pixels worker: 951 modules, 1123318 bytes minified
-demo/tanks web gpu page: 89 modules, 93919 bytes minified
-demo/tanks web gpu worker: 1008 modules, 1217401 bytes minified
+demo/tanks web cells page: 88 modules, 99498 bytes minified
+demo/tanks web cells worker: 916 modules, 1093911 bytes minified
+demo/tanks web pixels page: 88 modules, 93408 bytes minified
+demo/tanks web pixels worker: 952 modules, 1123875 bytes minified
+demo/tanks web gpu page: 89 modules, 93937 bytes minified
+demo/tanks web gpu worker: 1009 modules, 1217959 bytes minified
 src/editor/app terminal cells main: 1778 modules, 2092361 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
@@ -762,6 +762,7 @@ src/editor/app web gpu worker: 1896 modules, 2249684 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts: 57,60,62,64
   demo/tanks/scripts/tankKinds.ts: 57,60,62,64
   demo/tanks/scripts/tankWeaponSystem.ts: 57,60,62,64
+  demo/tanks/scripts/touchAutoFireSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/controls/controlsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/controls/controlsPage.ts: 57,60,62,64
   demo/tanks/scripts/ui/controls/controlsText.ts: 57,60,62,64

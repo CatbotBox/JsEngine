@@ -14,7 +14,7 @@ import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {RumbleConfig} from "../../../demo/tanks/generated/config";
-import {Crate, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
+import {Crate, isAlive, NO_PLAYER, READY_TO_FIRE, Tank} from "../../../demo/tanks/scripts/components";
 import {signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
 import {OwnShellImpacts} from "../../../demo/tanks/scripts/fx/ownShellImpacts";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -42,6 +42,7 @@ const NO_IMPACTS = 0;
 const FIRE_HOLD_FRAMES = 3;
 const SHELL_FLIGHT_FRAMES = 3 * FRAMES_PER_SECOND;
 const LAST_CRATE_HIT_POINT = 1;
+const AUTO_FIRE_FRAMES = 2 * FRAMES_PER_SECOND;
 const HELD = true;
 const NO_CRATE = -1;
 const RELEASED = false;
@@ -175,6 +176,38 @@ async function checkStartPauses(game: PadGame): Promise<void> {
     expect(!driver.state.paused && !driver.menuShows(TanksMenuAction.Resume), "Start again resumes");
 }
 
+function ownNextFireTick(world: DebugWorld): number {
+    let tick = READY_TO_FIRE;
+    withTanks(world, tank => {
+        if (tank.playerNumber !== NO_PLAYER) tick = tank.nextFireTick;
+    });
+    return tick;
+}
+
+async function shotsDuring(game: PadGame, frames: number): Promise<number> {
+    let shots = 0, nextFireTick = ownNextFireTick(game.driver.world);
+    for (let frame = 0; frame < frames; frame++) {
+        await game.driver.step();
+        const tick = ownNextFireTick(game.driver.world);
+        if (tick > nextFireTick) shots++;
+        nextFireTick = tick;
+    }
+    return shots;
+}
+
+async function checkTouchFiresByItself(game: PadGame): Promise<void> {
+    log("--- on a touch screen the tank fires by itself");
+    const driver = game.driver;
+    const padShots = await shotsDuring(game, AUTO_FIRE_FRAMES);
+    driver.connectTouchControls();
+    const touchShots = await shotsDuring(game, AUTO_FIRE_FRAMES);
+    driver.tapPad(GamepadButton.DPadUp);
+    await driver.step(SETTLE_FRAMES);
+    const laterPadShots = await shotsDuring(game, AUTO_FIRE_FRAMES);
+    expect(padShots === 0 && touchShots > 1 && laterPadShots === 0, `the tank fires again and again on touch and only on request on a gamepad (${padShots}, ${touchShots}, ${laterPadShots} shots)`);
+    await driver.step(SHELL_FLIGHT_FRAMES);
+}
+
 async function checkRumble(game: PadGame): Promise<void> {
     log("--- rumble: strong on the player's death, light on a kill, very light on a crate the player breaks");
     const driver = game.driver, feel = driver.config.feel, world = driver.world;
@@ -216,6 +249,7 @@ async function main(): Promise<void> {
     const game = await startGame();
     await checkAnalogueStick(game);
     await checkStartPauses(game);
+    await checkTouchFiresByItself(game);
     await checkRumble(game);
     game.driver.world.stop();
     finishTest("tanks gamepad integration test");
