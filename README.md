@@ -74,6 +74,9 @@ type in the address that the host's game shows. The port opens when somebody pre
 and the host's firewall has to let it through. It is `targets.server.port` in `jsengine.project.json`: 7790 in Tanks, 7777
 in Swarm. If you use the editor through an SSH tunnel, forward that port as well.
 
+Over the internet no address is needed: `jsengine serve --prod` finds matches for the players of its web pages.
+[Serve games to friends](docs/guides/serve-to-friends.md#play-together) explains it.
+
 ### Splash screen
 
 Set `"splash"` in `jsengine.project.json` to show a screen before the start scene. `true` shows the engine logo and
