@@ -47,7 +47,7 @@ export class NameMenuSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(NameMenuState);
+        this.world.resources.getOrCreate(NameMenuState);
     }
 
     onUpdate(): void {
@@ -56,18 +56,18 @@ export class NameMenuSystem extends System {
             this._shownDevice = undefined;
             if (state.wantedPrefab !== undefined) state.root = this._menu.openOver(state.wantedPrefab).root;
         } else if (this._menu.isSpawned) {
+            if (this._shownDevice === undefined) this.begin(state);
             state.wantedPrefab = undefined;
             this.run();
         }
     }
 
     private run(): void {
-        if (this._shownDevice === undefined) this.begin();
         if (!this.takesTypedText()) this.followMenu();
         if (this._menu.isOpen) this.followDevice();
     }
 
-    private begin(): void {
+    private begin(state: NameMenuState): void {
         const world = this.world, settings = leaderboardSettingsOf(world), entityManager = this.entityManager;
         this._field = this.entityWith(NameMenuField);
         this._letters = this.entityWith(NameMenuLetters);
@@ -75,7 +75,9 @@ export class NameMenuSystem extends System {
             const button = entityManager.getComponent<NameMenuButton>(entity, NameMenuButton);
             return button !== undefined && isChoice(button);
         });
-        beginName(this.textField(), leaderboardsOf(world).playerName);
+        const field = this.textField();
+        beginName(field, state.wantedPrefab === undefined ? field.text : leaderboardsOf(world).playerName);
+        state.root = this._menu.root;
         for (const entity of this._menu.entities) {
             const role = entityManager.getComponent<NameMenuText>(entity, NameMenuText)?.role;
             if (role !== undefined) writeUiText(world, entity, role === NameMenuTextRole.Heading ? settings.nameHeading : settings.nameNote);

@@ -15,12 +15,15 @@ import {SaveData} from "../../saveData/saveData";
 import {PrefabAsset} from "../../scene/prefabAsset";
 import {prefabSpawnerOf} from "../../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
+import type {SceneAssetLoader} from "../../scene/sceneAssets";
 import type {SceneEntityRecord} from "../../scene/sceneDocument";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
 import {keyDown, keyUp, padAxis, padConnected, padDown, padUp, pointerMove, REPEATED, touchDown, touchUp} from "../../testing/inputEvents";
 import {sceneOf} from "../../testing/sceneDocuments";
+import {entitiesByName, reloadUiWorld} from "../../testing/reloadedUiWorld";
 import {createUiTestWorld, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import type {UiTestWorld} from "../../testing/uiTestRig";
 import {UI_BUTTON_SYSTEMS} from "../../ui/controls/uiButtonSystem";
 import {GameMenu} from "../../ui/gameMenu/gameMenu";
 import {MenuCue, MenuCues} from "../../ui/gameMenu/menuCues";
@@ -49,6 +52,7 @@ const NO_NAME = "";
 const LONGEST_NAME = "Twelve chars";
 const ROOT = {Parent: {entity: 1}};
 const COLUMN = {UiLayout: {direction: "column"}};
+const LETTER = "letter";
 const LETTER_FILE = "letter.prefab.json";
 
 function onPad(button: GamepadButton, ...keys: readonly Key[]): InputActionDefinition {
@@ -61,7 +65,7 @@ const MENU_KEYS = inputMapOf({
     menuConfirm: onPad(GamepadButton.South), menuBack: onPad(GamepadButton.East), pause: onPad(GamepadButton.Start, Key.Escape, Key.P), restart: onPad(GamepadButton.North, Key.R),
 });
 
-const LETTER_PREFAB = new PrefabAsset(LETTER_FILE, sceneOf({name: "letter", components: {UiText: {}, UiSize: {widthMode: "fixed", width: 6}, UiButton: {}, NameMenuButton: {action: "Letter"}}}));
+const LETTER_PREFAB = new PrefabAsset(LETTER_FILE, sceneOf({name: LETTER, components: {UiText: {}, UiSize: {widthMode: "fixed", width: 6}, UiButton: {}, NameMenuButton: {action: "Letter"}}}));
 
 function choice(name: string, fields: Readonly<Record<string, string>>): Partial<SceneEntityRecord> {
     return {name, components: {Parent: {entity: 6}, UiText: {text: ` ${name} `}, UiButton: {}, NameMenuButton: fields}};
@@ -83,6 +87,10 @@ const CALLER_PREFAB = new PrefabAsset("caller.prefab.json", sceneOf(
     {name: "NAME", components: {...ROOT, UiText: {text: "NAME"}, UiButton: {}, CoopMenuButton: {action: "Host"}}},
 ));
 
+function letterAssetsOf({platform}: World): SceneAssetLoader {
+    return {...platformSceneAssetLoader({files: platform.files, inflate: platform.inflate}), loadPrefab: () => LETTER_PREFAB};
+}
+
 class Caller extends WorldSource {
     public constructor(world: World) {
         super(world);
@@ -92,21 +100,20 @@ class Caller extends WorldSource {
 class Player {
     private readonly cues: MenuCues;
 
-    private constructor(public readonly world: World, public readonly leaderboards: Leaderboards) {
-        this.cues = world.resources.getOrCreate(MenuCues);
+    private constructor(private readonly rig: UiTestWorld, public readonly leaderboards: Leaderboards) {
+        this.cues = this.world.resources.getOrCreate(MenuCues);
     }
 
     public static async named(name: string): Promise<Player> {
-        const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...LAST_INPUT_DEVICE_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...NAME_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
-        const assets = platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate});
-        prefabSpawnerOf(world, engineRegistry(), {...assets, loadPrefab: () => LETTER_PREFAB});
+        const rig = createUiTestWorld([...GAMEPAD_SYSTEMS, ...LAST_INPUT_DEVICE_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...NAME_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT), {world} = rig;
+        prefabSpawnerOf(world, engineRegistry(), letterAssetsOf(world));
         world.resources.insert(MENU_KEYS);
         const saveData = world.resources.insert(await SaveData.open(new MemorySaveDataStore())), settings = world.resources.insert(testLeaderboardSettings());
         const leaderboards = world.resources.insert(new Leaderboards({site: new ScriptedSite(), settings, saveData}));
         if (name !== NO_NAME) leaderboards.rename(name);
         await leaderboards.settled();
         world.resources.getOrCreate(Input).enqueue(padConnected());
-        return new Player(world, leaderboards).settle();
+        return new Player(rig, leaderboards).settle();
     }
 
     public open(): this {
@@ -120,8 +127,18 @@ class Player {
     }
 
     public openWithTouch(): this {
-        this.step([touchDown(SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1), touchUp(SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1)]);
+        this.touchCorner();
         return this.open();
+    }
+
+    public touchCorner(): void {
+        this.step([touchDown(SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1), touchUp(SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1)]);
+    }
+
+    public async reloaded(): Promise<Player> {
+        const player = await Player.named(this.leaderboards.playerName);
+        reloadUiWorld(this.world, player.rig, letterAssetsOf(player.world));
+        return player.settle();
     }
 
     public settle(): this {
@@ -155,6 +172,10 @@ class Player {
         return [...this.step([touchDown(x, y)]), ...this.step([touchUp(x, y)])];
     }
 
+    public get world(): World {
+        return this.rig.world;
+    }
+
     public get isOpen(): boolean {
         return isNameMenuOpen(this.world);
     }
@@ -171,12 +192,16 @@ class Player {
         return this.shownPart(name, UiText)?.text;
     }
 
+    public get keyCount(): number {
+        return entitiesByName(this.world).get(LETTER)?.length ?? 0;
+    }
+
     public get showsLetters(): boolean {
         return this.shownPart("A", UiText) !== undefined;
     }
 
     private nameOf(entity: Entity): string | undefined {
-        const entityManager = this.world.entityManager, isKey = entityManager.nameOf(entity) === "letter";
+        const entityManager = this.world.entityManager, isKey = entityManager.nameOf(entity) === LETTER;
         return isKey ? entityManager.getComponent<UiText>(entity, UiText)?.text : entityManager.nameOf(entity);
     }
 
@@ -367,4 +392,15 @@ describe("NameMenuSystem", () => {
         expect(() => player.settle()).toThrow("NameMenuLetters.letterPrefab");
         expect(new NameMenuButton().cue).toBe(MenuCue.None);
     });
+});
+
+test("after a reload the open dialog keeps the typed letters, has each key once, and still types and saves", async () => {
+    const opened = (await Player.named(NO_NAME)).openWithTouch();
+    opened.tap("B");
+    const player = await opened.reloaded();
+    player.touchCorner();
+    player.tap("O");
+    expect([player.isOpen, player.keyCount, player.name]).toEqual([true, opened.keyCount, "Bo"]);
+    player.tap("SAVE");
+    expect([player.isOpen, player.leaderboards.playerName]).toEqual([false, "Bo"]);
 });
