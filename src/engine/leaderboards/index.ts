@@ -13,8 +13,8 @@ export type {LeaderboardKey} from "./leaderboardSettings";
 export {Leaderboards, LeaderboardListState, leaderboardsOf, ScoreSendState} from "./leaderboards";
 export type {LeaderboardList, LeaderboardsOptions, SentScore} from "./leaderboards";
 export {LEADERBOARD_SYSTEMS} from "./leaderboardSystems";
-export {ordinalText, playerNameText, scoreLineText, scoreResultOf, teamResultOf} from "./leaderboardTexts";
-export type {ScoreResult} from "./leaderboardTexts";
+export {boardResultOf, ordinalText, playerNameText, scoreLineText, scoreResultOf, teamResultOf} from "./leaderboardTexts";
+export type {BoardResult, ScoreResult} from "./leaderboardTexts";
 export {REFRESH_REST_MS, RestedRefresh} from "./restedRefresh";
 export {JSON_CONTENT_TYPE, ONLINE_FOLDER} from "../online/onlineAddress";
 export {

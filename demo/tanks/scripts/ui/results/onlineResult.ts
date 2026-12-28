@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {declaredGroupOf, LeaderboardPlayers, leaderboardSettingsOf, leaderboardsOf, scoreResultOf, teamResultOf} from "@jsengine/engine/leaderboards";
-import type {LeaderboardKey, ScoreResult} from "@jsengine/engine/leaderboards";
+import {boardResultOf, leaderboardsOf} from "@jsengine/engine/leaderboards";
+import type {BoardResult, LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
 import {TANKS_CATEGORY} from "../../components";
@@ -11,7 +11,6 @@ import type {TanksMenu} from "../menu/menuPage";
 
 const NO_TEXT = "";
 const NO_REVISION = -1;
-const NO_RESULT: ScoreResult = {lineText: NO_TEXT, needsName: false};
 const SENTENCE_BREAK = ". ";
 const LINE_BREAK = ".\n";
 
@@ -19,8 +18,8 @@ export class TanksOnlineResultLine extends Component {
     public static readonly category = TANKS_CATEGORY;
 }
 
-function isTeamBoard(world: World, board: LeaderboardKey | undefined): boolean {
-    return board !== undefined && declaredGroupOf(leaderboardSettingsOf(world).groups, board)?.players === LeaderboardPlayers.Team;
+function resultOf(world: World): BoardResult {
+    return boardResultOf(world, tanksProgressOf(world).runBoard);
 }
 
 export class OnlineResult {
@@ -38,7 +37,7 @@ export class OnlineResult {
 
     public nameMenuTakesInput(world: World): boolean {
         const phase = this._nameMenu.phaseIn(world);
-        if (phase === NameMenuPhase.JustClosed && !this.resultOf(world).needsName) this._menu.focus(TanksMenuAction.Retry);
+        if (phase === NameMenuPhase.JustClosed && !resultOf(world).needsName) this._menu.focus(TanksMenuAction.Retry);
         return phase !== NameMenuPhase.Closed;
     }
 
@@ -47,17 +46,11 @@ export class OnlineResult {
         if (!this._menu.isSpawned || (revision === this._shownRevision && board === this._shownBoard)) return;
         this._shownRevision = revision;
         this._shownBoard = board;
-        const {lineText, needsName} = this.resultOf(world), nameButton = this._menu.buttonOf(TanksMenuAction.EnterName), settings = leaderboardSettingsOf(world);
+        const {lineText, needsName, nameButtonText} = resultOf(world), nameButton = this._menu.buttonOf(TanksMenuAction.EnterName);
         this._menu.write(TanksOnlineResultLine, lineText.replace(SENTENCE_BREAK, LINE_BREAK));
         this._menu.show(TanksOnlineResultLine, lineText !== NO_TEXT);
-        writeUiText(world, nameButton, isTeamBoard(world, board) ? settings.teamNeedsName : settings.needsName);
+        writeUiText(world, nameButton, nameButtonText);
         showUiNode(world, nameButton, needsName);
         if (!needsName && this._menu.focusedAction() === TanksMenuAction.EnterName) this._menu.focus(TanksMenuAction.Retry);
-    }
-
-    private resultOf(world: World): ScoreResult {
-        const board = tanksProgressOf(world).runBoard;
-        if (board === undefined) return NO_RESULT;
-        return isTeamBoard(world, board) ? teamResultOf(world, board) : scoreResultOf(world, board);
     }
 }

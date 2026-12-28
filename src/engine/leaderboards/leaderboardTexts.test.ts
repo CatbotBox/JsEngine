@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
-import {ordinalText, scoreLineText, scoreResultOf, teamResultOf} from "./leaderboardTexts";
+import {boardResultOf, ordinalText, scoreLineText, scoreResultOf, teamResultOf} from "./leaderboardTexts";
+import {leaderboardSettingsOf} from "./leaderboardSettings";
 import {connectedRig, COURSE_ONE, GEMS, heldReply, json, leaderboardRig, pageOf, row, ScriptedSite, TEAM_HARD, unreachable, WAVE} from "./leaderboardTestRig";
 import type {Reply} from "./leaderboardTestRig";
 
@@ -89,5 +90,14 @@ describe("leaderboard texts", () => {
         leaderboards.rename(MIA);
         await leaderboards.settled();
         expect(teamResultOf(world, TEAM_HARD)).toEqual({lineText: "", needsName: false});
+    });
+
+    test("the result of a board is the player's or the team's, with the words of its name button", async () => {
+        const site = new ScriptedSite(), {world, leaderboards} = await leaderboardRig(site), settings = leaderboardSettingsOf(world);
+        leaderboards.submit(COURSE_ONE, 5000, GEMS);
+        await leaderboards.settled();
+        expect(boardResultOf(world, COURSE_ONE)).toEqual({...scoreResultOf(world, COURSE_ONE), nameButtonText: settings.needsName});
+        expect(boardResultOf(world, TEAM_HARD)).toEqual({...teamResultOf(world, TEAM_HARD), nameButtonText: settings.teamNeedsName});
+        expect(boardResultOf(world, undefined)).toEqual({lineText: "", needsName: false, nameButtonText: ""});
     });
 });
