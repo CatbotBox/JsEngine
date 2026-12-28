@@ -1068,7 +1068,7 @@
       "start": {
         "keys": "WASD or the arrows tilt the board: roll the marble to the checkered flag",
         "pad": "The left stick tilts the board: roll the marble to the checkered flag",
-        "touch": "Stick or TILT the phone: roll to the checkered flag"
+        "touch": "Roll to the flag: use the stick, or press TILT and lean"
       }
     },
     "checkpointText": "Checkpoint!",

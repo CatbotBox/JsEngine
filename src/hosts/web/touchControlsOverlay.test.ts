@@ -22,7 +22,7 @@ import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
-import {TILT_LABEL} from "./touchTiltToggle";
+import {NO_TILT_READINGS_LABEL, TILT_BLOCKED_LABEL, TILT_LABEL, TILT_ON_LABEL} from "./touchTiltToggle";
 
 const STICK_RADIUS_PX = 50;
 const STICK_RECT: TouchOverlayRect = {left: 20, top: 300, width: 2 * STICK_RADIUS_PX, height: 2 * STICK_RADIUS_PX};
@@ -528,8 +528,8 @@ describe("TouchControlsOverlay focus", () => {
 });
 
 const LEFT_GYRO = {gyro: gyroLayout({stick: TouchGyroStick.Left})};
-const NEUTRAL_BETA = 40;
-const NEUTRAL_GAMMA = -5;
+const NEUTRAL_BETA = 0;
+const NEUTRAL_GAMMA = 0;
 const PAST_FULL_DEGREES = 30;
 const HALF_TILT_DEGREES = DEFAULT_GYRO_DEADZONE_DEGREES + (DEFAULT_GYRO_FULL_TILT_DEGREES - DEFAULT_GYRO_DEADZONE_DEGREES) * HALF;
 
@@ -582,6 +582,21 @@ describe("TouchControlsOverlay tilt", () => {
         tap();
         expect(padEvents()).toEqual([axis(LeftY, 1), axis(LeftY, HALF), axis(LeftY, 0)]);
         expect([listening(), toggleHas(CLASSES.tiltOn)]).toEqual([false, false]);
+    });
+
+    test("the toggle says whether tilt is off, on, on without any readings, or blocked", async () => {
+        const {page, tap, tiltTo} = tiltInstalled(), shown = [page.tilt.textContent];
+        tap();
+        shown.push(page.tilt.textContent);
+        tiltTo(0, 0);
+        shown.push(page.tilt.textContent);
+        tap();
+        shown.push(page.tilt.textContent);
+        expect(shown).toEqual([TILT_LABEL, NO_TILT_READINGS_LABEL, TILT_ON_LABEL, TILT_LABEL]);
+        const blocked = tiltInstalled(new FakeSensor("denied"));
+        blocked.tap();
+        await Promise.resolve();
+        expect(blocked.page.tilt.textContent).toBe(TILT_BLOCKED_LABEL);
     });
 
     test("a touch toggles on touchend only, so its pointerup does not toggle a second time; a mouse toggles on pointerup", () => {

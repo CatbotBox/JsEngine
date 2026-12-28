@@ -16,6 +16,7 @@ const TURNED_LEFT = 1;
 const UPSIDE_DOWN = 2;
 const CENTERED = 0;
 const UNIT_RADIUS = 1;
+const RADIANS_PER_DEGREE = Math.PI / HALF_TURN_DEGREES;
 const NORMAL_SIGN = 1;
 const INVERTED_SIGN = -1;
 
@@ -33,27 +34,34 @@ export function screenQuarterTurns(angleDegrees: number): number {
     return turns < UPRIGHT ? turns + QUARTER_TURNS_PER_TURN : turns;
 }
 
-export function screenTiltInto(betaDegrees: number, gammaDegrees: number, angleDegrees: number, into: StickDeflection): StickDeflection {
+function turnedToScreenInto(towardDeviceRight: number, towardDeviceBottom: number, angleDegrees: number, into: StickDeflection): StickDeflection {
     switch (screenQuarterTurns(angleDegrees)) {
         case UPRIGHT:
-            into.x = gammaDegrees;
-            into.y = betaDegrees;
+            into.x = towardDeviceRight;
+            into.y = towardDeviceBottom;
             break;
         case TURNED_LEFT:
-            into.x = betaDegrees;
-            into.y = -gammaDegrees;
+            into.x = towardDeviceBottom;
+            into.y = -towardDeviceRight;
             break;
         case UPSIDE_DOWN:
-            into.x = -gammaDegrees;
-            into.y = -betaDegrees;
+            into.x = -towardDeviceRight;
+            into.y = -towardDeviceBottom;
             break;
         default:
-            into.x = -betaDegrees;
-            into.y = gammaDegrees;
+            into.x = -towardDeviceBottom;
+            into.y = towardDeviceRight;
             break;
     }
-    into.x = withoutNegativeZero(into.x);
-    into.y = withoutNegativeZero(into.y);
+    return into;
+}
+
+export function screenTiltInto(betaDegrees: number, gammaDegrees: number, angleDegrees: number, into: StickDeflection): StickDeflection {
+    const beta = betaDegrees * RADIANS_PER_DEGREE, gamma = gammaDegrees * RADIANS_PER_DEGREE;
+    const gravityIntoBack = Math.cos(beta) * Math.cos(gamma);
+    const gravity = turnedToScreenInto(Math.cos(beta) * Math.sin(gamma), Math.sin(beta), angleDegrees, into);
+    into.y = withoutNegativeZero(Math.atan2(gravity.y, gravityIntoBack) / RADIANS_PER_DEGREE);
+    into.x = withoutNegativeZero(Math.asin(gravity.x) / RADIANS_PER_DEGREE);
     return into;
 }
 
@@ -61,9 +69,8 @@ function directionSign(direction: TouchGyroDirection): number {
     return direction === TouchGyroDirection.Inverted ? INVERTED_SIGN : NORMAL_SIGN;
 }
 
-export function tiltDeflectionInto(betaDegrees: number, gammaDegrees: number, angleDegrees: number, gyro: TouchControlsGyroLayout, into: StickDeflection): StickDeflection {
-    screenTiltInto(betaDegrees, gammaDegrees, angleDegrees, into);
-    const tilt = Math.hypot(into.x, into.y);
+export function tiltDeflectionInto(xDegrees: number, yDegrees: number, gyro: TouchControlsGyroLayout, into: StickDeflection): StickDeflection {
+    const tilt = Math.hypot(xDegrees, yDegrees);
     if (!(tilt > gyro.deadzoneDegrees)) {
         into.x = CENTERED;
         into.y = CENTERED;
@@ -71,15 +78,15 @@ export function tiltDeflectionInto(betaDegrees: number, gammaDegrees: number, an
     }
     const span = gyro.fullTiltDegrees - gyro.deadzoneDegrees;
     const deflection = span > CENTERED ? Math.min(UNIT_RADIUS, (tilt - gyro.deadzoneDegrees) / span) : UNIT_RADIUS;
-    into.x = withoutNegativeZero(into.x / tilt * deflection * directionSign(gyro.xDirection));
-    into.y = withoutNegativeZero(into.y / tilt * deflection * directionSign(gyro.yDirection));
+    into.x = withoutNegativeZero(xDegrees / tilt * deflection * directionSign(gyro.xDirection));
+    into.y = withoutNegativeZero(yDegrees / tilt * deflection * directionSign(gyro.yDirection));
     return into;
 }
 
 export class TiltCalibration {
     private calibrated = false;
-    private neutralBeta = CENTERED;
-    private neutralGamma = CENTERED;
+    private neutralX = CENTERED;
+    private neutralY = CENTERED;
     private neutralQuarterTurns = UPRIGHT;
 
     public reset(): void {
@@ -90,16 +97,17 @@ export class TiltCalibration {
         const beta = reading.beta, gamma = reading.gamma;
         if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) return false;
         const quarterTurns = screenQuarterTurns(angleDegrees);
+        screenTiltInto(beta, gamma, angleDegrees, into);
         if (!this.calibrated || quarterTurns !== this.neutralQuarterTurns) {
             this.calibrated = true;
-            this.neutralBeta = beta;
-            this.neutralGamma = gamma;
+            this.neutralX = into.x;
+            this.neutralY = into.y;
             this.neutralQuarterTurns = quarterTurns;
             into.x = CENTERED;
             into.y = CENTERED;
             return true;
         }
-        tiltDeflectionInto(wrappedDegrees(beta - this.neutralBeta), wrappedDegrees(gamma - this.neutralGamma), angleDegrees, gyro, into);
+        tiltDeflectionInto(wrappedDegrees(into.x - this.neutralX), wrappedDegrees(into.y - this.neutralY), gyro, into);
         return true;
     }
 }
