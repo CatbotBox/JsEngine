@@ -1,7 +1,7 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {formatHudText, writeUiText} from "@jsengine/engine/ui";
+import {formatHudText, showUiNode, writeUiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./hudComponents";
 import {paintLabel} from "./hudLabels";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
@@ -47,6 +47,7 @@ export class SwarmUnlockBannerSystem extends System {
         if (banner !== this._banner) {
             this._banner = banner;
             this._remainingMs = NO_TIME_LEFT_MS;
+            showUiNode(this.world, banner, HIDDEN);
         }
         const notices = swarmProgressOf(this.world).notices;
         if (this._banner === NULL_ENTITY) {
