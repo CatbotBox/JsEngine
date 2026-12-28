@@ -7,9 +7,12 @@ import {leaderboardsOf} from "../../../src/engine/leaderboards";
 import {json, pageOf, row, ScriptedSite} from "../../../src/engine/leaderboards/leaderboardTestRig";
 import {NameMenuField} from "../../../src/engine/leaderboards/menu";
 import {HALF} from "../../../src/engine/math/units";
+import {NetworkClient} from "../../../src/engine/network";
+import type {NetworkClientTransport} from "../../../src/engine/network";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import {Camera, ScreenSize} from "../../../src/engine/rendering";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
+import type {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {UiFocus, UiTextField} from "../../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
@@ -41,6 +44,12 @@ export const WIDEST_NAME = "WWWWWWWWWWWW";
 export const HIGH_SCORES_PANEL = "highScoresPanel";
 export const GAME_OVER_PANEL = "gameOverPanel";
 export const NAME_PANEL = "nameMenuPanel";
+
+export interface SwarmConnection {
+    readonly network: MemoryNetwork;
+    readonly clientTransport?: NetworkClientTransport;
+    readonly afterStep: () => void;
+}
 
 interface OnlineWorld {
     readonly world: DebugWorld;
@@ -151,29 +160,34 @@ export function siteWithWidestList(): ScriptedSite {
     return site;
 }
 
-async function newOnlineWorld(site: PlatformSite | undefined): Promise<OnlineWorld> {
+async function newOnlineWorld(site: PlatformSite | undefined, connection: SwarmConnection | undefined): Promise<OnlineWorld> {
     const host = nodePlatform(), platform = new MemoryPlatform({fileSource: seededSwarmFiles(host.files, SEED), inflate: host.inflate, site});
     const world = new App({platform}).createDebugWorld();
     world.resources.insert(await SaveData.open(new MemorySaveDataStore()));
+    if (connection !== undefined) world.resources.insert(new NetworkClient(connection.clientTransport ?? connection.network.clientTransport, connection.network.now));
     return {world, platform};
 }
 
-export async function startOnlineTerminal(site: PlatformSite | undefined, size: TerminalSize): Promise<OnlineSwarm> {
-    const {world, platform} = await newOnlineWorld(site), terminal = new MemoryTerminal(size), screen = new TerminalScreen(size.columns, size.rows);
+export async function startOnlineTerminal(site: PlatformSite | undefined, size: TerminalSize, connection?: SwarmConnection): Promise<OnlineSwarm> {
+    const {world, platform} = await newOnlineWorld(site, connection), terminal = new MemoryTerminal(size), screen = new TerminalScreen(size.columns, size.rows);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
+        connection?.afterStep();
     });
     const game = new OnlineSwarm(world, driver, platform, () => screen.text());
     await game.step();
     return game;
 }
 
-export async function startOnlineWindow(site: PlatformSite | undefined, size: PixelPresenterSize): Promise<OnlineSwarm> {
-    const {world, platform} = await newOnlineWorld(site), presenter = new MemoryPixelPresenter(size);
+export async function startOnlineWindow(site: PlatformSite | undefined, size: PixelPresenterSize, connection?: SwarmConnection): Promise<OnlineSwarm> {
+    const {world, platform} = await newOnlineWorld(site, connection), presenter = new MemoryPixelPresenter(size);
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
-    const driver = new SwarmDriver(world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
+    const driver = new SwarmDriver(world, () => {
+        presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
+        connection?.afterStep();
+    });
     const game = new OnlineSwarm(world, driver, platform, () => NO_SCREEN_TEXT);
     await game.step();
     return game;

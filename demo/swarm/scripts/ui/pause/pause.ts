@@ -15,6 +15,7 @@ import {isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
 import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
+import {PauseInvite} from "./pauseInvite";
 import {simulationSystems} from "./simulationSystems";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
@@ -24,6 +25,7 @@ const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 export class SwarmPauseMenuSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private readonly _menu = new GameMenu(this, SwarmPauseButton);
+    private readonly _invite = new PauseInvite(this._menu);
     private readonly _held = new HeldSystems();
     private readonly _simulation = simulationSystems();
     private _actions!: ProjectInputActions;
@@ -59,6 +61,7 @@ export class SwarmPauseMenuSystem extends System {
 
     private open(state: SwarmState, networked: boolean): void {
         this._menu.open(requirePrefab(this.world.resources.get(SwarmConfig).menu.pausePrefab, PAUSE_PREFAB_FIELD, SWARM_CONFIG_FILE));
+        this._invite.begin();
         state.paused = !networked;
         cueMenu(this.world, MenuCue.Confirm);
     }
@@ -70,6 +73,7 @@ export class SwarmPauseMenuSystem extends System {
         }
         this._menu.write(SwarmPauseNote, networked ? this.networkedNote() : formatHudText(this.world.resources.get(SwarmConfig).menu.pausedNoteFormat, {wave: state.wave, score: state.score}));
         this._menu.disable(SwarmPauseAction.Restart, networked);
+        this._invite.refresh(this.world);
         switch (this._menu.run(SwarmPauseAction.Resume)) {
             case SwarmPauseAction.Resume:
                 this.resume(state);
@@ -80,6 +84,9 @@ export class SwarmPauseMenuSystem extends System {
             case SwarmPauseAction.Restart:
                 this.world.resources.getOrCreate(SwarmRunRequests).restart = true;
                 this._menu.close();
+                return;
+            case SwarmPauseAction.CopyInvite:
+                this._invite.copy(this.world);
                 return;
             case SwarmPauseAction.QuitToTitle:
                 this._menu.close();

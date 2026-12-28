@@ -476,6 +476,17 @@
         "taps": false
       },
       {
+        "name": "quickPlay",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftTrigger"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "addressCharacterNext",
         "keys": [],
         "chords": [],

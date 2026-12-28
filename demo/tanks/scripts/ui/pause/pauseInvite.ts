@@ -1,4 +1,4 @@
-import {copyInviteLink, inviteCopyStateOf, InviteCopyState, inviteLinkOf} from "@jsengine/engine/coop";
+import {InvitePrompt} from "@jsengine/engine/coop";
 import {Component} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
@@ -11,8 +11,6 @@ import {arrangeOffered} from "../menu/offeredLayout";
 
 const SHOWN = true;
 const HIDDEN = false;
-const QUERY_START = "?";
-const LINE_SEPARATOR = "\n";
 
 export const InvitePartKind = {
     Box: "box",
@@ -29,41 +27,38 @@ export class TanksInvitePart extends Component {
 }
 
 export class PauseInvite {
-    private _copyAsked = false;
+    private readonly _prompt = new InvitePrompt();
     private _arranged = false;
 
     public constructor(private readonly _menu: GameMenu<TanksMenuButton>) {
     }
 
     public begin(): void {
-        this._copyAsked = false;
+        this._prompt.begin();
         this._arranged = false;
     }
 
     public copy(world: World): void {
-        this._copyAsked = true;
-        copyInviteLink(world);
+        this._prompt.copy(world);
     }
 
     public refresh(world: World): void {
-        const link = inviteLinkOf(world);
-        if (link === undefined) return;
+        const invite = this._prompt.shownIn(world, world.resources.get(TanksConfig).coop.invite), copy = this._menu.buttonOf(TanksMenuAction.CopyInvite);
+        if (invite === undefined) return;
         this.arrange(world);
-        const {copyButton, copiedButton, note, refusedNote} = world.resources.get(TanksConfig).coop.invite;
-        const state = this._copyAsked ? inviteCopyStateOf(world) : InviteCopyState.None, copy = this._menu.buttonOf(TanksMenuAction.CopyInvite);
         showUiNode(world, this._menu.buttonOf(TanksMenuAction.RestartStage), HIDDEN);
         showUiNode(world, copy, SHOWN);
-        writeUiText(world, copy, state === InviteCopyState.Copied ? copiedButton : copyButton);
+        writeUiText(world, copy, invite.button);
         for (const entity of this._menu.entities) {
             switch (world.entityManager.getComponent<TanksInvitePart>(entity, TanksInvitePart)?.part) {
                 case InvitePartKind.Box:
                     showUiNode(world, entity, SHOWN);
                     break;
                 case InvitePartKind.Note:
-                    writeUiText(world, entity, state === InviteCopyState.Refused ? refusedNote : note);
+                    writeUiText(world, entity, invite.note);
                     break;
                 case InvitePartKind.Link:
-                    writeUiText(world, entity, link.replace(QUERY_START, LINE_SEPARATOR + QUERY_START));
+                    writeUiText(world, entity, invite.link);
                     break;
             }
         }

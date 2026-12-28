@@ -56,6 +56,10 @@
         },
         "UiScale": {
           "scale": 1
+        },
+        "SwarmOfferedFit": {
+          "rows": 23,
+          "minScale": 0.5
         }
       }
     },
@@ -91,6 +95,63 @@
           "alignX": "center"
         },
         "SwarmPauseNote": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "pauseInvite",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        },
+        "SwarmInviteBox": {}
+      }
+    },
+    {
+      "id": 12,
+      "name": "pauseInviteNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8",
+          "alignX": "center",
+          "wrap": "word"
+        },
+        "SwarmInviteNote": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "pauseInviteLink",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "center",
+          "wrap": "word"
+        },
+        "SwarmInviteLink": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
       }
     },
     {
@@ -165,6 +226,26 @@
         },
         "SwarmPauseButton": {
           "action": "Restart"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "pauseCopyInvite",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "COPY INVITE LINK",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingY": 0.2
+        },
+        "SwarmPauseButton": {
+          "action": "CopyInvite"
         }
       }
     },

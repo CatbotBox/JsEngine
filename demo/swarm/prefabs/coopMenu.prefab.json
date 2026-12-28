@@ -55,6 +55,10 @@
         },
         "UiScale": {
           "scale": 1
+        },
+        "SwarmOfferedFit": {
+          "rows": 24,
+          "minScale": 0.5
         }
       }
     },
@@ -91,6 +95,45 @@
         },
         "CoopMenuPanel": {
           "view": "Join"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "coopQuickPlay",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "QUICK PLAY",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingY": 0.2
+        },
+        "CoopMenuButton": {
+          "action": "QuickPlay",
+          "hostInput": "quickPlay"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "coopQuickPlayNote",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayNote"
         }
       }
     },
@@ -298,6 +341,31 @@
           "keys": "ENTER join, TAB next, ESC back",
           "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back",
           "touch": "tap JOIN, HOST or BACK"
+        },
+        "CoopMenuText": {
+          "role": "Hint"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "coopQuickPlayHint",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "ENTER select, TAB next, ESC back",
+          "foreground": "#7f95b8"
+        },
+        "ControlHintText": {
+          "keys": "ENTER select, TAB next, ESC back",
+          "pad": "SOUTH select, D-PAD choose or edit\nWEST delete, LB RB recent, EAST back",
+          "touch": "tap QUICK PLAY, JOIN or BACK"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayHint"
         }
       }
     },
@@ -455,7 +523,8 @@
         },
         "UiLayout": {
           "direction": "row",
-          "justify": "center"
+          "justify": "center",
+          "gap": 4
         }
       }
     },
@@ -480,6 +549,25 @@
       }
     },
     {
+      "id": 30,
+      "name": "coopNoticeQuickPlay",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "QUICK PLAY"
+        },
+        "UiButton": {
+          "paddingX": 1
+        },
+        "CoopMenuButton": {
+          "action": "QuickPlay"
+        }
+      }
+    },
+    {
       "id": 26,
       "name": "coopNoticeHint",
       "enabled": true,
@@ -496,6 +584,32 @@
           "keys": "ENTER ok",
           "pad": "SOUTH ok",
           "touch": "tap OK"
+        },
+        "CoopMenuText": {
+          "role": "Hint"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "coopNoticeQuickPlayHint",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "LEFT RIGHT choose, ENTER select, ESC ok",
+          "foreground": "#7f95b8",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "LEFT RIGHT choose, ENTER select, ESC ok",
+          "pad": "D-PAD choose, SOUTH select, EAST ok",
+          "touch": "tap OK or QUICK PLAY"
+        },
+        "CoopMenuText": {
+          "role": "QuickPlayHint"
         }
       }
     }

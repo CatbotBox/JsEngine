@@ -18,3 +18,5 @@ export {isQuickPlayOffered, QuickPlayOffer, QuickPlayState} from "./quickPlay/qu
 export {QUICK_PLAY_SYSTEMS, QuickPlayOfferSystem} from "./quickPlay/quickPlayOfferSystem";
 export {inviteLinkOf, joinMatch, quickPlay} from "./quickPlay/quickPlay";
 export {copyInviteLink, InviteCopy, inviteCopyStateOf, InviteCopyState} from "./quickPlay/inviteCopy";
+export {InvitePrompt} from "./quickPlay/invitePrompt";
+export type {InviteTexts, ShownInvite} from "./quickPlay/invitePrompt";

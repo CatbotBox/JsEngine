@@ -30,6 +30,22 @@
     "hostUnavailable": "HOST is off. {reason}",
     "noLocalServer": "This build can't run a server. Host from the desktop or terminal version.",
     "startingServer": "starting a server on port {port}...",
-    "connecting": "connecting to {address}..."
+    "connecting": "connecting to {address}...",
+    "match": {
+      "note": {
+        "keys": "join players online, or start a new match",
+        "pad": "LT joins players online, or starts a new match",
+        "touch": "join players online, or start a new match"
+      },
+      "finding": "finding a match...",
+      "outdated": "This page is older than the server. Reload it to play.",
+      "full": "This match is full.",
+      "ended": "This match is over.",
+      "busy": "Every match is taken right now. Try again in a few minutes.",
+      "tooSoon": "That was one try too many. Wait a little and try again.",
+      "failed": "The match could not be joined. Try again in a moment.",
+      "endedInPlay": "The match ended.",
+      "connectionLost": "The connection to the match was lost."
+    }
   }
 }

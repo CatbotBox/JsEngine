@@ -6,6 +6,7 @@ export const SwarmPauseAction = {
     Resume: "resume",
     Settings: "settings",
     Restart: "restart",
+    CopyInvite: "copyInvite",
     QuitToTitle: "quitToTitle",
     QuitGame: "quitGame",
 } as const;
@@ -17,6 +18,18 @@ export class SwarmPauseMenu extends Component {
 }
 
 export class SwarmPauseNote extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmInviteBox extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmInviteNote extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}
+
+export class SwarmInviteLink extends Component {
     public static readonly category = SWARM_CATEGORY;
 }
 
