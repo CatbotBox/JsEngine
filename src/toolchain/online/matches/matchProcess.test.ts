@@ -1,8 +1,9 @@
+import type {TeamScoreReport} from "../../../engine/platform";
 import {beforeEach, describe, expect, test} from "../../../engine/testing/harness";
 import {nextTask} from "../../../engine/testing/promises";
 import {KEPT_ERROR_BYTES, lastTextOf} from "./matchChild";
 import type {MatchChildEnd} from "./matchChild";
-import {MATCH_START_TIMEOUT_MS, MATCH_STOP_GRACE_MS, MatchEnd, MatchProcess} from "./matchProcess";
+import {MATCH_START_TIMEOUT_MS, MATCH_STOP_GRACE_MS, MatchEnd, MatchProcess, TEAM_SCORE_INTERVAL_MS} from "./matchProcess";
 import {BROKE_DOWN, EXITED, FakeChildren, KILLED, ManualClock} from "./matchTestRig";
 import type {FakeChild} from "./matchTestRig";
 import {MATCH_SILENCE_MS, MAX_ERROR_BYTES_PER_INTERVAL, MAX_MATCH_MEMORY_BYTES, MAX_REPORTS_PER_INTERVAL, SIGN_OF_LIFE_INTERVAL_MS} from "./matchWatch";
@@ -10,6 +11,7 @@ import {MATCH_SILENCE_MS, MAX_ERROR_BYTES_PER_INTERVAL, MAX_MATCH_MEMORY_BYTES, 
 const FILES = {script: "/site-match-servers/tanks.js", dataDirectory: "/site/tanks"};
 const PORT = 43210;
 const STOP = {kind: "stop"} as const;
+const TEAM_SCORE = {kind: "teamScore", group: "coop", board: "hard", score: 700, details: {wave: 3}};
 const ESCAPE = "\u001b";
 
 let clock: ManualClock;
@@ -18,6 +20,7 @@ let child: FakeChild;
 let ends: (readonly [MatchEnd, string])[];
 let ports: (number | undefined)[];
 let failures: number;
+let teamScores: TeamScoreReport[];
 let errorsRead: number;
 
 function endedAfter(end: MatchChildEnd): MatchEnd {
@@ -34,8 +37,9 @@ function startProcess(): void {
     ends = [];
     ports = [];
     failures = 0;
+    teamScores = [];
     const children = new FakeChildren();
-    process = new MatchProcess({files: FILES, startChild: children.start, clock, failed: () => failures++, ended: (end, problem) => ends.push([end, problem])});
+    process = new MatchProcess({files: FILES, startChild: children.start, clock, teamScored: report => teamScores.push(report), failed: () => failures++, ended: (end, problem) => ends.push([end, problem])});
     [child] = children.started;
     void process.listening.then(port => ports.push(port));
 }
@@ -184,6 +188,41 @@ describe("a match that is watched", () => {
         void process.stop();
         clock.pass(MATCH_SILENCE_MS * 2);
         expect([child.questions, ends]).toEqual([0, []]);
+    });
+});
+
+describe("the team scores of a match", () => {
+    beforeEach(() => {
+        startProcess();
+        child.listen(PORT);
+        clock.pass(SIGN_OF_LIFE_INTERVAL_MS);
+    });
+
+    test("are passed on without anything else that was sent along", () => {
+        child.report({...TEAM_SCORE, names: ["Eve"], port: 80});
+        expect(teamScores).toEqual([{group: "coop", board: "hard", score: 700, details: {wave: 3}}]);
+    });
+
+    test("are at most one every five seconds, however many are sent in a row", () => {
+        for (let score = 1; score <= MAX_REPORTS_PER_INTERVAL - 1; score++) child.report({...TEAM_SCORE, score});
+        clock.pass(TEAM_SCORE_INTERVAL_MS - 1);
+        child.report({...TEAM_SCORE, score: 200});
+        clock.pass(1);
+        child.report({...TEAM_SCORE, score: 300});
+        expect([teamScores.map(({score}) => score), child.kills]).toEqual([[1, 300], 0]);
+    });
+
+    test("count as messages, so a flood of them ends the match", () => {
+        for (let score = 0; score <= MAX_REPORTS_PER_INTERVAL; score++) child.report({...TEAM_SCORE, score});
+        clock.pass(TEAM_SCORE_INTERVAL_MS);
+        child.report(TEAM_SCORE);
+        expect([teamScores.length, child.kills, failures]).toEqual([1, 1, 1]);
+    });
+
+    test("that are malformed are dropped and hold up no good one", () => {
+        for (const wrong of [{group: "x".repeat(1_000_000)}, {score: "700"}, {details: {wave: {wave: 3}}}, {board: undefined}]) child.report({...TEAM_SCORE, ...wrong});
+        child.report(TEAM_SCORE);
+        expect([teamScores.length, child.kills]).toEqual([1, 0]);
     });
 });
 

@@ -20,6 +20,7 @@ import {MatchServers} from "./matchServerFiles";
 import type {MatchServerFiles} from "./matchServerFiles";
 import {isFromOwnPage} from "./pageOrigin";
 import {SiteMatches} from "./siteMatches";
+import type {KeepTeamScore} from "./siteMatches";
 
 const BODY_DEADLINE_MS = 5000;
 const SWEEP_INTERVAL_MS = 1000;
@@ -37,6 +38,7 @@ export type UpgradeSocket = (accept: NetworkTransportAcceptor) => Response | und
 export interface MatchSiteOptions {
     readonly siteFolder: string;
     readonly headers: HeaderValues;
+    readonly keepTeamScore: KeepTeamScore;
     readonly clock?: MatchClock;
     readonly startChild?: StartMatchChild;
     readonly openSocket?: OpenMatchSocket;
@@ -75,9 +77,9 @@ export class MatchSite {
     private readonly reportedFailures = new Set<string>();
     private cancelSweep: () => void;
 
-    public constructor({siteFolder, headers, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS}: MatchSiteOptions) {
+    public constructor({siteFolder, headers, keepTeamScore, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS}: MatchSiteOptions) {
         this.servers = new MatchServers(siteFolder);
-        this.matches = new SiteMatches({currentVersionOf: game => this.readFilesOf(game)?.version, startChild, openSocket, clock});
+        this.matches = new SiteMatches({currentVersionOf: game => this.readFilesOf(game)?.version, startChild, openSocket, clock, keepTeamScore});
         this.clock = clock;
         this.bodyDeadlineMs = bodyDeadlineMs;
         this.headers = headers;
@@ -136,7 +138,7 @@ export class MatchSite {
         if (wanted === undefined) throw unusableMatchRequest();
         const files = this.filesOf(game);
         if (wanted.version !== files.version) throw outdatedPage();
-        return await this.matches.find({game, mode: wanted.mode, files, clientOrNone});
+        return await this.matches.find({game, mode: wanted.mode, files, clientOrNone, playerNameOrNone: wanted.name});
     }
 
     private async invitedSeat(asked: GameRequest, writtenCode: string | undefined): Promise<MatchSeat> {
@@ -145,7 +147,7 @@ export class MatchSite {
         if (invited === undefined) throw unusableMatchRequest();
         if (invited.version !== this.filesOf(game).version) throw outdatedPage();
         if (code === undefined) throw endedMatch();
-        return await this.matches.join({game, code, version: invited.version, clientOrNone});
+        return await this.matches.join({game, code, version: invited.version, clientOrNone, playerNameOrNone: invited.name});
     }
 
     private playedSocket({request, game}: GameRequest, writtenCode: string | undefined, upgrade: UpgradeSocket): Response | undefined {

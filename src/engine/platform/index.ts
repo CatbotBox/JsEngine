@@ -1,6 +1,8 @@
 export type {
     Platform,
+    PlatformMatchHost,
     PlatformSite,
+    TeamScoreReport,
     FileSource,
     FileStat,
     Inflate,

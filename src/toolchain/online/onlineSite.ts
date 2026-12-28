@@ -1,7 +1,8 @@
 import {errorText} from "../../engine/debugging/errorText";
 import {
-    isBoardId,
     declaredGroupOf,
+    isBoardId,
+    LeaderboardPlayers,
     MAX_SCORE_BODY_BYTES,
     ONLINE_FORMAT,
     ONLINE_VERSION,
@@ -9,8 +10,10 @@ import {
     playerNameOf,
     SCORES_FOLDER,
     scoreSubmissionFrom,
+    teamSubmissionFrom,
 } from "../../engine/leaderboards";
 import type {LeaderboardGroup, LeaderboardKey, LeaderboardPage, OnlineOffer} from "../../engine/leaderboards";
+import type {TeamScoreReport} from "../../engine/platform";
 import {clientKeyOf} from "./clientKeys";
 import {DeclaredBoards, isGameSlug} from "./declaredBoards";
 import {answerOf, notFound, OnlineRefusal, POST_METHOD, READING_METHODS, refusalAnswerOf, requireMethod, tooManyRequests, unavailable} from "./onlineAnswers";
@@ -21,6 +24,7 @@ import {jsonBodyOf, requireJsonHeaders, unusableScore} from "./scoreRequestBody"
 import {ScoreStore} from "./scoreStore";
 
 const SCORE_METHODS: readonly string[] = [...READING_METHODS, POST_METHOD];
+const NO_GROUPS: readonly LeaderboardGroup[] = [];
 const OFFER_SEGMENTS = 1;
 const SCORES_SEGMENTS = 4;
 const BODY_DEADLINE_MS = 5000;
@@ -88,6 +92,16 @@ export class OnlineSite {
         }
     }
 
+    public keepTeamScore(game: string, {group: groupId, board, score, details}: TeamScoreReport, playerNames: readonly (string | undefined)[]): void {
+        const key = {group: groupId, board};
+        try {
+            const group = declaredGroupOf(this.declared.groupsOf(game) ?? NO_GROUPS, key), submission = group && teamSubmissionFrom({score, details}, group, playerNames);
+            if (group !== undefined && submission !== undefined) this.store.keepTeam(game, key, group.best, submission);
+        } catch (error) {
+            this.reportOnce(error);
+        }
+    }
+
     public close(): void {
         this.store.close();
     }
@@ -111,7 +125,7 @@ export class OnlineSite {
     private async keptScore(request: Request, game: string, key: LeaderboardKey, client: string | undefined): Promise<LeaderboardPage> {
         requireJsonHeaders(request.headers, MAX_SCORE_BODY_BYTES);
         requireNoWait(this.limits.secondsToWaitOrCountPost(client));
-        const {group} = this.declaredBoard(game, key), submission = scoreSubmissionFrom(await jsonBodyOf(request, {maxBytes: MAX_SCORE_BODY_BYTES, deadlineMs: this.bodyDeadlineMs, unusable: unusableScore}), group);
+        const {group} = this.postedBoard(game, key), submission = scoreSubmissionFrom(await jsonBodyOf(request, {maxBytes: MAX_SCORE_BODY_BYTES, deadlineMs: this.bodyDeadlineMs, unusable: unusableScore}), group);
         if (submission === undefined) throw unusableScore();
         if (this.reached(() => this.store.addsPlayer(game, key, group.best, submission))) requireNoWait(this.limits.secondsToWaitOrCountNewName(client));
         return this.reached(() => this.store.keep(game, key, group.best, submission));
@@ -127,6 +141,12 @@ export class OnlineSite {
         const group = declaredGroupOf(this.groupsOf(game), key);
         if (group === undefined) throw notFound();
         return {game, key, group};
+    }
+
+    private postedBoard(game: string, key: LeaderboardKey): DeclaredBoard {
+        const board = this.declaredBoard(game, key);
+        if (board.group.players === LeaderboardPlayers.Team) throw notFound();
+        return board;
     }
 
     private reached<Result>(use: () => Result): Result {

@@ -41,6 +41,16 @@ describe("the directory of matches", () => {
         directory = new MatchDirectory(() => nowMs);
     });
 
+    test("names the players who are playing, in the order in which they joined", () => {
+        const match = startedMatch(), seats = ["Mia", undefined, "Tom", "Ida"].map(name => directory.reserve(match, NOBODY_KNOWN, name));
+        for (const seat of seats) directory.startHold(match, seat);
+        expect(match.playerNames).toEqual([]);
+        for (const index of [2, 1, 0]) directory.take(match, seats[index]);
+        expect(match.playerNames).toEqual(["Tom", undefined, "Mia"]);
+        directory.leave(match, seats[2]);
+        expect(match.playerNames).toEqual([undefined, "Mia"]);
+    });
+
     test("gives codes and seats that the page accepts, all of them different", () => {
         const matches = Array.from({length: 50}, () => startedMatch()), seats = matches.map(match => heldSeat(match));
         expect(matches.every(({code}) => matchCodeFrom(code) === code)).toBe(true);

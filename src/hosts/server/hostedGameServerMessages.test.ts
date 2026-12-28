@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {HostedServerReach, isHostedGameServerReport, isHostedGameServerRequest, isHostedGameServerSignOfLife} from "./hostedGameServerMessages";
+import {HostedServerReach, isHostedGameServerReport, isHostedGameServerRequest, isHostedGameServerSignOfLife, isHostedGameServerTeamScore, MOST_TEAM_SCORE_DETAILS} from "./hostedGameServerMessages";
 
 const START = {kind: "start", port: 7790, directory: "/game/web/tanks"};
 
@@ -27,5 +27,38 @@ describe("isHostedGameServerSignOfLife", () => {
 
     test("refuses anything else", () => {
         for (const wrong of [undefined, null, "alive", {kind: "alive"}, {kind: "alive", residentBytes: "1"}, {kind: "alive", residentBytes: Number.NaN}, {kind: "listening", residentBytes: 1}]) expect([wrong, isHostedGameServerSignOfLife(wrong)]).toEqual([wrong, false]);
+    });
+});
+
+describe("isHostedGameServerTeamScore", () => {
+    const REPORT = {kind: "teamScore", group: "coop", board: "hard", score: 700, details: {wave: 3}};
+    const LONG_TEXT = "x".repeat(1_000_000);
+
+    function detailsOf(count: number): Record<string, number> {
+        return Object.fromEntries(Array.from({length: count}, (_, index) => [`detail${index}`, index]));
+    }
+
+    test("takes a score with a few details or none, which is no other report", () => {
+        for (const details of [{}, {wave: 3}, detailsOf(MOST_TEAM_SCORE_DETAILS)]) expect([details, isHostedGameServerTeamScore({...REPORT, details})]).toEqual([details, true]);
+        expect([isHostedGameServerReport(REPORT), isHostedGameServerSignOfLife(REPORT)]).toEqual([false, false]);
+    });
+
+    test("refuses ids that name no board", () => {
+        for (const id of [undefined, null, 5, "", "a/b", "a b", "<b>", ["coop"], {toString: () => "coop"}, LONG_TEXT]) {
+            expect([isHostedGameServerTeamScore({...REPORT, group: id}), isHostedGameServerTeamScore({...REPORT, board: id})]).toEqual([false, false]);
+        }
+    });
+
+    test("refuses scores that are not whole numbers", () => {
+        for (const score of [undefined, null, "700", 7.5, Number.NaN, Infinity, 2 ** 60, [700], {}]) expect([score, isHostedGameServerTeamScore({...REPORT, score})]).toEqual([score, false]);
+    });
+
+    test("refuses details that are nested, too many or not whole numbers", () => {
+        const wrong = [undefined, null, "wave", [3], {wave: "3"}, {wave: {wave: 3}}, {wave: [3]}, {wave: 1.5}, {wave: null}, {[LONG_TEXT]: 3}, {"a b": 3}, detailsOf(MOST_TEAM_SCORE_DETAILS + 1)];
+        for (const details of wrong) expect(isHostedGameServerTeamScore({...REPORT, details})).toBe(false);
+    });
+
+    test("refuses anything that is no team score", () => {
+        for (const wrong of [undefined, null, "teamScore", [], {...REPORT, kind: "score"}, {kind: "teamScore"}]) expect([wrong, isHostedGameServerTeamScore(wrong)]).toEqual([wrong, false]);
     });
 });

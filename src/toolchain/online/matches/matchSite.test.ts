@@ -4,6 +4,7 @@ import {join} from "path";
 import {matchesPath, matchPath, matchPlayPath} from "../../../engine/coop";
 import type {MatchSeat} from "../../../engine/coop";
 import type {NetworkTransportHandlers} from "../../../engine/network";
+import type {TeamScoreReport} from "../../../engine/platform";
 import {capturedConsole} from "../../../engine/testing/consoleCapture";
 import type {CapturedConsole} from "../../../engine/testing/consoleCapture";
 import {afterEach, beforeEach, describe, expect, test} from "../../../engine/testing/harness";
@@ -14,7 +15,7 @@ import {writeBuiltFile, writeBuiltGameWithoutBoards} from "../../testing/builtGa
 import {EMPTY_MATCH_MS, SEAT_HOLD_MS, UNVISITED_MATCH_MS} from "./matchDirectory";
 import {CRASH_PAUSE_MS, LOOKUP_ALLOWANCE, MAX_MATCH_PLAYERS, MAX_MATCHES, MAX_PLACES_PER_CLIENT, START_ALLOWANCE} from "./matchLimits";
 import {MATCH_ANSWER_TIMEOUT_MS} from "./matchPlayers";
-import {MATCH_START_TIMEOUT_MS, MATCH_STOP_GRACE_MS} from "./matchProcess";
+import {MATCH_START_TIMEOUT_MS, MATCH_STOP_GRACE_MS, TEAM_SCORE_INTERVAL_MS} from "./matchProcess";
 import {MATCH_SILENCE_MS, SIGN_OF_LIFE_INTERVAL_MS} from "./matchWatch";
 import {SITE_END_LIMIT_MS} from "./siteMatches";
 import {MatchSite} from "./matchSite";
@@ -31,6 +32,7 @@ const JSON_TYPE = "application/json";
 const BODY_DEADLINE_MS = 40;
 const FIRST_PORT = 50_000;
 const SECOND_MS = 1000;
+const TEAM_SCORE = {kind: "teamScore", group: "coop", board: "hard", score: 700, details: {wave: 3}};
 const STOP = {kind: "stop"} as const;
 const WRONG_SEAT = "0123456789abcdef0123456789abcdef";
 const CLIENT = "203.0.113.7";
@@ -42,6 +44,7 @@ interface AskSettings {
     readonly client?: string;
     readonly mode?: string;
     readonly version?: string;
+    readonly name?: unknown;
     readonly headers?: Readonly<Record<string, string | undefined>>;
 }
 
@@ -59,6 +62,7 @@ let sockets: FakeMatchSocket[];
 let site: MatchSite;
 let printed: CapturedConsole;
 let answersAtOnce: boolean;
+let teamScores: (readonly [game: string, report: TeamScoreReport, playerNames: readonly (string | undefined)[]])[];
 
 function writeGame(game: string): void {
     const place = matchServersOf(siteFolder);
@@ -103,13 +107,13 @@ async function answered(asked: Promise<Response>): Promise<Response> {
 }
 
 async function quickPlay(game: string, settings: AskSettings = {}): Promise<Response> {
-    const {mode = COOP, version = await versionOf(game)} = settings;
-    return await answered(post(matchesPath(game), JSON.stringify({mode, version}), settings));
+    const {mode = COOP, version = await versionOf(game), name} = settings;
+    return await answered(post(matchesPath(game), JSON.stringify({mode, version, name}), settings));
 }
 
 async function invite(game: string, code: string, settings: AskSettings = {}): Promise<Response> {
-    const {version = await versionOf(game)} = settings;
-    return await answered(post(matchPath(game, code), JSON.stringify({version}), settings));
+    const {version = await versionOf(game), name} = settings;
+    return await answered(post(matchPath(game, code), JSON.stringify({version, name}), settings));
 }
 
 async function seatOf(asked: Promise<Response>): Promise<MatchSeat> {
@@ -162,7 +166,8 @@ describe("the matches of a site", () => {
         children = new FakeChildren();
         sockets = [];
         answersAtOnce = true;
-        site = new MatchSite({siteFolder, headers: ISOLATION_HEADERS, clock, startChild: children.start, bodyDeadlineMs: BODY_DEADLINE_MS, openSocket: port => {
+        teamScores = [];
+        site = new MatchSite({siteFolder, headers: ISOLATION_HEADERS, clock, keepTeamScore: (...kept) => teamScores.push(kept), startChild: children.start, bodyDeadlineMs: BODY_DEADLINE_MS, openSocket: port => {
             const socket = new FakeMatchSocket(port);
             sockets.push(socket);
             return socket;
@@ -405,7 +410,7 @@ describe("the matches of a site", () => {
         await nextTask();
         children.started[1].end(BROKE_DOWN);
         expect(await refusalOf(broken)).toEqual([503, "failed"]);
-        site = new MatchSite({siteFolder, headers: {}, clock, startChild: () => {
+        site = new MatchSite({siteFolder, headers: {}, clock, keepTeamScore: () => undefined, startChild: () => {
             throw new Error("no more processes");
         }});
         expect(await refusalOf(quickPlay(TANKS))).toEqual([503, "failed"]);
@@ -463,5 +468,27 @@ describe("the matches of a site", () => {
         await playing(TANKS, seat);
         children.started[0].end(EXITED);
         expect([printed.logs, printed.errors, printed.warnings]).toEqual([["a match of tanks started (1 running)", "a match of tanks ended (0 running)"], [], []]);
+    });
+
+    test("report a team's score with the names of those who play, however they came and in the order in which they joined", async () => {
+        const first = await seatOf(quickPlay(TANKS, {name: " <Mia> "})), invited = await seatOf(invite(TANKS, first.code, {name: "Tom, Ida"})), nameless = await seatOf(quickPlay(TANKS, {name: 5}));
+        await seatOf(quickPlay(TANKS, {name: "Waiting"}));
+        const tom = await playing(TANKS, invited);
+        await playing(TANKS, first);
+        await playing(TANKS, nameless);
+        const [child] = children.started, report = {group: "coop", board: "hard", score: 700, details: {wave: 3}};
+        child.report(TEAM_SCORE);
+        tom.handlers.closed("closedByPeer", "");
+        clock.pass(TEAM_SCORE_INTERVAL_MS);
+        child.report(TEAM_SCORE);
+        expect(teamScores).toEqual([[TANKS, report, ["Tom Ida", "Mia", undefined]], [TANKS, report, ["Mia", undefined]]]);
+        expect([...printed.logs, ...printed.errors, ...printed.warnings]).toEqual(["a match of tanks started (1 running)"]);
+    });
+
+    test("report no players any more once they are stopped", async () => {
+        for (const name of ["Mia", "Tom"]) await playing(TANKS, await seatOf(quickPlay(TANKS, {name})));
+        void site.close();
+        children.started[0].report(TEAM_SCORE);
+        expect(teamScores.map(([, , playerNames]) => playerNames)).toEqual([[]]);
     });
 });

@@ -1,5 +1,8 @@
+import {isBoardId} from "../../engine/leaderboards/leaderboardSettings";
 import {isGameServerAddress, isHostedPort} from "../../engine/network/gameServerRoutes";
 import type {GameServerAddress, GameServerStartRequest} from "../../engine/network/gameServerRoutes";
+import {jsonRecordOf} from "../../engine/online/jsonRecord";
+import type {TeamScoreReport} from "../../engine/platform/platform";
 
 export const HostedServerReach = {
     LocalNetwork: "localNetwork",
@@ -40,6 +43,12 @@ export interface HostedGameServerSignOfLife {
     readonly residentBytes: number;
 }
 
+export interface HostedGameServerTeamScore extends TeamScoreReport {
+    readonly kind: "teamScore";
+}
+
+export const MOST_TEAM_SCORE_DETAILS = 8;
+
 type Fields = {readonly [key: string]: unknown};
 
 function isObject(value: unknown): value is Fields {
@@ -62,4 +71,18 @@ export function isHostedGameServerReport(value: unknown): value is HostedGameSer
 
 export function isHostedGameServerSignOfLife(value: unknown): value is HostedGameServerSignOfLife {
     return isObject(value) && value.kind === "alive" && Number.isSafeInteger(value.residentBytes);
+}
+
+function isShortId(value: unknown): value is string {
+    return typeof value === "string" && isBoardId(value);
+}
+
+function areTeamScoreDetails(value: unknown): boolean {
+    const details = jsonRecordOf(value);
+    if (details === undefined || Object.keys(details).length > MOST_TEAM_SCORE_DETAILS) return false;
+    return Object.entries(details).every(([id, amount]) => isBoardId(id) && Number.isSafeInteger(amount));
+}
+
+export function isHostedGameServerTeamScore(value: unknown): value is HostedGameServerTeamScore {
+    return isObject(value) && value.kind === "teamScore" && isShortId(value.group) && isShortId(value.board) && Number.isSafeInteger(value.score) && areTeamScoreDetails(value.details);
 }

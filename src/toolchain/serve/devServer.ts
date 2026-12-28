@@ -87,7 +87,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
     const sessions = servingProjectSessions(projectServer, respond), {websocket} = sessions;
     const onlineSite = options.online === undefined ? undefined : new OnlineSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers});
-    const matchSite = options.online === undefined ? undefined : new MatchSite({siteFolder: dist, headers});
+    const matchSite = onlineSite === undefined ? undefined : new MatchSite({siteFolder: dist, headers, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
     if (matchSite !== undefined) endWithThisProcess(matchSite);
     const fetch: typeof sessions.fetch = async (request, server) => {
         const peerAddress = server.requestIP(request)?.address;

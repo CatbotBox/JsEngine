@@ -19,6 +19,7 @@ export interface MatchAnswer {
 export interface MatchWish {
     readonly mode?: string;
     readonly version?: string;
+    readonly name?: string;
 }
 
 export class MatchVisitorSocket {

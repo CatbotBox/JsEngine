@@ -1,8 +1,4 @@
-import {spawn} from "child_process";
-import type {ChildProcess} from "child_process";
 import {cpSync, mkdirSync} from "fs";
-import {createServer} from "net";
-import type {AddressInfo} from "net";
 import {join, resolve} from "path";
 import {matchPlayPath} from "../../src/engine/coop";
 import type {MatchSeat} from "../../src/engine/coop";
@@ -16,12 +12,13 @@ import {WebSocketOpcode} from "../../src/hosts/server/webSocketFrames";
 import {buildGameServers} from "../../src/toolchain/build/gameServerBuild";
 import {matchServersOf} from "../../src/toolchain/build/gameServerScripts";
 import {writeBuiltGame} from "../../src/toolchain/testing/builtGame";
-import {bunExecutable, isRunning, printedPort} from "../support/childServers";
+import {isRunning} from "../support/childServers";
 import {TANKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole, skipPart} from "../support/integrationReport";
 import {MatchVisitor} from "../support/matchVisitor";
 import type {HeaderValues, MatchVisitorSocket} from "../support/matchVisitor";
-import {BREAKING_TEXT, buildScriptedData, ScriptedBehaviour, ScriptedCommand, scriptedProcessesOf, writeScriptedGame} from "../support/scriptedMatchServer";
+import {BREAKING_TEXT, buildScriptedData, ScriptedBehaviour, ScriptedCommand} from "../support/scriptedMatchServer";
+import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {forwardsNoAddress, startTunnelProxy} from "../support/tunnelProxy";
 import type {ClientAddressOf, TunnelProxy} from "../support/tunnelProxy";
@@ -29,20 +26,16 @@ import {sleep, waitUntil} from "../support/waiting";
 import {WebSocketPlayer} from "../support/webSocketPlayer";
 
 const ROOT = resolve(__dirname, "..", "..");
-const SITE_SERVER = join(ROOT, "tests", "support", "onlineSiteServer.ts");
 const TANKS_FOLDER = join(ROOT, "demo", "tanks");
 const TANKS = "tanks";
 const FOLDER_PREFIX = "jsengine-online-matches-";
 const LOOPBACK = "127.0.0.1";
-const ANY_FREE_PORT = 0;
 const PUBLIC_HOST = "games.example.test";
 const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`;
 const FOREIGN_ORIGIN = "https://elsewhere.example.test";
 const TEST_CLIENT_HEADER = "x-test-client";
 const CLIENT = "203.0.113.5";
 const OTHER_CLIENT = "203.0.113.6";
-const SERVING_LINE = /^serving .* at http:\/\/localhost:(\d+)\//m;
-const START_DEADLINE_MS = 30_000;
 const WAIT_MS = 20_000;
 const SOON_MS = 5_000;
 const STEP_PAUSE_MS = 15;
@@ -75,59 +68,6 @@ const CAN_FREEZE = process.platform !== "win32";
 const {CountPlayers, Finish, BreakDown, Hang, Flood, FloodErrors, FloodSite, FillMemory} = ScriptedCommand;
 
 recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
-
-const children = new Set<ChildProcess>();
-
-function freePort(): Promise<number> {
-    return new Promise((found, fail) => {
-        const probe = createServer();
-        probe.once("error", fail);
-        probe.listen(ANY_FREE_PORT, LOOPBACK, () => {
-            const {port} = probe.address() as AddressInfo;
-            probe.close(() => found(port));
-        });
-    });
-}
-
-class ServedSite {
-    public output = "";
-
-    private constructor(public readonly folder: string, public readonly port: number, private readonly child: ChildProcess) {
-        for (const stream of [child.stdout!, child.stderr!]) stream.on("data", (chunk: Buffer) => this.output += chunk.toString());
-    }
-
-    public static async start(folder: string): Promise<ServedSite> {
-        const child = spawn(bunExecutable(), [SITE_SERVER, folder, `${folder}-data`], {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, PORT: String(await freePort())}});
-        children.add(child);
-        const port = await printedPort(child, SERVING_LINE, START_DEADLINE_MS);
-        if (port === undefined) throw new Error("the site server did not start");
-        return new ServedSite(folder, port, child);
-    }
-
-    public static async ofScripted(folder: string, games: Readonly<Record<string, ScriptedBehaviour>>): Promise<ServedSite> {
-        for (const [game, behaviour] of Object.entries(games)) writeScriptedGame(folder, game, behaviour);
-        return await ServedSite.start(folder);
-    }
-
-    public visitor(origin?: string): MatchVisitor {
-        return new MatchVisitor(this.port, origin);
-    }
-
-    public runningOf(game: string): readonly number[] {
-        return scriptedProcessesOf(this.folder, game).filter(isRunning);
-    }
-
-    public endsAll(game: string, deadlineMs: number): Promise<boolean> {
-        return waitUntil(() => this.runningOf(game).length === 0, deadlineMs);
-    }
-
-    public stop(signal: NodeJS.Signals): Promise<string | null> {
-        return new Promise(done => {
-            this.child.once("exit", (_, by) => done(by));
-            this.child.kill(signal);
-        });
-    }
-}
 
 function closed(socket: MatchVisitorSocket, deadlineMs: number = SOON_MS): Promise<boolean> {
     return waitUntil(() => socket.closeCode !== undefined, deadlineMs);
@@ -450,7 +390,6 @@ async function main(folder: string): Promise<void> {
     finishTest("online matches");
 }
 
-process.on("exit", () => children.forEach(child => child.kill("SIGKILL")));
 setTimeout(() => {
     console.error("FAIL the online matches test ran out of time");
     process.exit(EXPIRED_TEST_EXIT_CODE);

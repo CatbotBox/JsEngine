@@ -1,6 +1,7 @@
 import {errorText} from "../../../engine/debugging/errorText";
 import type {MatchSeat} from "../../../engine/coop";
 import type {NetworkTransportConnection, NetworkTransportHandlers} from "../../../engine/network";
+import type {TeamScoreReport} from "../../../engine/platform";
 import type {StartMatchChild} from "./matchChild";
 import type {MatchClock} from "./matchClock";
 import {MatchDirectory, SEAT_HOLD_MS} from "./matchDirectory";
@@ -18,25 +19,31 @@ const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
 export const SITE_END_LIMIT_MS = 3000;
 
+export type KeepTeamScore = (game: string, report: TeamScoreReport, playerNames: readonly (string | undefined)[]) => void;
+
 export interface SiteMatchesOptions {
     readonly currentVersionOf: (game: string) => string | undefined;
     readonly startChild: StartMatchChild;
     readonly openSocket: OpenMatchSocket;
     readonly clock: MatchClock;
+    readonly keepTeamScore: KeepTeamScore;
 }
 
-export interface WantedMatch {
+interface AskingPlayer {
+    readonly clientOrNone: string | undefined;
+    readonly playerNameOrNone: string | undefined;
+}
+
+export interface WantedMatch extends AskingPlayer {
     readonly game: string;
     readonly mode: string;
     readonly files: MatchServerFiles;
-    readonly clientOrNone: string | undefined;
 }
 
-export interface InvitedPlayer {
+export interface InvitedPlayer extends AskingPlayer {
     readonly game: string;
     readonly code: string;
     readonly version: string;
-    readonly clientOrNone: string | undefined;
 }
 
 export interface TakenSeat {
@@ -80,15 +87,16 @@ export class SiteMatches {
         const {game, mode, files: {version}, clientOrNone} = wanted;
         this.requireFreePlaceFor(clientOrNone);
         const found = this.directory.find({game, mode, version});
-        return await this.seatIn(found === undefined ? this.start(wanted) : this.runningByMatch.get(found)!, clientOrNone);
+        return await this.seatIn(found === undefined ? this.start(wanted) : this.runningByMatch.get(found)!, wanted);
     }
 
-    public async join({game, code, version, clientOrNone}: InvitedPlayer): Promise<MatchSeat> {
+    public async join(invited: InvitedPlayer): Promise<MatchSeat> {
+        const {game, code, version, clientOrNone} = invited;
         const match = this.directory.matchWith(game, code);
         if (match === undefined || match.version !== version || !this.directory.takesSeats(match)) throw endedMatch();
         if (match.isFull) throw fullMatch();
         this.requireFreePlaceFor(clientOrNone);
-        return await this.seatIn(this.runningByMatch.get(match)!, clientOrNone);
+        return await this.seatIn(this.runningByMatch.get(match)!, invited);
     }
 
     public take(game: string, code: string, seat: string): TakenSeat {
@@ -120,8 +128,8 @@ export class SiteMatches {
         if (clientOrNone !== undefined && this.directory.placesOf(clientOrNone) >= MAX_PLACES_PER_CLIENT) throw tooManyMatchRequests(SEAT_HOLD_MS / MS_PER_SECOND);
     }
 
-    private async seatIn(running: RunningMatch, clientOrNone: string | undefined): Promise<MatchSeat> {
-        const {match} = running, seat = this.directory.reserve(match, clientOrNone), refusal = await running.refusalOrNone;
+    private async seatIn(running: RunningMatch, {clientOrNone, playerNameOrNone}: AskingPlayer): Promise<MatchSeat> {
+        const {match} = running, seat = this.directory.reserve(match, clientOrNone, playerNameOrNone), refusal = await running.refusalOrNone;
         if (refusal !== undefined) throw refusal;
         this.directory.startHold(match, seat);
         return {code: match.code, seat, mode: match.mode};
@@ -138,9 +146,16 @@ export class SiteMatches {
     }
 
     private startedMatch(kind: MatchKind, files: MatchServerFiles): RunningMatch {
-        const {startChild, clock} = this.options, match = this.directory.open(kind);
+        const {startChild, clock, keepTeamScore} = this.options, match = this.directory.open(kind);
         try {
-            const process = new MatchProcess({files, startChild, clock, failed: () => this.takeNoMore(running), ended: (end, problem) => this.processEnded(running, end, problem)});
+            const process = new MatchProcess({
+                files,
+                startChild,
+                clock,
+                teamScored: report => keepTeamScore(kind.game, report, match.playerNames),
+                failed: () => this.takeNoMore(running),
+                ended: (end, problem) => this.processEnded(running, end, problem),
+            });
             const running = new RunningMatch(match, process);
             this.runningByMatch.set(match, running);
             return running;

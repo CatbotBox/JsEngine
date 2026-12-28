@@ -20,6 +20,7 @@ export interface MatchKind {
 
 interface Place {
     readonly clientOrNone: string | undefined;
+    readonly playerNameOrNone: string | undefined;
     readonly heldUntilMsOrPlaying: number | typeof PLAYING;
 }
 
@@ -37,7 +38,11 @@ export class Match implements MatchKind {
     }
 
     public get players(): number {
-        return [...this.places.values()].filter(place => place.heldUntilMsOrPlaying === PLAYING).length;
+        return this.playerNames.length;
+    }
+
+    public get playerNames(): readonly (string | undefined)[] {
+        return [...this.places.values()].filter(place => place.heldUntilMsOrPlaying === PLAYING).map(({playerNameOrNone}) => playerNameOrNone);
     }
 
     public get seats(): number {
@@ -98,9 +103,9 @@ export class MatchDirectory {
         return [...this.matches.values()].flatMap(match => [...match.places.values()]).filter(place => place.clientOrNone === client).length;
     }
 
-    public reserve(match: Match, clientOrNone: string | undefined): string {
+    public reserve(match: Match, clientOrNone: string | undefined, playerNameOrNone?: string): string {
         const seat = Buffer.from(this.randomBytes(SEAT_BYTES)).toString(HEXADECIMAL);
-        match.places.set(seat, {clientOrNone, heldUntilMsOrPlaying: NEVER_MS});
+        match.places.set(seat, {clientOrNone, playerNameOrNone, heldUntilMsOrPlaying: NEVER_MS});
         return seat;
     }
 
@@ -113,6 +118,7 @@ export class MatchDirectory {
         this.forgetUnusedSeats();
         const place = match.places.get(seat);
         if (place === undefined || place.heldUntilMsOrPlaying === PLAYING) return false;
+        match.places.delete(seat);
         match.places.set(seat, {...place, heldUntilMsOrPlaying: PLAYING});
         match.closesAtMs = NEVER_MS;
         return true;

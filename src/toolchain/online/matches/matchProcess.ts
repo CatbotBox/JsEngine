@@ -1,11 +1,13 @@
 import type {GameServerFiles} from "../../../editor/desktop";
-import {HostedServerReach, isHostedGameServerReport, isHostedGameServerSignOfLife} from "../../../hosts/server";
+import type {TeamScoreReport} from "../../../engine/platform";
+import {HostedServerReach, isHostedGameServerReport, isHostedGameServerSignOfLife, isHostedGameServerTeamScore} from "../../../hosts/server";
 import type {MatchChild, MatchChildEnd, StartMatchChild} from "./matchChild";
 import type {MatchClock} from "./matchClock";
 import {MatchWatch} from "./matchWatch";
 
 export const MATCH_START_TIMEOUT_MS = 10_000;
 export const MATCH_STOP_GRACE_MS = 1500;
+export const TEAM_SCORE_INTERVAL_MS = 5000;
 
 export const MatchEnd = {
     Finished: "finished",
@@ -18,6 +20,7 @@ export interface MatchProcessOptions {
     readonly files: GameServerFiles;
     readonly startChild: StartMatchChild;
     readonly clock: MatchClock;
+    readonly teamScored: (report: TeamScoreReport) => void;
     readonly failed: () => void;
     readonly ended: (end: MatchEnd, problem: string) => void;
 }
@@ -40,6 +43,7 @@ export class MatchProcess {
     private readonly settleExited: () => void;
     private readonly cancelStartDeadline: () => void;
     private isListening = false;
+    private takesTeamScoresFromMs = Number.NEGATIVE_INFINITY;
     private cancelKillOrNone: (() => void) | undefined;
     private problemOrNone: string | undefined;
 
@@ -90,10 +94,18 @@ export class MatchProcess {
         this.watch.countReport();
         if (this.problemOrNone !== undefined) return;
         if (isHostedGameServerSignOfLife(report)) this.watch.answered(report.residentBytes);
+        else if (isHostedGameServerTeamScore(report)) this.teamScored(report);
         else if (!this.isListening && isHostedGameServerReport(report)) {
             if (report.kind === "failed") this.fail(report.reason);
             else this.listensOn(report.port);
         }
+    }
+
+    private teamScored({group, board, score, details}: TeamScoreReport): void {
+        const nowMs = this.options.clock.now();
+        if (nowMs < this.takesTeamScoresFromMs) return;
+        this.takesTeamScoresFromMs = nowMs + TEAM_SCORE_INTERVAL_MS;
+        this.options.teamScored({group, board, score, details});
     }
 
     private listensOn(port: number): void {

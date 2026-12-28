@@ -2,11 +2,11 @@ import {App} from "../../engine/core";
 import type {World} from "../../engine/core";
 import {errorText} from "../../engine/debugging/errorText";
 import type {RunningLocalGameServer} from "../../engine/network";
-import type {Platform} from "../../engine/platform";
+import type {Platform, PlatformMatchHost} from "../../engine/platform";
 import {startGameServer} from "./gameServer";
 import {GzipPartFiles} from "./gzipPartFiles";
 import {HostedServerReach, isHostedGameServerRequest} from "./hostedGameServerMessages";
-import type {HostedGameServerReport, HostedGameServerRequest, HostedGameServerSignOfLife, HostedGameServerStartRequest} from "./hostedGameServerMessages";
+import type {HostedGameServerReport, HostedGameServerRequest, HostedGameServerSignOfLife, HostedGameServerStartRequest, HostedGameServerTeamScore} from "./hostedGameServerMessages";
 import {hostedGameServerParentOf} from "./hostedGameServerParent";
 import type {HostedGameServerParent, StartedProcess} from "./hostedGameServerParent";
 
@@ -17,7 +17,7 @@ export interface HostedGameServerOptions {
 export type HostedGameServerStart = (world: World, directory: string) => Promise<unknown>;
 
 interface WatchingParent extends HostedGameServerParent {
-    report(report: HostedGameServerReport | HostedGameServerSignOfLife): void;
+    report(report: HostedGameServerReport | HostedGameServerSignOfLife | HostedGameServerTeamScore): void;
 }
 
 const STOPPED_EXIT_CODE = 0;
@@ -69,8 +69,9 @@ class HostedGameServer {
 }
 
 export function runHostedGameServer(platform: Platform, options: HostedGameServerOptions, start: HostedGameServerStart): void {
-    const parent = hostedGameServerParentOf(process as unknown as StartedProcess);
-    const server = new HostedGameServer(parent, {...platform, files: new GzipPartFiles(platform.files)}, options, start);
+    const parent: WatchingParent = hostedGameServerParentOf(process as unknown as StartedProcess);
+    const matchHost: PlatformMatchHost = {reportTeamScore: ({group, board, score, details}) => parent.report({kind: "teamScore", group, board, score, details})};
+    const server = new HostedGameServer(parent, {...platform, files: new GzipPartFiles(platform.files), matchHost}, options, start);
     parent.onRequest(request => {
         if (isHostedGameServerRequest(request)) server.receive(request);
     });
