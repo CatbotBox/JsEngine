@@ -63,7 +63,7 @@ export interface DemoProject {
     readonly pixels: DemoBackendHost;
 }
 
-export type DemoHost = Omit<ProjectHost, "backendSystems" | "hostSchemas">;
+export type DemoHost = Omit<ProjectHost, "backendSystems">;
 
 export const DEMO_2D_PROJECT: DemoProject = {
     directory: "demo/2d",
@@ -122,7 +122,7 @@ export const TANKS_PROJECT: DemoProject = {
 };
 
 function startDemo(world: World, project: DemoProject, backend: DemoBackendHost, host: DemoHost): Promise<StartedGame> {
-    return project.startProject(world, {directory: project.directory, ...host, backendSystems: backend.systems, hostSchemas: backend.schemas});
+    return project.startProject(world, {directory: project.directory, hostSchemas: backend.schemas, ...host, backendSystems: backend.systems});
 }
 
 export function startCellsDemo(world: World, presenter: CellPresenter, project: DemoProject, host: DemoHost = {}): Promise<StartedGame> {

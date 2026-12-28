@@ -1,4 +1,4 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {ColumnSpan, Entity, SystemCtor} from "@jsengine/engine/core";
 import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {asFloat32Array, MAT4_ELEMENT, MAT4_FLOATS_SHIFT, Quaternions, Vec} from "@jsengine/engine/math";
@@ -6,7 +6,7 @@ import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, PhysicsCasts, SphereCollider, TranslationAfterPhysicsSystem, Trigger} from "@jsengine/engine/physics";
 import {activeRenderBackend, Color} from "@jsengine/engine/rendering";
 import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
 import {AttractMarble, CheckpointMarker, GoalPad, Marble, MarbleShadow, PlainFloor} from "./components";
 import {boardMeshesShown} from "./board/boardMeshSystem";
@@ -28,7 +28,6 @@ const LEVEL_AXIS_LENGTH = 1e-6;
 const NO_TILT_RAD = 0;
 const ACROSS_SLOPE = 0;
 const LOWEST_SUN_DROP = 0.2;
-const HIDDEN = false;
 const WITH_DISABLED = {includeDisabled: true} as const;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const STILL = 0;
@@ -95,8 +94,7 @@ export class MarbleShadowSystem extends System {
     private surfaceColor = Color.BLACK;
     private marble: Entity = NULL_ENTITY;
     private marbleRadiusUnits = GROUNDED_UNITS;
-    private shadow: Entity = NULL_ENTITY;
-    private shown = HIDDEN;
+    private readonly shadow = new SpawnedPiece(this, "marbleShadow");
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -119,17 +117,11 @@ export class MarbleShadowSystem extends System {
         const state = this.world.resources.get(MarbleState);
         if (state.paused) return;
         const marbleConfig = this.world.resources.get(MarbleConfig), config = marbleConfig.shadow;
-        if (!this.world.entityManager.exists(this.shadow)) {
-            this.spawnShadow(config);
+        if (!this.shadow.exists) {
+            this.shadow.spawn(requirePrefab(config.prefab, SHADOW_PREFAB_FIELD, MARBLE_CONFIG_FILE));
             return;
         }
-        this.show(this.findMarble(dropInOffsetUnits(state, marbleConfig.respawnDrop)) && this.drawsOnThisBackend(config) && this.placeShadow(config));
-    }
-
-    private spawnShadow(config: BlobShadow): void {
-        const prefab = requirePrefab(config.prefab, SHADOW_PREFAB_FIELD, MARBLE_CONFIG_FILE);
-        this.shadow = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).root;
-        this.shown = HIDDEN;
+        this.shadow.show(this.findMarble(dropInOffsetUnits(state, marbleConfig.respawnDrop)) && this.drawsOnThisBackend(config) && this.placeShadow(config));
     }
 
     private drawsOnThisBackend(config: BlobShadow): boolean {
@@ -233,11 +225,5 @@ export class MarbleShadowSystem extends System {
         }
         Vec.set3(this.tiltAxis, Vec.x(this.tiltAxis) / axisLength, ACROSS_SLOPE, Vec.z(this.tiltAxis) / axisLength);
         Quaternions.qFromAxisAngleInto(this.surfaceTilt, this.tiltAxis, Math.acos(Math.min(UPRIGHT_COSINE, Vec.y(normal))));
-    }
-
-    private show(visible: boolean): void {
-        if (visible === this.shown) return;
-        this.shown = visible;
-        commandBufferOf(this.world).setEnabledState(this.shadow, visible);
     }
 }

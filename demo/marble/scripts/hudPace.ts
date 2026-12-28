@@ -1,9 +1,8 @@
-import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {destroyWithDescendants} from "@jsengine/engine/translation";
+import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {formatHudText, UI_LOOKS, uiLookOf, UiOffset, UiRect, UiText} from "@jsengine/engine/ui";
 import {GemCountText, MedalPaceText, StatusText} from "./components";
 import {GemPickupSystem, gemTotalOf} from "./gems";
@@ -27,7 +26,7 @@ export class MarbleHudPaceSystem extends System {
     private readonly statuses = this.createEntityQuery([StatusText, UiRect]);
     private readonly gemCounts = this.createEntityQuery([GemCountText, UiText, UiOffset]);
     private readonly paces = this.createEntityQuery([MedalPaceText, UiText]);
-    private _labels: Entity = NULL_ENTITY;
+    private readonly _labels = new SpawnedPiece(this, "hudPace");
     private _statusEndColumn = NO_COLUMNS;
     private _gems = NO_GEMS;
     private _gemTotal = NO_GEMS;
@@ -55,11 +54,10 @@ export class MarbleHudPaceSystem extends System {
     onUpdate(): void {
         if (uiLookOf(this.world) === UI_LOOKS.window) return;
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
-        if (state.phase === MarblePhase.Title) this.removeLabels();
+        if (state.phase === MarblePhase.Title) this._labels.destroy();
         if (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won) return;
-        if (!this.world.entityManager.exists(this._labels)) {
-            const prefab = requirePrefab(config.hudPace.prefab, HUD_PACE_PREFAB_FIELD, MARBLE_CONFIG_FILE);
-            this._labels = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).root;
+        if (!this._labels.exists) {
+            this._labels.spawn(requirePrefab(config.hudPace.prefab, HUD_PACE_PREFAB_FIELD, MARBLE_CONFIG_FILE));
             return;
         }
         this.chooseGems(state, config);
@@ -68,11 +66,6 @@ export class MarbleHudPaceSystem extends System {
         this._gemsColumn = this._statusEndColumn + config.hudPace.gemsGapColumns;
         this.gemCounts.stream(GEM_ROWS).consume(this.writeGems);
         this.paces.stream(PACE_ROWS).consume(this.writePace);
-    }
-
-    private removeLabels(): void {
-        if (this.world.entityManager.exists(this._labels)) destroyWithDescendants(this.world, commandBufferOf(this.world), this._labels);
-        this._labels = NULL_ENTITY;
     }
 
     private chooseGems(state: MarbleState, config: MarbleConfig): void {

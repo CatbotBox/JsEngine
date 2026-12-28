@@ -53,10 +53,10 @@ export class TanksTipsSystem extends System {
         }
         if (this._panel.isOpen) {
             if (!playing) this._panel.close();
-            else if (this.world.resources.get(Input).events.some(dismisses)) this.dismiss();
+            else if (this.world.resources.get(Input).events.some(dismisses)) this.dismiss(state);
             return;
         }
-        if (playing && state.stage === FIRST_STAGE && state.wave === FIRST_WAVE && !state.paused && !tanksProgressOf(this.world).seenTips) this.open(state);
+        if (playing && state.stage === FIRST_STAGE && state.wave === FIRST_WAVE && !state.paused && !state.tipsDismissed && !tanksProgressOf(this.world).seenTips) this.open(state);
     }
 
     private open(state: TanksState): void {
@@ -64,7 +64,8 @@ export class TanksTipsSystem extends System {
         state.paused = true;
     }
 
-    private dismiss(): void {
+    private dismiss(state: TanksState): void {
+        state.tipsDismissed = true;
         markTipsSeen(this.world);
         this._panel.close();
         this._unpausePending = true;
