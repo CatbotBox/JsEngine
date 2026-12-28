@@ -53,3 +53,11 @@ In a scene or prefab file it is `"UiWholeScreen": {}` among the components of th
 
 The resource `ScreenSafeArea` says how much is covered. `left`, `top`, `right` and `bottom` are parts of the screen from 0 to 1, and
 all of them are 0 on a screen with nothing in the way.
+
+A panel that doesn't scroll and is taller than the free part still runs under an edge. Call `fitBetweenCoveredEdges` for it every
+frame: where rows are missing it closes the gaps between the parts of the panel, then its padding, from `roomy` down to `tightest` at
+most.
+
+```ts
+fitBetweenCoveredEdges(world, panel, {roomy: {gap: 1, paddingY: 0.5}, tightest: {gap: 0, paddingY: 0}});
+```

@@ -77,9 +77,9 @@ export class OnlineRecords {
         this.paintTabs(world);
     }
 
-    public keepUncovered(world: World, screenRows: number): void {
+    public keepUncovered(world: World): void {
         if (!this._offered) return;
-        for (const entity of this._menu.entities) closeGapsForCoveredEdges(world, entity, screenRows);
+        for (const entity of this._menu.entities) closeGapsForCoveredEdges(world, entity);
     }
 
     private followOffer(world: World): void {
