@@ -225,6 +225,7 @@ describe("the network room", () => {
             [`{"type":"rename","name":5}`, MALFORMED_ROOM_MESSAGE],
             [`{"type":"chat"}`, MALFORMED_ROOM_MESSAGE],
             [`{"type":"application","body":{}}`, MALFORMED_ROOM_MESSAGE],
+            [`{"type":"application","body":{"step":1,"deep":${deep}}}`, MALFORMED_ROOM_MESSAGE],
             [`{"type":"application","body":{"step":-1}}`, "the room could not handle a message: nobody walks backwards"],
         ];
         for (const [text, reason] of refusals) {
@@ -235,10 +236,6 @@ describe("the network room", () => {
             mallory.send({type: "chat", text: "still here?"});
             expect([ana.closed, ana.names(), ana.chat(), game.moves]).toEqual([false, ["Ana"], [], []]);
         }
-        const {room} = gameRoom();
-        const ana = new Peer(room).join("Ana");
-        new Peer(room).join("Mallory").sendText(`{"type":"application","body":{"step":1,"deep":${deep}}}`);
-        expect([ana.closed, room.broadcast({step: 1})]).toEqual([false, true]);
     });
 
     test("a message that fits in no frame, or can't be written, is sent to nobody", () => {

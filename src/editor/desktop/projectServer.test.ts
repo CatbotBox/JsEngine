@@ -8,6 +8,7 @@ import {createProjectServer} from "./projectServer";
 import {externalOpenCommand} from "./externalEditor";
 import type {ProjectServer} from "./projectServer";
 import type {ToolchainOutput} from "./projectToolchain";
+import {MAX_JSON_NESTING} from "../../engine/network/receivedJson";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
@@ -779,6 +780,8 @@ describe("project server", () => {
         expect(unsupported.status).toBe(HTTP_BAD_REQUEST);
         expect((await unsupported.json()).error.includes("terminal cells")).toBe(true);
         expect((await patch(route, {theme: "dark"})).status).toBe(HTTP_BAD_REQUEST);
+        const tooDeep = await patch(route, {gameTarget: JSON.parse("[".repeat(MAX_JSON_NESTING) + "]".repeat(MAX_JSON_NESTING))});
+        expect([tooDeep.status, await tooDeep.json()]).toEqual([HTTP_BAD_REQUEST, {error: "the request body must be JSON"}]);
         expect((await post(route, {gameTarget: TERMINAL})).status).toBe(HTTP_METHOD_NOT_ALLOWED);
         expect(fs.existsSync(path.join(folder, EDITOR_SETTINGS_FILE))).toBe(false);
         fs.mkdirSync(path.dirname(path.join(folder, EDITOR_SETTINGS_FILE)), {recursive: true});

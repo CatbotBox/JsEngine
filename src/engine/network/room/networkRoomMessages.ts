@@ -1,4 +1,5 @@
 import type {Color} from "../../rendering/color";
+import {MAX_JSON_NESTING, MAX_WRAPPED_JSON_NESTING, receivedJsonOf} from "../receivedJson";
 
 export type NetworkRoomMemberId = number;
 export type NetworkRoomColor = Color;
@@ -85,9 +86,9 @@ export function encodedRoomMessage(message: NetworkRoomClientMessage<unknown, un
     return new TextEncoder().encode(JSON.stringify(message));
 }
 
-function decoded<T>(payload: Uint8Array, check: Check<T>): T | undefined {
+function decoded<T>(payload: Uint8Array, maxNesting: number, check: Check<T>): T | undefined {
     try {
-        const message = JSON.parse(new TextDecoder().decode(payload)) as unknown;
+        const message = receivedJsonOf(new TextDecoder().decode(payload), maxNesting);
         return check(message) ? message : undefined;
     } catch {
         return undefined;
@@ -95,7 +96,7 @@ function decoded<T>(payload: Uint8Array, check: Check<T>): T | undefined {
 }
 
 export function decodedClientMessage<Presence, Body>(payload: Uint8Array, checks: NetworkRoomClientChecks<Presence, Body>): NetworkRoomClientMessage<Presence, Body> | undefined {
-    return decoded(payload, (value): value is NetworkRoomClientMessage<Presence, Body> => {
+    return decoded(payload, MAX_JSON_NESTING, (value): value is NetworkRoomClientMessage<Presence, Body> => {
         if (!isFields(value)) return false;
         switch (value.type) {
             case "join":
@@ -120,7 +121,7 @@ export function decodedServerMessage<Presence, Role extends string, Body, Greeti
 ): NetworkRoomServerMessage<Presence, Role, Body, Greeting> | undefined {
     const isMember = (value: unknown): boolean =>
         isFields(value) && isCount(value.id) && typeof value.name === "string" && isCount(value.color) && checks.isRole(value.role) && checks.isPresence(value.presence);
-    return decoded(payload, (value): value is NetworkRoomServerMessage<Presence, Role, Body, Greeting> => {
+    return decoded(payload, MAX_WRAPPED_JSON_NESTING, (value): value is NetworkRoomServerMessage<Presence, Role, Body, Greeting> => {
         if (!isFields(value)) return false;
         switch (value.type) {
             case "welcome":

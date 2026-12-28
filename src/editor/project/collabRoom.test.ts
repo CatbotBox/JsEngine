@@ -1,6 +1,9 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {NetworkCloseReason} from "../../engine/network/networkCloseReason";
 import type {NetworkTransportHandlers} from "../../engine/network";
+import {isNestedWithin, MAX_JSON_NESTING, MAX_WRAPPED_JSON_NESTING} from "../../engine/network/receivedJson";
+import {MALFORMED_ROOM_MESSAGE} from "../../engine/network/room/networkRoom";
+import type {SceneJsonValue} from "../../engine/scene";
 import {COLLAB_PROTOCOL_VERSION, CollabRole, MAX_CHAT_TEXT_LENGTH, MAX_COLLAB_MESSAGE_BYTES, MAX_DISPLAY_NAME_LENGTH, MAX_SCENE_PATH_LENGTH} from "./collabProtocol";
 import type {CollabMember, CollabNews, CollabOperation, CollabRequest} from "./collabProtocol";
 import {CollabRoom, EDIT_TOO_LARGE, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS, REPLAY_PART_BYTES} from "./collabRoom";
@@ -21,6 +24,8 @@ const KEY_LENGTH = 32;
 const PART_SHARE = 3;
 const ENVELOPE_BYTES = 1024;
 const FROM_THE_START = 0;
+const LEVELS_ABOVE_PRESENCE_FIELDS = 2;
+const LEVELS_ABOVE_EDITED_VALUES = 5;
 
 interface Heard {
     readonly type: string;
@@ -43,6 +48,18 @@ function collabRoom(options: CollabRoomOptions = {}): CollabRoom {
 
 function largeRename(bytes: number): CollabOperation {
     return {kind: "rename", target: 1, name: "x".repeat(bytes)};
+}
+
+function nestedLists(levels: number): SceneJsonValue {
+    return JSON.parse("[".repeat(levels) + "]".repeat(levels)) as SceneJsonValue;
+}
+
+function presenceWith(extra: unknown): object {
+    return {type: "presence", presence: {activeScene: SCENE, selection: [], unsavedFiles: [], extra}};
+}
+
+function sizeEdit(value: SceneJsonValue): CollabOperation {
+    return {kind: "setFields", edits: [{target: 1, typeName: "Door", key: "size", value}]};
 }
 
 class Peer {
@@ -240,6 +257,29 @@ describe("the collaboration room", () => {
             if (refused.type === "op" && refused.op !== undefined && JSON.stringify(refused).length > REPLAY_PART_BYTES) expect(`${sloppy.refusal()}`.startsWith(EDIT_TOO_LARGE)).toBe(true);
         }
         expect([ana.closed, ana.news("op")]).toEqual([false, []]);
+    });
+
+    test("what nests too deep ends its author's session and reaches nobody; the deepest allowed reaches everyone, replayed too", () => {
+        const deepDocument = JSON.stringify(nestedLists(MAX_WRAPPED_JSON_NESTING + 1));
+        const operations: readonly CollabOperation[] = [
+            sizeEdit(nestedLists(MAX_JSON_NESTING)),
+            {kind: "instantiate", documentText: deepDocument, recordIds: [], parent: null, after: null, prefabSourcePath: null},
+            {kind: "updatePrefab", sourcePath: SCENE, documentText: deepDocument, recordIds: []},
+            {kind: "revertPrefab", target: 1, paths: null, documentText: deepDocument, recordIds: []},
+        ];
+        const messages = [presenceWith(nestedLists(MAX_JSON_NESTING)), ...operations.map(op => ({type: "application", body: {type: "op", opId: 1, path: SCENE, op}}))];
+        for (const message of messages) {
+            const room = collabRoom();
+            const ana = new Peer(room, "Ana"), mallory = new Peer(room, "Mallory");
+            mallory.send(message);
+            expect([mallory.refusal(), ana.closed, room.loggedOperationCount(SCENE)]).toEqual([MALFORMED_ROOM_MESSAGE, false, 0]);
+        }
+        const room = collabRoom();
+        const ana = new Peer(room, "Ana"), ben = new Peer(room, "Ben");
+        ana.send(presenceWith(nestedLists(MAX_JSON_NESTING - LEVELS_ABOVE_PRESENCE_FIELDS)));
+        ana.edit(1, sizeEdit(nestedLists(MAX_JSON_NESTING - LEVELS_ABOVE_EDITED_VALUES)));
+        expect([answered(ben.open(FIRST_VERSION)), ben.news("op").length, ben.members()[0].presence.activeScene]).toEqual([[true, [1], true], 1, SCENE]);
+        expect(ben.received.every(message => isNestedWithin(JSON.stringify(message), MAX_WRAPPED_JSON_NESTING))).toBe(true);
     });
 
     test("unsaved edits in a file are those since its last save, with who made them unless they left, and those members say they have elsewhere", () => {
