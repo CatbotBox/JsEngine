@@ -48,22 +48,17 @@ function pixelsPerUnitShowing(widthUnits: number, heightUnits: number, widthPx: 
     return Math.max(MIN_PIXELS_PER_UNIT, Math.floor(Math.min(widthPx / widthUnits, heightPx / heightUnits)));
 }
 
-export function pixelsPerUnitFittingArena(arena: SwarmArena, smallScreen: SmallScreenConfig, zoomable: boolean, widthPx: number, heightPx: number, devicePixelRatio: number = ONE_DEVICE_PIXEL_PER_CSS_PIXEL): number | undefined {
+export function pixelsPerUnitFittingArena(arena: SwarmArena, smallScreen: SmallScreenConfig, widthPx: number, heightPx: number, devicePixelRatio: number = ONE_DEVICE_PIXEL_PER_CSS_PIXEL): number | undefined {
     if (arena.targetWidthUnits <= NO_TARGET || arena.targetHeightUnits <= NO_TARGET || widthPx <= NO_PIXELS || heightPx <= NO_PIXELS) return undefined;
     const fitted = pixelsPerUnitShowing(arena.targetWidthUnits, arena.targetHeightUnits, widthPx, heightPx);
-    const comfortablePixelsPerUnit = Math.ceil(smallScreen.belowPixelsPerUnit * devicePixelRatio);
-    const small = fitted < comfortablePixelsPerUnit;
-    arena.uiScaleMultiplier = small ? smallScreen.uiScaleMultiplier : FULL_ARENA_SCALE;
-    if (!small || !zoomable) return fitted;
-    const fraction = smallScreen.minArenaFraction;
-    const zoomed = pixelsPerUnitShowing(arena.targetWidthUnits * fraction, arena.targetHeightUnits * fraction, widthPx, heightPx);
-    return Math.max(fitted, Math.min(zoomed, comfortablePixelsPerUnit));
+    arena.uiScaleMultiplier = fitted < smallScreen.belowPixelsPerUnit * devicePixelRatio ? smallScreen.uiScaleMultiplier : FULL_ARENA_SCALE;
+    return fitted;
 }
 
 export function fittedPixelsPerUnit(world: World, widthPx: number, heightPx: number): number | undefined {
     const smallScreen = world.resources.get(SwarmConfig).arena.smallScreen;
     const devicePixelRatio = world.resources.tryGet(DevicePixelRatio)?.ratio;
-    return pixelsPerUnitFittingArena(world.resources.get(SwarmArena), smallScreen, !isNetworked(world), widthPx, heightPx, devicePixelRatio);
+    return pixelsPerUnitFittingArena(world.resources.get(SwarmArena), smallScreen, widthPx, heightPx, devicePixelRatio);
 }
 
 export function swarmUiScaleOf(world: World): number {

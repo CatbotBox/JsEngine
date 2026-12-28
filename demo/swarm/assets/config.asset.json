@@ -325,7 +325,6 @@
     },
     "SmallScreenConfig": {
       "belowPixelsPerUnit": "integer",
-      "minArenaFraction": "number",
       "uiScaleMultiplier": "number"
     },
     "ControlHint": {
@@ -859,7 +858,6 @@
       },
       "smallScreen": {
         "belowPixelsPerUnit": 4,
-        "minArenaFraction": 0.75,
         "uiScaleMultiplier": 2
       }
     },
