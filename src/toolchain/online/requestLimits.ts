@@ -4,7 +4,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 
 export const MOST_REMEMBERED_CLIENTS = 2000;
 
-interface Allowance {
+export interface Allowance {
     readonly perClient: number;
     readonly total: number;
     readonly windowMs: number;
@@ -19,7 +19,7 @@ export const READ_ALLOWANCE: Allowance = {perClient: 120, total: 3000, windowMs:
 export const POST_ALLOWANCE: Allowance = {perClient: 60, total: 600, windowMs: MINUTE_MS};
 export const NEW_NAME_ALLOWANCE: Allowance = {perClient: 8, total: 100, windowMs: HOUR_MS};
 
-class LimitedRequests {
+export class LimitedRequests {
     private readonly countByClient = new Map<string, RequestCount>();
     private totalOrNone: RequestCount | undefined;
 

@@ -3,6 +3,7 @@ import type {DebugWorld} from "../../src/engine/core";
 import {Input, NO_MODIFIERS} from "../../src/engine/input";
 import type {Key} from "../../src/engine/input";
 import {NetworkClient, WebSocketClientTransport} from "../../src/engine/network";
+import type {WebSocketConstructor} from "../../src/engine/network";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {startCellsDemo} from "./demoProjects";
@@ -17,10 +18,10 @@ export class WebSocketPlayer {
     private constructor(public readonly world: DebugWorld, public readonly client: NetworkClient, private readonly terminal: MemoryTerminal) {
     }
 
-    public static async start(project: DemoProject): Promise<WebSocketPlayer> {
+    public static async start(project: DemoProject, socketConstructor: WebSocketConstructor = WebSocket): Promise<WebSocketPlayer> {
         const platform = nodePlatform(), terminal = new MemoryTerminal(TERMINAL_SIZE);
         const world = new App({platform: new MemoryPlatform({fileSource: platform.files, inflate: platform.inflate})}).createDebugWorld();
-        const client = world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
+        const client = world.resources.insert(new NetworkClient(new WebSocketClientTransport(socketConstructor), platform.now));
         await startCellsDemo(world, new AnsiCellPresenter(terminal), project);
         return new WebSocketPlayer(world, client, terminal);
     }

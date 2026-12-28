@@ -1,0 +1,120 @@
+import type {GameServerFiles} from "../../../editor/desktop";
+import {HostedServerReach, isHostedGameServerReport, isHostedGameServerSignOfLife} from "../../../hosts/server";
+import type {MatchChild, MatchChildEnd, StartMatchChild} from "./matchChild";
+import type {MatchClock} from "./matchClock";
+import {MatchWatch} from "./matchWatch";
+
+export const MATCH_START_TIMEOUT_MS = 10_000;
+export const MATCH_STOP_GRACE_MS = 1500;
+
+export const MatchEnd = {
+    Finished: "finished",
+    Crashed: "crashed",
+} as const;
+
+export type MatchEnd = typeof MatchEnd[keyof typeof MatchEnd];
+
+export interface MatchProcessOptions {
+    readonly files: GameServerFiles;
+    readonly startChild: StartMatchChild;
+    readonly clock: MatchClock;
+    readonly failed: () => void;
+    readonly ended: (end: MatchEnd, problem: string) => void;
+}
+
+const ANY_FREE_PORT = 0;
+const FINISHED_EXIT_CODE = 0;
+const FINISHING_SIGNALS: readonly unknown[] = ["SIGINT", "SIGTERM"];
+const SILENT_START_PROBLEM = `it did not start within ${MATCH_START_TIMEOUT_MS} ms`;
+
+function endText({exitCodeOrNull, signalOrNull}: MatchChildEnd): string {
+    return signalOrNull === null ? `it ended with exit code ${exitCodeOrNull}` : `it was ended by ${signalOrNull}`;
+}
+
+export class MatchProcess {
+    public readonly listening: Promise<number | undefined>;
+    public readonly exited: Promise<void>;
+    private readonly child: MatchChild;
+    private readonly watch: MatchWatch;
+    private readonly settleListening: (portOrNone: number | undefined) => void;
+    private readonly settleExited: () => void;
+    private readonly cancelStartDeadline: () => void;
+    private isListening = false;
+    private cancelKillOrNone: (() => void) | undefined;
+    private problemOrNone: string | undefined;
+
+    public constructor(private readonly options: MatchProcessOptions) {
+        const {files, startChild, clock} = options;
+        const listening = Promise.withResolvers<number | undefined>(), exited = Promise.withResolvers<void>();
+        this.listening = listening.promise;
+        this.settleListening = listening.resolve;
+        this.exited = exited.promise;
+        this.settleExited = exited.resolve;
+        this.watch = new MatchWatch({clock, ask: () => this.child.send({kind: "signOfLife"}), giveUp: problem => this.fail(problem)});
+        this.child = startChild(files.script, {
+            reported: report => this.reported(report),
+            wroteErrors: bytes => this.watch.countErrors(bytes),
+            ended: end => this.ended(end),
+        });
+        this.cancelStartDeadline = clock.after(MATCH_START_TIMEOUT_MS, () => this.fail(SILENT_START_PROBLEM));
+        this.child.send({kind: "start", port: ANY_FREE_PORT, directory: files.dataDirectory, reach: HostedServerReach.ThisComputer});
+    }
+
+    public get lastErrors(): Promise<string> {
+        return this.child.lastErrors;
+    }
+
+    public stop(): Promise<void> {
+        if (this.cancelKillOrNone === undefined) {
+            this.watch.stop();
+            this.cancelKillOrNone = this.options.clock.after(MATCH_STOP_GRACE_MS, () => this.child.kill());
+            this.child.send({kind: "stop"});
+        }
+        return this.exited;
+    }
+
+    public kill(): void {
+        this.child.kill();
+    }
+
+    private fail(problem: string): void {
+        if (this.problemOrNone !== undefined) return;
+        this.problemOrNone = problem;
+        this.watch.stop();
+        this.settleListening(undefined);
+        this.child.kill();
+        this.options.failed();
+    }
+
+    private reported(report: unknown): void {
+        this.watch.countReport();
+        if (this.problemOrNone !== undefined) return;
+        if (isHostedGameServerSignOfLife(report)) this.watch.answered(report.residentBytes);
+        else if (!this.isListening && isHostedGameServerReport(report)) {
+            if (report.kind === "failed") this.fail(report.reason);
+            else this.listensOn(report.port);
+        }
+    }
+
+    private listensOn(port: number): void {
+        this.isListening = true;
+        this.cancelStartDeadline();
+        this.settleListening(port);
+        if (this.cancelKillOrNone === undefined) this.watch.start();
+    }
+
+    private ended(end: MatchChildEnd): void {
+        this.cancelStartDeadline();
+        this.cancelKillOrNone?.();
+        this.watch.stop();
+        this.settleListening(undefined);
+        this.settleExited();
+        this.options.ended(this.endOf(end), this.problemOrNone ?? endText(end));
+    }
+
+    private endOf({exitCodeOrNull, signalOrNull}: MatchChildEnd): MatchEnd {
+        if (this.problemOrNone !== undefined) return MatchEnd.Crashed;
+        if (this.cancelKillOrNone !== undefined || FINISHING_SIGNALS.includes(signalOrNull)) return MatchEnd.Finished;
+        return this.isListening && exitCodeOrNull === FINISHED_EXIT_CODE ? MatchEnd.Finished : MatchEnd.Crashed;
+    }
+}

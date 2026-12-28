@@ -2,7 +2,7 @@ import {errorText} from "../../engine/debugging/errorText";
 import {
     isBoardId,
     declaredGroupOf,
-    ONLINE_FOLDER,
+    MAX_SCORE_BODY_BYTES,
     ONLINE_FORMAT,
     ONLINE_VERSION,
     PLAYER_NAME_PARAMETER,
@@ -13,14 +13,13 @@ import {
 import type {LeaderboardGroup, LeaderboardKey, LeaderboardPage, OnlineOffer} from "../../engine/leaderboards";
 import {clientKeyOf} from "./clientKeys";
 import {DeclaredBoards, isGameSlug} from "./declaredBoards";
-import {answerOf, HEAD_METHOD, methodNotAllowed, notFound, OnlineRefusal, refusalAnswerOf, tooManyRequests, unavailable} from "./onlineAnswers";
+import {answerOf, notFound, OnlineRefusal, POST_METHOD, READING_METHODS, refusalAnswerOf, requireMethod, tooManyRequests, unavailable} from "./onlineAnswers";
+import {onlineSegmentsOf} from "./onlineSegments";
+import type {OnlineSegments} from "./onlineSegments";
 import {RequestLimits} from "./requestLimits";
-import {requireScoreHeaders, scoreJsonOf, unusableScore} from "./scoreRequestBody";
+import {jsonBodyOf, requireJsonHeaders, unusableScore} from "./scoreRequestBody";
 import {ScoreStore} from "./scoreStore";
 
-const PATH_SEPARATOR = "/";
-const POST_METHOD = "POST";
-const READING_METHODS: readonly string[] = ["GET", HEAD_METHOD];
 const SCORE_METHODS: readonly string[] = [...READING_METHODS, POST_METHOD];
 const OFFER_SEGMENTS = 1;
 const SCORES_SEGMENTS = 4;
@@ -45,29 +44,12 @@ interface DeclaredBoard {
     readonly group: LeaderboardGroup;
 }
 
-function decodedSegment(segment: string): string | undefined {
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return undefined;
-    }
-}
-
-function onlineSegmentsOf(pathname: string): readonly (string | undefined)[] | undefined {
-    const [, folder, ...segments] = pathname.split(PATH_SEPARATOR).map(decodedSegment);
-    return folder === ONLINE_FOLDER && segments.length > 0 ? segments : undefined;
-}
-
-function addressOf(segments: readonly (string | undefined)[]): OnlineAddress {
+function addressOf(segments: OnlineSegments): OnlineAddress {
     const [game, folder, group, board] = segments;
     if (game === undefined || !isGameSlug(game)) throw notFound();
     if (segments.length === OFFER_SEGMENTS) return {game, keyOrNoneForOffer: undefined};
     if (segments.length !== SCORES_SEGMENTS || folder !== SCORES_FOLDER || group === undefined || board === undefined || !isBoardId(group) || !isBoardId(board)) throw notFound();
     return {game, keyOrNoneForOffer: {group, board}};
-}
-
-function requireMethod(method: string, allowed: readonly string[]): void {
-    if (!allowed.includes(method)) throw methodNotAllowed(allowed);
 }
 
 function requireNoWait(secondsToWait: number | undefined): void {
@@ -127,9 +109,9 @@ export class OnlineSite {
     }
 
     private async keptScore(request: Request, game: string, key: LeaderboardKey, client: string | undefined): Promise<LeaderboardPage> {
-        requireScoreHeaders(request.headers);
+        requireJsonHeaders(request.headers, MAX_SCORE_BODY_BYTES);
         requireNoWait(this.limits.secondsToWaitOrCountPost(client));
-        const {group} = this.declaredBoard(game, key), submission = scoreSubmissionFrom(await scoreJsonOf(request, this.bodyDeadlineMs), group);
+        const {group} = this.declaredBoard(game, key), submission = scoreSubmissionFrom(await jsonBodyOf(request, {maxBytes: MAX_SCORE_BODY_BYTES, deadlineMs: this.bodyDeadlineMs, unusable: unusableScore}), group);
         if (submission === undefined) throw unusableScore();
         if (this.reached(() => this.store.addsPlayer(game, key, group.best, submission))) requireNoWait(this.limits.secondsToWaitOrCountNewName(client));
         return this.reached(() => this.store.keep(game, key, group.best, submission));
