@@ -1,4 +1,5 @@
 import {JSON_CONTENT_TYPE} from "../../engine/leaderboards";
+import {receivedJsonOf} from "../../engine/network/receivedJson";
 import {OnlineRefusal, OnlineStatus} from "./onlineAnswers";
 
 const CONTENT_TYPE_HEADER = "content-type";
@@ -69,7 +70,7 @@ export async function jsonBodyOf(request: Request, terms: JsonBodyTerms): Promis
     if (request.body === null) throw terms.unusable();
     const bytes = await limitedBytes(request.body, terms);
     try {
-        return JSON.parse(new TextDecoder(UTF8, FAIL_ON_INVALID_TEXT).decode(bytes)) as unknown;
+        return receivedJsonOf(new TextDecoder(UTF8, FAIL_ON_INVALID_TEXT).decode(bytes));
     } catch {
         throw terms.unusable();
     }
