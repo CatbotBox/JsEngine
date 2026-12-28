@@ -1,5 +1,6 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
+import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {inflate} from "../../../src/engine/rendering/3d";
 import type {PlatformSite} from "../../../src/engine/platform";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
@@ -71,12 +72,13 @@ export async function startCellsMarble(store: SaveDataStore, size: TerminalSize 
     return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => screen.text()};
 }
 
-export async function startPixelsMarble(store: SaveDataStore, size: TerminalSize = PIXEL_SCREEN, site?: PlatformSite): Promise<PixelSession> {
+export async function startPixelsMarble(store: SaveDataStore, size: TerminalSize = PIXEL_SCREEN, site?: PlatformSite, covered?: CoveredScreenEdges): Promise<PixelSession> {
     const {world, platform} = newWorld(site);
     const saveData = world.resources.insert(await SaveData.open(store));
     let frame = NO_FRAME;
     const presenter: PixelPresenter = {
         size: () => ({widthPx: size.columns * PIXEL_SCREEN.cellWidthPx, heightPx: size.rows * PIXEL_SCREEN.cellHeightPx}),
+        safeArea: () => covered,
         onResize: () => () => undefined,
         start: () => undefined,
         stop: () => undefined,

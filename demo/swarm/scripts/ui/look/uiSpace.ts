@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {activeRenderBackend, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import {activeRenderBackend, coveredScreenEdgesOf, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_SIZE_MODES, UiScale, UiScaleSnapping, UiSize} from "@jsengine/engine/ui";
 import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
@@ -8,6 +8,7 @@ import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 const CELLS_BACKEND = "cells";
 const UNSCALED = 1;
 const ONE_PIXEL = 1;
+const WHOLE_SCREEN = 1;
 const UNBOUNDED = Number.POSITIVE_INFINITY;
 
 export interface UiSpace {
@@ -31,12 +32,17 @@ export function screenSpaceOf(world: World): UiSpace {
     return {columns: arena.view.widthUnits / uiScale, rows: arena.view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH / uiScale};
 }
 
+export function uncoveredSpaceOf(world: World): UiSpace {
+    const {columns, rows} = screenSpaceOf(world), {left, top, right, bottom} = coveredScreenEdgesOf(world);
+    return {columns: columns * (WHOLE_SCREEN - left - right), rows: rows * (WHOLE_SCREEN - top - bottom)};
+}
+
 export function uiSpaceOf(world: World, root: Entity): UiSpace {
-    const size = root === NULL_ENTITY ? undefined : world.entityManager.getComponent<UiSize>(root, UiSize), screen = screenSpaceOf(world);
-    if (size === undefined) return screen;
+    const size = root === NULL_ENTITY ? undefined : world.entityManager.getComponent<UiSize>(root, UiSize), uncovered = uncoveredSpaceOf(world);
+    if (size === undefined) return uncovered;
     return {
-        columns: size.widthMode === UI_SIZE_MODES.fixed ? size.width : screen.columns,
-        rows: size.heightMode === UI_SIZE_MODES.fixed ? size.height : screen.rows,
+        columns: size.widthMode === UI_SIZE_MODES.fixed ? size.width : uncovered.columns,
+        rows: size.heightMode === UI_SIZE_MODES.fixed ? size.height : uncovered.rows,
     };
 }
 
@@ -70,8 +76,8 @@ export function pixelsPerColumnIn(world: World, entity: Entity): number {
     return snapping === undefined ? scale : snapping.deviceUnitsPerUiUnitX(snapping.effectiveScale(scale));
 }
 
-export function screenWidthPxOf(world: World, root: Entity): number {
-    return screenSpaceOf(world).columns * pixelsPerColumnIn(world, root);
+export function uncoveredWidthPxOf(world: World, root: Entity): number {
+    return uncoveredSpaceOf(world).columns * pixelsPerColumnIn(world, root);
 }
 
 export function ownScaleOf(world: World, entity: Entity): number {

@@ -48,7 +48,8 @@
         "TanksOfferedLayout": {
           "gap": 1,
           "windowGap": 0.5,
-          "windowPaddingY": 0.35
+          "windowPaddingY": 0.35,
+          "framedWindowRows": 23.4
         }
       }
     },

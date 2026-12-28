@@ -1,7 +1,8 @@
 import {describe, expect, test} from "../../testing/harness";
 import type {UiPopupPlacement} from "./uiPopup";
-import {isClippedAway, placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxSafeArea, isClippedAway, placePopup, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 20;
@@ -9,23 +10,37 @@ const POPUP_WIDTH = 12;
 const POPUP_HEIGHT = 5;
 const ANCHOR_WIDTH = 8;
 const ANCHOR_HEIGHT = 1;
+const COVERED_LEFT_UNITS = 4;
+const COVERED_TOP_UNITS = 2;
+const COVERED_RIGHT_UNITS = 6;
+const COVERED_BOTTOM_UNITS = 3;
+const SAFE_AREA = boxSafeArea(new UiPopupAnchorBox(), {
+    left: COVERED_LEFT_UNITS / SCREEN_WIDTH,
+    top: COVERED_TOP_UNITS / SCREEN_HEIGHT,
+    right: COVERED_RIGHT_UNITS / SCREEN_WIDTH,
+    bottom: COVERED_BOTTOM_UNITS / SCREEN_HEIGHT,
+}, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+function screenArea(height = SCREEN_HEIGHT): UiPopupAnchorBox {
+    return boxSafeArea(new UiPopupAnchorBox(), NO_COVERED_SCREEN_EDGES, SCREEN_WIDTH, height);
+}
 
 function anchorAt(left: number, top: number): UiPopupAnchorBox {
     return Object.assign(new UiPopupAnchorBox(), {left, top, right: left + ANCHOR_WIDTH, bottom: top + ANCHOR_HEIGHT});
 }
 
 function placed(placement: UiPopupPlacement, anchor: UiPopupAnchorBox, width = POPUP_WIDTH, height = POPUP_HEIGHT, screenHeight = SCREEN_HEIGHT): [number, number] {
-    const position = placePopup(placement, anchor, width, height, SCREEN_WIDTH, screenHeight, new UiPopupPosition());
+    const position = placePopup(placement, anchor, width, height, screenArea(screenHeight), new UiPopupPosition());
     return [position.x, position.y];
 }
 
 function atPoint(x: number, y: number, width = POPUP_WIDTH, height = POPUP_HEIGHT, screenHeight = SCREEN_HEIGHT): [number, number] {
-    const position = placePopupAtPoint(x, y, width, height, SCREEN_WIDTH, screenHeight, new UiPopupPosition());
+    const position = placePopupAtPoint(x, y, width, height, screenArea(screenHeight), new UiPopupPosition());
     return [position.x, position.y];
 }
 
 function rightOf(anchor: UiPopupAnchorBox, width = POPUP_WIDTH): [number, number] {
-    const position = placePopupRightOf(anchor, width, POPUP_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, new UiPopupPosition());
+    const position = placePopupRightOf(anchor, width, POPUP_HEIGHT, screenArea(), new UiPopupPosition());
     return [position.x, position.y];
 }
 
@@ -85,6 +100,44 @@ describe("placePopupRightOf", () => {
         const wide = 20;
         expect(rightOf(anchorAt(14, 4), wide)).toEqual([SCREEN_WIDTH - wide, 4]);
         expect(rightOf(anchorAt(17, 4), wide)).toEqual([0, 4]);
+    });
+});
+
+describe("placing a popup inside the safe part of the screen", () => {
+    function at({x, y}: UiPopupPosition): [number, number] {
+        return [x, y];
+    }
+
+    test("the safe area is the screen without its covered edges, and the whole screen when none is covered", () => {
+        expect({...SAFE_AREA}).toEqual({left: COVERED_LEFT_UNITS, top: COVERED_TOP_UNITS, right: SCREEN_WIDTH - COVERED_RIGHT_UNITS, bottom: SCREEN_HEIGHT - COVERED_BOTTOM_UNITS});
+        expect({...screenArea()}).toEqual({left: 0, top: 0, right: SCREEN_WIDTH, bottom: SCREEN_HEIGHT});
+    });
+
+    test("a popup below its anchor flips at the covered bottom and stays off the covered sides", () => {
+        const below = (anchor: UiPopupAnchorBox): [number, number] => at(placePopup("below", anchor, POPUP_WIDTH, POPUP_HEIGHT, SAFE_AREA, new UiPopupPosition()));
+        const fittingOnlyTheWholeScreen = SCREEN_HEIGHT - POPUP_HEIGHT - ANCHOR_HEIGHT;
+        expect(below(anchorAt(10, fittingOnlyTheWholeScreen))).toEqual([10, fittingOnlyTheWholeScreen - POPUP_HEIGHT]);
+        expect(below(anchorAt(0, 4))).toEqual([COVERED_LEFT_UNITS, 5]);
+        expect(below(anchorAt(SCREEN_WIDTH - ANCHOR_WIDTH, 4))).toEqual([SCREEN_WIDTH - COVERED_RIGHT_UNITS - POPUP_WIDTH, 5]);
+    });
+
+    test("a popup above its anchor flips below at the covered top", () => {
+        expect(at(placePopup("above", anchorAt(10, POPUP_HEIGHT), POPUP_WIDTH, POPUP_HEIGHT, SAFE_AREA, new UiPopupPosition()))).toEqual([10, POPUP_HEIGHT + ANCHOR_HEIGHT]);
+    });
+
+    test("a popup at a point under a covered edge moves into the safe area", () => {
+        const pointed = (x: number, y: number): [number, number] => at(placePopupAtPoint(x, y, POPUP_WIDTH, POPUP_HEIGHT, SAFE_AREA, new UiPopupPosition()));
+        expect(pointed(0, 0)).toEqual([COVERED_LEFT_UNITS, COVERED_TOP_UNITS]);
+        expect(pointed(SCREEN_WIDTH, SCREEN_HEIGHT)).toEqual([SCREEN_WIDTH - COVERED_RIGHT_UNITS - POPUP_WIDTH, SCREEN_HEIGHT - COVERED_BOTTOM_UNITS - POPUP_HEIGHT]);
+    });
+
+    test("a popup beside its anchor flips at the covered right and shifts up from the covered bottom", () => {
+        const nearRight = anchorAt(SCREEN_WIDTH - POPUP_WIDTH - ANCHOR_WIDTH, SCREEN_HEIGHT - 2);
+        expect(at(placePopupRightOf(nearRight, POPUP_WIDTH, POPUP_HEIGHT, SAFE_AREA, new UiPopupPosition()))).toEqual([nearRight.left - POPUP_WIDTH, SCREEN_HEIGHT - COVERED_BOTTOM_UNITS - POPUP_HEIGHT]);
+    });
+
+    test("a popup larger than the safe area starts at its safe corner", () => {
+        expect(at(placePopupAtPoint(10, 10, SCREEN_WIDTH, SCREEN_HEIGHT, SAFE_AREA, new UiPopupPosition()))).toEqual([COVERED_LEFT_UNITS, COVERED_TOP_UNITS]);
     });
 });
 

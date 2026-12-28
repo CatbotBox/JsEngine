@@ -5,7 +5,7 @@ import {nodePlatform} from "../../hosts/terminal";
 import {QUERY_OR_FRAGMENT} from "../../hosts/desktop";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {targetSettingsOf} from "../../engine/project/projectTargets";
+import {isWebInstallable, targetSettingsOf} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
@@ -44,6 +44,9 @@ import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
 import type {TargetFeatureReport} from "./featureReport";
+import {writeHomeScreenApp} from "./homeScreenApp";
+import {isHomeScreenIcon} from "./homeScreenIcons";
+import {withHomeScreenHead} from "./homeScreenPage";
 import {projectPageHtml, withAutostartHead} from "./projectPage";
 import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./windowBuild";
 
@@ -322,6 +325,7 @@ class WebSiteBuild {
         copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         this.writeProjectPage(project);
+        if (this.isInstallable(project)) writeHomeScreenApp({folder: project.folder, slug: project.slug, name: readProjectManifest(project.folder).name}, join(this.out, project.slug));
         const assets = await this.writeProjectAssets(project);
         return {
             project,
@@ -332,12 +336,17 @@ class WebSiteBuild {
         };
     }
 
+    private isInstallable(project: SiteProject): boolean {
+        return this.options.target === WEB_TARGET && isWebInstallable(readProjectManifest(project.folder).targets);
+    }
+
     private writeProjectPage(project: SiteProject): void {
         const handWritten = join(project.folder, PROJECT_WEB_PAGE_FILE);
         const page = posix.join(project.slug, SITE_PAGE);
         const bootstrap = webBundleFile(webPageBootstrapBundle(project.slug));
         const html = existsSync(handWritten) ? readFileSync(handWritten, "utf8") : this.generatedPageHtml(project, bootstrap);
-        writeFileSync(join(this.out, page), withAutostartHead(html, displayPath(handWritten)));
+        const startingHtml = withAutostartHead(html, displayPath(handWritten));
+        writeFileSync(join(this.out, page), this.isInstallable(project) ? withHomeScreenHead(startingHtml, displayPath(handWritten), readProjectManifest(project.folder).name) : startingHtml);
         if (!this.pageReferences(page).includes(posix.join(project.slug, bootstrap))) {
             throw new CliError(`${displayPath(handWritten)} does not load ${bootstrap}, the script that starts the game; add <script type="module" src="${bootstrap}"></script>`);
         }
@@ -459,7 +468,7 @@ class WebSiteBuild {
     }
 
     private pageResources(page: string): string[] {
-        return this.pageReferences(page).filter(path => existsSync(join(this.out, path)));
+        return this.pageReferences(page).filter(path => existsSync(join(this.out, path)) && !isHomeScreenIcon(path));
     }
 
     private firstLoads(built: readonly BuiltProject[]): FirstLoad[] {

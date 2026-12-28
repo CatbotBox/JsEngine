@@ -15,7 +15,10 @@ import {FRAME_MS} from "../../support/marble/driver";
 import {PLAYS_BY_LEVEL} from "../../support/marble/levelPlays";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {isInUiTree, PLAYER_NAME, shownEntities, shownTexts, siteThatKeepsScores, takePlayerName} from "../../support/onlineScores";
-import {fitsScreen, panelArea, panelEntity, panelShown} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
+import {fitsScreen, panelArea, panelEntity, panelShown, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
@@ -51,6 +54,10 @@ const GOES_OVER_FRAMES = 30;
 const CSS_PX_PER_COLUMN = 8;
 const CSS_PX_PER_ROW = 16;
 const HEIGHT_TOLERANCE = 0.001;
+const NO_PROBLEMS = "";
+const MARATHON_RUN = true;
+const SINGLE_RUN = false;
+const LONGEST_NAME = "WWWWWWWWWWWW";
 const RECORDS_PANEL = "recordsPanel";
 const RESULTS_PANEL = "resultsPanel";
 const MARATHON_PANEL = "marathonResultsPanel";
@@ -61,6 +68,7 @@ const ONLINE_TAB = "recordsOnlineTab";
 const ODD_NAMES = ["!'_-.x", "O'Neil-_.", "WWWWWWWWWWWW"];
 const PLAIN_NAMES = ["Tom", ...ODD_NAMES, "Ann", "Bo", "Cy", "Dee", "Eve", "Flo"];
 const BEST_TEN = PLAIN_NAMES.map((name, index) => row(index + 1, name, BEST_MS + index * EXTRA_MS, RUN_DETAILS));
+const LONGEST_TEN = BEST_TEN.map(({place, score}) => row(place, `${LONGEST_NAME.slice(1)}${place % TEN_ROWS}`, score, {falls: MOST_FALLS, gems: THREE_ROWS}));
 const EVERY_LETTER_OF_MIA: readonly string[] = [...PLAYER_NAME];
 
 const SCREENS: readonly (readonly [label: string, size: TerminalSize])[] = [
@@ -425,6 +433,59 @@ async function checkFit(label: string, size: TerminalSize): Promise<void> {
     world.stop();
 }
 
+async function expectUncovered({world, driver}: MarbleSession, panel: string, size: TerminalSize, label: string): Promise<void> {
+    const problems = problemsBesideCoveredEdges(world, panel, size);
+    expect(problems === NO_PROBLEMS, `${label}: ${panel} stays clear of the covered edges (${problems})`);
+    const wrong = await wrongButtonsUnderFinger(world, panel, () => driver.step());
+    expect(wrong.length === NO_ROWS, `${label}: a finger presses the button it is on (${wrong.join("; ")})`);
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the panels stay clear of the covered edges of ${phone.label}`);
+    const size = screenOf(phone.widthPx, phone.heightPx), site = siteThatKeepsScores(), session = await startPixelsMarble(await clearedStore(), size, site, phone.covered), {driver, world} = session;
+    const leaderboards = leaderboardsOf(world), config = driver.config, [firstLevel] = config.levels, marathon = world.resources.get(MarbleMarathon);
+    site.list = json(pageOf(PLAYER_COUNT * PLAYER_COUNT, LONGEST_TEN, row(OWN_PLACE * PLAYER_COUNT, LONGEST_NAME, CLEARED_MS, {falls: MOST_FALLS, gems: THREE_ROWS})));
+    if (phone.hasTouchControls) driver.connectTouchControls();
+    const won = {phase: MarblePhase.Won, celebrationRemainingMs: 0, elapsedMs: RUN_MS, previousBestMs: CLEARED_MS, falls: MOST_FALLS, gems: THREE_ROWS, medal: MarbleMedal.Silver, record: MarbleRecord.NewBest, rank: TWO_RUNS};
+    const showResults = async (marathonIsOver: boolean): Promise<void> => {
+        driver.state.phase = MarblePhase.Playing;
+        driver.settleMenu();
+        Object.assign(marathon, {active: marathonIsOver, setIndex: FIRST_WORLD, levelsDone: config.levelSets[FIRST_WORLD].levelCount, finishedMs: RUN_MS, finishedFalls: MOST_FALLS, finishedGems: TEN_ROWS, rank: TWO_RUNS});
+        Object.assign(driver.state, won, {levelIndex: marathonIsOver ? FIRST_LEVEL : LAST_LEVEL});
+        driver.step(SETTLE_FRAMES);
+        await settle(session);
+    };
+    const checkBothResults = async (line: string, button: string, label: string): Promise<void> => {
+        await showResults(MARATHON_RUN);
+        expect(shownTexts(world, `marathon${line}`).length === ONE_SCORE, `the marathon results are ${label}`);
+        await expectUncovered(session, MARATHON_PANEL, size, label);
+        await showResults(SINGLE_RUN);
+        expect(shownTexts(world, `result${button}`).length === ONE_SCORE, `the results are ${label}`);
+        await expectUncovered(session, RESULTS_PANEL, size, label);
+    };
+    site.post = unreachable;
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL), "a level starts");
+    for (const key of [{group: "level", board: config.levels[LAST_LEVEL].id}, {group: "level", board: firstLevel.id}, {group: "marathon", board: "world-1"}]) leaderboards.submit(key, RUN_MS, RUN_DETAILS);
+    await checkBothResults("EnterName", "EnterName", "asking for a name");
+    await takePlayerName(world, LONGEST_NAME);
+    await checkBothResults("Online", "Online", "not sent");
+    driver.click(driver.button(MarbleMenuAction.LevelSelect), PointerKind.Touch);
+    expect(await driver.titleLoaded() && driver.openFrontPage(), "back on the title");
+    await choose(session, MarbleMenuAction.OpenRecords);
+    await expectUncovered(session, RECORDS_PANEL, size, "this device");
+    driver.click(driver.button(MarbleMenuAction.ShowOnlineRecords), PointerKind.Touch);
+    await settle(session);
+    site.list = unreachable;
+    driver.click(driver.button(MarbleMenuAction.ShowOnlineRecords), PointerKind.Touch);
+    await settle(session);
+    expect(rowTexts(session).length === TEN_ROWS + ONE_SCORE && shownTexts(world, "onlineRecordsStatus").length === ONE_SCORE && shownTexts(world, "onlineRecordsUnsent").length === ONE_SCORE, "the list is as full as it gets");
+    await expectUncovered(session, RECORDS_PANEL, size, "online");
+    await turnPage(session, Key.Right);
+    expect(shownTexts(world, "onlineRecordsMessageStatus").length === ONE_SCORE, "a list never seen says so in the middle");
+    await expectUncovered(session, RECORDS_PANEL, size, "online without a list");
+    world.stop();
+}
+
 async function main(): Promise<void> {
     await checkLevelIsSentOnce();
     await checkMarathonIsSent();
@@ -439,6 +500,7 @@ async function main(): Promise<void> {
     await checkNameFromRecords();
     await checkOtherDevices();
     for (const [label, size] of SCREENS) await checkFit(label, size);
+    for (const phone of PHONE_SCREENS) await checkPhone(phone);
     finishMarbleTest("marble online records");
 }
 

@@ -2,9 +2,12 @@ import {Key} from "../../../src/engine/input";
 import {UiScreenFit} from "../../../src/engine/ui";
 import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {overflowText, panelShown, partsOutside} from "../../support/uiPanels";
+import {PHONE_SCREENS} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
+import {overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import type {ScreenUnits} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
-import {progressStore, record, startPixelsMarble} from "../../support/marble/session";
+import {PIXEL_SCREEN, progressStore, record, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
 const SMALLEST_SCREEN = {columns: 80, rows: 28};
@@ -23,12 +26,26 @@ const FALLS = 12;
 const GEMS = 3;
 const THIRD_PLACE = 2;
 
+type PanelCheck = (session: MarbleSession, panelName: string) => void;
+
 function expectFits(session: MarbleSession, panelName: string): void {
-    const {driver, world} = session;
-    for (let frame = 0; frame < MAX_OPENING_FRAMES && !panelShown(world, panelName); frame++) driver.step();
-    driver.step(LAYOUT_FRAMES);
+    const {world} = session;
+    waitForPanel(session, panelName);
     const outside = partsOutside(world, panelName, SMALLEST_SCREEN);
     expect(panelShown(world, panelName) && outside.length === 0, `${panelName} keeps every part inside itself and ${SMALLEST_SCREEN.columns}x${SMALLEST_SCREEN.rows} (${overflowText(outside)})`);
+}
+
+function uncoveredOn(screen: ScreenUnits): PanelCheck {
+    return (session, panelName) => {
+        waitForPanel(session, panelName);
+        const problems = problemsBesideCoveredEdges(session.world, panelName, screen);
+        expect(problems.length === 0, `${panelName} stays clear of the covered edges (${problems})`);
+    };
+}
+
+function waitForPanel({driver, world}: MarbleSession, panelName: string): void {
+    for (let frame = 0; frame < MAX_OPENING_FRAMES && !panelShown(world, panelName); frame++) driver.step();
+    driver.step(LAYOUT_FRAMES);
 }
 
 function open(session: MarbleSession, action: MarbleMenuAction): void {
@@ -42,14 +59,12 @@ function back(session: MarbleSession): void {
     session.driver.settleMenu();
 }
 
-async function checkTitlePanels(session: MarbleSession): Promise<void> {
-    log("--- every panel of the title fits the smallest layout");
-    const {driver, world} = session;
-    expect(await driver.titleLoaded() && world.resources.get(UiScreenFit).fittedScale === SMALLEST_FITTED_SCALE, "the title opens on the smallest unshrunk layout");
-    expectFits(session, "titlePanel");
-    expectFits(session, "frontPage");
+async function checkTitlePanels(session: MarbleSession, check: PanelCheck): Promise<void> {
+    expect(await session.driver.titleLoaded(), "the title opens");
+    check(session, "titlePanel");
+    check(session, "frontPage");
     open(session, MarbleMenuAction.OpenLevels);
-    expectFits(session, "levelsPage");
+    check(session, "levelsPage");
     back(session);
     for (const [action, panel] of [
         [MarbleMenuAction.OpenRecords, "recordsPanel"],
@@ -59,47 +74,67 @@ async function checkTitlePanels(session: MarbleSession): Promise<void> {
         [MarbleMenuAction.OpenSettings, "settingsPanel"],
     ] as const) {
         open(session, action);
-        expectFits(session, panel);
+        check(session, panel);
         if (action !== MarbleMenuAction.OpenSettings) back(session);
     }
     open(session, MarbleMenuAction.ResetProgress);
-    expectFits(session, "resetConfirmPanel");
+    check(session, "resetConfirmPanel");
     back(session);
     back(session);
 }
 
-async function checkLevelPanels(session: MarbleSession): Promise<void> {
-    log("--- every panel of a level fits the smallest layout");
+async function checkLevelPanels(session: MarbleSession, check: PanelCheck): Promise<void> {
     const {driver, world} = session;
     expect(await driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts");
     driver.press(Key.Escape);
-    expectFits(session, "pausePanel");
+    check(session, "pausePanel");
     back(session);
     const state = driver.state, marathon = world.resources.get(MarbleMarathon);
     const win = (levelIndex: number): void => {
         Object.assign(state, {phase: MarblePhase.Won, celebrationRemainingMs: 0, levelIndex, elapsedMs: RUN_MS, previousBestMs: EARLIER_BEST_MS, falls: FALLS, gems: GEMS, medal: MarbleMedal.Silver, record: MarbleRecord.NewBest, rank: THIRD_PLACE});
     };
     win(LAST_LEVEL);
-    expectFits(session, "resultsPanel");
+    check(session, "resultsPanel");
     state.phase = MarblePhase.Playing;
     driver.settleMenu();
     Object.assign(marathon, {active: true, setIndex: FIRST_SET, levelsDone: 1, finishedMs: RUN_MS, finishedFalls: FALLS, finishedGems: GEMS, interstitialRemainingMs: INTERSTITIAL_MS, rank: THIRD_PLACE});
     win(FIRST_LEVEL);
-    expectFits(session, "marathonInterstitialPanel");
+    check(session, "marathonInterstitialPanel");
     state.phase = MarblePhase.Playing;
     driver.settleMenu();
     marathon.levelsDone = driver.config.levelSets[FIRST_SET].levelCount;
     win(FIRST_LEVEL);
-    expectFits(session, "marathonResultsPanel");
+    check(session, "marathonResultsPanel");
+}
+
+async function startWithEverything(screen: ScreenUnits, phoneOrNone?: PhoneScreen): Promise<MarbleSession> {
+    const config = (await import("../../../demo/marble/assets/config.asset.json")).default.fields;
+    const levels = config.levels.map(level => record(level.id, CLEARED_MS, FALLS, MarbleMedal.Silver, GEMS));
+    return startPixelsMarble(progressStore(levels, config.levels.map(level => level.id)), screen, undefined, phoneOrNone?.covered);
+}
+
+async function checkSmallestLayout(): Promise<void> {
+    log("--- every panel fits the smallest layout");
+    const session = await startWithEverything(SMALLEST_SCREEN), {world} = session;
+    await checkTitlePanels(session, expectFits);
+    expect(world.resources.get(UiScreenFit).fittedScale === SMALLEST_FITTED_SCALE, "it is the smallest unshrunk layout");
+    await checkLevelPanels(session, expectFits);
+    world.stop();
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- every panel stays clear of the covered edges of ${phone.label}`);
+    const screen = {columns: phone.widthPx / PIXEL_SCREEN.cellWidthPx, rows: phone.heightPx / PIXEL_SCREEN.cellHeightPx};
+    const session = await startWithEverything(screen, phone), check = uncoveredOn(screen);
+    if (phone.hasTouchControls) session.driver.connectTouchControls();
+    await checkTitlePanels(session, check);
+    await checkLevelPanels(session, check);
+    session.world.stop();
 }
 
 async function main(): Promise<void> {
-    const config = (await import("../../../demo/marble/assets/config.asset.json")).default.fields;
-    const levels = config.levels.map(level => record(level.id, CLEARED_MS, FALLS, MarbleMedal.Silver, GEMS));
-    const session = await startPixelsMarble(progressStore(levels, config.levels.map(level => level.id)), SMALLEST_SCREEN);
-    await checkTitlePanels(session);
-    await checkLevelPanels(session);
-    session.world.stop();
+    await checkSmallestLayout();
+    for (const phone of PHONE_SCREENS) await checkPhone(phone);
     finishMarbleTest("marble panel fit");
 }
 

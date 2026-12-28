@@ -1,10 +1,11 @@
 import {PIXEL_SCALE_LIMITS} from "../rendering/pixelScale";
 import {isRenderBackendKind} from "../rendering/renderBackend";
 import type {RenderBackendKind} from "../rendering/renderBackend";
-import {ANY_FREE_PORT, isPixelScale, isPort, MAX_PORT, PROJECT_TARGETS, SERVER_PORT_KEY, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_RENDER_BACKENDS, targetDrawsPixels, TARGETS_MANIFEST_KEY} from "./projectTargets";
-import type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTargetSettings} from "./projectTargets";
+import {ANY_FREE_PORT, INSTALLABLE_TARGET, isPixelScale, isPort, MAX_PORT, PROJECT_TARGETS, SERVER_PORT_KEY, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_INSTALLABLE_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_RENDER_BACKENDS, targetDrawsPixels, TARGETS_MANIFEST_KEY} from "./projectTargets";
+import type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTargetSettings, WebTargetSettings} from "./projectTargets";
 
 const TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY];
+const INSTALLABLE_TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_INSTALLABLE_KEY];
 const SERVER_SETTING_KEYS: readonly string[] = [SERVER_PORT_KEY];
 
 type JsonFields = {readonly [key: string]: unknown};
@@ -21,6 +22,10 @@ function manifestTargetNames(): string[] {
     return [...PROJECT_TARGETS, SERVER_TARGET];
 }
 
+function settingKeysOf(target: ProjectTarget): readonly string[] {
+    return target === INSTALLABLE_TARGET ? INSTALLABLE_TARGET_SETTING_KEYS : TARGET_SETTING_KEYS;
+}
+
 function backendProblem(target: ProjectTarget, value: unknown): string | undefined {
     const allowed = TARGET_RENDER_BACKENDS[target];
     if (typeof value === "string" && isRenderBackendKind(value) && allowed.includes(value)) return undefined;
@@ -34,23 +39,33 @@ function pixelScaleProblem(target: ProjectTarget, value: unknown): string | unde
     return `${label} must be a whole number of device pixels per framebuffer pixel from ${PIXEL_SCALE_LIMITS.min} to ${PIXEL_SCALE_LIMITS.max}, got ${JSON.stringify(value)}`;
 }
 
-function targetSettingsProblems(target: ProjectTarget, value: unknown): {readonly settings?: ProjectTargetSettings, readonly problems: string[]} {
+function installableProblem(target: ProjectTarget, value: unknown): string | undefined {
+    const label = `"${TARGETS_MANIFEST_KEY}.${target}.${TARGET_INSTALLABLE_KEY}"`;
+    if (target !== INSTALLABLE_TARGET) return `${label}: only the ${INSTALLABLE_TARGET} target is installed from a page, so the ${target} target has no such setting; remove it`;
+    return typeof value === "boolean" ? undefined : `${label} must be true or false, got ${JSON.stringify(value)}`;
+}
+
+function targetSettingsProblems(target: ProjectTarget, value: unknown): {readonly settings?: WebTargetSettings, readonly problems: string[]} {
     const label = `"${TARGETS_MANIFEST_KEY}.${target}"`;
-    if (!isJsonObject(value)) return {problems: [`${label} must be an object {"${TARGET_BACKEND_KEY}"?, "${TARGET_PIXEL_SCALE_KEY}"?} ({} keeps the defaults), got ${JSON.stringify(value)}`]};
+    if (!isJsonObject(value)) return {problems: [`${label} must be an object {${settingKeysOf(target).map(key => `"${key}"?`).join(", ")}} ({} keeps the defaults), got ${JSON.stringify(value)}`]};
     const problems = Object.keys(value)
-        .filter(key => !TARGET_SETTING_KEYS.includes(key))
-        .map(key => `"${TARGETS_MANIFEST_KEY}.${target}.${key}" is not a target setting; the settings are ${listed(TARGET_SETTING_KEYS)}`);
+        .filter(key => !INSTALLABLE_TARGET_SETTING_KEYS.includes(key))
+        .map(key => `"${TARGETS_MANIFEST_KEY}.${target}.${key}" is not a target setting; the settings are ${listed(settingKeysOf(target))}`);
     const backend = value[TARGET_BACKEND_KEY];
     const pixelScale = value[TARGET_PIXEL_SCALE_KEY];
+    const installable = value[TARGET_INSTALLABLE_KEY];
     const backendIssue = backend === undefined ? undefined : backendProblem(target, backend);
     const pixelScaleIssue = pixelScale === undefined ? undefined : pixelScaleProblem(target, pixelScale);
+    const installableIssue = installable === undefined ? undefined : installableProblem(target, installable);
     if (backendIssue !== undefined) problems.push(backendIssue);
     if (pixelScaleIssue !== undefined) problems.push(pixelScaleIssue);
+    if (installableIssue !== undefined) problems.push(installableIssue);
     if (problems.length > 0) return {problems};
     return {
         settings: {
             ...(backend === undefined ? {} : {backend: backend as RenderBackendKind}),
             ...(pixelScale === undefined ? {} : {pixelScale: pixelScale as number}),
+            ...(installable === undefined ? {} : {installable: installable as boolean}),
         },
         problems,
     };

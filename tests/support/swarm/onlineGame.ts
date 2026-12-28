@@ -1,4 +1,3 @@
-import {MemoryPixelPresenter} from "../../../src/backends/pixels";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
@@ -9,6 +8,7 @@ import {NameMenuField} from "../../../src/engine/leaderboards/menu";
 import {HALF} from "../../../src/engine/math/units";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import {Camera, ScreenSize} from "../../../src/engine/rendering";
+import type {CoveredScreenEdges} from "../../../src/engine/rendering";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {UiFocus, UiTextField} from "../../../src/engine/ui";
@@ -20,6 +20,7 @@ import {seededSwarmFiles} from "../demoFrameHashLaunch";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../demoProjects";
 import {isInUiTree, shownEntities, shownTexts} from "../onlineScores";
+import {PhonePixelPresenter} from "../phoneScreens";
 import {TerminalScreen} from "../terminalScreen";
 import {panelArea} from "../uiPanels";
 import type {ScreenUnits} from "../uiPanels";
@@ -170,8 +171,8 @@ export async function startOnlineTerminal(site: PlatformSite | undefined, size: 
     return game;
 }
 
-export async function startOnlineWindow(site: PlatformSite | undefined, size: PixelPresenterSize): Promise<OnlineSwarm> {
-    const {world, platform} = await newOnlineWorld(site), presenter = new MemoryPixelPresenter(size);
+export async function startOnlineWindow(site: PlatformSite | undefined, size: PixelPresenterSize, covered?: CoveredScreenEdges): Promise<OnlineSwarm> {
+    const {world, platform} = await newOnlineWorld(site), presenter = new PhonePixelPresenter(size, covered);
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
     const driver = new SwarmDriver(world, () => presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME));
     const game = new OnlineSwarm(world, driver, platform, () => NO_SCREEN_TEXT);

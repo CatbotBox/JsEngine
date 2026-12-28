@@ -1,5 +1,6 @@
 export {UiScale} from "./node/uiScale";
 export {UiSortOrder, DEFAULT_UI_SORT_ORDER} from "./node/uiSortOrder";
+export {UiWholeScreen} from "./node/uiWholeScreen";
 export {UiBlocksGameInput} from "./input/uiBlocksGameInput";
 export {UiLayout} from "./node/uiLayout";
 export {UiSize} from "./node/uiSize";
@@ -719,6 +720,7 @@ export {
     UI_VECTOR_FIELD_SCHEMA_ENTRY,
     UI_VECTOR_FIELD_STATE_SCHEMA_ENTRY,
     UI_VECTOR_FIELD_THEME_SCHEMA_ENTRY,
+    UI_WHOLE_SCREEN_SCHEMA_ENTRY,
     UI_COLOR_FIELD_SCHEMA_ENTRY,
     UI_COLOR_FIELD_STATE_SCHEMA_ENTRY,
     UI_COLOR_FIELD_THEME_SCHEMA_ENTRY,

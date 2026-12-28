@@ -2,7 +2,7 @@ import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@js
 import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonSystem, UiButtonTheme, UiFocus, UiImage, UiLayoutSystem, UiOffset, UiRect, UiSortOrder, UiTreeIndex} from "@jsengine/engine/ui";
+import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonSystem, UiButtonTheme, UiFocus, UiImage, UiLayoutSystem, UiOffset, UiRect, UiSortOrder, UiTreeIndex, UiWholeScreen} from "@jsengine/engine/ui";
 import {PlateStyle} from "../../art/plateArt";
 import {fineArtOf} from "../../art/tanksArt";
 import {isPlateBeside, paintPlate} from "./plateParts";
@@ -101,7 +101,7 @@ export class UiSkinSystem extends System {
         if (!isPlateBeside(this.world, host)) return [new Parent(host, PLATE_INDEX), centredOffset(), new UiImage()];
         if (parent !== undefined) return [new Parent(parent, PLATE_INDEX), new UiOffset(), new UiImage()];
         const order = (entities.getComponent<UiSortOrder>(host, UiSortOrder)?.order ?? DEFAULT_UI_SORT_ORDER) - BEHIND;
-        return [new UiOffset(), Object.assign(new UiSortOrder(), {order}), new UiImage()];
+        return [new UiOffset(), Object.assign(new UiSortOrder(), {order}), new UiImage(), new UiWholeScreen()];
     }
 
     private keepFocusPlate(plates: UiPlates): void {

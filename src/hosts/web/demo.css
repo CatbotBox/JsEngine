@@ -24,7 +24,7 @@ html, body {
     top: 0;
     left: 0;
     margin: 0;
-    padding: 0.5rem 0.75rem;
+    padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-right, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
     color: #e5e5e5;
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
     font-size: 15px;
@@ -37,20 +37,35 @@ html, body {
 }
 
 #play {
+    --line-gap: 0.9rem;
     position: fixed;
     inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.9rem;
-    padding: 2rem;
+    gap: var(--line-gap);
+    padding: max(2rem, env(safe-area-inset-top, 0px)) max(2rem, env(safe-area-inset-right, 0px)) max(2rem, env(safe-area-inset-bottom, 0px)) max(2rem, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
     border: 0;
     background: radial-gradient(circle at center, #1b2433 0%, #05070b 70%);
     color: inherit;
     font: inherit;
     text-align: center;
     cursor: pointer;
+}
+
+#play::before,
+#play::after {
+    flex: 1 0 0;
+    content: "";
+}
+
+#play::before {
+    margin-bottom: calc(-1 * var(--line-gap));
+}
+
+#play::after {
+    margin-top: calc(-1 * var(--line-gap));
 }
 
 #play h1 {
@@ -93,8 +108,8 @@ html, body {
 #focus-hint {
     display: none;
     position: fixed;
-    top: 0.5rem;
-    left: 50%;
+    top: max(0.5rem, env(safe-area-inset-top, 0px));
+    left: calc((100% + env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2);
     transform: translateX(-50%);
     padding: 0.25rem 0.75rem;
     border-radius: 999px;

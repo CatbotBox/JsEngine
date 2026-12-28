@@ -1,4 +1,5 @@
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import type {SafeAreaInsets} from "./safeAreaInsets";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import type {TiltReading} from "./touchTilt";
 
@@ -105,5 +106,6 @@ export interface TouchOverlayPage<E extends TouchOverlayElement> {
     orientationSensor(): TouchOrientationSensor | undefined;
     screenAngleDegrees(): number;
     viewportSize(): TouchOverlaySize;
+    safeAreaInsets(): SafeAreaInsets;
     reserveAroundContainer(area: ReservedTouchArea): void;
 }

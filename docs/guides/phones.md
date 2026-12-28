@@ -1,0 +1,55 @@
+# Games on a phone
+
+The web build of a game can go on the home screen of a phone. It then has its own icon and name there, and it opens without the
+bars of the browser.
+
+## Put it on the internet
+
+1. Build the game: `jsengine build --target web --prod --project ../my-game`.
+2. Upload the folder `dist/web-prod/my-game` to a web host. The address has to start with `https://`. Without that a phone doesn't
+   offer to install the game, and WebGPU stays off.
+
+An iPhone draws with WebGPU from iOS 26 on. On an older one the engine uses its `pixels` backend, which is slower and simpler.
+
+## Add it to the home screen
+
+On Android, open the address in Chrome. Choose **Add to Home screen** in the menu with the three dots, then **Install**.
+
+On an iPhone, open the address in Safari. Tap **Share**, then **Add to Home Screen**. If there is a switch **Open as Web App**, leave
+it on.
+
+An iPhone keeps the saved games of the browser and of the home screen apart, so a game started in Safari doesn't go on in the
+installed one.
+
+The game asks for landscape. A phone that ignores this shows a notice to turn it sideways.
+
+## Name and icon
+
+The name is the `name` in `jsengine.project.json`. The icons come from the folder `icon` of the project:
+
+| File | What it is for |
+| --- | --- |
+| `icon.png` | The icon of the game. It has to be square; 512 x 512 pixels is a good size. |
+| `icon-maskable.png` | The icon for phones that cut it to a circle or another shape. Fill the whole square with colour and keep the picture in the middle 80 %. |
+
+Without `icon-maskable.png` the engine puts a smaller `icon.png` on a plain ground, and without an `icon.png` it uses its own icon.
+
+If a page is not meant to be installed, write `"installable": false` in the `web` target of `jsengine.project.json`.
+
+## Keep clear of the notch
+
+The picture fills the whole screen, also under the notch, the round corners and the home bar. Your user interface stays clear of
+them without any work: each root of it is placed in the free part of the screen. A panel that fills the screen still has its
+background up to the edges, and so does a plain bar in it that touches an edge. Text and buttons stay in the free part.
+
+This would be wrong for something that belongs to a place in the world, such as a name over a head. Give such a root the component
+`UiWholeScreen`, and its position counts from the corner of the whole screen:
+
+```ts
+commands.createEntity("Name tag", [new UiText(), new UiOffset(), new UiWholeScreen()]);
+```
+
+In a scene or prefab file it is `"UiWholeScreen": {}` among the components of the root.
+
+The resource `ScreenSafeArea` says how much is covered. `left`, `top`, `right` and `bottom` are parts of the screen from 0 to 1, and
+all of them are 0 on a screen with nothing in the way.

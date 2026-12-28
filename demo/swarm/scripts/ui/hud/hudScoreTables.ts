@@ -9,7 +9,7 @@ import {gameOverScoreText, NO_NEW_ENTRY, titleScoreText} from "../../progress/hi
 import type {HighScoreText} from "../../progress/highScoreText";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf, TitlePanel} from "../title/titleMenu";
-import {screenSpaceOf} from "../look/uiSpace";
+import {uncoveredSpaceOf} from "../look/uiSpace";
 import type {TableColumn} from "./hudTable";
 
 const NO_COLUMNS: HighScoreText["columns"] = [];
@@ -20,7 +20,7 @@ export function highScoreModeNow(world: World): HighScoreMode {
 
 export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
     const scores = swarmConfig.hud.highScores;
-    return screenSpaceOf(world).rows >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+    return uncoveredSpaceOf(world).rows >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
 }
 
 export function scoreColumns(colors: HudColors, columns: HighScoreText["columns"]): TableColumn[] {

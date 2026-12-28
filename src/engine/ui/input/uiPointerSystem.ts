@@ -35,6 +35,7 @@ import {
 } from "./uiPointerNodes";
 import {UiRect} from "../node/uiRect";
 import {UiScaleSnapping} from "../node/uiScaleSnapping";
+import {pressedScreenEdges} from "../node/uiScreenEdges";
 import {UiScroll} from "../node/uiScroll";
 import {UI_STATE_DISABLED, UI_STATE_HOVERED, UI_STATE_PRESSED, UI_POINTER_STATE_BITS, UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
@@ -278,7 +279,7 @@ export class UiPointerSystem extends System {
         if (tree !== undefined) {
             this._nodes.stream({read: {rect: UiRect}, optional: GATHERED_COMPONENTS}, {includeEntity: true}).consume(row => {
                 const node = tree.indexOf(row.entity);
-                if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pointerFlagsOf(row), row.scroll, row.hitTest);
+                if (node !== NOT_IN_TREE) nodes.setNode(node, row.rect, pressedScreenEdges(tree, node, row.box), pointerFlagsOf(row), row.scroll, row.hitTest);
             });
             nodes.ignoreHitsWithinIgnoringNodes(tree);
         }

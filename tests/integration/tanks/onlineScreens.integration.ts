@@ -19,9 +19,11 @@ import {menuButtonOf} from "../../support/tanks/menuPointer";
 import {KILLS, MAX_WAIT_FRAMES, startTanks, TERMINAL_LAYOUT} from "../../support/tanks/onlineTanks";
 import type {TanksGame, TanksStart} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
-import {fitsScreen, overflowText, panelArea, panelShown, partsOutside} from "../../support/uiPanels";
+import {holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
+import {fitsScreen, overflowText, panelArea, panelShown, partsOutside, problemsBesideCoveredEdges, uncoveredArea} from "../../support/uiPanels";
 import type {ScreenUnits} from "../../support/uiPanels";
-import {centerOf, pressPointer, releasePointer} from "../../support/uiPointer";
+import {centerOf, pressPointer, releasePointer, wrongButtonsUnderFinger} from "../../support/uiPointer";
 
 const NETWORK_SEED = 20261228;
 const NETWORK_CONDITIONS = {oneWayLatencyMs: 20, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
@@ -60,6 +62,8 @@ const LONG_NAME = "WWWWWWWWWWWW";
 const OWN_LONG_NAME = "MWMWMWMWMWMW";
 const PLATES: readonly string[] = ["plate", "focusPlate"];
 const PLATE_RIM: ScreenUnits = {columns: 1, rows: 1};
+const FRAME_TOLERANCE_UNITS = 0.01;
+const NO_PROBLEMS = "";
 const NO_RIM: ScreenUnits = {columns: 0, rows: 0};
 const NAMES = [LONG_NAME, "Zoë", "Björn", "Åsa", "Ñandú", "Łukasz", "O'Neil-_.", "Lou", "Ola", "Kit"];
 const BEST_TEN = NAMES.map((name, index) => row(index + ONE, name, index === FIRST ? TOP_SCORE / TEN_ROWS : LOWEST_SCORE * (TEN_ROWS - index), index === FIRST ? MOST_CAMPAIGN : CAMPAIGN_DETAILS));
@@ -378,6 +382,69 @@ async function checkFit(label: string, window: PixelPresenterSize | undefined): 
     world.stop();
 }
 
+async function expectUncovered(game: TanksGame, panel: string, phone: PhoneScreen, label: string): Promise<void> {
+    const {world, driver} = game, screen = game.screenUnits(phone), free = uncoveredArea(world, screen), area = panelArea(world, panel), problems = problemsBesideCoveredEdges(world, panel, screen);
+    const above = area.y - PLATE_RIM.rows - free.y, below = free.y + free.height - area.y - area.height - PLATE_RIM.rows;
+    expect(problems === NO_PROBLEMS && Math.min(above, below) >= -FRAME_TOLERANCE_UNITS, `${label}: ${panel} and its frame stay clear of the covered edges (${above.toFixed(TWO)} rows left above, ${below.toFixed(TWO)} below; ${problems})`);
+    const wrong = await wrongButtonsUnderFinger(world, panel, () => driver.step());
+    expect(wrong.length === NOTHING_SHOWN, `${label}: a finger presses the button it is on (${wrong.join("; ")})`);
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- everything stays clear of the covered edges of ${phone.label}`);
+    const site = siteThatKeepsScores();
+    site.list = json(pageOf(PLAYER_COUNT * TEN_ROWS, BEST_SURVIVORS, LAST_SURVIVOR));
+    const game = await startTanks({site, window: phone, covered: phone.covered, playerName: NO_NAME}), {world, driver} = game;
+    const tap = async (action: TanksMenuAction): Promise<void> => {
+        const point = centerOf(world, menuButtonOf(world, action));
+        pressPointer(world, point, PointerKind.Touch);
+        await driver.step();
+        releasePointer(world, point, PointerKind.Touch);
+        await game.settle();
+    };
+    const loseWithUnlock = async (): Promise<void> => {
+        expect(await game.play(TanksRun.Campaign) && await game.lose(TOP_SCORE / TEN_ROWS), "a run ends");
+        const progress = tanksProgressOf(world);
+        progress.unlockedThisRun.push("HARD");
+        progress.revision++;
+        await game.settle();
+    };
+    if (phone.hasTouchControls) driver.connectTouchControls();
+    await loseWithUnlock();
+    expect(shown(world, RESULT_BUTTON) !== NO_NAME, "the results ask for a name");
+    await expectUncovered(game, RESULTS_PANEL, phone, "asking for a name");
+    expect(await game.quitToTitle(), "back on the title");
+    await tap(TanksMenuAction.Records);
+    await expectUncovered(game, RECORDS_PANEL, phone, "this device");
+    await tap(TanksMenuAction.ShowOnlineRecords);
+    await tap(TanksMenuAction.EnterName);
+    driver.input.enqueue({type: "text", text: LONG_NAME});
+    await game.settle();
+    expect(shownTexts(world, "nameMenuLetter").length > TEN_ROWS, "a finger gets the letters");
+    if (phone.hasTouchControls) holdTouchStick(world);
+    await expectUncovered(game, NAME_PANEL, phone, "with a typed name");
+    if (phone.hasTouchControls) releaseTouchStick(world);
+    await game.press(Key.Escape);
+    site.post = unreachable;
+    leaderboardsOf(world).rename(OWN_LONG_NAME);
+    leaderboardsOf(world).submit({group: "survival", board: "NORMAL"}, TOP_SCORE, MOST_SURVIVAL);
+    await tap(TanksMenuAction.RecordsTable);
+    await rest(game);
+    site.list = unreachable;
+    await tap(TanksMenuAction.ShowOnlineRecords);
+    expect(rows(world).length === ONE + TEN_ROWS + ONE && shown(world, NOTE).endsWith(String(TOP_SCORE)) && shown(world, NOTE).startsWith(leaderboardSettingsOf(world).unreachable), `the list is as full as it gets (${shown(world, NOTE)})`);
+    await expectUncovered(game, RECORDS_PANEL, phone, "online");
+    await game.press(Key.Right);
+    await rest(game);
+    expect(shown(world, MESSAGE) !== NO_NAME, "a list that was never loaded says so in the middle");
+    await expectUncovered(game, RECORDS_PANEL, phone, "online without a list");
+    await game.press(Key.Escape);
+    await loseWithUnlock();
+    expect(shown(world, RESULT_LINE).split("\n").length === TWO, "the results say in two lines that the score is not sent");
+    await expectUncovered(game, RESULTS_PANEL, phone, "not sent");
+    world.stop();
+}
+
 async function main(): Promise<void> {
     await checkNothingOffered("no site", undefined);
     const plainHost = siteThatKeepsScores();
@@ -392,6 +459,7 @@ async function main(): Promise<void> {
     await checkCoopResults();
     await checkFit("the smallest terminal", undefined);
     for (const [label, size] of WINDOWS) await checkFit(label, size);
+    for (const phone of PHONE_SCREENS) await checkPhone(phone);
     finishTest("tanks online screens integration test");
 }
 

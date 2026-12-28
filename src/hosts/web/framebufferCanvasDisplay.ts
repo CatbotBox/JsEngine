@@ -7,7 +7,6 @@ import type {PixelSurfaceSize} from "./worldWorkerProtocol";
 const NOT_FITTED_PX = 0;
 
 export abstract class FramebufferCanvasDisplay<Frame> extends CanvasDisplay<Frame> {
-    private readonly resizeListeners = new Set<() => void>();
     private widthPx = NOT_FITTED_PX;
     private heightPx = NOT_FITTED_PX;
     private screenUnit: ScreenUnitPx | undefined;
@@ -23,20 +22,7 @@ export abstract class FramebufferCanvasDisplay<Frame> extends CanvasDisplay<Fram
     }
 
     public surfaceSize(): PixelSurfaceSize {
-        return {kind: "pixels", widthPx: this.widthPx, heightPx: this.heightPx};
-    }
-
-    public onResize(listener: () => void): () => void {
-        const entry = (): void => listener();
-        this.resizeListeners.add(entry);
-        return () => {
-            this.resizeListeners.delete(entry);
-        };
-    }
-
-    public override dispose(): void {
-        this.resizeListeners.clear();
-        super.dispose();
+        return this.shell.withSafeArea({kind: "pixels", widthPx: this.widthPx, heightPx: this.heightPx});
     }
 
     // The screen unit comes from the last drawn frame, so before the first frame the area is 0x0 units.
@@ -55,10 +41,12 @@ export abstract class FramebufferCanvasDisplay<Frame> extends CanvasDisplay<Fram
 
     protected applyFit({widthPx, heightPx, cssWidthPx, cssHeightPx}: FramebufferFit): void {
         this.setCssSize(cssWidthPx, cssHeightPx);
-        if (widthPx === this.widthPx && heightPx === this.heightPx) return;
-        this.resizeCanvas(widthPx, heightPx);
-        this.widthPx = widthPx;
-        this.heightPx = heightPx;
-        for (const listener of [...this.resizeListeners]) listener();
+        const resized = widthPx !== this.widthPx || heightPx !== this.heightPx;
+        if (resized) {
+            this.resizeCanvas(widthPx, heightPx);
+            this.widthPx = widthPx;
+            this.heightPx = heightPx;
+        }
+        this.shell.surfaceFitted(resized);
     }
 }

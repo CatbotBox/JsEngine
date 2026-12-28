@@ -34,7 +34,8 @@
   },
   "targets": {
     "web": {
-      "backend": "gpu"
+      "backend": "gpu",
+      "installable": false
     },
     "window": {
       "backend": "gpu"

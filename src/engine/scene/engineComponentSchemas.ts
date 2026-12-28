@@ -116,6 +116,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     uiSchemas.UI_SCALE_SCHEMA_ENTRY,
     uiSchemas.UI_SORT_ORDER_SCHEMA_ENTRY,
     uiSchemas.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
+    uiSchemas.UI_WHOLE_SCREEN_SCHEMA_ENTRY,
     uiSchemas.UI_BOX_SCHEMA_ENTRY,
     uiSchemas.UI_BUTTON_SCHEMA_ENTRY,
     uiSchemas.UI_TOGGLE_SCHEMA_ENTRY,

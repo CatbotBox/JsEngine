@@ -67,6 +67,7 @@ describe("validateProjectManifest", () => {
         [{splash: {durationMs: 500, skippable: false}}, {splash: {durationMs: 500, skippable: false}}],
         [{splash: {durationMs: 10000}}, {splash: {durationMs: 10000, skippable: true}}],
         [{targets: {terminal: {}, web: {backend: "gpu", pixelScale: 2}}}, {targets: {web: {backend: "gpu", pixelScale: 2}, terminal: {}}}],
+        ...[true, false].map((installable): [Settings, Settings] => [{targets: {web: {installable, backend: "gpu"}}}, {targets: {web: {backend: "gpu", installable}}}]),
         [{targets: {window: {pixelScale: 16}, server: {}}}, {targets: {window: {pixelScale: 16}, server: {}}}],
         [{targets: {server: {port: 0}}}, {targets: {server: {port: 0}}}],
         [{targets: {server: {port: 65535}}}, {targets: {server: {port: 65535}}}],
@@ -147,7 +148,7 @@ describe("validateProjectManifest", () => {
         [
             {targets: {mobile: {}, web: {zoom: 2}, window: true}},
             `"targets.mobile" is not a target; the targets are web, window, terminal, server`,
-            `"targets.web.zoom" is not a target setting; the settings are backend, pixelScale`,
+            `"targets.web.zoom" is not a target setting; the settings are backend, pixelScale, installable`,
             `"targets.window" must be an object {"backend"?, "pixelScale"?} ({} keeps the defaults), got true`,
         ],
         [
@@ -157,6 +158,13 @@ describe("validateProjectManifest", () => {
             `"targets.terminal.pixelScale": the terminal target draws cells, so it has no pixel scale; remove it`,
         ],
         ...[0, 17, 1.5, "2", null].map((pixelScale): [Settings, string] => [{targets: {window: {pixelScale}}}, `${PIXEL_SCALES}, got ${JSON.stringify(pixelScale)}`]),
+        ...["false", 0, null].map((installable): [Settings, string] => [{targets: {web: {installable}}}, `"targets.web.installable" must be true or false, got ${JSON.stringify(installable)}`]),
+        [
+            {targets: {window: {installable: false}, terminal: {installable: true}}},
+            `"targets.window.installable": only the web target is installed from a page, so the window target has no such setting; remove it`,
+            `"targets.terminal.installable": only the web target is installed from a page, so the terminal target has no such setting; remove it`,
+        ],
+        [{targets: {web: 3}}, `"targets.web" must be an object {"backend"?, "pixelScale"?, "installable"?} ({} keeps the defaults), got 3`],
         ...[-1, 65536, 80.5, "7777", null].map((port): [Settings, string] => [{targets: {server: {port}}}, `${PORTS}, got ${JSON.stringify(port)}`]),
         [{targets: {server: {backend: "cells"}}}, `"targets.server.backend" is not a server setting; the settings are port`],
         [{targets: {server: true}}, `"targets.server" must be an object {"port"?} ({} keeps the defaults), got true`],

@@ -56,6 +56,11 @@ describe("messages from the page to the world", () => {
             [{}, {columns: 100, rows: 30}, ...[null, {...PIXEL_SURFACE, kind: "cells"}, {...CELL_SURFACE, kind: "pixels"}, {...PIXEL_SURFACE, kind: "canvas"}].map(surface => ({surface}))]],
         ["resize carries a surface of whole sizes", "resize", [{surface: CELL_SURFACE}, {surface: PIXEL_SURFACE}],
             [{}, ...[10.5, -1, "64"].flatMap(size => [{...PIXEL_SURFACE, widthPx: size}, {...PIXEL_SURFACE, heightPx: size}, {...CELL_SURFACE, columns: size}, {...CELL_SURFACE, rows: size}]).map(surface => ({surface}))]],
+        ["a surface may say which part of each edge is covered, as fractions that leave a part uncovered", "resize",
+            [{left: 0, top: 0, right: 0, bottom: 0}, {left: 0.07, top: 0, right: 0.055, bottom: 0.05}, {left: 0.5, top: 0.99, right: 0.49, bottom: 0}]
+                .flatMap(safeArea => [CELL_SURFACE, PIXEL_SURFACE].map(surface => ({surface: {...surface, safeArea}}))),
+            [null, 0.1, {}, {left: 0, top: 0, right: 0}, ...[Number.NaN, Number.POSITIVE_INFINITY, -0.1, 1, "0.1", null].map(wrong => ({left: 0, top: 0, right: 0, bottom: wrong})), {left: 0.5, top: 0, right: 0.5, bottom: 0}, {left: 0, top: 0.8, right: 0, bottom: 0.3}]
+                .map(safeArea => ({surface: {...PIXEL_SURFACE, safeArea}}))],
         ["init may carry an OffscreenCanvas and nothing else in its place", "init", [{...PIXEL_INIT, canvas: offscreenCanvas()}], [{...PIXEL_INIT, canvas: {}}, {...PIXEL_INIT, canvas: null}]],
         ["init may carry the key of the page's server", "init", [{...INIT, launchKey: "a-key"}], [{...INIT, launchKey: 7}, {...INIT, launchKey: null}]],
         ["init may carry the page's query string", "init", [{...INIT, query: JOIN_QUERY}, {...INIT, query: ""}], [{...INIT, query: 7}, {...INIT, query: null}]],

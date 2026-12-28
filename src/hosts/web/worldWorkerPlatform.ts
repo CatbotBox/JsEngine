@@ -160,6 +160,7 @@ export class PageConnection {
                 return {columns, rows};
             },
             onResize: listener => this.watchResize(listener),
+            safeArea: () => this.surface.safeArea,
             backlogged: () => this.backlogged(),
             start: () => {},
             stop: () => {},
@@ -172,6 +173,7 @@ export class PageConnection {
         return this.pixels ??= {
             size: () => this.pixelSurface(),
             onResize: listener => this.watchResize(listener),
+            safeArea: () => this.surface.safeArea,
             backlogged: () => this.backlogged(),
             start: () => {},
             stop: () => {},
