@@ -1,10 +1,10 @@
 import {createHash} from "crypto";
-import {readdirSync, readFileSync, statSync} from "fs";
+import {existsSync, readdirSync, readFileSync, statSync} from "fs";
 import {join} from "path";
 import type {GameServerFiles} from "../../../editor/desktop";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {projectAssetManifestPath} from "../../../hosts/web/projectAssetManifest";
-import {gameServerScriptIn, matchServersOf} from "../../build/gameServerScripts";
+import {gameOfServerScript, gameServerScriptIn, matchServersOf} from "../../build/gameServerScripts";
 import type {GameServerPlace} from "../../build/gameServerScripts";
 import {WEB_PROJECT_DIRECTORY} from "../../projectLayout";
 import {slashed} from "../../repoPaths";
@@ -58,14 +58,33 @@ export class MatchServers {
         this.place = matchServersOf(siteFolder);
     }
 
+    public games(): string[] {
+        const {scriptsFolder} = this.place;
+        if (!existsSync(scriptsFolder)) return [];
+        return readdirSync(scriptsFolder).map(gameOfServerScript).filter(game => this.isBuilt(game)).sort();
+    }
+
     public filesOf(game: string): MatchServerFiles | undefined {
-        if (!isGameSlug(game)) return undefined;
-        const dataDirectory = join(this.place.siteFolder, game), script = versionedFile(SCRIPT_NAME, gameServerScriptIn(this.place, game));
-        if (script === undefined || versionedFile(PROJECT_MANIFEST_FILE, join(dataDirectory, PROJECT_MANIFEST_FILE)) === undefined) {
+        const script = this.scriptOf(game);
+        if (script === undefined) {
             this.knownByGame.delete(game);
             return undefined;
         }
+        const dataDirectory = this.dataDirectoryOf(game);
         return {script: script.path, dataDirectory, version: this.versionOf(game, [script, ...dataFilesOf(dataDirectory)])};
+    }
+
+    private isBuilt(game: string): boolean {
+        return this.scriptOf(game) !== undefined;
+    }
+
+    private dataDirectoryOf(game: string): string {
+        return join(this.place.siteFolder, game);
+    }
+
+    private scriptOf(game: string): VersionedFile | undefined {
+        if (!isGameSlug(game) || versionedFile(PROJECT_MANIFEST_FILE, join(this.dataDirectoryOf(game), PROJECT_MANIFEST_FILE)) === undefined) return undefined;
+        return versionedFile(SCRIPT_NAME, gameServerScriptIn(this.place, game));
     }
 
     private versionOf(game: string, files: readonly VersionedFile[]): string {

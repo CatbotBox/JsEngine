@@ -50,6 +50,14 @@ describe("the server files of a game's matches", () => {
         expect(VERSION.test(files.version)).toBe(true);
     });
 
+    test("are there for every game that has a script and a built folder", () => {
+        writeBuiltGameWithoutBoards(site, "marble");
+        writeBuiltGameWithoutBoards(site, "swarm");
+        writeScript("another server", "swarm");
+        writeScript("a server without its game", "chess");
+        expect([servers.games(), new MatchServers(join(folder, "missing")).games()]).toEqual([["swarm", GAME], []]);
+    });
+
     test("are none for a game without a script or without a built folder, and for names of no game", () => {
         writeBuiltGameWithoutBoards(site, "marble");
         writeScript("a server without its game", "swarm");

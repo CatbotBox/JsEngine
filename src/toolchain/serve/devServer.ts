@@ -116,6 +116,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
     if (dev) console.log(`dev: ${sourceWatching}`);
     if (options.online !== undefined) console.log(`online scores are on, kept in ${scoresFileIn(options.online.dataFolder)} (${dev ? "leave out --online to turn them off" : "--no-online turns them off"})`);
+    if (matchSite !== undefined && matchSite.games().length > 0) console.log(`players of ${matchSite.games().join(", ")} can find each other: every match runs as a process on this computer`);
     if (options.open !== undefined) openInBrowser(siteUrl + options.open);
 }
 

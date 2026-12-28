@@ -86,6 +86,10 @@ export class MatchSite {
         this.cancelSweep = this.sweepLater();
     }
 
+    public games(): string[] {
+        return this.servers.games();
+    }
+
     public takes(request: Request): boolean {
         return segmentsOf(request)[1] === MATCHES_FOLDER;
     }

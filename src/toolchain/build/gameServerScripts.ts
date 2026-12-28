@@ -1,4 +1,4 @@
-import {join} from "path";
+import {basename, join} from "path";
 import {matchServersFolderOf, WEB_DIST, WINDOW_DIST} from "../repoPaths";
 
 export interface GameServerPlace {
@@ -17,6 +17,10 @@ export function matchServersOf(siteFolder: string): GameServerPlace {
 
 export function gameServerScriptFile(game: string): string {
     return game + SCRIPT_EXTENSION;
+}
+
+export function gameOfServerScript(scriptFile: string): string {
+    return basename(scriptFile, SCRIPT_EXTENSION);
 }
 
 export function gameServerScriptIn({scriptsFolder}: GameServerPlace, game: string): string {
