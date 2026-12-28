@@ -6,11 +6,12 @@ import {Parent} from "../../translation/parent";
 import {UiBlocksGameInput} from "../input/uiBlocksGameInput";
 import {UiScale} from "./uiScale";
 import {UiSortOrder} from "./uiSortOrder";
+import {UiWholeScreen} from "./uiWholeScreen";
 
 const INCLUDE_DISABLED = true;
 const NEVER_COUNTED = -1;
 
-const ROOT_SETTING_TYPES: readonly ComponentCtor<Component>[] = [UiScale, UiSortOrder, UiBlocksGameInput];
+const ROOT_SETTING_TYPES: readonly ComponentCtor<Component>[] = [UiScale, UiSortOrder, UiBlocksGameInput, UiWholeScreen];
 
 class RootSettingCarriers {
     private readonly _query: EntityQuery<readonly ComponentCtor<Component>[]>;

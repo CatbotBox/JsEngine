@@ -2,6 +2,8 @@ import {TOUCH_CONTROLS_CHANNEL_NAME} from "../../engine/input/touchControlsComma
 import {readTouchControlsCommand} from "../../engine/input/touchControlsCommandDecoding";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
+import {mountSafeAreaProbe} from "./safeAreaInsets";
+import type {SafeAreaProbe} from "./safeAreaInsets";
 import type {TouchOrientationSensor, TouchOverlayPage} from "./touchControlsDom";
 import {installTouchControlsOverlay} from "./touchControlsOverlay";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -37,9 +39,13 @@ function reserveAroundContainer(container: HTMLElement, view: Window & typeof gl
     container.dispatchEvent(new view.Event(RESIZE_EVENT));
 }
 
-function domTouchOverlayPage(container: HTMLElement): TouchOverlayPage<HTMLElement> {
+function viewOf(container: HTMLElement): Window & typeof globalThis {
+    return container.ownerDocument.defaultView ?? window;
+}
+
+function domTouchOverlayPage(container: HTMLElement, safeArea: SafeAreaProbe): TouchOverlayPage<HTMLElement> {
     const page = container.ownerDocument;
-    const view = page.defaultView ?? window;
+    const view = viewOf(container);
     return {
         container,
         view,
@@ -57,16 +63,20 @@ function domTouchOverlayPage(container: HTMLElement): TouchOverlayPage<HTMLEleme
         orientationSensor: () => (view as unknown as OrientationWindow).DeviceOrientationEvent,
         screenAngleDegrees: () => screenAngleOf(view),
         viewportSize: () => ({widthPx: view.innerWidth, heightPx: view.innerHeight}),
+        safeAreaInsets: () => safeArea.insets(),
         reserveAroundContainer: area => reserveAroundContainer(container, view, area),
     };
 }
 
 function installTouchControlsPageFeature(context: PageHostContext): () => void {
-    const overlay = installTouchControlsOverlay(domTouchOverlayPage(context.container), context.page.input);
+    const {container} = context;
+    const safeArea = mountSafeAreaProbe<HTMLElement>(container.ownerDocument, probe => viewOf(container).getComputedStyle(probe));
+    const overlay = installTouchControlsOverlay(domTouchOverlayPage(container, safeArea), context.page.input);
     const unhandle = hostCommandRouterOf(context.page).handle(TOUCH_CONTROLS_CHANNEL_NAME, reader => overlay.play(readTouchControlsCommand(reader)));
     return () => {
         unhandle();
         overlay.uninstall();
+        safeArea.remove();
     };
 }
 

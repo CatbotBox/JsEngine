@@ -1,7 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, fixedSize} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedSize, rectOf} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
+import {NO_COVERED_SCREEN_EDGES} from "../../rendering/coveredScreenEdges";
+import {coverScreenEdges} from "../../rendering/screenSafeArea";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
@@ -12,9 +14,12 @@ import type {UiPopupPlacement} from "./uiPopup";
 import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupSidePlacementSystem";
 import {UI_POPUP_SYSTEMS} from "./uiPopupDismissSystem";
 import {UiRect} from "../node/uiRect";
+import {UiScroll} from "../node/uiScroll";
+import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystem";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
 import {UiTreeIndex} from "../node/uiTreeIndex";
+import {UiWholeScreen} from "../node/uiWholeScreen";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -26,6 +31,9 @@ const NARROW_POPUP_WIDTH = 3;
 const ANCHOR_COLOR = TextColor.BLUE;
 const POPUP_COLOR = TextColor.GREEN;
 const ANCHOR_ORDER = 10;
+const COVERED_COLUMNS = 5;
+const COVERED_ROWS = 3;
+const COVERED = {left: COVERED_COLUMNS / SCREEN_WIDTH, top: COVERED_ROWS / SCREEN_HEIGHT, right: COVERED_COLUMNS / SCREEN_WIDTH, bottom: COVERED_ROWS / SCREEN_HEIGHT};
 
 function filled(background: TextColor): UiBox {
     return Object.assign(new UiBox(), {background});
@@ -143,6 +151,73 @@ describe("UiPopupPlacementSystem", () => {
         const settledVersion = world.resources.get(UiTreeIndex).version;
         world.step();
         expect(world.resources.get(UiTreeIndex).version).toBe(settledVersion);
+    });
+
+    test("popups near each covered edge stay inside the safe part of the screen, under an anchor that lies on the covered edge too", () => {
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        const wholeScreen = (anchor: Entity): Entity => {
+            entityManager.addComponent(anchor, new UiWholeScreen());
+            return anchor;
+        };
+        const side: UiPopupPlacement = "rightOf", point: UiPopupPlacement = "point";
+        const safeRight = SCREEN_WIDTH - COVERED_COLUMNS, safeBottom = SCREEN_HEIGHT - COVERED_ROWS;
+        const popups = [
+            popupOf(wholeScreen(anchorAt(0, 0))),
+            popupOf(wholeScreen(anchorAt(SCREEN_WIDTH - ANCHOR_WIDTH, COVERED_ROWS + POPUP_HEIGHT)), {placement: "below"}),
+            popupOf(wholeScreen(anchorAt(10, COVERED_ROWS + 1)), {placement: "above"}),
+            popupOf(wholeScreen(anchorAt(safeRight - ANCHOR_WIDTH, SCREEN_HEIGHT - ANCHOR_HEIGHT)), {placement: side}),
+            popupOf(NULL_ENTITY, {placement: point, pointX: SCREEN_WIDTH - 1, pointY: SCREEN_HEIGHT - 1}),
+        ];
+        coverScreenEdges(world, COVERED);
+        world.step();
+        world.step();
+        expect(popups.map(placed)).toEqual([
+            [COVERED_COLUMNS, COVERED_ROWS],
+            [safeRight - POPUP_WIDTH, COVERED_ROWS],
+            [10, COVERED_ROWS + 1 + ANCHOR_HEIGHT],
+            [safeRight - ANCHOR_WIDTH - POPUP_WIDTH, safeBottom - POPUP_HEIGHT],
+            [safeRight - POPUP_WIDTH, safeBottom - POPUP_HEIGHT],
+        ]);
+    });
+
+    test("a popup whose content scrolls is no larger than the safe part of the screen, as it is no larger than an uncovered screen", () => {
+        createSystems(world, [...UI_POPUP_MENU_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS]);
+        const scrolling = (fields: Partial<UiPopup>): Entity => {
+            const popup = entityManager.createEntity("popup", [Object.assign(new UiPopup(), fields), Object.assign(new UiScroll(), {horizontalScrollEnabled: true, scrollbar: "never"}), filled(POPUP_COLOR)]);
+            attachChildren(entityManager, popup, [entityManager.createEntity("content", [fixedSize(SCREEN_WIDTH + 1, SCREEN_HEIGHT + 1)])]);
+            return popup;
+        };
+        const popups = [scrolling({anchor: anchorAt(10, COVERED_ROWS + 1)}), scrolling({placement: "point", pointX: SCREEN_WIDTH - 1, pointY: SCREEN_HEIGHT - 1})];
+        const shown = () => popups.map(popup => rectOf(entityManager, popup));
+        world.step();
+        expect(shown()).toEqual(popups.map(() => [0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]));
+        coverScreenEdges(world, COVERED);
+        world.step();
+        expect(shown()).toEqual(popups.map(() => [COVERED_COLUMNS, COVERED_ROWS, SCREEN_WIDTH - 2 * COVERED_COLUMNS, SCREEN_HEIGHT - 2 * COVERED_ROWS]));
+        coverScreenEdges(world, NO_COVERED_SCREEN_EDGES);
+        world.step();
+        expect(shown()).toEqual(popups.map(() => [0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]));
+    });
+
+    test("a popup with UiWholeScreen is placed as if nothing covered the screen", () => {
+        const popup = popupOf(NULL_ENTITY, {placement: "point"});
+        entityManager.addComponent(popup, new UiWholeScreen());
+        createSystems(world, UI_POPUP_MENU_SYSTEMS);
+        coverScreenEdges(world, COVERED);
+        world.step();
+        expect(placed(popup)).toEqual([0, 0]);
+    });
+
+    test("an open popup moves into the safe part in the frame an edge gets covered and back when it is uncovered", () => {
+        const popup = popupOf(anchorAt(0, 1)), covered = [COVERED_COLUMNS, COVERED_ROWS + 1 + ANCHOR_HEIGHT];
+        world.step();
+        expect(placed(popup)).toEqual([0, 1 + ANCHOR_HEIGHT]);
+        coverScreenEdges(world, COVERED);
+        world.step();
+        expect([placed(popup), drawnFill(POPUP_COLOR)]).toEqual([covered, covered]);
+        coverScreenEdges(world, NO_COVERED_SCREEN_EDGES);
+        world.step();
+        expect(placed(popup)).toEqual([0, 1 + ANCHOR_HEIGHT]);
     });
 
     test("with the menu popup systems a popup sorts one above the popup it chains to, or else the popup its anchor sits in", () => {

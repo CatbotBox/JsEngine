@@ -1,13 +1,16 @@
 import {readFileSync} from "fs";
 import {join} from "path";
+import {ONLINE_FOLDER} from "../../engine/leaderboards/onlineProtocol";
 import {describe, expect, test} from "../../engine/testing/harness";
 
 const SOURCE = readFileSync(join(__dirname, "coi-serviceworker.js"), "utf8");
 const SCRIPT_URL = "https://catbotbox.example/jsengine/coi-serviceworker.js";
+const ONLINE_SCORES_URL = `https://catbotbox.example/jsengine/${ONLINE_FOLDER}/scores/swarm`;
+const NO_STORE = "no-store";
 const MAX_LOADS_PER_NAVIGATION = 3;
 
-type Run = (window: unknown, navigator: unknown, self: unknown, fetch: unknown, console: unknown) => void;
-const run = new Function("window", "navigator", "self", "fetch", "console", SOURCE) as Run;
+type Run = (window: unknown, navigator: unknown, self: unknown, fetch: unknown, console: unknown, caches?: unknown) => void;
+const run = new Function("window", "navigator", "self", "fetch", "console", "caches", SOURCE) as Run;
 const quiet = {log: () => undefined, error: () => undefined};
 
 const settle = () => new Promise<void>(done => setTimeout(done, 0));
@@ -186,5 +189,40 @@ describe("coi-serviceworker (vendored), worker side", () => {
         const later = await respond();
         expect(later.headers.get("Cross-Origin-Embedder-Policy")).toBe("credentialless");
         expect(later.headers.get("Cross-Origin-Resource-Policy")).toBe(null);
+    });
+
+    test("sends every request for online scores to the network as it is, and never touches a cache", async () => {
+        for (const credentialless of [false, true]) {
+            const listeners = new Map<string, (event: unknown) => void>();
+            const self = {
+                addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
+                skipWaiting: () => undefined,
+                clients: {claim: async () => undefined},
+            };
+            const cacheUses: string[] = [];
+            const caches = new Proxy({}, {
+                get: (_target, name) => {
+                    cacheUses.push(String(name));
+                    throw new Error(`the worker used caches.${String(name)}`);
+                },
+            });
+            const fetched: unknown[] = [];
+            const fetch = async (request: unknown) => new Response(`scores ${fetched.push(request)}`, {headers: {"Cache-Control": NO_STORE}});
+            run(undefined, undefined, Object.assign(self, {caches}), fetch, quiet, caches);
+            listeners.get("message")!({data: {type: "coepCredentialless", value: credentialless}});
+
+            const requests = [new Request(ONLINE_SCORES_URL, {cache: NO_STORE}), new Request(ONLINE_SCORES_URL, {cache: NO_STORE})];
+            const answers: string[] = [];
+            for (const request of requests) {
+                let responded: Promise<Response> | undefined;
+                listeners.get("fetch")!({request, respondWith: (response: Promise<Response>) => responded = response});
+                const response = await responded!;
+                expect(response.headers.get("Cache-Control")).toBe(NO_STORE);
+                answers.push(await response.text());
+            }
+            expect(answers).toEqual(["scores 1", "scores 2"]);
+            expect(fetched.map((request, index) => request === requests[index])).toEqual([true, true]);
+            expect(cacheUses).toEqual([]);
+        }
     });
 });

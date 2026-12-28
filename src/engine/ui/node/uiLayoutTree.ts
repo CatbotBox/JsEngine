@@ -168,6 +168,7 @@ export class UiLayoutTree {
             if (index.entities[index.roots[i]] !== root.entity) return true;
             if (snapping.effectiveScale(root.settings.requestedScale(displayScale)) !== index.rootScales[i]) return true;
             if (root.settings.blocksGameInput !== index.rootBlocksGameInput[i]) return true;
+            if (root.settings.coversWholeScreen !== index.rootCoversWholeScreen[i]) return true;
         }
         return false;
     }
@@ -185,7 +186,7 @@ export class UiLayoutTree {
         this.relativeScales.length = 0;
         for (const root of this.sortedRoots()) {
             const scale = snapping.effectiveScale(root.settings.requestedScale(displayScale));
-            const rootIndex = index.beginRoot(root.entity, scale, root.settings.blocksGameInput);
+            const rootIndex = index.beginRoot(root.entity, scale, root.settings.blocksGameInput, root.settings.coversWholeScreen);
             this.copyStyles(root.slot, rootIndex);
             this.pushChildren(root.slot, rootIndex);
             this.appendStackedNodes(index, snapping);

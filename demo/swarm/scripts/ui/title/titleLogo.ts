@@ -8,7 +8,7 @@ import {COLUMN_METRICS, UiImage, UiLayout, UiText, uiTextMetricsOf} from "@jseng
 import {SwarmTitleLogo} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
 import type {TitleLogo} from "../../../generated/config";
-import {drawsInCells, ownScaleOf, screenSpaceOf} from "../look/uiSpace";
+import {drawsInCells, ownScaleOf, uncoveredSpaceOf} from "../look/uiSpace";
 
 const COMPACT_LOGO_ROWS = 1;
 const UNSHOWN_STEP = -1;
@@ -19,7 +19,7 @@ const WITH_ENTITIES = {includeEntity: true} as const;
 const LOGO_ROWS = {read: {logo: SwarmTitleLogo}};
 
 function showsFullLogo(world: World, logo: TitleLogo): boolean {
-    return screenSpaceOf(world).rows >= (drawsInCells(world) ? logo.fullScreenRows : logo.fullImageScreenRows);
+    return uncoveredSpaceOf(world).rows >= (drawsInCells(world) ? logo.fullScreenRows : logo.fullImageScreenRows);
 }
 
 export function titleLogoRowsOf(world: World, logoRoot: Entity, logo: TitleLogo): number {

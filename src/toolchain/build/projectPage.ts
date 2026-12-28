@@ -41,17 +41,25 @@ export function fillProjectPage(template: string, fields: ProjectPageFields): st
         ["isolationScript", fields.isolationScript],
         ["favicon", fields.favicon],
     ]);
+    return filledHtml(template, values, PROJECT_PAGE_TEMPLATE);
+}
+
+export function filledHtml(template: string, values: ReadonlyMap<string, string>, templateFile: string): string {
     return template.replace(TEMPLATE_FIELD, (token, name: string) => {
         const value = values.get(name);
-        if (value === undefined) throw new CliError(`${repoRelative(PROJECT_PAGE_TEMPLATE)} names ${token}, which the web build does not fill`);
+        if (value === undefined) throw new CliError(`${repoRelative(templateFile)} names ${token}, which the web build does not fill`);
         return escapeHtml(value);
     });
 }
 
-export function withAutostartHead(html: string, pageName: string): string {
+export function withHeadLines(html: string, pageName: string, lines: string): string {
     const headEnd = html.toLowerCase().indexOf(HEAD_END);
-    if (headEnd < 0) throw new CliError(`${pageName} has no ${HEAD_END}, where the web build adds the autostart script`);
-    return html.slice(0, headEnd) + readFileSync(AUTOSTART_HEAD, "utf8") + html.slice(headEnd);
+    if (headEnd < 0) throw new CliError(`${pageName} has no ${HEAD_END}, where the web build adds lines of its own`);
+    return html.slice(0, headEnd) + lines + html.slice(headEnd);
+}
+
+export function withAutostartHead(html: string, pageName: string): string {
+    return withHeadLines(html, pageName, readFileSync(AUTOSTART_HEAD, "utf8"));
 }
 
 export function projectPageHtml(fields: ProjectPageFields): string {

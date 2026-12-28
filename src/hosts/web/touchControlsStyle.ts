@@ -54,18 +54,26 @@ export const TOUCH_CONTROLS_SIZE_PROPERTIES = {
     button: "--jsengine-touch-button-size",
     gap: "--jsengine-touch-gap",
     column: "--jsengine-touch-column",
+    rightColumn: "--jsengine-touch-right-column",
 } as const;
 
 const STICK_SIZE = TOUCH_CONTROLS_SIZE_PROPERTIES.stick;
 const BUTTON_SIZE = TOUCH_CONTROLS_SIZE_PROPERTIES.button;
 const GAP = TOUCH_CONTROLS_SIZE_PROPERTIES.gap;
 const COLUMN = TOUCH_CONTROLS_SIZE_PROPERTIES.column;
+const RIGHT_COLUMN = TOUCH_CONTROLS_SIZE_PROPERTIES.rightColumn;
+const NOTICE_PADDING = "2rem";
+const SAFE_TOP = "env(safe-area-inset-top, 0px)";
 const SAFE_LEFT = "env(safe-area-inset-left, 0px)";
 const SAFE_RIGHT = "env(safe-area-inset-right, 0px)";
 const SAFE_BOTTOM = "env(safe-area-inset-bottom, 0px)";
 
 function clampedViewportSize(minPx: number, viewportPercent: number, maxPx: number): string {
     return `clamp(${minPx}px, ${viewportPercent}vmin, ${maxPx}px)`;
+}
+
+function paddingInsideSafeArea(ownPadding: string): string {
+    return [SAFE_TOP, SAFE_RIGHT, SAFE_BOTTOM, SAFE_LEFT].map(inset => `max(${ownPadding}, ${inset})`).join(" ");
 }
 
 const KNOB_PERCENT = KNOB_DIAMETER_FRACTION * PERCENT;
@@ -125,7 +133,7 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     align-items: center;
     justify-content: center;
     gap: 1rem;
-    padding: 2rem;
+    padding: ${paddingInsideSafeArea(NOTICE_PADDING)};
     box-sizing: border-box;
     background: rgba(5, 7, 11, 0.94);
     color: #d8dee9;
@@ -194,7 +202,7 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
 }
 .${TOUCH_CONTROLS_CLASSES.tilt} {
     position: absolute;
-    left: 50%;
+    left: calc((100% + ${SAFE_LEFT} - ${SAFE_RIGHT}) / 2);
     bottom: calc(var(${GAP}) + ${SAFE_BOTTOM});
     transform: translateX(-50%);
     box-sizing: border-box;
@@ -222,20 +230,20 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     background: rgba(255, 255, 255, 0.45);
 }
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.leftStick} {
-    left: calc((var(${COLUMN}) - var(${STICK_SIZE})) / 2);
+    left: calc((var(${COLUMN}) + ${SAFE_LEFT} - var(${STICK_SIZE})) / 2);
 }
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.rightStick} {
-    right: calc((var(${COLUMN}) - var(${STICK_SIZE})) / 2);
+    right: calc((var(${RIGHT_COLUMN}) + ${SAFE_RIGHT} - var(${STICK_SIZE})) / 2);
 }
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.buttons} {
-    right: 0;
-    width: var(${COLUMN});
+    right: ${SAFE_RIGHT};
+    width: calc(var(${RIGHT_COLUMN}) - ${SAFE_RIGHT});
     max-width: none;
     justify-content: center;
 }
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.tilt} {
-    left: calc(var(${COLUMN}) / 2);
-    top: var(${GAP});
+    left: calc((var(${COLUMN}) + ${SAFE_LEFT}) / 2);
+    top: calc(var(${GAP}) + ${SAFE_TOP});
     bottom: auto;
 }
 `;

@@ -1,6 +1,8 @@
 import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf, grownAxisArrays, grownColumn, grownFlags, remapAxisArrays, remapColumn, remapFlags} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {FlexIncoming} from "./flexIncoming";
+import {anchoredStartBetweenInsets, endScreenEdgeOn, FLEX_REACHES_NO_SCREEN_EDGES, insetEndOn, insetStartOn, isInsetOn, NO_SCREEN_INSETS, screenEdgesOn, startScreenEdgeOn} from "./flexScreenInsets";
+import type {FlexScreenInsets} from "./flexScreenInsets";
 import {FlexScrollbars} from "./flexScrollbars";
 import {adornmentColumnsOf, borderInsetOf} from "./flexStyle";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
@@ -52,6 +54,8 @@ const NOT_FROZEN = 0;
 const FROZEN = 1;
 const INSET_SIDES_PER_AXIS = 2;
 const OVERFLOW_EPSILON_UNITS = 1e-6;
+const SAME_PLACE_EPSILON_UNITS = 1e-6;
+const NO_EXTENT_UNITS = 0;
 const IGNORE_OVERFLOW = false;
 const RESERVE_ON_OVERFLOW = true;
 const SCREEN_SLOTS = 1;
@@ -194,6 +198,10 @@ function wrappedLineCount(text: FlexTextContent, widthUnits: number, metrics: Ui
     return text.formatted?.lineCountAt(widthUnits, metrics) ?? wrapTextLines(text.text, widthUnits, metrics).length;
 }
 
+function isSamePlace(units: number, otherUnits: number): boolean {
+    return Math.abs(units - otherUnits) <= SAME_PLACE_EPSILON_UNITS;
+}
+
 function alignedStart(align: UiAlign, freeSpace: number): number {
     const free = Math.max(0, freeSpace);
     if (align === "center") return free * HALF;
@@ -330,23 +338,36 @@ export class FlexLayout {
         this._caps?.remap(previousNodeOf, count);
     }
 
-    public layout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number): void {
+    public layout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number, insets: FlexScreenInsets = NO_SCREEN_INSETS): number {
         this.ensureCapacity(tree.count + SCREEN_SLOTS);
         this._laidOut.fill(NOT_LAID_OUT, rootIndex, tree.subtreeEnd[rootIndex]);
-        this.relayout(tree, rootIndex, screenWidth, screenHeight);
+        return this.relayout(tree, rootIndex, screenWidth, screenHeight, insets);
     }
 
-    public relayout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number): void {
+    public relayout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number, insets: FlexScreenInsets = NO_SCREEN_INSETS): number {
         this.ensureCapacity(tree.count + SCREEN_SLOTS);
         const end = tree.subtreeEnd[rootIndex];
         this.measureChanged(tree, rootIndex, end);
         const screen = tree.count;
-        this.coverScreen(screen, screenWidth, screenHeight);
+        this.coverScreen(screen, screenWidth, screenHeight, insets);
         if (tree.sizes[rootIndex] === undefined && tree.offsets[rootIndex] === undefined) this.fillScreen(screen, rootIndex);
         else this.placeOnScreen(tree, screen, rootIndex);
-        this.clipToScreen(screen, rootIndex);
+        const reachedEdges = this.settleBetweenInsets(tree, screen, rootIndex, insets);
         this._fresh[rootIndex] = FRESH;
         for (let node = rootIndex; node < end;) node = this.visit(tree, node, rootIndex);
+        return reachedEdges;
+    }
+
+    public touchedScreenEdges(root: number, node: number, rootUnitsPerUnit: number, edgesOfRoot: number): number {
+        let touchedEdges = FLEX_REACHES_NO_SCREEN_EDGES;
+        if (this._extent[AXIS_X][node] <= NO_EXTENT_UNITS || this._extent[AXIS_Y][node] <= NO_EXTENT_UNITS) return touchedEdges;
+        for (const axis of AXES) {
+            const position = this._position[axis], extent = this._extent[axis], clipStart = this._clipStart[axis], clipEnd = this._clipEnd[axis];
+            const start = position[node] * rootUnitsPerUnit, end = start + extent[node] * rootUnitsPerUnit;
+            if (isSamePlace(start, position[root]) && isSamePlace(clipStart[node] * rootUnitsPerUnit, clipStart[root])) touchedEdges |= startScreenEdgeOn(axis);
+            if (isSamePlace(end, position[root] + extent[root]) && isSamePlace(clipEnd[node] * rootUnitsPerUnit, clipEnd[root])) touchedEdges |= endScreenEdgeOn(axis);
+        }
+        return touchedEdges & edgesOfRoot;
     }
 
     private measureChanged(tree: FlexLayoutTree, rootIndex: number, end: number): void {
@@ -446,11 +467,12 @@ export class FlexLayout {
         this._caps?.rescale(node, scale);
     }
 
-    private coverScreen(screen: number, width: number, height: number): void {
+    private coverScreen(screen: number, width: number, height: number, insets: FlexScreenInsets): void {
         for (const axis of AXES) {
             const extent = axis === AXIS_X ? width : height;
-            this._position[axis][screen] = 0;
-            this._extent[axis][screen] = extent;
+            const insetStart = insetStartOn(insets, axis);
+            this._position[axis][screen] = insetStart;
+            this._extent[axis][screen] = extent - insetStart - insetEndOn(insets, axis);
             this._clipStart[axis][screen] = 0;
             this._clipEnd[axis][screen] = extent;
             this._reserve[axis][screen] = NO_SCROLLBAR_UNITS;
@@ -475,13 +497,38 @@ export class FlexLayout {
         this.settleChildren();
     }
 
-    private clipToScreen(screen: number, root: number): void {
+    private settleBetweenInsets(tree: FlexLayoutTree, screen: number, root: number, insets: FlexScreenInsets): number {
+        let reachedEdges = FLEX_REACHES_NO_SCREEN_EDGES;
         for (const axis of AXES) {
-            const position = this._position[axis][root];
-            const start = Math.max(this._clipStart[axis][screen], position);
-            this._clipStart[axis][root] = start;
-            this._clipEnd[axis][root] = Math.max(start, Math.min(this._clipEnd[axis][screen], position + this._extent[axis][root]));
+            if (isInsetOn(insets, axis)) {
+                if (this.fillsScreenOn(tree, screen, root, axis)) {
+                    reachedEdges |= screenEdgesOn(axis);
+                    this.clipToScreen(screen, root, axis, this._position[axis][root] - insetStartOn(insets, axis), this._clipEnd[axis][screen]);
+                    continue;
+                }
+                this.anchorBetweenInsets(tree, screen, root, axis, insets);
+            }
+            this.clipToScreen(screen, root, axis, this._position[axis][root], this._extent[axis][root]);
         }
+        return reachedEdges;
+    }
+
+    private fillsScreenOn(tree: FlexLayoutTree, screen: number, root: number, axis: Axis): boolean {
+        const size = tree.sizes[root];
+        if (size === undefined) return tree.offsets[root] === undefined;
+        return modeOn(size, axis) === "fill" && isSamePlace(this._extent[axis][root], this._extent[axis][screen]);
+    }
+
+    private anchorBetweenInsets(tree: FlexLayoutTree, screen: number, root: number, axis: Axis, insets: FlexScreenInsets): void {
+        const offset = tree.offsets[root];
+        if (offset === undefined) return;
+        this._position[axis][root] = anchoredStartBetweenInsets(anchorOn(offset, axis), displacementOn(offset, axis), this._extent[axis][root], this._clipEnd[axis][screen], insetStartOn(insets, axis), insetEndOn(insets, axis));
+    }
+
+    private clipToScreen(screen: number, root: number, axis: Axis, position: number, extent: number): void {
+        const start = Math.max(this._clipStart[axis][screen], position);
+        this._clipStart[axis][root] = start;
+        this._clipEnd[axis][root] = Math.max(start, Math.min(this._clipEnd[axis][screen], position + extent));
     }
 
     private ensureCapacity(count: number): void {

@@ -1,18 +1,19 @@
-import {App, EntityQuery} from "../../../src/engine/core";
+import {App, EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {GamepadButton, Key, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import {NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
-import {formatHudLines, UiFocus, UiLayout, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import {formatHudLines, NOT_IN_TREE, UiFocus, UiLayout, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {Children} from "../../../src/engine/translation";
 import {MemoryPixelPresenter, PixelRenderSettings} from "../../../src/backends/pixels";
-import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
+import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSafeArea} from "../../../src/engine/rendering";
 import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
-import {SwarmTitleAction, SwarmTitleButton, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {SwarmEdgeFade, SwarmTitleAction, SwarmTitleButton, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
+import {screenSpaceOf} from "../../../demo/swarm/scripts/ui/look/uiSpace";
 import {addRun} from "../../../demo/swarm/scripts/progress/lifetimeStats";
 import {swarmProgressOf, unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress/progress";
 import {TerminalScreen} from "../../support/terminalScreen";
@@ -31,6 +32,13 @@ const COMPACT_LOGO = "S W A R M";
 const SHORT_PHONE_SIZES: readonly PixelPresenterSize[] = [{widthPx: 568, heightPx: 320}, {widthPx: 667, heightPx: 320}];
 const REFERENCE_PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const NARROW_PHONE_SIZE: PixelPresenterSize = {widthPx: 320, heightPx: 568};
+const LONG_PHONE_SIZE: PixelPresenterSize = {widthPx: 844, heightPx: 390};
+const LONG_PHONE_COVERED_EDGES = {left: 59 / 844, top: 0, right: 44 / 844, bottom: 21 / 390};
+const FADE_SCREEN_SHARE = 0.16;
+const WHOLE_SCREEN = 1;
+const BOTH_FADES = 2;
+const NO_FADES = 0;
+const SAME_PLACE_COLUMNS = 0.01;
 const TITLE_PANEL_PRESSES: readonly SwarmTitleAction[] = [
     SwarmTitleAction.HowToPlay, SwarmTitleAction.HighScores, SwarmTitleAction.HighScores, SwarmTitleAction.Stats, SwarmTitleAction.Stats, SwarmTitleAction.Stats,
 ];
@@ -373,6 +381,76 @@ async function checkRoomyPanel(): Promise<void> {
     world.stop();
 }
 
+interface ShownFade {
+    readonly start: number;
+    readonly end: number;
+    readonly top: number;
+    readonly rows: number;
+    readonly behindHud: boolean;
+}
+
+function shownFades(world: DebugWorld): ShownFade[] {
+    const tree = world.resources.get(UiTreeIndex), hud = tree.indexOf(hudOf(world)?.hud ?? NULL_ENTITY), fades: ShownFade[] = [], query = new EntityQuery(world, [SwarmEdgeFade, UiRect]);
+    query.stream({read: {rect: UiRect}}, {includeEntity: true}).forEach(({entity, rect}) => {
+        const node = tree.indexOf(entity);
+        if (node !== NOT_IN_TREE) fades.push({start: rect.x, end: rect.x + rect.width, top: rect.y, rows: rect.height, behindHud: node < hud});
+    });
+    query.dispose();
+    return fades.sort((left, right) => left.start - right.start);
+}
+
+function fadesReachMenu(world: DebugWorld): boolean {
+    const {columns, rows} = screenSpaceOf(world), {left, right} = coveredScreenEdgesOf(world), fadeColumns = columns * (WHOLE_SCREEN - left - right) * FADE_SCREEN_SHARE, fades = shownFades(world);
+    const wanted = [[0, columns * left + fadeColumns], [columns * (WHOLE_SCREEN - right) - fadeColumns, columns]];
+    return fades.length === BOTH_FADES && fades.every(({start, end, top, rows: height, behindHud}, side) => behindHud && top === 0
+        && Math.abs(height - rows) < SAME_PLACE_COLUMNS && Math.abs(start - wanted[side][0]) < SAME_PLACE_COLUMNS && Math.abs(end - wanted[side][1]) < SAME_PLACE_COLUMNS);
+}
+
+async function checkEdgeFades(): Promise<void> {
+    log("--- Swarm title fades beside the touch sticks");
+    const {world, driver} = await startPixelTitle(LONG_PHONE_SIZE, WITHOUT_NETWORKING), safeArea = world.resources.getOrCreate(ScreenSafeArea);
+    const fadesAfter = (change: () => void) => {
+        change();
+        driver.step();
+        return shownFades(world).length;
+    };
+    const touch = () => driver.input.enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING}), key = () => driver.tap(Key.Z), toggleHud = () => driver.tap(Key.Tab);
+    expect(shownFades(world).length === NO_FADES && fadesAfter(touch) === BOTH_FADES && fadesReachMenu(world), "a touch brings both, from the edges of the screen to the menu and behind it");
+    expect(fadesAfter(key) === NO_FADES && fadesAfter(touch) === BOTH_FADES, "a key press takes both away at once");
+    const followHud = () => {
+        toggleHud();
+        touch();
+        const hudShown = () => world.resources.get(UiTreeIndex).indexOf(hudOf(world)?.hud ?? NULL_ENTITY) !== NOT_IN_TREE;
+        const followed = Array.from({length: SETTLE_FRAMES}, () => fadesAfter(touch) === (hudShown() ? BOTH_FADES : NO_FADES));
+        return followed.every(Boolean) ? shownFades(world).length : undefined;
+    };
+    expect(followHud() === NO_FADES, "they go away in the same frame as the HUD, and stay away by touch");
+    expect(followHud() === BOTH_FADES, "and come back with it");
+    pressTitleEntry(world, driver, SwarmTitleAction.Settings, PointerKind.Touch);
+    expect(settingsMenuOpen(world) && shownFades(world).length === BOTH_FADES, "they stay beside the settings");
+    tapKey(driver, Key.Escape);
+    safeArea.cover(LONG_PHONE_COVERED_EDGES);
+    driver.step(SETTLE_FRAMES);
+    touch();
+    driver.step(SETTLE_FRAMES);
+    expect(fadesReachMenu(world), "on a screen with covered edges they start at its very edges and reach as far into the uncovered part");
+    safeArea.cover(NO_COVERED_SCREEN_EDGES);
+    driver.step(SETTLE_FRAMES);
+    expect(fadesReachMenu(world), "and shrink back once nothing is covered");
+    pressTitleEntry(world, driver, SwarmTitleAction.Play, PointerKind.Touch);
+    await pendingWorkSettled();
+    driver.step(RESTART_FRAMES);
+    touch();
+    driver.step(SETTLE_FRAMES);
+    expect(shownFades(world).length === NO_FADES, "a game shows neither");
+    expect(await quitToTitle(world, driver) && fadesAfter(touch) === BOTH_FADES, "the title brings them back");
+    world.stop();
+    const upright = await startPixelTitle(NARROW_PHONE_SIZE, WITHOUT_NETWORKING);
+    connectTouchControls(upright.driver);
+    expect(shownFades(upright.world).length === NO_FADES, "an upright phone shows neither");
+    upright.world.stop();
+}
+
 async function main(): Promise<void> {
     await checkNavigation();
     await checkPanels();
@@ -387,6 +465,7 @@ async function main(): Promise<void> {
     }
     for (const size of [REFERENCE_PIXEL_SIZE, NARROW_PHONE_SIZE]) await checkDifficultyRowsFit(size);
     await checkRoomyPanel();
+    await checkEdgeFades();
     finishSwarmTest("swarm title menu");
 }
 

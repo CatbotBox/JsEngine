@@ -118,7 +118,8 @@
           "heightMode": "fill",
           "width": 0,
           "height": 0
-        }
+        },
+        "UiWholeScreen": {}
       }
     },
     {
@@ -1937,6 +1938,7 @@
         "UiSortOrder": {
           "order": -1
         },
+        "UiWholeScreen": {},
         "SwarmArenaFrame": {
           "border": 17,
           "top": 13,

@@ -1,6 +1,8 @@
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {HALF} from "../../engine/math/units";
+import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
+import type {SafeAreaInsets} from "./safeAreaInsets";
 import {buttonRowsHeightPx, buttonRowsWidthPx, COLUMN_BUTTONS_PER_ROW, OVERLAY_BUTTONS_PER_ROW} from "./touchControlsSizes";
 import type {TouchControlSizes} from "./touchControlsSizes";
 
@@ -54,11 +56,22 @@ function bandHeightPx(layout: TouchControlsLayout, sizes: TouchControlSizes): nu
     return fittedPx(Math.max(leftStickPx(layout, sizes), rightBandContentHeightPx(layout, sizes)), sizes);
 }
 
-export function reservedTouchAreaOf(layout: TouchControlsLayout, fullWidthPx: number, fullHeightPx: number, sizes: TouchControlSizes): ReservedTouchArea {
+function withInsetPx(controlsPx: number, insetPx: number): number {
+    return controlsPx === NOTHING_PX ? NOTHING_PX : controlsPx + insetPx;
+}
+
+export function reservedTouchAreaOf(
+    layout: TouchControlsLayout,
+    fullWidthPx: number,
+    fullHeightPx: number,
+    sizes: TouchControlSizes,
+    insets: SafeAreaInsets = NO_SAFE_AREA_INSETS,
+): ReservedTouchArea {
     if (layout.placement !== TouchControlsPlacement.Beside) return NO_RESERVED_AREA;
     if (fullWidthPx >= fullHeightPx) {
-        const columnPx = Math.min(columnWidthPx(layout, sizes), fullWidthPx * MAX_RESERVED_FRACTION * HALF);
-        return {leftPx: columnPx, rightPx: columnPx, bottomPx: NOTHING_PX};
+        const controlsWidthPx = Math.min(columnWidthPx(layout, sizes), fullWidthPx * MAX_RESERVED_FRACTION * HALF);
+        return {leftPx: withInsetPx(controlsWidthPx, insets.leftPx), rightPx: withInsetPx(controlsWidthPx, insets.rightPx), bottomPx: NOTHING_PX};
     }
-    return {leftPx: NOTHING_PX, rightPx: NOTHING_PX, bottomPx: Math.min(bandHeightPx(layout, sizes), fullHeightPx * MAX_RESERVED_FRACTION)};
+    const controlsHeightPx = Math.min(bandHeightPx(layout, sizes), fullHeightPx * MAX_RESERVED_FRACTION);
+    return {leftPx: NOTHING_PX, rightPx: NOTHING_PX, bottomPx: withInsetPx(controlsHeightPx, insets.bottomPx)};
 }

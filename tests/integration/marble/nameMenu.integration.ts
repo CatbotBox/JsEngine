@@ -4,7 +4,10 @@ import {Key} from "../../../src/engine/input";
 import {isNameMenuOpen, NameMenuAction, NameMenuButton, NameMenuField, openNameMenu} from "../../../src/engine/leaderboards/menu";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {NOT_IN_TREE, UiFocus, UiRect, UiText, UiTextField, UiTreeIndex} from "../../../src/engine/ui";
-import {overflowText, panelShown, partsOutside} from "../../support/uiPanels";
+import {holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
+import {overflowText, panelShown, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import type {ScreenUnits} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
@@ -14,6 +17,7 @@ const PANEL = "nameMenuPanel";
 const PHONE_PX = {width: 844, height: 390};
 const PHONE: ScreenUnits = {columns: PHONE_PX.width / PIXEL_SCREEN.cellWidthPx, rows: PHONE_PX.height / PIXEL_SCREEN.cellHeightPx};
 const SMALLEST_SCREEN: ScreenUnits = {columns: 80, rows: 28};
+const LONGEST_NAME = "WWWWWWWWWWWW";
 const SMALLEST_TAP_PX = 30;
 const LETTER_KEYS = 40;
 const LAYOUT_FRAMES = 5;
@@ -108,6 +112,25 @@ async function checkPhone(): Promise<void> {
     session.world.stop();
 }
 
+async function checkCoveredPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the name dialog beside the covered edges of ${phone.label}`);
+    const screen = {columns: phone.widthPx / PIXEL_SCREEN.cellWidthPx, rows: phone.heightPx / PIXEL_SCREEN.cellHeightPx};
+    const session = await startPixelsMarble(new MemorySaveDataStore(), screen, undefined, phone.covered), {driver, world} = session;
+    expect(await driver.titleLoaded(), "the game opens on the title");
+    if (phone.hasTouchControls) driver.connectTouchControls();
+    driver.touchAt(CORNER_UNITS, CORNER_UNITS);
+    openMenu(session);
+    driver.type(LONGEST_NAME);
+    driver.settleMenu();
+    const problems = problemsBesideCoveredEdges(world, PANEL, screen);
+    expect(typedName(world) === LONGEST_NAME && shownButtons(world).length === screenChoices(world) + LETTER_KEYS && problems.length === 0, `it stays clear of them with a name and all letters (${problems})`);
+    if (phone.hasTouchControls) holdTouchStick(world);
+    const wrong = await wrongButtonsUnderFinger(world, PANEL, () => driver.step());
+    expect(wrong.length === 0, `a finger presses the key it is on (${wrong.join("; ")})`);
+    if (phone.hasTouchControls) releaseTouchStick(world);
+    world.stop();
+}
+
 async function checkTerminal(): Promise<void> {
     log("--- the name dialog in a terminal");
     const session = await startCellsMarble(new MemorySaveDataStore());
@@ -120,6 +143,7 @@ async function checkTerminal(): Promise<void> {
 async function main(): Promise<void> {
     (await checkWindow(SMALLEST_SCREEN)).world.stop();
     await checkPhone();
+    for (const phone of PHONE_SCREENS) await checkCoveredPhone(phone);
     await checkTerminal();
     finishMarbleTest("marble name dialog");
 }

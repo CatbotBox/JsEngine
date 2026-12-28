@@ -6,6 +6,9 @@ import {Camera} from "./camera";
 import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity, renderTargetCamera} from "./renderCameraOverride";
 import type {RenderTarget} from "./renderCameraOverride";
 import {RenderingSystemGroup} from "./renderingSystemGroup";
+import {NO_COVERED_SCREEN_EDGES} from "./coveredScreenEdges";
+import type {CoveredScreenEdges} from "./coveredScreenEdges";
+import {coverScreenEdges} from "./screenSafeArea";
 import {ScreenSize} from "./screenSize";
 import {WorldSpaceRenderBoundsComputeSystem} from "./worldSpaceRenderBoundsComputeSystem";
 
@@ -20,6 +23,7 @@ export interface ScreenUnits {
 
 export interface ResizablePresenter {
     onResize(listener: () => void): () => void;
+    safeArea?(): CoveredScreenEdges | undefined;
 }
 
 export interface PresentedRenderTarget<P> extends RenderTarget {
@@ -103,6 +107,7 @@ export abstract class CameraSizingSystem<P extends ResizablePresenter> extends S
     onUpdate() {
         const targets = this.renderTargets();
         if (targets.length > 0) {
+            coverScreenEdges(this.world, NO_COVERED_SCREEN_EDGES);
             this.sizeTargets(targets);
             return;
         }
@@ -124,8 +129,12 @@ export abstract class CameraSizingSystem<P extends ResizablePresenter> extends S
         const presenter = this.hostPresenter();
         const size = this.sizeOf(presenter, this.scaleOf(presenter));
         const camera = renderCameraComponents(this.world, this._cameraQuery, SCREEN_SIZE_SPEC);
-        if (camera === undefined || (this.retriesEmptySizes && isEmpty(size))) this._hostSizing.stale = true;
-        else writeScreenSize(camera.screenSize, size);
+        if (camera === undefined || (this.retriesEmptySizes && isEmpty(size))) {
+            this._hostSizing.stale = true;
+            return;
+        }
+        writeScreenSize(camera.screenSize, size);
+        coverScreenEdges(this.world, presenter.safeArea?.() ?? NO_COVERED_SCREEN_EDGES);
     }
 
     private sizeTargets(targets: readonly PresentedRenderTarget<P>[]): void {

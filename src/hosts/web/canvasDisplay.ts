@@ -29,6 +29,10 @@ export abstract class CanvasDisplay<Frame> {
         this.shell.setCursor(cursor);
     }
 
+    public onResize(listener: () => void): () => void {
+        return this.shell.onSurfaceChange(listener);
+    }
+
     public showStatus(text: string): void {
         this.shell.showStatus(text);
     }

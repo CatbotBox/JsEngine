@@ -10,7 +10,10 @@ import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/gene
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore} from "../../../demo/swarm/scripts/progress/progress";
 import {PLAYER_NAME, shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";
-import {overflowText, partsOutside} from "../../support/uiPanels";
+import {connectTouchControls, holdTouchStick, PHONE_SCREENS, releaseTouchStick} from "../../support/phoneScreens";
+import type {PhoneScreen} from "../../support/phoneScreens";
+import {overflowText, partsOutside, problemsBesideCoveredEdges} from "../../support/uiPanels";
+import {wrongButtonsUnderFinger} from "../../support/uiPointer";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {GAME_OVER_PANEL, HIGH_SCORES_PANEL, HIGHEST_WAVE, LARGEST_SCORE, NAME_PANEL, siteWithWidestList, startOnlineTerminal, startOnlineWindow, WIDEST_NAME} from "../../support/swarm/onlineGame";
 import type {OnlineSwarm} from "../../support/swarm/onlineGame";
@@ -45,6 +48,8 @@ const TYPED_BY_THOSE_KEYS = "RTHO";
 const LETTER_ROWS = 4;
 const LONGEST_SHIP = "INTERCEPTOR";
 const BEST_COMBO = 999;
+const ONE_FRAME = 1;
+const NO_PROBLEMS = "";
 
 function rowsFrom(...names: readonly string[]): LeaderboardRow[] {
     return names.map((name, index) => row(index + TOP_PLACE, name, SCORE - index, DETAILS));
@@ -286,6 +291,52 @@ async function checkFit(game: OnlineSwarm, screen: string): Promise<void> {
     game.world.stop();
 }
 
+async function expectUncovered(game: OnlineSwarm, panelName: string, what: string): Promise<void> {
+    const problems = problemsBesideCoveredEdges(game.world, panelName, game.size);
+    expect(problems === NO_PROBLEMS, `${what} stays clear of the covered edges (${problems})`);
+    const wrong = await wrongButtonsUnderFinger(game.world, panelName, () => game.step(ONE_FRAME));
+    expect(wrong.length === 0, `a finger presses the button it is on in ${what} (${wrong.join("; ")})`);
+}
+
+async function checkPhone(phone: PhoneScreen): Promise<void> {
+    log(`--- the longest texts on ${phone.label}, with covered edges`);
+    const site = siteWithWidestList(), game = await startOnlineWindow(site, phone, phone.covered), {world} = game;
+    fillLocalTable(game);
+    if (phone.hasTouchControls) connectTouchControls(world);
+    expect(await game.play(), "a run starts");
+    await game.loseWith(LARGEST_SCORE, HIGHEST_WAVE);
+    expect(game.shows("nameButton"), "game over has the name button");
+    await expectUncovered(game, GAME_OVER_PANEL, "game over with the name button");
+    await game.tapOn("nameButton", PointerKind.Touch);
+    await game.type(WIDEST_NAME);
+    expect(shownEntities(world, "nameMenuLetter").length > 0 && game.typedName() === WIDEST_NAME, "a finger gets letters");
+    if (phone.hasTouchControls) holdTouchStick(world);
+    await expectUncovered(game, NAME_PANEL, "the name dialog");
+    if (phone.hasTouchControls) releaseTouchStick(world);
+    await game.press(Key.Escape);
+    site.post = unreachable;
+    await takePlayerName(world, WIDEST_NAME);
+    await game.step();
+    expect(game.textOf("gameOverOnline").includes("not sent yet"), "game over says that the score is not sent");
+    await expectUncovered(game, GAME_OVER_PANEL, "game over with the online line");
+    await game.returnToTitle();
+    await game.press(Key.H);
+    await expectUncovered(game, HIGH_SCORES_PANEL, "THIS DEVICE");
+    await game.tapOn("highScoresOnlineTab", PointerKind.Touch);
+    await leaderboardsOf(world).settled();
+    site.list = unreachable;
+    await game.tapOn("highScoresOnlineTab", PointerKind.Touch);
+    await leaderboardsOf(world).settled();
+    await game.step();
+    expect(shownEntities(world, "onlineScoreName").length === MOST_SHOWN_ROWS && game.textOf("highScoresStatus").includes(`not sent yet: ${LARGEST_SCORE}`), `the list is as full as it gets (${game.textOf("highScoresStatus")})`);
+    await expectUncovered(game, HIGH_SCORES_PANEL, "ONLINE");
+    await game.tapOn("highScoresDifficulty", PointerKind.Touch, RIGHT_SIDE);
+    await game.step(REST_FRAMES);
+    expect(game.shows("highScoresMessage"), "a list that was never loaded says so in the middle");
+    await expectUncovered(game, HIGH_SCORES_PANEL, "ONLINE without a list");
+    world.stop();
+}
+
 async function main(): Promise<void> {
     const siteWithoutScores = new ScriptedSite();
     siteWithoutScores.offer = text("", NOT_FOUND);
@@ -299,6 +350,7 @@ async function main(): Promise<void> {
     await checkPadLetters();
     await checkFit(await startOnlineTerminal(siteWithWidestList(), SMALLEST_TERMINAL), "the smallest terminal");
     for (const window of WINDOWS) await checkFit(await startOnlineWindow(siteWithWidestList(), window), `${window.widthPx}x${window.heightPx} pixels`);
+    for (const phone of PHONE_SCREENS) await checkPhone(phone);
     finishSwarmTest("swarm online screens");
 }
 
