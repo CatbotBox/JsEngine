@@ -71,7 +71,7 @@ import {UiSize} from "./node/uiSize";
 import {UiSortOrder} from "./node/uiSortOrder";
 import {UiState} from "./node/uiState";
 import {UiTabs} from "./dock/uiTabs";
-import {UiTabsPart} from "./dock/uiTabsPart";
+import {UI_TABS_PART_ROLES, UiTabsPart} from "./dock/uiTabsPart";
 import {UiTabsState} from "./dock/uiTabsState";
 import {UI_TABS_THEME_RESOURCE_NAME, UiTabsTheme} from "./dock/uiTabsTheme";
 import {UiText} from "./node/uiText";
@@ -480,7 +480,7 @@ export const UI_TABS_STATE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TABS_PART_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiTabsPart, "UiTabsPart").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiTabsPart, "UiTabsPart").entity("tabs").integer("index").enum("role", UI_TABS_PART_ROLES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_TABS_THEME_SCHEMA_ENTRY: SchemaEntry = {

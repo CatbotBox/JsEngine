@@ -5,6 +5,7 @@ import {InterpolatedTransform} from "../../engine/translation/interpolatedTransf
 import {serializeWorld} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneDocument, SceneSnapshot} from "../../engine/scene";
 import type {EditorMode, EditorRecordId, WorldSnapshot} from "../editorProtocol";
+import {inCoopSession} from "./reloadedCoopSession";
 import type {SceneRecordIds} from "./sceneRecordIds";
 
 export const MISSING_SNAPSHOT_RECORD = -1;
@@ -30,6 +31,7 @@ export function exportWorldSnapshot(world: World, registry: ComponentSchemaRegis
         documentText: JSON.stringify(saved.document),
         mode: state.mode,
         gameplayTicks: state.gameplayTicks,
+        inCoopSession: inCoopSession(world),
         entities: saved.entities,
         records: recordIds.recordRefsOf(saved.entities),
         nextRecordIds: recordIds.nextRecordIds(),

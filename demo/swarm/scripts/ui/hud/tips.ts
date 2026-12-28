@@ -5,7 +5,7 @@ import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {formatHudLines, UiText} from "@jsengine/engine/ui";
+import {formatHudLines, showUiNode, UiText} from "@jsengine/engine/ui";
 import {Enemy} from "../../enemies/enemyComponents";
 import {FIRST_SHIP_MODEL, Ship} from "../../player/shipComponents";
 import {SwarmHud} from "./hudComponents";
@@ -84,6 +84,7 @@ export class SwarmTipsSystem extends System {
             this._tip = tip;
             this._tipText = hud?.tipText ?? NULL_ENTITY;
             this._display.wanted = undefined;
+            showUiNode(this.world, tip, HIDDEN);
         }
         const state = this.world.resources.get(SwarmState), playing = isPlayPhase(state.phase);
         if (playing) this._sawPlay = true;

@@ -4,12 +4,11 @@ import {engineRegistry} from "../testing/engineRegistry";
 import {describe, expect, test} from "../testing/harness";
 import {sceneOf} from "../testing/sceneDocuments";
 import {createUiTestWorld} from "../testing/uiTestRig";
+import {carryWorldOver} from "../testing/worldRoundTrip";
 import {PrefabAsset} from "./prefabAsset";
 import {prefabSpawnerOf} from "./prefabSpawner";
 import {platformSceneAssetLoader} from "./sceneAssets";
-import {deserializeInto} from "./sceneDeserialization";
 import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
-import {serializeWorld} from "./sceneSerialization";
 import {SpawnedPiece} from "./spawnedPiece";
 
 const SCREEN_WIDTH = 10;
@@ -38,7 +37,7 @@ function startHud(): Hud {
 
 function reloaded({world}: Hud): Hud {
     const next = startHud();
-    deserializeInto(next.world, engineRegistry(), serializeWorld(world, engineRegistry()).document);
+    carryWorldOver(engineRegistry(), world, next.world);
     return next;
 }
 

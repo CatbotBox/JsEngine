@@ -298,6 +298,7 @@ export interface ImportSnapshotRequest {
     readonly editSnapshotRecords?: readonly number[];
     readonly mode: EditorMode;
     readonly gameplayTicks?: number;
+    readonly inCoopSession?: boolean;
     readonly unlistedResources?: UnlistedResources;
     readonly recordIds?: readonly EditorRecordId[];
     readonly nextRecordIds?: readonly EditorNextRecordId[];
@@ -949,6 +950,7 @@ export interface WorldSnapshot {
     readonly documentText: string;
     readonly mode: EditorMode;
     readonly gameplayTicks: number;
+    readonly inCoopSession: boolean;
     readonly entities: readonly Entity[];
     readonly records: readonly (EditorRecordRef | null)[];
     readonly nextRecordIds: readonly EditorNextRecordId[];

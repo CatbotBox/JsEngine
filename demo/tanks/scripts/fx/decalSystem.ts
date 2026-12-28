@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -43,8 +43,12 @@ export class DecalSystem extends System {
         this._stepMs = effectStepMs(this.world);
         const layoutKey = this._arena.layoutKey(), arenaChanged = layoutKey !== this._layoutKey;
         this._layoutKey = layoutKey;
-        this._decals.stream(DECAL_ROWS).consume(({decal, position, sprite}) => {
+        this._decals.stream(DECAL_ROWS, {includeEntity: true}).consume(({entity, decal, position, sprite}) => {
             const pool = this._pools.of(decal.kind), slot = decal.slot;
+            if (!pool.owns(entity, slot)) {
+                if (!pool.takeBack(entity, decal, position, sprite)) commandBufferOf(this.world).destroyEntity(entity);
+                return Unchanged;
+            }
             if (decal.placement !== pool.placements[slot]) {
                 decal.placement = pool.placements[slot];
                 decal.ageMs = NO_FADE;

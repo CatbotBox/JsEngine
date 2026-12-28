@@ -75,6 +75,7 @@ export function importSnapshotRequest(exported: ExportSnapshotResult): ImportSna
         editSnapshotRecords: exported.editSnapshotRecords,
         mode: exported.mode,
         gameplayTicks: exported.gameplayTicks,
+        inCoopSession: exported.inCoopSession,
         recordIds: recordIdsOfRecords(exported.records),
         nextRecordIds: exported.nextRecordIds,
         editSnapshotRecordIds: exported.editSnapshotRecordIds,

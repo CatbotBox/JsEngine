@@ -1,7 +1,7 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {formatHudLines, UiText} from "@jsengine/engine/ui";
+import {formatHudLines, showUiNode, UiText} from "@jsengine/engine/ui";
 import {Boss} from "./bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
 import {SwarmHud} from "../ui/hud/hudComponents";
@@ -51,6 +51,7 @@ export class BossIntroSystem extends System {
             this._banner = banner;
             this._remainingMs = NO_TIME_LEFT_MS;
             this._shown = false;
+            showUiNode(this.world, banner, HIDDEN);
         }
         const state = this.world.resources.get(SwarmState), playing = state.phase === SwarmPhase.Playing;
         this.countLiveBosses();

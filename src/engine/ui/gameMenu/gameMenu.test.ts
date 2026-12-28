@@ -10,16 +10,14 @@ import {PrefabAsset} from "../../scene/prefabAsset";
 import {componentSchema} from "../../scene/componentSchemaBuilder";
 import type {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {prefabSpawnerOf} from "../../scene/prefabSpawner";
-import {deserializeInto} from "../../scene/sceneDeserialization";
 import type {SceneEntityRecord} from "../../scene/sceneDocument";
-import {sceneEntitiesInCreationOrder} from "../../scene/sceneEntityRows";
-import {serializeWorld} from "../../scene/sceneSerialization";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
 import {keyDown, keyUp, padAxis, padConnected, REPEATED, touchDown, touchUp} from "../../testing/inputEvents";
 import {sceneOf} from "../../testing/sceneDocuments";
 import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {carryWorldOver} from "../../testing/worldRoundTrip";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -114,9 +112,8 @@ function openTitle(): TitleGame {
 }
 
 function reloaded({world}: TitleGame): TitleGame {
-    const next = startGame(), {document} = serializeWorld(world, gameRegistry());
-    for (const entity of sceneEntitiesInCreationOrder(next.world)) next.world.entityManager.destroyEntity(entity);
-    deserializeInto(next.world, gameRegistry(), document);
+    const next = startGame();
+    carryWorldOver(gameRegistry(), world, next.world);
     settle(next.world);
     return next;
 }
