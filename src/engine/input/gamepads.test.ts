@@ -13,6 +13,7 @@ import {ANY_PAD, Gamepads} from "./gamepads";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings} from "./gamepadSettings";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
+import {TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {Input} from "./input";
 import {inputMapOf} from "./inputMapDefinitions";
 import {resolveInputActions} from "./inputActionResolution";
@@ -254,6 +255,16 @@ describe("Gamepads deadzones", () => {
             expect([name, pads.axis(PAD_0, GamepadAxis.RightX), pads.axis(PAD_0, GamepadAxis.RightY), pads.rawAxis(PAD_0, GamepadAxis.RightX)]).toEqual([name, x, y, rawX]);
             expect(x).toBeCloseTo(magnitude * rawX / Math.hypot(rawX, rawY), DIGITS);
             expect(y).toBeCloseTo(magnitude * rawY / Math.hypot(rawX, rawY), DIGITS);
+        }
+    });
+
+    test("the on-screen stick has no deadzone", () => {
+        const {pads} = new PadFrames({stickDeadzone: 0.25}).next(connected(TOUCH_CONTROLS_PAD),
+            axis(TOUCH_CONTROLS_PAD, GamepadAxis.RightX, 0.0625), axis(TOUCH_CONTROLS_PAD, GamepadAxis.RightY, -0.125));
+        for (const pad of [TOUCH_CONTROLS_PAD, ANY_PAD]) {
+            const [x, y] = stick(pads, pad, GamepadStick.Right);
+            expect(x).toBeCloseTo(0.0625, DIGITS);
+            expect(y).toBeCloseTo(-0.125, DIGITS);
         }
     });
 

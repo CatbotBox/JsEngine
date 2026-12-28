@@ -92,7 +92,7 @@
           {
             "axis": "RightY",
             "direction": "Negative",
-            "threshold": 0.5
+            "threshold": 0
           }
         ],
         "taps": false
@@ -109,7 +109,7 @@
           {
             "axis": "RightY",
             "direction": "Positive",
-            "threshold": 0.5
+            "threshold": 0
           }
         ],
         "taps": false
@@ -126,7 +126,7 @@
           {
             "axis": "RightX",
             "direction": "Negative",
-            "threshold": 0.5
+            "threshold": 0
           }
         ],
         "taps": false
@@ -143,7 +143,7 @@
           {
             "axis": "RightX",
             "direction": "Positive",
-            "threshold": 0.5
+            "threshold": 0
           }
         ],
         "taps": false

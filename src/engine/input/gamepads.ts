@@ -7,6 +7,7 @@ import type {GamepadButton} from "./gamepadButton";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "./gamepadCommands";
 import type {GamepadLayout, GamepadLayouts} from "./gamepadLayouts";
 import {ANY_PAD, CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
+import {TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {DEFAULT_STICK_DEADZONE_FRACTION, DEFAULT_TRIGGER_DEADZONE_FRACTION} from "./gamepadSettings";
 import type {GamepadSettings} from "./gamepadSettings";
 import type {
@@ -28,6 +29,7 @@ const FLAG_CLEAR = 0;
 const NO_HOLDERS = 0;
 const FULL_DEFLECTION = 1;
 const NEUTRAL = 0;
+const NO_DEADZONE = 0;
 const BELOW_ANY_MAGNITUDE = -1;
 const UNMAPPED_INDEX = -1;
 const NOT_INVERTED_SIGN = 1;
@@ -51,6 +53,8 @@ class PadState {
     public readonly held = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
     public readonly pressed = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
     public readonly released = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
+
+    public constructor(public readonly sticksDrift: boolean) {}
 }
 
 function isIndexBelow(index: number, limit: number): boolean {
@@ -204,7 +208,7 @@ export class Gamepads extends Resource {
         const x = state.axes[stick * AXES_PER_STICK + X];
         const y = state.axes[stick * AXES_PER_STICK + Y];
         const magnitude = Math.hypot(x, y);
-        const deadzoned = deadzonedMagnitude(magnitude, this.stickDeadzone);
+        const deadzoned = deadzonedMagnitude(magnitude, state.sticksDrift ? this.stickDeadzone : NO_DEADZONE);
         if (magnitude === NEUTRAL || deadzoned === NEUTRAL) return out;
         out[X] = x * deadzoned / magnitude;
         out[Y] = y * deadzoned / magnitude;
@@ -329,7 +333,7 @@ export class Gamepads extends Resource {
 
     private createPad(pad: number): PadState {
         while (this.pads.length < pad) this.pads.push(undefined);
-        const state = new PadState();
+        const state = new PadState(pad !== TOUCH_CONTROLS_PAD);
         this.pads[pad] = state;
         return state;
     }

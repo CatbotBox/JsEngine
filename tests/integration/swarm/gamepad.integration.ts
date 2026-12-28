@@ -1,6 +1,6 @@
 import {App} from "../../../src/engine/core";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {GamepadAxis, GamepadButton} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepadSettings";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
@@ -16,11 +16,13 @@ import {phaseOf} from "../../support/swarm/entities";
 
 const FULL_STICK = 1;
 const HALF_DEFLECTED_STICK = DEFAULT_STICK_DEADZONE_FRACTION + HALF * (FULL_STICK - DEFAULT_STICK_DEADZONE_FRACTION);
-const STICK_BELOW_FIRE_THRESHOLD = 0.4;
+const DRIFTING_STICK = DEFAULT_STICK_DEADZONE_FRACTION * HALF;
+const SLIGHT_TOUCH = 0.1;
 const STICK_AIM_RAD = -Math.PI / 3;
 const STICK_FIRE_FRAMES = 30;
 const HALF_SPEED_TOLERANCE = 0.01;
 const AIM_TOLERANCE_RAD = 0.01;
+const SLIGHT_AIM_TOLERANCE_RAD = 0.05;
 
 async function runWithPad(): Promise<void> {
     log("--- Swarm with a gamepad");
@@ -52,18 +54,29 @@ async function runWithPad(): Promise<void> {
     expect(fullTravel > 0 && Math.abs(halfTravel / fullTravel - HALF) < HALF_SPEED_TOLERANCE,
         `a half-deflected left stick moves the ship half as far as a full one (${halfTravel.toFixed(UNIT_DECIMALS)} vs ${fullTravel.toFixed(UNIT_DECIMALS)} units)`);
 
-    driver.tiltStick(GamepadAxis.RightX, STICK_BELOW_FIRE_THRESHOLD);
+    driver.tiltStick(GamepadAxis.RightX, DRIFTING_STICK);
     driver.step(STICK_FIRE_FRAMES);
-    expect(driver.bulletCount() === 0, `the right stick below its threshold fires nothing (${driver.bulletCount()} bullets)`);
+    expect(driver.bulletCount() === 0, `a drifting right stick fires nothing (${driver.bulletCount()} bullets)`);
 
     driver.tiltStick(GamepadAxis.RightX, Math.cos(STICK_AIM_RAD));
     driver.tiltStick(GamepadAxis.RightY, Math.sin(STICK_AIM_RAD));
     driver.step(STICK_FIRE_FRAMES);
     const headings = driver.bulletHeadings();
     expect(headings.length > 0 && headings.every(heading => Math.abs(heading - STICK_AIM_RAD) < AIM_TOLERANCE_RAD),
-        `the right stick past its threshold fires bullets along the stick (${headings.length} bullets)`);
+        `a tilted right stick fires bullets along the stick (${headings.length} bullets)`);
     driver.tiltStick(GamepadAxis.RightX, STICK_AT_REST);
     driver.tiltStick(GamepadAxis.RightY, STICK_AT_REST);
+
+    const cleared = driver.runUntil(() => driver.bulletCount() === 0, () => driver.hold(NO_KEYS));
+    driver.connectPad(TOUCH_CONTROLS_PAD);
+    driver.tiltStick(GamepadAxis.RightX, SLIGHT_TOUCH * Math.cos(STICK_AIM_RAD), TOUCH_CONTROLS_PAD);
+    driver.tiltStick(GamepadAxis.RightY, SLIGHT_TOUCH * Math.sin(STICK_AIM_RAD), TOUCH_CONTROLS_PAD);
+    driver.step(STICK_FIRE_FRAMES);
+    const touchHeadings = driver.bulletHeadings();
+    expect(cleared && touchHeadings.length > 0 && touchHeadings.every(heading => Math.abs(heading - STICK_AIM_RAD) < SLIGHT_AIM_TOLERANCE_RAD),
+        `a slight push of the on-screen stick fires bullets along it (${touchHeadings.length} bullets)`);
+    driver.tiltStick(GamepadAxis.RightX, STICK_AT_REST, TOUCH_CONTROLS_PAD);
+    driver.tiltStick(GamepadAxis.RightY, STICK_AT_REST, TOUCH_CONTROLS_PAD);
 
     const bombsBefore = state.bombs;
     const commandsBeforeBomb = hostCommands.gamepadCommandCount();

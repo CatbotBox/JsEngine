@@ -100,8 +100,8 @@ export class SwarmDriver {
         this.held = next;
     }
 
-    public connectPad(): void {
-        this.input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    public connectPad(pad: number = PAD): void {
+        this.input.enqueue({type: "gamepadConnected", pad, id: PAD_ID, standardMapping: STANDARD_MAPPING});
     }
 
     public tapPad(button: GamepadButton): void {
@@ -109,8 +109,8 @@ export class SwarmDriver {
         this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
     }
 
-    public tiltStick(axis: GamepadAxis, value: number): void {
-        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
+    public tiltStick(axis: GamepadAxis, value: number, pad: number = PAD): void {
+        this.input.enqueue({type: "gamepadAxis", pad, axis, value});
     }
 
     public ship(): Ship {
