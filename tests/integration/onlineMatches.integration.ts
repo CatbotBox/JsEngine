@@ -213,6 +213,10 @@ async function checkEmptyMatches(site: ServedSite): Promise<void> {
     expect(await site.endsAll("emptied", EMPTY_MS + TIMER_SLACK_MS) && performance.now() - leftMs >= EMPTY_MS - TIMER_SLACK_MS, `and ends a minute after its last player left (after ${Math.round(performance.now() - leftMs)} ms)`);
 }
 
+function crashesOf(site: ServedSite, game: string): number {
+    return site.output.split("\n").filter(line => line.startsWith(`a match of ${game} crashed: `)).length;
+}
+
 async function checkBrokenMatches(site: ServedSite): Promise<void> {
     const visitor = site.visitor(), finished = await visitor.play("finished", SOON_MS);
     finished.socket.send(Finish);
@@ -223,6 +227,7 @@ async function checkBrokenMatches(site: ServedSite): Promise<void> {
         if (crash === 0) kill(site.runningOf("crashing"));
         else socket.send(BreakDown);
         await closed(socket);
+        await waitUntil(() => crashesOf(site, "crashing") > crash, SOON_MS);
         ends.push(`${socket.closeCode} ${(await visitor.accept("crashing", seat.code)).reason}`);
     }
     expect(ends.every(end => end === `${CLEAN_CLOSE_CODE} ended`), `a killed or broken match is noticed at once (${ends.join(", ")})`);
@@ -233,7 +238,7 @@ async function checkBrokenMatches(site: ServedSite): Promise<void> {
     expect(breaking.reason === "failed", `a match that dies while it starts is refused (${breaking.status} ${breaking.reason})`);
     expect(silent.every(({reason}) => reason === "failed") && await site.endsAll("silent", SOON_MS), `one that never answers is given up after ${Math.round(performance.now() - silentMs)} ms, and killed`);
     const lines = site.output.split("\n");
-    expect(lines.filter(line => line.startsWith("a match of crashing crashed: ")).length === 3 && lines.some(line => line === BREAKING_TEXT) && lines.some(line => line === "a match of finished started (1 running)"), "the log names the games, their crashes and their last errors");
+    expect(crashesOf(site, "crashing") === 3 && lines.some(line => line === BREAKING_TEXT) && lines.some(line => line === "a match of finished started (1 running)"), "the log names the games, their crashes and their last errors");
     expect(!lines.some(line => line.includes(finished.seat.code) || line.includes(finished.seat.seat) || line.includes(`${LOOPBACK}:`)), "and no code, seat or address");
 }
 
