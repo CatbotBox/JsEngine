@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
+import type {PlatformSite} from "../platform/platform";
 import {HostGlyphSource} from "../rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../rendering/text/pixelFontGlyphSource";
 import {SaveData} from "../saveData";
@@ -47,6 +48,12 @@ describe("the world of a hosted project", () => {
         own.onExit(() => exits++);
         platform.exit();
         expect(exits).toBe(0);
+    });
+
+    test("it has no site, though the parent has one", () => {
+        const site: PlatformSite = {folderUrl: "https://games.example/marble/", request: () => Promise.reject(new Error("not asked"))};
+        const onSite = new World({platform: new MemoryPlatform({site})});
+        expect([onSite.platform.site === site, hostedProjectWorld(onSite).platform.site]).toEqual([true, undefined]);
     });
 
     test("it has no save data of the parent, and draws text with the parent's glyphs", () => {

@@ -10,6 +10,7 @@ import {FakeDomTarget} from "./testing/fakeDomTarget";
 
 const AREA: CellArea = {left: 10, top: 20, width: 800, height: 400, columns: 80, rows: 20};
 const POINTER_ID = 7;
+const SECOND_POINTER_ID = 8;
 const DOM_DELTA_PIXEL = 0;
 const DOM_DELTA_LINE = 1;
 const DOM_DELTA_PAGE = 2;
@@ -176,12 +177,26 @@ describe("installDomInput pointer", () => {
     });
 
     test("a second finger's touch pointer is ignored, so it neither presses again nor releases the first finger's press", () => {
-        const input = new InstalledInput(), first = {pointerType: "touch", isPrimary: true}, second = {pointerType: "touch", isPrimary: false};
+        const input = new InstalledInput(), first = {pointerType: "touch", isPrimary: true}, second = {pointerType: "touch", isPrimary: false, pointerId: SECOND_POINTER_ID};
         input.pointer("pointerdown", Left, AREA.left, AREA.top, first);
         for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) expect(input.pointer(type, Left, AREA.left, AREA.top, second).handling).toEqual(LEFT_TO_BROWSER);
         input.pointer("pointerup", Left, AREA.left, AREA.top, first);
         expect(input.takeEvents().map(event => event.type)).toEqual(["pointerDown", "pointerUp"]);
         expect(input.captures).toEqual([POINTER_ID]);
+    });
+
+    test("the first finger on the game presses, also while another finger holds an on-screen control beside it", () => {
+        const input = new InstalledInput(), finger = {pointerType: "touch", isPrimary: false};
+        for (const type of ["pointerdown", "pointermove", "pointerup", "pointerdown", "pointercancel"]) input.pointer(type, Left, AREA.left, AREA.top, finger);
+        expect(input.takeEvents().map(event => event.type)).toEqual(["pointerDown", "pointerMove", "pointerUp", "pointerDown", "pointerUp"]);
+    });
+
+    test("the only finger on the page presses even when an earlier finger's release never arrived", () => {
+        const input = new InstalledInput(), lost = {pointerType: "touch", isPrimary: true}, next = {pointerType: "touch", isPrimary: true, pointerId: SECOND_POINTER_ID};
+        input.pointer("pointerdown", Left, AREA.left, AREA.top, lost);
+        input.takeEvents();
+        for (const type of ["pointerdown", "pointerup"]) input.pointer(type, Left, AREA.left, AREA.top, next);
+        expect(input.takeEvents().map(event => event.type)).toEqual(["pointerDown", "pointerUp"]);
     });
 
     test("touch and pen pointers say so on every event; a mouse or an unnamed pointer leaves the kind out", () => {
@@ -261,4 +276,11 @@ test("a composition is a preedit with the caret at its end, counted in code poin
     input.dispatch("compositionend", {data: "仮名"});
     input.dispatch("compositionend", {data: ""});
     expect(input.takeEvents()).toEqual([{type: "composition", text: "😀a", caret: 2}, cleared, text("仮名"), cleared]);
+});
+
+test("text the browser inserts with no key press of its own is typed; a composition's, a deletion's or an empty one's is not", () => {
+    const input = new InstalledInput(), inserted = {inputType: "insertText", data: "é", isComposing: false};
+    input.dispatch("input", inserted);
+    for (const other of [{isComposing: true}, {inputType: "insertCompositionText"}, {inputType: "deleteContentBackward", data: null}, {data: ""}]) input.dispatch("input", {...inserted, ...other});
+    expect(input.takeEvents()).toEqual([text("é")]);
 });

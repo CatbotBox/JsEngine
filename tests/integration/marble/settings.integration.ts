@@ -9,7 +9,7 @@ import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import {secondsText} from "../../../demo/marble/scripts/levels";
-import {fitsScreen, panelArea} from "../../support/marble/panels";
+import {fitsScreen, panelArea} from "../../support/uiPanels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";

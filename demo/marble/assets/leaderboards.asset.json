@@ -1,0 +1,88 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "LeaderboardSettings",
+  "fields": {
+    "groups": [
+      {
+        "id": "level",
+        "best": "Lowest",
+        "min": 1000,
+        "max": 3600000,
+        "details": [
+          {
+            "id": "falls",
+            "max": 9999
+          },
+          {
+            "id": "gems",
+            "max": 99
+          }
+        ],
+        "boards": [
+          "first-roll",
+          "lanes",
+          "labyrinth",
+          "ferries",
+          "summit",
+          "bumper-alley",
+          "slipstream",
+          "grand-tour",
+          "switchback",
+          "thin-ice",
+          "windmills",
+          "clockwork",
+          "spring-yard",
+          "leapfrog",
+          "carousel",
+          "undertow",
+          "round-trip",
+          "sky-harbour",
+          "nautilus",
+          "turnstile",
+          "breakwater",
+          "ski-jump",
+          "hourglass",
+          "citadel"
+        ]
+      },
+      {
+        "id": "marathon",
+        "best": "Lowest",
+        "min": 10000,
+        "max": 21600000,
+        "details": [
+          {
+            "id": "falls",
+            "max": 99999
+          },
+          {
+            "id": "gems",
+            "max": 999
+          }
+        ],
+        "boards": [
+          "world-1",
+          "world-2",
+          "world-3",
+          "world-4",
+          "full"
+        ]
+      }
+    ],
+    "online": "ONLINE",
+    "thisDevice": "THIS DEVICE",
+    "loading": "Loading...",
+    "noScores": "No times yet. Be the first.",
+    "unreachable": "Online times can't be reached right now.",
+    "notSent": "Not sent yet",
+    "place": "Online: {place} of {count}",
+    "bestPlace": "Online: your best is {place} of {count}",
+    "outsideList": "Online: outside the best {count}",
+    "needsName": "Enter a name to share this time",
+    "playerName": "Name: {name}",
+    "noPlayerName": "Enter a name",
+    "nameHeading": "YOUR NAME",
+    "nameNote": "Shown to everyone who plays here"
+  }
+}

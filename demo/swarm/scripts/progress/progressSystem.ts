@@ -12,6 +12,7 @@ import {ShipContactSystem} from "../combat/shipContactSystem";
 import {SwarmHudSystem} from "../ui/hud/hud";
 import {HighScoreMode} from "./highScores";
 import {lowestShipWave} from "./lifetimeStats";
+import {sendSoloScore, SoloRunWatch} from "./onlineScores";
 import {recordHighScore, swarmProgressOf, unlockedNames, unlockOption, UnlockedOption} from "./progress";
 import {loadSwarmProgress} from "./progressLoading";
 import {difficultyOf} from "../flow/runOptions";
@@ -40,6 +41,7 @@ export class SwarmProgressSystem extends System {
         waveClearedUnhurt: NO_WAVE_CLEARED, waveClearedWithoutBombs: NO_WAVE_CLEARED, defeatedBosses: new Set(),
     };
     private readonly _tracker = new RunTracker();
+    private readonly _soloRun = new SoloRunWatch();
     private readonly _team: TeamCounts = {hitsTaken: NO_COUNT, bombsDropped: NO_COUNT};
     private _sawPlay = false;
     private _localOwner = NO_GHOST_OWNER;
@@ -72,9 +74,11 @@ export class SwarmProgressSystem extends System {
         this.gatherShips();
         this.observe(state, config);
         this.followRun(state, config);
+        this._soloRun.follow(this.world, state);
         if (isPlayPhase(state.phase)) {
             this._sawPlay = true;
             progress.newHighScore = undefined;
+            progress.sentBoard = undefined;
         }
         if (!state.customRun) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {
@@ -150,6 +154,7 @@ export class SwarmProgressSystem extends System {
         const mode = isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
         const entry = {score: state.score, wave: state.wave, ship: this.localShipName(config), bestCombo: state.bestCombo, date: todayText(this.world)};
         recordHighScore(this.world, mode, difficulty.name, entry, config.hud.highScores.tableSize);
+        if (this._soloRun.counts) sendSoloScore(this.world, difficulty.name, entry);
     }
 
     private localShipName(config: SwarmConfig): string {

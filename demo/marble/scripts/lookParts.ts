@@ -51,7 +51,7 @@ function unitsOr(wanted: number, current: number): number {
     return wanted === KEEP_UNITS ? current : wanted;
 }
 
-function space({wanted, layout}: {wanted: Spacing; layout: UiLayout}): typeof Unchanged | undefined {
+export function spaceForWindow({wanted, layout}: {wanted: Spacing; layout: UiLayout}): typeof Unchanged | undefined {
     const gap = unitsOr(wanted.gap, layout.gap), paddingX = unitsOr(wanted.paddingX, layout.paddingLeft), paddingY = unitsOr(wanted.paddingY, layout.paddingTop);
     const direction = wanted.direction === WindowDirection.Keep ? layout.direction : wanted.direction;
     if (layout.direction === direction && layout.gap === gap && layout.paddingLeft === paddingX && layout.paddingTop === paddingY) return Unchanged;
@@ -91,7 +91,7 @@ export class MarbleLookPartSystem extends System {
             if (this.entityManager.exists(entity)) destroyWithDescendants(this.world, this.entityManager, entity);
         }
         if (this._look !== PartLook.Window) return;
-        this._layouts.stream(LAYOUT_ROWS, WITH_DISABLED).consume(space);
+        this._layouts.stream(LAYOUT_ROWS, WITH_DISABLED).consume(spaceForWindow);
         this._sizes.stream(SIZE_ROWS, WITH_DISABLED).consume(resize);
     }
 

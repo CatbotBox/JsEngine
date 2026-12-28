@@ -19,3 +19,4 @@ JsEngine is a TypeScript game engine. Its games run in a terminal, a browser or 
 - [Physics](guides/physics.md): bodies that fall, collide and stack.
 - [Particles](guides/particles.md): sparks, smoke and rain, and how to watch them while you change them.
 - [Edit a project together](guides/edit-together.md): share a project from the editor, and what the others can then do.
+- [Serve games to friends](guides/serve-to-friends.md): let others play in their browser, with online scores.

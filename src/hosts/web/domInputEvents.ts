@@ -37,6 +37,12 @@ export interface DomCompositionEvent {
     stopPropagation(): void;
 }
 
+export interface DomTextInputEvent {
+    readonly inputType: string;
+    readonly data: string | null;
+    readonly isComposing: boolean;
+}
+
 export interface DomFocusEvent {
     readonly relatedTarget?: unknown;
 }
@@ -75,6 +81,7 @@ export interface DomInputEventMap {
     paste: DomClipboardEvent;
     compositionupdate: DomCompositionEvent;
     compositionend: DomCompositionEvent;
+    input: DomTextInputEvent;
 }
 
 export interface DomInputTarget {

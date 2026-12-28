@@ -70,6 +70,7 @@ export class DomUiHost implements PageUiHost {
     private _copyText = NO_TEXT;
     private textArea: HTMLTextAreaElement | undefined;
     private active = false;
+    private composing = false;
 
     public constructor(private readonly container: HTMLElement, private readonly display: DomUiHostDisplay) {
     }
@@ -112,8 +113,10 @@ export class DomUiHost implements PageUiHost {
         this.textArea = undefined;
         this.active = false;
         this.container.removeEventListener("input", this.emptyUnlessComposing, CAPTURE);
-        this.container.removeEventListener("compositionend", this.empty, CAPTURE);
+        this.container.removeEventListener("compositionstart", this.startComposition, CAPTURE);
+        this.container.removeEventListener("compositionend", this.endComposition, CAPTURE);
         this.container.removeEventListener("focusin", this.keepKeyboardOnTextArea, CAPTURE);
+        this.container.ownerDocument.removeEventListener("pointerdown", this.commitComposition, CAPTURE);
         textArea.remove();
     }
 
@@ -135,8 +138,10 @@ export class DomUiHost implements PageUiHost {
         Object.assign(textArea.style, TEXT_AREA_STYLE);
         const container = this.container;
         container.addEventListener("input", this.emptyUnlessComposing, CAPTURE);
-        container.addEventListener("compositionend", this.empty, CAPTURE);
+        container.addEventListener("compositionstart", this.startComposition, CAPTURE);
+        container.addEventListener("compositionend", this.endComposition, CAPTURE);
         container.addEventListener("focusin", this.keepKeyboardOnTextArea, CAPTURE);
+        container.ownerDocument.addEventListener("pointerdown", this.commitComposition, CAPTURE);
         container.append(textArea);
         return textArea;
     }
@@ -162,6 +167,19 @@ export class DomUiHost implements PageUiHost {
 
     private readonly emptyUnlessComposing = (event: Event): void => {
         if (!(event as InputEvent).isComposing) this.empty();
+    };
+
+    private readonly startComposition = (): void => {
+        this.composing = true;
+    };
+
+    private readonly endComposition = (): void => {
+        this.composing = false;
+        this.empty();
+    };
+
+    private readonly commitComposition = (): void => {
+        if (this.active && this.composing) this.display.focus();
     };
 
     private readonly empty = (): void => {

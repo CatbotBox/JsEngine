@@ -60,6 +60,12 @@
           "gap": 1,
           "paddingX": 3,
           "paddingY": 1.25
+        },
+        "OfferedLayout": {
+          "scale": 1,
+          "height": -1,
+          "gap": 0.5,
+          "paddingY": 0.75
         }
       }
     },
@@ -78,6 +84,93 @@
         },
         "UiScale": {
           "scale": 1.5
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "recordsTabs",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "justify": "center",
+          "align": "center"
+        },
+        "RecordsTabRow": {}
+      }
+    },
+    {
+      "id": 48,
+      "name": "recordsDeviceTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ShowDeviceRecords",
+          "levelIndex": 0,
+          "cue": "Move"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "RecordsTab": {
+          "view": "Device",
+          "shown": true
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 0.5,
+          "touchReachY": 1
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "recordsOnlineTab",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ShowOnlineRecords",
+          "levelIndex": 0,
+          "cue": "Move"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "RecordsTab": {
+          "view": "Online",
+          "shown": false
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 0.5,
+          "touchReachY": 1
         }
       }
     },
@@ -115,6 +208,15 @@
         },
         "WindowLayout": {
           "gap": 0.5
+        },
+        "RecordsViewPart": {
+          "view": "Device"
+        },
+        "OfferedLayout": {
+          "scale": 1.375,
+          "height": 16.6,
+          "gap": 0.9,
+          "paddingY": 0
         }
       }
     },
@@ -859,6 +961,307 @@
       }
     },
     {
+      "id": 50,
+      "name": "onlineRecords",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 14
+        },
+        "RecordsViewPart": {
+          "view": "Online"
+        },
+        "OnlineRecordsTable": {}
+      }
+    },
+    {
+      "id": 51,
+      "name": "onlineRecordsHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingRight": 2,
+          "paddingBottom": 0.4,
+          "gap": 2,
+          "align": "center"
+        },
+        "OnlineListPart": {
+          "whenEmpty": false
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "onlineRecordsHeaderPlace",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#6f7ca0",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "onlineRecordsHeaderName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "NAME",
+          "foreground": "#6f7ca0",
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "onlineRecordsHeaderTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "TIME",
+          "foreground": "#6f7ca0",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "onlineRecordsHeaderFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "FALLS",
+          "foreground": "#6f7ca0",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "onlineRecordsHeaderGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "GEMS",
+          "foreground": "#6f7ca0",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "onlineRecordsMessage",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center",
+          "gap": 0.5
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 14
+        },
+        "OnlineListPart": {
+          "whenEmpty": true
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "onlineRecordsMessageStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 62
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "OnlineRecordsStatus": {}
+      }
+    },
+    {
+      "id": 64,
+      "name": "onlineRecordsMessageUnsent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 62
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UnsentRecordText": {}
+      }
+    },
+    {
+      "id": 57,
+      "name": "onlineRecordsFooter",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 2.5,
+          "paddingRight": 2.5,
+          "gap": 1,
+          "justify": "spaceBetween",
+          "align": "center"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 2.1
+        },
+        "RecordsViewPart": {
+          "view": "Online"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "onlineRecordsNotes",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 38
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "onlineRecordsStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "start"
+        },
+        "OnlineRecordsStatus": {},
+        "OnlineListPart": {
+          "whenEmpty": false
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "onlineRecordsUnsent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "start"
+        },
+        "UnsentRecordText": {},
+        "OnlineListPart": {
+          "whenEmpty": false
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "onlineRecordsName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "EnterName",
+          "levelIndex": 0
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
+        }
+      }
+    },
+    {
       "id": 42,
       "name": "recordsButtons",
       "enabled": true,
@@ -893,6 +1296,11 @@
           "action": "PreviousPage",
           "levelIndex": 0,
           "cue": "Move"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },
@@ -915,6 +1323,11 @@
           "action": "ClosePanel",
           "levelIndex": 0,
           "cue": "Back"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },
@@ -937,6 +1350,11 @@
           "action": "NextPage",
           "levelIndex": 0,
           "cue": "Move"
+        },
+        "UiHitTest": {
+          "mode": "auto",
+          "touchReachX": 1.5,
+          "touchReachY": 1
         }
       }
     },

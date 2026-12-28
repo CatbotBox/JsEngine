@@ -1,5 +1,6 @@
 export type {
     Platform,
+    PlatformSite,
     FileSource,
     FileStat,
     Inflate,
