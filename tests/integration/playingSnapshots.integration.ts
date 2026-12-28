@@ -1,4 +1,6 @@
+import {attractPlaybackOf} from "../../demo/marble/scripts/attractPlayback";
 import {Decoration} from "../../demo/marble/scripts/looks/lookComponents";
+import {HiddenDuringAttract, LevelSelect, ShownDuringAttract} from "../../demo/marble/scripts/menuComponents";
 import {shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
 import {markTipsSeen, swarmProgressOf, UnlockedOption} from "../../demo/swarm/scripts/progress/progress";
 import {SwarmHud} from "../../demo/swarm/scripts/ui/hud/hudComponents";
@@ -14,7 +16,7 @@ import type {SceneLoadReport} from "../../src/engine/scene/sceneReports";
 import {LocalPosition} from "../../src/engine/translation";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryNetwork} from "../../src/engine/testing/memoryNetwork";
-import {showUiNode, UiListRow, UiTabsPart, UiText} from "../../src/engine/ui";
+import {showUiNode, UiListRow, UiOffset, UiTabsPart, UiText} from "../../src/engine/ui";
 import {OpenGameMenu} from "../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
 import type {ExportSnapshotResult} from "../../src/editor/editorProtocol";
@@ -43,6 +45,7 @@ interface PlayedDemo {
     readonly playsCoop?: boolean;
     readonly leavesMarks?: boolean;
     readonly notices?: PassingNotices;
+    readonly showsItselfOff?: boolean;
     readonly madeOnce?: readonly ComponentCtor<Component>[];
 }
 
@@ -56,6 +59,7 @@ const RESTORED_FRAMES = 30;
 const MENU_FRAMES = 20;
 const NOTICE_SHOWN_FRAMES = 5;
 const NOTICE_GONE_FRAMES = 320;
+const TITLE_SHOW_FRAMES = 540;
 const PLAY = "play";
 const SHOWN = true;
 const NETWORK_SEED = 7;
@@ -93,7 +97,7 @@ const SHOP_NOTICES: PassingNotices = {
 const DEMOS: readonly PlayedDemo[] = [
     {demo: "swarm", project: SWARM_PROJECT, sceneAfterMenu: "scenes/main.scene.json", pauses: true, playsCoop: true, notices: SWARM_NOTICES},
     {demo: "tanks", project: TANKS_PROJECT, sceneAfterMenu: "scenes/arena.scene.json", pauses: true, startsWithMenu: true, platesPanels: true, playsCoop: true, leavesMarks: true},
-    {demo: "marble", project: MARBLE_PROJECT, sceneAfterMenu: "scenes/level1.scene.json", pauses: true, madeOnce: [Decoration]},
+    {demo: "marble", project: MARBLE_PROJECT, sceneAfterMenu: "scenes/level1.scene.json", pauses: true, madeOnce: [Decoration], showsItselfOff: true},
     {demo: "shopkeeper", project: SHOPKEEPER_PROJECT, sceneAfterMenu: "scenes/shop.scene.json", pauses: true, madeOnce: [UiTabsPart, UiListRow], notices: SHOP_NOTICES},
     {demo: "widgets", project: WIDGETS_PROJECT},
     {demo: "2d", project: DEMO_2D_PROJECT},
@@ -130,7 +134,7 @@ async function savedPlay(editor: EditorDemoWorld, label: string): Promise<Export
     }
 }
 
-async function checkCarriedOver(played: PlayedDemo, editor: EditorDemoWorld, label: string): Promise<void> {
+async function checkCarriedOver(played: PlayedDemo, editor: EditorDemoWorld, label: string, sceneAfterEnter?: string): Promise<void> {
     const exported = await savedPlay(editor, label);
     if (exported === undefined) return;
     const next = await openInEditor(played);
@@ -147,6 +151,7 @@ async function checkCarriedOver(played: PlayedDemo, editor: EditorDemoWorld, lab
             const made = namesWith(editor, kind).join(", "), madeAgain = namesWith(next, kind).join(", ");
             expect(madeAgain === made, `${label}: the new world has every ${kind.name} once (${made}, then ${madeAgain})`);
         }
+        if (sceneAfterEnter !== undefined) await expectStarts(next, sceneAfterEnter, label);
         if (played.platesPanels === true) expectOnePlateEach(next, label);
         if (played.leavesMarks === true) {
             const marks = markPlacesOf(editor), kept = new Set(markPlacesOf(next)), lost = marks.filter(place => !kept.has(place));
@@ -167,6 +172,11 @@ async function tap(editor: EditorDemoWorld, key: Key, framesAfter: number): Prom
 
 function swarmHudOf(world: World): Readonly<SwarmHud> {
     return new EntityQuery(world, [SwarmHud]).tryGetSingleton({hud: SwarmHud})!.hud;
+}
+
+async function expectStarts(editor: EditorDemoWorld, scene: string, label: string): Promise<void> {
+    await tap(editor, Key.Enter, SCENE_CHANGE_FRAMES);
+    expect(sceneOf(editor) === scene, `${label}: Enter starts a game in the new world (${sceneOf(editor)})`);
 }
 
 function pieceNamesIn(world: World): string[] {
@@ -258,6 +268,41 @@ async function checkNoticesLeave(played: PlayedDemo, notices: PassingNotices, ed
     }
 }
 
+function titleLayoutOf(world: World): string {
+    const parts: string[] = [];
+    for (const kind of [HiddenDuringAttract, ShownDuringAttract]) {
+        new EntityQuery(world, [kind]).stream({}, {includeDisabled: true, includeEntity: true}).consume(({entity}) => {
+            parts.push(`${world.entityManager.nameOf(entity)} ${world.entityManager.isEnabled(entity) ? "shown" : "hidden"}`);
+        });
+    }
+    new EntityQuery(world, [LevelSelect, UiOffset]).stream({read: {offset: UiOffset}}).consume(({offset}) => {
+        parts.push(`panel at ${offset.anchorY}`);
+    });
+    return parts.sort().join(", ");
+}
+
+async function checkTitleShow(played: PlayedDemo): Promise<void> {
+    const label = `${played.demo}, while its title shows a run`, editor = await openInEditor(played), next = await openInEditor(played);
+    try {
+        await editor.ask({op: "setMode", mode: PLAY});
+        await editor.frames(SETTLE_FRAMES);
+        const awake = titleLayoutOf(editor.world);
+        await editor.frames(TITLE_SHOW_FRAMES);
+        const asleep = titleLayoutOf(editor.world);
+        expect(attractPlaybackOf(editor.world).playing && asleep !== awake, `${label}: the menu makes room (${asleep})`);
+        await next.ask(importSnapshotRequest(await editor.ask({op: "exportSnapshot"})));
+        await next.frames(RESTORED_FRAMES);
+        expect(attractPlaybackOf(next.world).playing && titleLayoutOf(next.world) === asleep, `${label}: the run goes on in the new world (${titleLayoutOf(next.world)})`);
+        await tap(next, Key.Enter, KEY_FRAMES);
+        expect(titleLayoutOf(next.world) === awake, `${label}: a key brings the menu back (${titleLayoutOf(next.world)}, before ${awake})`);
+        await expectStarts(next, played.sceneAfterMenu!, label);
+        expect(next.errors.length === 0, `${label}: the new world runs without errors${listed(next.errors)}`);
+    } finally {
+        editor.close();
+        next.close();
+    }
+}
+
 async function checkEndedSession(played: PlayedDemo, editor: EditorDemoWorld): Promise<void> {
     const label = `${played.demo}, in a co-op session`;
     coopSessionOf(editor.world).stage = CoopStage.Connected;
@@ -278,12 +323,13 @@ async function checkEndedSession(played: PlayedDemo, editor: EditorDemoWorld): P
 
 async function checkDemo(played: PlayedDemo): Promise<void> {
     log(`--- ${played.demo}`);
+    if (played.showsItselfOff === true) await checkTitleShow(played);
     const editor = await openInEditor(played);
     try {
         await editor.ask({op: "setMode", mode: PLAY});
         await editor.frames(SETTLE_FRAMES);
         if (played.sceneAfterMenu !== undefined) {
-            await checkCarriedOver(played, editor, `${played.demo}, in its menu`);
+            await checkCarriedOver(played, editor, `${played.demo}, in its menu`, played.sceneAfterMenu);
             await tap(editor, Key.Enter, SCENE_CHANGE_FRAMES);
             expect(sceneOf(editor) === played.sceneAfterMenu, `${played.demo}: Enter starts a game in ${played.sceneAfterMenu} (now in ${sceneOf(editor)})`);
         }

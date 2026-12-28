@@ -199,9 +199,10 @@ export class MarbleTitleAttractSystem extends System {
 
     private play(attract: AttractPlayback, config: MarbleConfig): void {
         attract.runMs += this.world.time.deltaTimeMs;
-        let track = this._tracks[attract.runIndex];
+        const tracks = this.tracks();
+        let track = tracks[attract.runIndex];
         if (attract.runMs > track.durationMs + this._config.holdAtGoalMs) {
-            attract.runIndex = (attract.runIndex + NEXT_RUN) % this._tracks.length;
+            attract.runIndex = (attract.runIndex + NEXT_RUN) % tracks.length;
             attract.runMs = NO_MS;
             track = this._tracks[attract.runIndex];
             this._cut = true;

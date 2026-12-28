@@ -74,6 +74,7 @@ export class MarbleTitleSystem extends System {
     private _actions!: ProjectInputActions;
     private _select: LevelSelect | undefined;
     private _selectEntity: Entity = NULL_ENTITY;
+    private _landedOn: Entity = NULL_ENTITY;
     private _page: TitlePage = TitlePage.Front;
     private _detailAction: string = NO_DETAIL;
     private _detailLevel = NO_LEVEL;
@@ -109,7 +110,7 @@ export class MarbleTitleSystem extends System {
         if (select === undefined) return;
         this._menu.adopt(this._selectEntity);
         if (select.setIndex === NO_SET_CHOSEN) select.setIndex = levelSetOf(this._config, this.focusTarget(state));
-        if (!select.pageChosen) this.land(select, state);
+        if (this._landedOn !== this._selectEntity) this.land(select, state);
         if (select.shownProgressRevision !== progress.revision || select.shownSetIndex !== select.setIndex) this.showSet(select, progress.revision);
         if (this.quits(input, select)) return;
         this.runMenu(select, state, progress.revision);
@@ -123,8 +124,10 @@ export class MarbleTitleSystem extends System {
     }
 
     private land(select: LevelSelect, state: MarbleState): void {
+        const landing: TitleLanding = select.pageChosen ? select.page : state.titleLanding;
+        this._landedOn = this._selectEntity;
         select.pageChosen = true;
-        switch (state.titleLanding) {
+        switch (landing) {
             case TitleLanding.Front:
                 this.showPage(select, TitlePage.Front, MarbleMenuAction.Play, ANY_LEVEL);
                 return;
