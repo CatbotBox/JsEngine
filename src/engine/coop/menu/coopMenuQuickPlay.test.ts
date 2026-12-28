@@ -8,7 +8,7 @@ import {coopSettingsOf} from "../coopSettings";
 import {MatchRefusal} from "../quickPlay/matchProtocol";
 import {MATCHES_URL, MatchSite, NOT_OFFERED, refusal, SEAT, VERSION} from "../quickPlay/matchTestRig";
 import {isCoopMenuOpen, openCoopMenu} from "./coopMenuState";
-import {CoopMenuPlayer, NO_PARTS, QUICK_PLAY_PARTS, VERSUS} from "./coopMenuTestRig";
+import {CoopMenuPlayer, HINT_PARTS, launcherThatStarts, NO_PARTS, QUICK_PLAY_PARTS, VERSUS} from "./coopMenuTestRig";
 
 const QUICK_PLAY = "QUICK PLAY";
 const ANOTHER = "ANOTHER";
@@ -42,10 +42,20 @@ describe("quick play in the co-op menu", () => {
         expect(player.tapPad(GamepadButton.North)).toEqual([MenuCue.Confirm]);
         await player.settleAnswers();
         expect([session.stage, player.text("Busy"), player.focused, site.posts]).toEqual([CoopStage.FindingMatch, FINDING, "CANCEL", [[MATCHES_URL, {mode: VERSUS, version: VERSION}]]]);
-        expect([player.press(Key.Escape), session.stage, player.focused, isCoopMenuOpen(player.world)]).toEqual([[MenuCue.Back], CoopStage.Idle, "address", true]);
-        while (player.focused !== QUICK_PLAY) player.press(Key.Tab);
+        expect([player.press(Key.Escape), session.stage, player.focused, isCoopMenuOpen(player.world)]).toEqual([[MenuCue.Back], CoopStage.Idle, QUICK_PLAY, true]);
         expect(player.press(Key.Enter)).toEqual([MenuCue.Confirm]);
         expect([session.stage, player.text("Busy")]).toEqual([CoopStage.FindingMatch, FINDING]);
+    });
+
+    test("comes first where it is offered: sideways steps stay on the buttons, and editing the address moves the focus there", async () => {
+        const player = await new CoopMenuPlayer({site: new MatchSite(), addedParts: QUICK_PLAY_PARTS}).settleAnswers();
+        player.open();
+        expect([player.focused, player.address]).toEqual([QUICK_PLAY, ""]);
+        expect([player.tapPad(GamepadButton.DPadLeft), player.focused, player.address]).toEqual([[MenuCue.Move], "BACK", ""]);
+        expect([player.tapPad(GamepadButton.DPadRight), player.focused, player.address]).toEqual([[MenuCue.Move], QUICK_PLAY, ""]);
+        expect([player.tapPad(GamepadButton.DPadUp), player.focused]).toEqual([[MenuCue.Move], "address"]);
+        const typed = player.address!;
+        expect([player.tapPad(GamepadButton.DPadRight), player.focused, player.address!.length]).toEqual([[MenuCue.Move], "address", typed.length + 1]);
     });
 
     test("keeps saying so while the match is connected to, never an address", async () => {
@@ -84,6 +94,15 @@ describe("quick play in the co-op menu", () => {
         expect(site.posts).toEqual([[MATCHES_URL, {mode: VERSUS, version: VERSION}]]);
     });
 
+    test("a search refused at once gives OK the focus back", async () => {
+        const player = await refusedPlayer(MatchRefusal.Full), session = coopSessionOf(player.world), {failed} = coopSettingsOf(player.world).match;
+        player.tapPad(GamepadButton.DPadRight);
+        expect(player.focused).toBe(ANOTHER);
+        session.notice = {heading: "", message: failed};
+        player.settle();
+        expect([player.text("NoticeMessage"), player.text(ANOTHER), player.focused, player.tapPad(GamepadButton.South), isCoopMenuOpen(player.world)]).toEqual([failed, undefined, "OK", [MenuCue.Confirm], false]);
+    });
+
     test("a notice about anything else has OK alone, which directions don't leave", async () => {
         const player = await refusedPlayer(MatchRefusal.Busy);
         expect([player.tapPad(GamepadButton.DPadRight), player.focused, player.tapPad(GamepadButton.South), isCoopMenuOpen(player.world)]).toEqual([[], "OK", [MenuCue.Confirm], false]);
@@ -98,6 +117,36 @@ describe("quick play in the co-op menu", () => {
             expect([player.text("NoticeMessage"), player.focused, player.tapPad(GamepadButton.DPadRight), player.tapPad(GamepadButton.South), isCoopMenuOpen(player.world)])
                 .toEqual(["The match is full.", "OK", [], [MenuCue.Confirm], false]);
         }
+    });
+});
+
+describe("hosting beside quick play", () => {
+    const NAMES = ["QUICK PLAY", "HOST", "VERSUS", "HostNote", "Hint join", "QuickPlayHint join"];
+    const shownNames = (player: CoopMenuPlayer): readonly string[] => NAMES.filter(name => player.text(name) !== undefined);
+    const PARTS = [...QUICK_PLAY_PARTS, ...HINT_PARTS];
+    const ALL_BUT_QUICK_PLAY = ["HOST", "VERSUS", "HostNote", "Hint join"];
+
+    test("gives way where the game can't host, with its note, its hint and its input", async () => {
+        const player = await openedPlayer(new MatchSite(), PARTS);
+        expect([shownNames(player), player.tapPad(GamepadButton.West), coopSessionOf(player.world).stage]).toEqual([["QUICK PLAY", "QuickPlayHint join"], [], CoopStage.Idle]);
+    });
+
+    test("stays where the game can host", async () => {
+        const player = await new CoopMenuPlayer({site: new MatchSite(), addedParts: PARTS, launcher: launcherThatStarts()}).open().settleAnswers();
+        expect(shownNames(player)).toEqual(["QUICK PLAY", ...ALL_BUT_QUICK_PLAY]);
+    });
+
+    test("stays without an offer, and in a menu without a QUICK PLAY button", async () => {
+        const players = [await openedPlayer(undefined, PARTS), await openedPlayer(new MatchSite(), HINT_PARTS)];
+        for (const player of players) expect([shownNames(player), player.tapPad(GamepadButton.West)]).toEqual([ALL_BUT_QUICK_PLAY, [MenuCue.Denied]]);
+    });
+
+    test("a notice has the hint of quick play only where it offers quick play", async () => {
+        const hints = async (reason: MatchRefusal): Promise<readonly (string | undefined)[]> => {
+            const player = await refusedPlayer(reason, PARTS);
+            return [player.text("Hint notice"), player.text("QuickPlayHint notice")];
+        };
+        expect([await hints(MatchRefusal.Full), await hints(MatchRefusal.Busy)]).toEqual([[undefined, "QuickPlayHint"], ["Hint", undefined]]);
     });
 });
 
@@ -130,7 +179,7 @@ describe("an opened invite", () => {
         await player.settleAnswers();
         player.press(Key.Escape);
         await player.settleAnswers();
-        expect([coopSessionOf(player.world).stage, player.focused, site.posts.length]).toEqual([CoopStage.Idle, "address", 1]);
+        expect([coopSessionOf(player.world).stage, player.focused, site.posts.length]).toEqual([CoopStage.Idle, QUICK_PLAY, 1]);
     });
 
     test("fails readably when the site offers no matches", async () => {

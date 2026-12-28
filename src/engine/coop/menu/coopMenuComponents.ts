@@ -31,9 +31,15 @@ export const CoopMenuTextRole = {
     Busy: "busy",
     NoticeHeading: "noticeHeading",
     NoticeMessage: "noticeMessage",
+    Hint: "hint",
+    QuickPlayHint: "quickPlayHint",
 } as const;
 
 export type CoopMenuTextRole = typeof CoopMenuTextRole[keyof typeof CoopMenuTextRole];
+
+export type CoopMenuHintRole = typeof CoopMenuTextRole.Hint | typeof CoopMenuTextRole.QuickPlayHint;
+
+export type CoopMenuWrittenRole = Exclude<CoopMenuTextRole, CoopMenuHintRole>;
 
 export const NO_HOST_INPUT = "";
 

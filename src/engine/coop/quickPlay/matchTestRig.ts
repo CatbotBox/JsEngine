@@ -41,12 +41,11 @@ export function playUrlOf({code, seat}: MatchSeat): string {
 }
 
 export class MatchSite implements PlatformSite {
-    public readonly folderUrl = FOLDER_URL;
     public readonly requests: SiteRequest[] = [];
     public offer: Reply = OFFERED;
     public answer: Reply = json(SEAT);
 
-    public constructor(public readonly openedMatchOrNone?: string) {
+    public constructor(public readonly openedMatchOrNone?: string, public readonly folderUrl: string = FOLDER_URL) {
     }
 
     public get posts(): (readonly [url: string, body: unknown])[] {

@@ -77,6 +77,11 @@ export const QUICK_PLAY_PARTS: readonly Partial<SceneEntityRecord>[] = [
     button("ANOTHER", NOTICE_PANEL, {action: "QuickPlay"}),
 ];
 
+export const HINT_PARTS: readonly Partial<SceneEntityRecord>[] = [JOIN_PANEL, NOTICE_PANEL].flatMap(panel => ["Hint", "QuickPlayHint"].map(role => {
+    const {components} = label(role, panel);
+    return {name: `${role} ${panel === JOIN_PANEL ? "join" : "notice"}`, components: {...components, UiText: {text: role}}};
+}));
+
 function menuPrefab(addedParts: readonly Partial<SceneEntityRecord>[]): PrefabAsset {
     return new PrefabAsset("coopMenu.prefab.json", sceneOf(
         {name: "menu", components: COLUMN},
@@ -93,6 +98,10 @@ function menuPrefab(addedParts: readonly Partial<SceneEntityRecord>[]): PrefabAs
         label("NoticeHeading", NOTICE_PANEL), label("NoticeMessage", NOTICE_PANEL), button("OK", NOTICE_PANEL, {action: "Ok", cue: "Confirm"}),
         ...addedParts,
     ));
+}
+
+export function launcherThatStarts(unavailableReason?: string): LocalGameServerLauncher {
+    return {unavailableReason, launch: () => new Promise(() => undefined), lanAddresses: () => []};
 }
 
 export interface CoopMenuPlayerOptions {

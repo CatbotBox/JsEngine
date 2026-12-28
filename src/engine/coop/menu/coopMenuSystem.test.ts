@@ -1,6 +1,5 @@
 import {GamepadButton} from "../../input/gamepadButton";
 import {Key} from "../../input/key";
-import type {LocalGameServerLauncher} from "../../network/localGameServerLauncher";
 import {describe, expect, test} from "../../testing/harness";
 import {stepWith, tapKey} from "../../testing/uiTestRig";
 import {MenuCue} from "../../ui/gameMenu/menuCues";
@@ -8,15 +7,11 @@ import {coopSessionOf, CoopStage} from "../coopSession";
 import {coopSettingsOf} from "../coopSettings";
 import {rememberJoinedAddress} from "../recentJoinAddresses";
 import {isCoopMenuOpen} from "./coopMenuState";
-import {CoopMenuPlayer, PORT, VERSUS} from "./coopMenuTestRig";
+import {CoopMenuPlayer, launcherThatStarts, PORT, VERSUS} from "./coopMenuTestRig";
 
 const KEPT_ADDRESSES = 4;
 const ADDRESS = "gamebox:7777";
 const OTHER_ADDRESS = "attic:7777";
-
-function launcherThatStarts(unavailableReason?: string): LocalGameServerLauncher {
-    return {unavailableReason, launch: () => new Promise(() => undefined), lanAddresses: () => []};
-}
 
 describe("CoopMenuSystem", () => {
     test("opens on request with the last address focused, only where the world has a place for it, and closes on the way back", () => {
