@@ -1,3 +1,4 @@
+import {isGameOrientation} from "../project/gameOrientation";
 import {Key} from "./key";
 import {POINTER_BUTTONS} from "./pointerButton";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, POINTER_KINDS} from "./inputEvent";
@@ -47,7 +48,7 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
     wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
     focus: event => isBoolean(event.focused),
     windowState: event => isBoolean(event.fullscreen) && isBoolean(event.fullscreenSwitchable) && isBoolean(event.fullscreenNeedsPlayerAction),
-    screenWakeState: event => isBoolean(event.keepScreenOn) && isBoolean(event.keepScreenOnSupported),
+    screenState: event => isBoolean(event.keepScreenOn) && isBoolean(event.keepScreenOnSupported) && isGameOrientation(event.orientation),
     paste: event => typeof event.text === "string",
     clipboard: event => CLIPBOARD_COMMANDS.has(event.command),
     composition: event => typeof event.text === "string" && isCompositionCaret(event.caret, event.text),

@@ -4,8 +4,6 @@ import type {GamepadButton} from "./gamepadButton";
 import {SHOW_LAYOUT_BUTTON_FIELDS, SHOW_LAYOUT_FIELDS, shownOfField, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
 import {isTouchGyroDirection, isTouchGyroStick} from "./touchControlsGyro";
 import type {TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
-import {isTouchControlsOrientation} from "./touchControlsOrientation";
-import type {TouchControlsOrientation} from "./touchControlsOrientation";
 import {isTouchControlsPlacement} from "./touchControlsPlacement";
 import type {TouchControlsPlacement} from "./touchControlsPlacement";
 import {isTouchStickStyle} from "./touchControlsStickStyle";
@@ -37,7 +35,6 @@ export interface TouchControlsLayout {
     readonly gyro: TouchControlsGyroLayout;
     readonly placement: TouchControlsPlacement;
     readonly reservedCssPx: number;
-    readonly orientation: TouchControlsOrientation;
     readonly buttons: readonly TouchControlsLayoutButton[];
 }
 
@@ -77,8 +74,6 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
     if (!isTouchControlsVisibility(visibility)) throw new Error(`readTouchControlsCommand: ${visibility} is not a touch controls visibility`);
     const placement = reader.field(SHOW_LAYOUT_FIELDS.placement);
     if (!isTouchControlsPlacement(placement)) throw new Error(`readTouchControlsCommand: ${placement} is not a touch controls placement`);
-    const orientation = reader.field(SHOW_LAYOUT_FIELDS.orientation);
-    if (!isTouchControlsOrientation(orientation)) throw new Error(`readTouchControlsCommand: ${orientation} is not a touch controls orientation`);
     const leftStickStyle = reader.field(SHOW_LAYOUT_FIELDS.leftStickStyle);
     if (!isTouchStickStyle(leftStickStyle)) throw new Error(`readTouchControlsCommand: ${leftStickStyle} is not a touch stick style`);
     const buttonCount = reader.field(SHOW_LAYOUT_FIELDS.buttonCount);
@@ -96,7 +91,6 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
         gyro: readGyro(reader),
         placement,
         reservedCssPx: reader.field(SHOW_LAYOUT_FIELDS.reservedCssPx),
-        orientation,
         buttons,
     };
 }

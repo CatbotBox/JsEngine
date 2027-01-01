@@ -6,7 +6,6 @@ import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroStick} from "../../engine/input/touchControlsGyro";
-import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
@@ -17,7 +16,7 @@ import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {gyroLayout, touchLayout} from "./testing/touchLayouts";
 import {TouchDeviceKind} from "./touchControlsDom";
 import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
-import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TILT_BROWSER_ANSWER_PREFIX, TILT_DENIED_TITLE, TILT_HELP_ANDROID, TILT_HELP_ANDROID_PREFIX, TILT_HELP_APPLE, TILT_HELP_APPLE_PREFIX, TILT_HELP_DISMISS, TILT_NOT_ASKED_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
+import {installTouchControlsOverlay, TILT_BROWSER_ANSWER_PREFIX, TILT_DENIED_TITLE, TILT_HELP_ANDROID, TILT_HELP_ANDROID_PREFIX, TILT_HELP_APPLE, TILT_HELP_APPLE_PREFIX, TILT_HELP_DISMISS, TILT_NOT_ASKED_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
 import {NO_RESERVED_AREA} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -324,36 +323,6 @@ test("South is bigger where no right stick needs the room", () => {
 test("the pause button stands apart from the group of the other buttons", () => {
     const {page} = installed({buttons: BUTTONS}), labelsOf = (elements: readonly FakeElement[]) => elements.map(({textContent}) => textContent);
     expect([labelsOf(page.shownWithClass(CLASSES.buttons)[0].children), labelsOf(page.shownWithClass(CLASSES.pauseButton))]).toEqual([["SOUTH"], ["START"]]);
-});
-
-describe("TouchControlsOverlay portrait notice", () => {
-    const LANDSCAPE_ONLY = {orientation: TouchControlsOrientation.Landscape};
-
-    function installedInPortrait(): Installed & {noticeShown(): boolean} {
-        const result = installed();
-        result.page.viewport = PORTRAIT;
-        result.overlay.applyLayout(touchLayout(LANDSCAPE_ONLY));
-        return {...result, noticeShown: () => result.page.shownWithClass(CLASSES.notice).some(notice => notice.classes.has(CLASSES.noticeShown))};
-    }
-
-    test("a landscape layout tells a portrait view it is best played in landscape, and hides the notice once the view turns", () => {
-        const {page, noticeShown} = installedInPortrait();
-        expect([noticeShown(), page.shownWithClass(CLASSES.noticeTitle)[0].textContent]).toEqual([true, PORTRAIT_NOTICE_TITLE]);
-        page.viewport = LANDSCAPE;
-        page.view.dispatch("resize");
-        expect(noticeShown()).toBe(false);
-    });
-
-    test("playing anyway hides the notice for good, and a layout for any orientation has none", () => {
-        const {page, overlay, noticeShown} = installedInPortrait();
-        const dismiss = page.shownWithClass(CLASSES.noticeDismiss)[0];
-        expect([dismiss.textContent, point(dismiss, "pointerdown").prevented, noticeShown()]).toEqual([PORTRAIT_NOTICE_DISMISS, true, false]);
-        page.view.dispatch("orientationchange");
-        overlay.applyLayout(touchLayout({...LANDSCAPE_ONLY, rightStick: true}));
-        expect(noticeShown()).toBe(false);
-        overlay.applyLayout(touchLayout());
-        expect(page.shownWithClass(CLASSES.notice)).toEqual([]);
-    });
 });
 
 describe("TouchControlsOverlay placement", () => {

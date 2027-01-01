@@ -10,7 +10,7 @@ const ORIGIN = "https://games.test";
 
 describe("home screen manifest", () => {
     test("opens the project's own folder full screen in landscape, under the project's name", () => {
-        expect(homeScreenManifest({name: "Rock & \"Roll\"", slug: "rock"})).toEqual({
+        expect(homeScreenManifest({name: "Rock & \"Roll\"", slug: "rock", orientation: "landscape"})).toEqual({
             name: "Rock & \"Roll\"",
             short_name: "Rock & \"Roll\"",
             id: "rock/",
@@ -29,6 +29,7 @@ describe("home screen manifest", () => {
     });
 
     test("two projects of one site are two apps, since browsers resolve an id against the origin", () => {
+        expect(["portrait", "any", undefined].map(orientation => homeScreenManifest({name: "n", slug: "s", orientation: orientation as "portrait" | "any" | undefined}).orientation)).toEqual(["portrait", undefined, undefined]);
         const ids = ["tanks", "swarm"].map(slug => new URL(homeScreenManifest({name: slug, slug}).id, ORIGIN).href);
         expect(ids).toEqual([`${ORIGIN}/tanks/`, `${ORIGIN}/swarm/`]);
     });

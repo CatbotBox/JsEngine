@@ -1,4 +1,6 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../scene/dataAssetDocument";
+import {GAME_ORIENTATIONS, isGameOrientation} from "./gameOrientation";
+import type {GameOrientation} from "./gameOrientation";
 import {PREFAB_FILE_SUFFIX} from "../scene/fieldSchema";
 import {hostedProjectsProblems, PROJECTS_MANIFEST_KEY} from "./hostedProjectPaths";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
@@ -19,6 +21,7 @@ export const SYSTEMS_MANIFEST_KEY = "systems";
 export const KEEP_MANIFEST_KEY = "keep";
 export const KEEP_SCREEN_ON_MANIFEST_KEY = "keepScreenOn";
 export const DEFAULT_KEEP_SCREEN_ON = true;
+export const ORIENTATION_MANIFEST_KEY = "orientation";
 export const INCLUDE_LIST_KEY = "include";
 export const EXCLUDE_LIST_KEY = "exclude";
 
@@ -56,6 +59,7 @@ export interface ProjectManifest {
     readonly editorExtensions?: string;
     readonly projects?: readonly string[];
     readonly keepScreenOn?: boolean;
+    readonly orientation?: GameOrientation;
 }
 
 export type ProjectManifestValidation =
@@ -186,6 +190,12 @@ function keepScreenOnProblems(value: unknown): {readonly keepScreenOn?: boolean,
     return {keepScreenOn: value, problems: []};
 }
 
+function orientationProblems(value: unknown): {readonly orientation?: GameOrientation, readonly problems: string[]} {
+    if (value === undefined) return {problems: []};
+    if (!isGameOrientation(value)) return {problems: [`"${ORIENTATION_MANIFEST_KEY}" must be one of ${GAME_ORIENTATIONS.join(", ")} when present, got ${JSON.stringify(value)}`]};
+    return {orientation: value, problems: []};
+}
+
 export function projectNameProblem(name: unknown): string | undefined {
     if (name === undefined) return `"name" is missing: give the project a name`;
     if (typeof name !== "string" || name.trim().length === 0) return `"name" must be a non-empty string, got ${JSON.stringify(name)}`;
@@ -217,7 +227,8 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const editorExtensions = editorExtensionsProblems(parsed.editorExtensions, entryExists);
     const projects = hostedProjectsProblems(parsed[PROJECTS_MANIFEST_KEY], PROJECT_MANIFEST_FILE, entryExists);
     const keepScreenOn = keepScreenOnProblems(parsed[KEEP_SCREEN_ON_MANIFEST_KEY]);
-    problems.push(...keepScreenOn.problems, ...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems, ...projects.problems);
+    const orientation = orientationProblems(parsed[ORIENTATION_MANIFEST_KEY]);
+    problems.push(...orientation.problems, ...keepScreenOn.problems, ...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems, ...projects.problems);
     if (problems.length > 0) return {ok: false, problems};
     const manifest: ProjectManifest = {
         name: (name as string).trim(),
@@ -233,6 +244,7 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
         ...(editorExtensions.editorExtensions === undefined ? {} : {editorExtensions: editorExtensions.editorExtensions}),
         ...(projects.projects === undefined ? {} : {projects: projects.projects}),
         ...(keepScreenOn.keepScreenOn === undefined ? {} : {keepScreenOn: keepScreenOn.keepScreenOn}),
+        ...(orientation.orientation === undefined ? {} : {orientation: orientation.orientation}),
     };
     return {ok: true, manifest};
 }

@@ -160,6 +160,13 @@ describe("mains generator", () => {
         expect(sourceOf(output, webPageMainFile("pixels")).includes("KEEP_SCREEN_ON_PAGE_FEATURE")).toBe(false);
     });
 
+    test("the project's orientation installs the page feature that holds it", () => {
+        for (const [orientation, installed] of [["landscape", "[KEEP_SCREEN_ON_PAGE_FEATURE, LANDSCAPE_PAGE_FEATURE]"], ["portrait", "[KEEP_SCREEN_ON_PAGE_FEATURE, PORTRAIT_PAGE_FEATURE]"], ["any", "[KEEP_SCREEN_ON_PAGE_FEATURE]"]]) {
+            const {slug, output} = generateFixture(MAINS_GENERATOR, {name: "Turned", orientation});
+            expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Turned", pixelCanvasDisplayFromQuery, ${installed});`);
+        }
+    });
+
     test("another target's settings leave the web page defaults to the page", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Windowed", targets: {window: {backend: "gpu", pixelScale: 2}}});
         expect(sourceOf(output, WEB_PAGE_BOOTSTRAP_FILE).includes("{defaultBackend: pageDefaultRenderBackend(document)}")).toBe(true);

@@ -19,6 +19,7 @@ const UNIT_RADIUS = 1;
 const RADIANS_PER_DEGREE = Math.PI / HALF_TURN_DEGREES;
 const NORMAL_SIGN = 1;
 const INVERTED_SIGN = -1;
+const HELD_ACROSS_PICTURE_DEGREES = 45;
 
 function withoutNegativeZero(value: number): number {
     return value === CENTERED ? CENTERED : value;
@@ -99,7 +100,7 @@ export class TiltCalibration {
         const quarterTurns = screenQuarterTurns(angleDegrees);
         screenTiltInto(beta, gamma, angleDegrees, into);
         if (!this.calibrated || quarterTurns !== this.neutralQuarterTurns) {
-            this.calibrated = true;
+            this.calibrated = Math.abs(into.x) <= HELD_ACROSS_PICTURE_DEGREES;
             this.neutralX = into.x;
             this.neutralY = into.y;
             this.neutralQuarterTurns = quarterTurns;

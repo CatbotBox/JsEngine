@@ -1,5 +1,6 @@
 import type {HostWindowCommand} from "../../engine/hostWindow/hostWindowCommandDecoding";
 import type {InputEventSink} from "../../engine/input/inputEvent";
+import type {GameOrientation} from "../../engine/project/gameOrientation";
 
 export interface FullscreenSwitch {
     readonly switchable: boolean;
@@ -18,6 +19,11 @@ export interface WindowTitle {
     restore(): void;
 }
 
+export interface OrientationKeeper {
+    readonly wanted: GameOrientation;
+    setWanted(wanted: GameOrientation): void;
+}
+
 export interface ScreenKeeper {
     readonly supported: boolean;
     readonly wanted: boolean;
@@ -33,7 +39,7 @@ export class HostWindowPage {
     private _uninstalled = false;
     private readonly _stopWatching: () => void;
 
-    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility, private readonly _title: WindowTitle, private readonly _screen: ScreenKeeper) {
+    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility, private readonly _title: WindowTitle, private readonly _screen: ScreenKeeper, private readonly _orientation: OrientationKeeper) {
         this._stopWatching = _fullscreen.onChange(() => this.report(ON_CHANGE));
     }
 
@@ -52,6 +58,9 @@ export class HostWindowPage {
             case "setKeepScreenOn":
                 this._screen.setWanted(command.keepScreenOn);
                 return;
+            case "setOrientation":
+                this._orientation.setWanted(command.orientation);
+                return;
             case "setTitle":
                 this._title.show(command.title);
                 return;
@@ -67,7 +76,7 @@ export class HostWindowPage {
 
     private reportScreen(): void {
         void Promise.resolve().then(() => {
-            if (!this._uninstalled) this._sink.enqueue({type: "screenWakeState", keepScreenOn: this._screen.wanted, keepScreenOnSupported: this._screen.supported});
+            if (!this._uninstalled) this._sink.enqueue({type: "screenState", keepScreenOn: this._screen.wanted, keepScreenOnSupported: this._screen.supported, orientation: this._orientation.wanted});
         });
     }
 

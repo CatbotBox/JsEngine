@@ -34,7 +34,7 @@ class PhoneGame {
     }
 
     public report(keepScreenOn: boolean): this {
-        this.world.resources.get(Input).enqueue({type: "screenWakeState", keepScreenOn, keepScreenOnSupported: SUPPORTED});
+        this.world.resources.get(Input).enqueue({type: "screenState", keepScreenOn, keepScreenOnSupported: SUPPORTED, orientation: "any"});
         return this.settle();
     }
 

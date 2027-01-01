@@ -14,7 +14,7 @@ interface InstalledFeatures {
 
 const EVERY_FEATURE = [...new Set(HOST_FEATURE_MAINS.flatMap(({page, pageDisplays, worker, terminal}) => [page, pageDisplays?.gpu, worker, terminal].flatMap(module => module === undefined ? [] : [module.name])))].sort();
 
-const PLAYED_PAGE = ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"];
+const PLAYED_PAGE = ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "LANDSCAPE_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"];
 const ONE_PLAYER: InstalledFeatures = {page: PLAYED_PAGE, worker: ["installDefaultUiFontText", "installPageHostCommands", "installSaveData"], terminal: ["installSaveData"]};
 const CO_OP: InstalledFeatures = {
     page: PLAYED_PAGE,

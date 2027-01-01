@@ -4,10 +4,11 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchGyroStick} from "../../engine/input/touchControlsGyro";
-import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
+import {pageNoticeLine, pageNoticeOf} from "./pageNotice";
+import type {PageNoticeContent} from "./pageNotice";
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
 import {TouchDeviceKind} from "./touchControlsDom";
 import type {
@@ -53,9 +54,6 @@ const PREVENT_SCROLL = {preventScroll: true} as const;
 const TRANSPARENT = 0;
 const OPAQUE = 1;
 const NO_LABEL = "";
-export const PORTRAIT_NOTICE_TITLE = "Best played in landscape or on desktop";
-export const PORTRAIT_NOTICE_DETAIL = "Turn your phone sideways to play";
-export const PORTRAIT_NOTICE_DISMISS = "Play anyway";
 export const TILT_DENIED_TITLE = "Your browser is blocking tilt";
 export const TILT_NOT_ASKED_TITLE = "Your browser did not ask to allow tilt";
 export const TILT_HELP_APPLE = "Close the browser app completely, open the game again, press TILT and choose Allow.";
@@ -169,8 +167,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tiltSending = false;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
-    private notice: E | undefined = undefined;
-    private noticeDismissed = false;
     private tiltHelp: E | undefined = undefined;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
@@ -292,7 +288,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             page.append(root, group);
         }
         this.root = root;
-        if (layout.orientation === TouchControlsOrientation.Landscape) this.buildPortraitNotice();
         this.positionRoot(root, layout);
         page.mountOverlay(root);
     }
@@ -322,35 +317,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         }
     }
 
-    private buildPortraitNotice(): void {
-        this.notice = this.mountedNotice(PORTRAIT_NOTICE_TITLE, [PORTRAIT_NOTICE_DETAIL], PORTRAIT_NOTICE_DISMISS, () => {
-            this.noticeDismissed = true;
-            this.showNoticeIfPortrait();
-        });
-    }
-
-    private mountedNotice(titleText: string, detailTexts: readonly string[], dismissText: string, onDismiss: () => void, smallPrintOrNone?: string): E {
+    private mountedNotice(content: PageNoticeContent, dismissText: string, onDismiss: () => void): E {
         const page = this.page;
-        const notice = page.createElement(), title = page.createElement(), dismiss = page.createElement();
-        notice.className = TOUCH_CONTROLS_CLASSES.notice;
-        title.className = TOUCH_CONTROLS_CLASSES.noticeTitle;
-        title.textContent = titleText;
-        dismiss.className = TOUCH_CONTROLS_CLASSES.noticeDismiss;
-        dismiss.textContent = dismissText;
-        page.append(notice, title);
-        for (const text of detailTexts) {
-            const detail = page.createElement();
-            detail.className = TOUCH_CONTROLS_CLASSES.noticeDetail;
-            detail.textContent = text;
-            page.append(notice, detail);
-        }
-        if (smallPrintOrNone !== undefined) {
-            const smallPrint = page.createElement();
-            smallPrint.className = TOUCH_CONTROLS_CLASSES.noticeSmallPrint;
-            smallPrint.textContent = smallPrintOrNone;
-            page.append(notice, smallPrint);
-        }
-        page.append(notice, dismiss);
+        const dismiss = pageNoticeLine(page, TOUCH_CONTROLS_CLASSES.noticeDismiss, dismissText);
+        const notice = pageNoticeOf(page, content, [dismiss]);
         this.listen(notice, "pointerdown", consume);
         this.listen(notice, "mousedown", consume, CANCELABLE);
         this.listen(notice, "touchstart", consume, CANCELABLE);
@@ -361,12 +331,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         });
         page.mountOverlay(notice);
         return notice;
-    }
-
-    private showNoticeIfPortrait(): void {
-        if (this.notice === undefined) return;
-        const viewport = this.page.viewportSize();
-        this.notice.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, viewport.heightPx > viewport.widthPx && !this.noticeDismissed);
     }
 
     private buildStick(root: E, side: StickSide, output: StickOutput, label: string): void {
@@ -422,8 +386,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         for (const remove of this.controlListenerRemovers) remove();
         this.controlListenerRemovers.length = 0;
         this.root?.remove();
-        this.notice?.remove();
-        this.notice = undefined;
         this.closeTiltHelp();
         this.root = undefined;
         this.sticks = [];
@@ -440,7 +402,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         else this.placeBeside(root, layout, full);
         const overPicture = sameReservedArea(this.reserved, NO_RESERVED_AREA);
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltAboveStick, overPicture && layout.leftStick && !hasTrackLevers(layout));
-        this.showNoticeIfPortrait();
     }
 
     private fullArea(): TouchOverlayRect {
@@ -593,7 +554,11 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
 
     public tiltRefused(refusal: TiltRefusal, browserAnswer: string): void {
         this.closeTiltHelp();
-        this.tiltHelp = this.mountedNotice(refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE, tiltHelpDetails(this.page.deviceKind()), TILT_HELP_DISMISS, () => this.closeTiltHelp(), TILT_BROWSER_ANSWER_PREFIX + browserAnswer);
+        this.tiltHelp = this.mountedNotice({
+            title: refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE,
+            details: tiltHelpDetails(this.page.deviceKind()),
+            smallPrint: TILT_BROWSER_ANSWER_PREFIX + browserAnswer,
+        }, TILT_HELP_DISMISS, () => this.closeTiltHelp());
         this.tiltHelp.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, SHOWN);
     }
 

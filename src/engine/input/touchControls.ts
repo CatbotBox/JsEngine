@@ -1,7 +1,6 @@
 import {Resource} from "../core/resource";
 import {GamepadButton} from "./gamepadButton";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
-import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
@@ -29,5 +28,4 @@ export class TouchControls extends Resource {
     public gyroYDirection = TouchGyroDirection.Normal;
     public placement = TouchControlsPlacement.Overlay;
     public reservedCssPx = FIT_RESERVED_TO_CONTROLS;
-    public orientation = TouchControlsOrientation.Any;
 }

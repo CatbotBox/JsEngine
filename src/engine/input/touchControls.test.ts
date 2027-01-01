@@ -16,7 +16,6 @@ import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
 import type {TouchControlsCommand, TouchControlsLayout} from "./touchControlsCommandDecoding";
 import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
-import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
@@ -123,7 +122,6 @@ describe("TouchControlsSystem", () => {
                 gyro: DEFAULT_GYRO,
                 placement: TouchControlsPlacement.Overlay,
                 reservedCssPx: FIT_RESERVED_TO_CONTROLS,
-                orientation: TouchControlsOrientation.Any,
                 buttons: [{button: GamepadButton.South, label: ACCENTED_LABEL}, {button: GamepadButton.Start, label: ""}],
             },
         }]);
@@ -161,7 +159,7 @@ describe("TouchControlsSystem", () => {
         let sent = layout() as TouchControlsLayout;
         expect(sent).toEqual({
             visibility: TouchControlsVisibility.Auto, leftStick: true, leftStickStyle: TouchStickStyle.Stick, rightStick: false, leftStickLabel: "", rightStickLabel: "", opacity: HALF, gyro: DEFAULT_GYRO,
-            placement: TouchControlsPlacement.Overlay, reservedCssPx: FIT_RESERVED_TO_CONTROLS, orientation: TouchControlsOrientation.Any, buttons: [],
+            placement: TouchControlsPlacement.Overlay, reservedCssPx: FIT_RESERVED_TO_CONTROLS, buttons: [],
         });
         const changes: readonly (readonly [Partial<TouchControls>, Partial<TouchControlsLayout>, Partial<TouchControlsGyroLayout>])[] = [
             [{leftStickStyle: TouchStickStyle.TrackLevers}, {leftStickStyle: TouchStickStyle.TrackLevers}, {}],
@@ -175,7 +173,6 @@ describe("TouchControlsSystem", () => {
             [{gyroYDirection: TouchGyroDirection.Inverted}, {}, {yDirection: TouchGyroDirection.Inverted}],
             [{placement: TouchControlsPlacement.Beside}, {placement: TouchControlsPlacement.Beside}, {}],
             [{reservedCssPx: RESERVED_CSS_PX}, {reservedCssPx: RESERVED_CSS_PX}, {}],
-            [{orientation: TouchControlsOrientation.Landscape}, {orientation: TouchControlsOrientation.Landscape}, {}],
         ];
         for (const [change, layoutChange, gyroChange] of changes) {
             Object.assign(controls, change);

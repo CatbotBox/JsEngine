@@ -1,6 +1,8 @@
 import {Resource} from "../core/resource";
 import type {HostCommands} from "../hostCommands/hostCommands";
-import type {InputEvent, ScreenWakeStateEvent, WindowStateEvent} from "../input/inputEvent";
+import type {InputEvent, ScreenStateEvent, WindowStateEvent} from "../input/inputEvent";
+import {DEFAULT_GAME_ORIENTATION, GAME_ORIENTATIONS} from "../project/gameOrientation";
+import type {GameOrientation} from "../project/gameOrientation";
 import {fieldOfFlag, HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "./hostWindowCommands";
 
 const NO_CHANNEL = -1;
@@ -17,10 +19,12 @@ export class HostWindow extends Resource {
     private _requestedFullscreen: boolean | undefined = undefined;
     private _pointerHidden = false;
     private _title = NO_TITLE;
-    private _screenWakeReported = false;
+    private _screenReported = false;
     private _keepScreenOn = KEPT_ON_BY_DEFAULT;
     private _keepScreenOnSupported = false;
     private _keepScreenOnAskedEarly: boolean | undefined = undefined;
+    private _orientation: GameOrientation = DEFAULT_GAME_ORIENTATION;
+    private _orientationAskedEarly: GameOrientation | undefined = undefined;
     private _commands: HostCommands | undefined = undefined;
     private _channel = NO_CHANNEL;
 
@@ -64,6 +68,10 @@ export class HostWindow extends Resource {
         return this._keepScreenOnSupported;
     }
 
+    public get orientation(): GameOrientation {
+        return this._orientationAskedEarly ?? this._orientation;
+    }
+
     public useHostCommands(commands: HostCommands): void {
         if (commands === this._commands) return;
         this._commands = commands;
@@ -93,7 +101,7 @@ export class HostWindow extends Resource {
     }
 
     public requestKeepScreenOn(keepScreenOn: boolean): void {
-        if (!this._screenWakeReported) {
+        if (!this._screenReported) {
             this._keepScreenOnAskedEarly = keepScreenOn;
             return;
         }
@@ -102,13 +110,23 @@ export class HostWindow extends Resource {
         this.beginRecord(HOST_WINDOW_OPCODES.setKeepScreenOn).pushField(fieldOfFlag(keepScreenOn));
     }
 
+    public requestOrientation(orientation: GameOrientation): void {
+        if (!this._screenReported) {
+            this._orientationAskedEarly = orientation;
+            return;
+        }
+        if (orientation === this._orientation) return;
+        this._orientation = orientation;
+        this.beginRecord(HOST_WINDOW_OPCODES.setOrientation).pushField(GAME_ORIENTATIONS.indexOf(orientation));
+    }
+
     public beginFrame(events: readonly InputEvent[]): void {
         this._fullscreenChanged = false;
         this._fullscreenRefused = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
             if (event.type === "windowState") this.applyState(event);
-            else if (event.type === "screenWakeState") this.applyScreenWakeState(event);
+            else if (event.type === "screenState") this.applyScreenState(event);
         }
     }
 
@@ -123,14 +141,17 @@ export class HostWindow extends Resource {
         this._fullscreenNeedsPlayerAction = event.fullscreenNeedsPlayerAction;
     }
 
-    private applyScreenWakeState(event: ScreenWakeStateEvent): void {
+    private applyScreenState(event: ScreenStateEvent): void {
         this._keepScreenOnSupported = event.keepScreenOnSupported;
-        if (this._screenWakeReported) return;
-        this._screenWakeReported = true;
+        if (this._screenReported) return;
+        this._screenReported = true;
         this._keepScreenOn = event.keepScreenOn;
-        const askedEarly = this._keepScreenOnAskedEarly;
+        this._orientation = event.orientation;
+        const keepScreenOn = this._keepScreenOnAskedEarly, orientation = this._orientationAskedEarly;
         this._keepScreenOnAskedEarly = undefined;
-        if (askedEarly !== undefined) this.requestKeepScreenOn(askedEarly);
+        this._orientationAskedEarly = undefined;
+        if (keepScreenOn !== undefined) this.requestKeepScreenOn(keepScreenOn);
+        if (orientation !== undefined) this.requestOrientation(orientation);
     }
 
     private sendTitle(): void {

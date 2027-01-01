@@ -88,7 +88,7 @@ function hostWindowPageOf(page: FakePage, view: FramedView): {readonly host: Hos
     const events: InputEvent[] = [];
     const host = new HostWindowPage({enqueue: event => {
         if (event.type === "windowState") events.push(event);
-    }}, browserFullscreenSwitch(page, view), {setHidden: () => {}}, {show: () => {}, restore: () => {}}, {supported: false, wanted: true, setWanted: () => {}});
+    }}, browserFullscreenSwitch(page, view), {setHidden: () => {}}, {show: () => {}, restore: () => {}}, {supported: false, wanted: true, setWanted: () => {}}, {wanted: "any", setWanted: () => {}});
     return {host, events};
 }
 

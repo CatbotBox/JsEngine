@@ -101,6 +101,16 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         page: {entryPoint: "hosts/web/screenWake", name: "KEEP_SCREEN_ON_PAGE_FEATURE"},
     },
     {
+        name: "landscape",
+        broughtByManifest: manifestOrNone => manifestOrNone?.orientation === "landscape",
+        page: {entryPoint: "hosts/web/screenOrientation", name: "LANDSCAPE_PAGE_FEATURE"},
+    },
+    {
+        name: "portrait",
+        broughtByManifest: manifestOrNone => manifestOrNone?.orientation === "portrait",
+        page: {entryPoint: "hosts/web/screenOrientation", name: "PORTRAIT_PAGE_FEATURE"},
+    },
+    {
         name: "network",
         systemLists: [NETWORK_SYSTEMS],
         worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},

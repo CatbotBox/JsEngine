@@ -11,7 +11,6 @@ import {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls} from "./touchControls";
 import {fieldOfShown, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
 import {TouchControlsInputWatch} from "./touchControlsInputWatch";
-import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
@@ -36,7 +35,6 @@ class SentTouchControls {
     public gyroYDirection = TouchGyroDirection.Normal;
     public placement = TouchControlsPlacement.Overlay;
     public reservedCssPx = FIT_RESERVED_TO_CONTROLS;
-    public orientation = TouchControlsOrientation.Any;
     public readonly buttons: SentButton[] = [];
 
     public matches(controls: TouchControls): boolean {
@@ -57,7 +55,7 @@ class SentTouchControls {
     }
 
     private placementMatches(controls: TouchControls): boolean {
-        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx && controls.orientation === this.orientation;
+        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx;
     }
 
     public copyFrom(controls: TouchControls): void {
@@ -75,7 +73,6 @@ class SentTouchControls {
         this.gyroYDirection = controls.gyroYDirection;
         this.placement = controls.placement;
         this.reservedCssPx = controls.reservedCssPx;
-        this.orientation = controls.orientation;
         this.buttons.length = 0;
         for (const button of controls.buttons) this.buttons.push(new SentButton(button.button, button.label));
     }
@@ -142,7 +139,6 @@ export class TouchControlsSystem extends System {
         commands.pushField(controls.gyroYDirection);
         commands.pushField(controls.placement);
         commands.pushField(controls.reservedCssPx);
-        commands.pushField(controls.orientation);
         commands.pushField(controls.leftStickStyle);
         commands.pushPayload(this.labelBytes(controls.leftStickLabel));
         commands.pushPayload(this.labelBytes(controls.rightStickLabel));
