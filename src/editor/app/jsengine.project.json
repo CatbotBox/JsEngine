@@ -1,6 +1,7 @@
 {
   "name": "Editor",
   "startScene": "scenes/editor.scene.json",
+  "keepScreenOn": false,
   "schemas": {
     "exclude": [
       "EditorAppAudioClips",

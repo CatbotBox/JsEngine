@@ -76,6 +76,12 @@ export interface FocusChangeEvent {
     readonly focused: boolean;
 }
 
+export interface ScreenWakeStateEvent {
+    readonly type: "screenWakeState";
+    readonly keepScreenOn: boolean;
+    readonly keepScreenOnSupported: boolean;
+}
+
 export interface WindowStateEvent {
     readonly type: "windowState";
     readonly fullscreen: boolean;
@@ -138,6 +144,7 @@ export type InputEvent =
     | WheelScrollEvent
     | FocusChangeEvent
     | WindowStateEvent
+    | ScreenWakeStateEvent
     | TextPastedEvent
     | ClipboardCommandEvent
     | TextCompositionEvent

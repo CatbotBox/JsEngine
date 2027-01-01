@@ -38,6 +38,32 @@ Without `icon-maskable.png` the engine puts a smaller `icon.png` on a plain grou
 
 If a page is not meant to be installed, write `"installable": false` in the `web` target of `jsengine.project.json`.
 
+## Keep the screen on
+
+A phone that is played by tilting it, or with a gamepad, gets no touches and would dim and turn the screen off. While a game runs,
+its page therefore asks the browser to keep the screen on. This needs no code.
+
+To let the screen sleep, write `"keepScreenOn": false` at the top level of `jsengine.project.json`. The same file holds the
+`targets`.
+
+Game code reads and changes it while the game runs:
+
+```ts
+const hostWindow = world.resources.getOrCreate(HostWindow);
+const LET_THE_SCREEN_SLEEP = false;
+hostWindow.requestKeepScreenOn(LET_THE_SCREEN_SLEEP);
+```
+
+`keepScreenOn` says what was last asked for. `keepScreenOnSupported` is false in a browser that can't do it, and on an address
+that doesn't start with `https://`.
+
+For a switch in the settings menu, give a row the component `SettingRow` with `"kind": "KeepScreenOn"` and a `boolean` field that
+is `true`. The player's choice is saved with the other settings. It is applied when the game starts and each time it changes, and
+it replaces what the project file says. The row is hidden where the browser can't keep the screen on.
+
+A browser may refuse, for example to save battery. The game goes on as before, and the page asks again when it is shown again or
+the player presses a key or touches the screen. A press on a gamepad doesn't count.
+
 ## Keep clear of the notch
 
 The picture fills the whole screen, also under the notch, the round corners and the home bar. Your user interface stays clear of

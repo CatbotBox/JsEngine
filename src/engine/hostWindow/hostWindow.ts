@@ -1,10 +1,11 @@
 import {Resource} from "../core/resource";
 import type {HostCommands} from "../hostCommands/hostCommands";
-import type {InputEvent, WindowStateEvent} from "../input/inputEvent";
+import type {InputEvent, ScreenWakeStateEvent, WindowStateEvent} from "../input/inputEvent";
 import {fieldOfFlag, HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "./hostWindowCommands";
 
 const NO_CHANNEL = -1;
 const NO_TITLE = "";
+const KEPT_ON_BY_DEFAULT = true;
 
 export class HostWindow extends Resource {
     private _reported = false;
@@ -16,6 +17,10 @@ export class HostWindow extends Resource {
     private _requestedFullscreen: boolean | undefined = undefined;
     private _pointerHidden = false;
     private _title = NO_TITLE;
+    private _screenWakeReported = false;
+    private _keepScreenOn = KEPT_ON_BY_DEFAULT;
+    private _keepScreenOnSupported = false;
+    private _keepScreenOnAskedEarly: boolean | undefined = undefined;
     private _commands: HostCommands | undefined = undefined;
     private _channel = NO_CHANNEL;
 
@@ -51,6 +56,14 @@ export class HostWindow extends Resource {
         return this._title;
     }
 
+    public get keepScreenOn(): boolean {
+        return this._keepScreenOnAskedEarly ?? this._keepScreenOn;
+    }
+
+    public get keepScreenOnSupported(): boolean {
+        return this._keepScreenOnSupported;
+    }
+
     public useHostCommands(commands: HostCommands): void {
         if (commands === this._commands) return;
         this._commands = commands;
@@ -79,12 +92,23 @@ export class HostWindow extends Resource {
         if (this._reported) this.sendTitle();
     }
 
+    public requestKeepScreenOn(keepScreenOn: boolean): void {
+        if (!this._screenWakeReported) {
+            this._keepScreenOnAskedEarly = keepScreenOn;
+            return;
+        }
+        if (keepScreenOn === this._keepScreenOn) return;
+        this._keepScreenOn = keepScreenOn;
+        this.beginRecord(HOST_WINDOW_OPCODES.setKeepScreenOn).pushField(fieldOfFlag(keepScreenOn));
+    }
+
     public beginFrame(events: readonly InputEvent[]): void {
         this._fullscreenChanged = false;
         this._fullscreenRefused = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
             if (event.type === "windowState") this.applyState(event);
+            else if (event.type === "screenWakeState") this.applyScreenWakeState(event);
         }
     }
 
@@ -97,6 +121,16 @@ export class HostWindow extends Resource {
         this._fullscreen = event.fullscreen;
         this._fullscreenSwitchable = event.fullscreenSwitchable;
         this._fullscreenNeedsPlayerAction = event.fullscreenNeedsPlayerAction;
+    }
+
+    private applyScreenWakeState(event: ScreenWakeStateEvent): void {
+        this._keepScreenOnSupported = event.keepScreenOnSupported;
+        if (this._screenWakeReported) return;
+        this._screenWakeReported = true;
+        this._keepScreenOn = event.keepScreenOn;
+        const askedEarly = this._keepScreenOnAskedEarly;
+        this._keepScreenOnAskedEarly = undefined;
+        if (askedEarly !== undefined) this.requestKeepScreenOn(askedEarly);
     }
 
     private sendTitle(): void {

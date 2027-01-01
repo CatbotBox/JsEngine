@@ -18,6 +18,12 @@ export interface WindowTitle {
     restore(): void;
 }
 
+export interface ScreenKeeper {
+    readonly supported: boolean;
+    readonly wanted: boolean;
+    setWanted(wanted: boolean): void;
+}
+
 const NOT_REPORTED = undefined;
 const FORCED = true;
 const ON_CHANGE = false;
@@ -27,7 +33,7 @@ export class HostWindowPage {
     private _uninstalled = false;
     private readonly _stopWatching: () => void;
 
-    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility, private readonly _title: WindowTitle) {
+    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility, private readonly _title: WindowTitle, private readonly _screen: ScreenKeeper) {
         this._stopWatching = _fullscreen.onChange(() => this.report(ON_CHANGE));
     }
 
@@ -35,12 +41,16 @@ export class HostWindowPage {
         switch (command.kind) {
             case "reportState":
                 this.report(FORCED);
+                this.reportScreen();
                 return;
             case "setFullscreen":
                 if (this._fullscreen.switchable) void this._fullscreen.set(command.fullscreen).then(() => this.report(ON_CHANGE), () => this.report(FORCED));
                 return;
             case "setPointerHidden":
                 this._pointer.setHidden(command.hidden);
+                return;
+            case "setKeepScreenOn":
+                this._screen.setWanted(command.keepScreenOn);
                 return;
             case "setTitle":
                 this._title.show(command.title);
@@ -53,6 +63,12 @@ export class HostWindowPage {
         this._stopWatching();
         this._pointer.setHidden(false);
         this._title.restore();
+    }
+
+    private reportScreen(): void {
+        void Promise.resolve().then(() => {
+            if (!this._uninstalled) this._sink.enqueue({type: "screenWakeState", keepScreenOn: this._screen.wanted, keepScreenOnSupported: this._screen.supported});
+        });
     }
 
     private report(forced: boolean): void {

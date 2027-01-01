@@ -8,6 +8,7 @@ import {NAME_MENU_SYSTEMS} from "../../engine/leaderboards/menu";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
 import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
+import {DEFAULT_KEEP_SCREEN_ON} from "../../engine/project/projectManifest";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
@@ -47,6 +48,7 @@ export interface HostFeatureMain {
     readonly systemLists?: readonly SystemList[];
     readonly broughtByCode?: readonly NamedCode[];
     readonly broughtByTypes?: readonly string[];
+    readonly broughtByManifest?: (manifestOrNone: ProjectManifest | undefined) => boolean;
     readonly skippedFor?: (manifest: ProjectManifest) => boolean;
     readonly page?: ModuleExport;
     readonly pageDisplays?: Readonly<Partial<Record<RenderBackendKind, ModuleExport>>>;
@@ -62,6 +64,10 @@ export interface HostFeatureMain {
 
 function usesPixelUiFont(manifest: ProjectManifest): boolean {
     return manifest.uiFont === PROJECT_UI_FONTS.pixel;
+}
+
+function keepsScreenOn(manifestOrNone: ProjectManifest | undefined): boolean {
+    return manifestOrNone?.keepScreenOn ?? DEFAULT_KEEP_SCREEN_ON;
 }
 
 export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
@@ -88,6 +94,11 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemLists: [HOST_WINDOW_SYSTEMS],
         page: {entryPoint: "hosts/web/window", name: "WINDOW_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "keep screen on",
+        broughtByManifest: keepsScreenOn,
+        page: {entryPoint: "hosts/web/screenWake", name: "KEEP_SCREEN_ON_PAGE_FEATURE"},
     },
     {
         name: "network",
@@ -172,5 +183,6 @@ export function reachableHostFeatureMains(table: readonly HostFeatureMain[], rea
     return table.filter(entry => (manifestOrNone === undefined || entry.skippedFor?.(manifestOrNone) !== true)
         && (broughtBySystemList(entry, reachability.engineSystemLists)
             || (entry.broughtByCode ?? NO_CODE).some(({name}) => reachability.engineCodeNames.has(name))
-            || broughtByType(entry, reachability)));
+            || broughtByType(entry, reachability)
+            || entry.broughtByManifest?.(manifestOrNone) === true));
 }

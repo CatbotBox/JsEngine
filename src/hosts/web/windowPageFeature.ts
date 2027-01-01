@@ -8,6 +8,7 @@ import {hostCommandRouterOf} from "./hostCommandRouter";
 import {HostWindowPage} from "./hostWindowPage";
 import type {FullscreenSwitch, PointerVisibility, WindowTitle} from "./hostWindowPage";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
+import {screenWakeLockOf, uninstallScreenWakeLock} from "./screenWakeLockOfPage";
 
 export interface WindowStateResponse {
     readonly ok: boolean;
@@ -76,12 +77,13 @@ function installWindowPageFeature(context: PageHostContext): () => void {
         ? desktopFullscreenSwitch((url, init) => view.fetch(url, init), view)
         : browserFullscreenSwitch(page, view);
     const releaseEscape = lockEscapeInFullscreen(fullscreen, fullscreen.needsPlayerAction ? keyboardLockOf(view.navigator) : undefined);
-    const hostWindow = new HostWindowPage(context.page.input, fullscreen, domPointerVisibility(context.container), pageTitle(page));
+    const hostWindow = new HostWindowPage(context.page.input, fullscreen, domPointerVisibility(context.container), pageTitle(page), screenWakeLockOf(context));
     const unhandle = hostCommandRouterOf(context.page).handle(HOST_WINDOW_CHANNEL_NAME, reader => hostWindow.play(readHostWindowCommand(reader)));
     return () => {
         unhandle();
         releaseEscape();
         hostWindow.uninstall();
+        uninstallScreenWakeLock(context);
     };
 }
 

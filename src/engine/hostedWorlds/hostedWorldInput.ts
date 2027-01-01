@@ -73,6 +73,7 @@ export class HostedWorldInput {
                 return;
             case "focus":
             case "windowState":
+            case "screenWakeState":
                 return;
             default:
                 this.forwardFocused(event, sink);

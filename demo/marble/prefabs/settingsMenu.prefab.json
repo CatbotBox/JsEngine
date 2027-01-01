@@ -57,9 +57,9 @@
         },
         "WindowLayout": {
           "width": 56,
-          "gap": 0.75,
+          "gap": 0.5,
           "paddingX": 3,
-          "paddingY": 1
+          "paddingY": 0.5
         }
       }
     },
@@ -95,7 +95,7 @@
           "align": "stretch"
         },
         "WindowLayout": {
-          "gap": 0.2
+          "gap": 0.1
         }
       }
     },
@@ -1372,6 +1372,78 @@
       "components": {
         "Parent": {
           "entity": 20
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiToggle": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 59,
+      "name": "keepScreenOnRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "field": "keepScreenOn",
+          "kind": "KeepScreenOn",
+          "onText": "On",
+          "offText": "Off"
+        },
+        "MenuRow": {}
+      }
+    },
+    {
+      "id": 60,
+      "name": "keepScreenOnLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 59
+        },
+        "UiText": {
+          "text": "Keep screen on",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "keepScreenOnValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 59
         },
         "UiText": {
           "text": ""

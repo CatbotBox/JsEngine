@@ -6,6 +6,7 @@ export const SettingKind = {
     Number: "number",
     Flag: "flag",
     Fullscreen: "fullscreen",
+    KeepScreenOn: "keepScreenOn",
     Choice: "choice",
     Text: "text",
     OptionalInteger: "optionalInteger",

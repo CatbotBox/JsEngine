@@ -61,7 +61,7 @@ export class SettingRowsSystem extends System {
         this.followInput(this.world.resources.get(Input));
         const changed = this.applyWidgets(), typed = this.applyTypedTexts();
         if (changed || typed) cueMenu(this.world, MenuCue.Move);
-        this.hideUselessFullscreen();
+        this.hideUselessHostRows();
         this._values.stream(VALUE_ROWS, WITH_ENTITIES).consume(({entity}) => this.refresh(entity));
     }
 
@@ -160,13 +160,18 @@ export class SettingRowsSystem extends System {
         if (handlers?.keyDown(event, focused, this.world) !== true) handlers?.keyDownAfterTextField(event, focused, this.world);
     }
 
-    private hideUselessFullscreen(): void {
-        let fullscreenRow = NULL_ENTITY;
+    private hideUselessHostRows(): void {
+        const hostWindow = this.world.resources.tryGet(HostWindow);
+        const usable = new Map<SettingKind, boolean>([
+            [SettingKind.Fullscreen, hostWindow?.fullscreenSwitchable === true],
+            [SettingKind.KeepScreenOn, hostWindow?.keepScreenOnSupported === true],
+        ]);
+        const changes: [entity: Entity, enabled: boolean][] = [];
         this._rows.stream(ROW_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, row}) => {
-            if (row.kind === SettingKind.Fullscreen) fullscreenRow = entity;
+            const enabled = usable.get(row.kind);
+            if (enabled !== undefined && this.entityManager.isEnabled(entity) !== enabled) changes.push([entity, enabled]);
         });
-        const switchable = this.world.resources.tryGet(HostWindow)?.fullscreenSwitchable === true;
-        if (fullscreenRow !== NULL_ENTITY && this.entityManager.isEnabled(fullscreenRow) !== switchable) this.entityManager.setEnabledState(fullscreenRow, switchable);
+        for (const [entity, enabled] of changes) this.entityManager.setEnabledState(entity, enabled);
     }
 
     private refresh(entity: Entity): void {

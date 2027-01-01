@@ -5,11 +5,13 @@ export const HOST_WINDOW_OPCODES = {
     setFullscreen: 2,
     setPointerHidden: 3,
     setTitle: 4,
+    setKeepScreenOn: 5,
 } as const;
 
 export const SET_FULLSCREEN_FIELDS = {fullscreen: 0} as const;
 export const SET_POINTER_HIDDEN_FIELDS = {hidden: 0} as const;
 export const SET_TITLE_FIELDS = {title: 0} as const;
+export const SET_KEEP_SCREEN_ON_FIELDS = {keepScreenOn: 0} as const;
 
 const FIELD_ON = 1;
 const FIELD_OFF = 0;

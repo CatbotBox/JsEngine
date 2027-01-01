@@ -9,6 +9,7 @@
     "invertTiltForward": "boolean",
     "uiSizePercent": "integer",
     "fullscreen": "boolean",
+    "keepScreenOn": "boolean",
     "showGhost": "boolean",
     "screenShakePercent": "integer",
     "fullEffects": "boolean"
@@ -20,6 +21,7 @@
     "invertTiltForward": false,
     "uiSizePercent": 100,
     "fullscreen": true,
+    "keepScreenOn": true,
     "showGhost": true,
     "screenShakePercent": 100,
     "fullEffects": true

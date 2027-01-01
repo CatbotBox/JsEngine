@@ -10,7 +10,7 @@ const FIRST_CHOICE = 0;
 const LAST_CHOICE = 1;
 
 export function isSwitch(row: Readonly<SettingRow>): boolean {
-    return row.kind === SettingKind.Flag || row.kind === SettingKind.Fullscreen;
+    return row.kind === SettingKind.Flag || row.kind === SettingKind.Fullscreen || row.kind === SettingKind.KeepScreenOn;
 }
 
 export function settingHolds(row: Readonly<SettingRow>, value: unknown): value is SettingData {
@@ -19,6 +19,7 @@ export function settingHolds(row: Readonly<SettingRow>, value: unknown): value i
             return typeof value === "number";
         case SettingKind.Flag:
         case SettingKind.Fullscreen:
+        case SettingKind.KeepScreenOn:
             return typeof value === "boolean";
         case SettingKind.Choice:
         case SettingKind.Text:
