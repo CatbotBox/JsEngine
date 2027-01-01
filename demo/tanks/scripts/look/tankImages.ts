@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import type {LookConfig, TankShapeKind} from "../../generated/config";
+import type {LookConfig, TankShapeKind} from "../../generated/resources";
 import {DIRECTIONS} from "../directions";
 import {mixedRgb, PixelCanvas, scaledRgb} from "./pixelCanvas";
 import {partAt, TankPart, tankPartsFacing} from "./tankShape";

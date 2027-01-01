@@ -3,12 +3,12 @@ import type {EnumMember} from "../../engine/scene/fieldSchema";
 import {CliError} from "../cliArguments";
 import type {ResourceAsset} from "./resourceAssets";
 
-export interface ConfigEnum {
+export interface ResourceEnum {
     readonly name: string;
     readonly members: readonly EnumMember[];
 }
 
-export interface ConfigClass {
+export interface ResourceClass {
     readonly name: string;
     readonly fields: readonly SchemaField[];
 }
@@ -24,10 +24,10 @@ function isInlineNamedType(type: SchemaType): type is SchemaNamedType {
     return (type.kind === "struct" || type.kind === "enum") && type.typeName === undefined;
 }
 
-export class ConfigDeclarations {
-    public readonly enums: ConfigEnum[] = [];
-    public readonly structs: ConfigClass[] = [];
-    public readonly resources: ConfigClass[] = [];
+export class ResourceDeclarations {
+    public readonly enums: ResourceEnum[] = [];
+    public readonly structs: ResourceClass[] = [];
+    public readonly resources: ResourceClass[] = [];
     private readonly inlineNames = new Map<SchemaType, string>();
     private readonly declarers = new Map<string, string>();
 
@@ -37,7 +37,7 @@ export class ConfigDeclarations {
 
     public nameOf(type: SchemaEnumType | SchemaStructType): string {
         const name = type.typeName ?? this.inlineNames.get(type);
-        if (name === undefined) throw new Error("a config type was used before it was declared");
+        if (name === undefined) throw new Error("a resource type was used before it was declared");
         return name;
     }
 
@@ -51,7 +51,7 @@ export class ConfigDeclarations {
 
     private declare(name: string, path: string): void {
         const declarer = this.declarers.get(name);
-        if (declarer !== undefined) throw new CliError(`${path} declares the config type ${name}, which ${declarer} already declares`);
+        if (declarer !== undefined) throw new CliError(`${path} declares the resource type ${name}, which ${declarer} already declares`);
         this.declarers.set(name, path);
     }
 

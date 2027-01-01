@@ -8,7 +8,7 @@ import {MS_PER_SECOND} from "../../../src/engine/math";
 import {Color, resolveTextColorRgb} from "../../../src/engine/rendering";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {formatHudText, UiImage, UiText} from "../../../src/engine/ui";
-import {MarbleMedal, MarbleRecord, MarbleState} from "../../../demo/marble/generated/config";
+import {MarbleMedal, MarbleRecord, MarbleState} from "../../../demo/marble/generated/resources";
 import {bestDeltaTextOf} from "../../../demo/marble/scripts/bestDelta";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {ResultEmblem, ResultLine, ResultText} from "../../../demo/marble/scripts/menuComponents";

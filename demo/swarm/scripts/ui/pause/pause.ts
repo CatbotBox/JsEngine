@@ -10,7 +10,7 @@ import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseNote} from "./pauseComponents";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
-import {SwarmConfig, SwarmState} from "../../../generated/config";
+import {SwarmConfig, SwarmState} from "../../../generated/resources";
 import {isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
 import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";

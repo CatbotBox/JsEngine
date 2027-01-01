@@ -4,7 +4,7 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {GameMenu} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarbleMedal, MarbleState, TitlePanel} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarbleState, TitlePanel} from "../generated/resources";
 import {secondsText} from "./levels";
 import {startMarathon} from "./marathon";
 import {marathonLevelCount, marathonLockText, marathonMedalTimes, marathonName, marathonOpen, marathonRunsOf, marathonSets} from "./marathonCourses";

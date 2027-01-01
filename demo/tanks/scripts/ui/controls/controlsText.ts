@@ -1,6 +1,6 @@
 import type {InputMapAction} from "@jsengine/engine/input";
 import {hintTextFor, InputDevice} from "@jsengine/engine/input";
-import type {ControlsConfig, ControlsLabels, TanksControlHints} from "../../../generated/config";
+import type {ControlsConfig, ControlsLabels, TanksControlHints} from "../../../generated/resources";
 import {projectInputActionNames} from "../../../generated/inputActions";
 
 const LINE_SEPARATOR = "\n";

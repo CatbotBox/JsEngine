@@ -8,8 +8,8 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {CONFIG_FILE} from "./configFile";
-import {ShopConfig} from "../generated/config";
-import type {UnitsOffset} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
+import type {UnitsOffset} from "../generated/resources";
 
 const PUFF_PREFAB_FIELD = "ShopConfig.effects.puffs.prefab";
 const EFFECT_PREFAB_FIELD = "ShopConfig.effects.prefab";

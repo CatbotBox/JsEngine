@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Enemy, Scatter, SteersItself} from "./enemyComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {simulationStepMs} from "../session";
 import {SceneShipRemovalSystem} from "../player/sceneShipRemovalSystem";
 import {ShipTargets, ShipTargetsSystem} from "../player/shipTargets";

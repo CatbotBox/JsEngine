@@ -6,7 +6,7 @@ import {LocalPosition, LocalScale, Parent} from "@jsengine/engine/translation";
 import {ConveyorSystem} from "./conveyors";
 import {fullEffectsShown} from "./effectsLevel";
 import {ConveyorArrow} from "./pieceComponents";
-import {MarbleConfig, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
 
 const STILL_UNITS = 0;
 const WHOLE = 1;

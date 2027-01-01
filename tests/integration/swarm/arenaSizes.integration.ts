@@ -9,7 +9,7 @@ import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmArenaFrame} from "../../../demo/swarm/scripts/arena/arenaComponents";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {difficultyAt} from "../../../demo/swarm/scripts/flow/runOptions";
 import {UiSize} from "../../../src/engine/ui";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";

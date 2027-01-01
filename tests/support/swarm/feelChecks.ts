@@ -9,7 +9,7 @@ import {RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {ScorePopup} from "../../../demo/swarm/scripts/fx/fxComponents";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
 import {difficultyAt, shipModelAt} from "../../../demo/swarm/scripts/flow/runOptions";
 import {PrefabSpawner} from "../../../src/engine/scene";

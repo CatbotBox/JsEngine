@@ -3,7 +3,7 @@ import type {Entity, EntityManager, EntityQuery, World} from "@jsengine/engine/c
 import {actionSteps, PointerButton} from "@jsengine/engine/input";
 import {formatHudText, UiEvents, UiText} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
-import type {MarbleConfig} from "../generated/config";
+import type {MarbleConfig} from "../generated/resources";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {firstLevelOfSet, levelInSetSlot, NO_LEVEL} from "./levelSets";
 import {LevelCell, LevelSetHeading, LevelSlot, MarbleMenuButton} from "./menuComponents";

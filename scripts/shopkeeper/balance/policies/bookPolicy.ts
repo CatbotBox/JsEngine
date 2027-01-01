@@ -1,5 +1,5 @@
-import {VisitForm} from "../../../../demo/shopkeeper/generated/config";
-import type {ShopPeople} from "../../../../demo/shopkeeper/generated/config";
+import {VisitForm} from "../../../../demo/shopkeeper/generated/resources";
+import type {ShopPeople} from "../../../../demo/shopkeeper/generated/resources";
 import type {CustomerView, ShopView} from "../shopView";
 import {ACCEPT, askFor, REFUSE} from "./shopPolicy";
 import type {Answer} from "./shopPolicy";

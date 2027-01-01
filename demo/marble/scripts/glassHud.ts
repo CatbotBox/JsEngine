@@ -5,7 +5,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Camera, Color, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSize} from "@jsengine/engine/rendering";
 import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {UI_LOOKS, UiImage, uiLookOf, UiOffset, UiText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarblePhase, MarbleState, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState, MarbleUiStyle} from "../generated/resources";
 import {GemPickupSystem} from "./gems";
 import {HudBannerPill, HudBesidePause, HudValue, HudValueKind, HudValues} from "./hudValues";
 import {MarbleHudSystem} from "./marbleHud";

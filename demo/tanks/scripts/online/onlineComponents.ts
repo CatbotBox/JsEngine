@@ -1,8 +1,8 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {TanksMode, TanksPhase} from "../../generated/config";
-import type {TanksState} from "../../generated/config";
+import {TanksMode, TanksPhase} from "../../generated/resources";
+import type {TanksState} from "../../generated/resources";
 import {TANKS_CATEGORY} from "../components";
 
 export const ModeChoice = {

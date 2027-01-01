@@ -1,6 +1,6 @@
 import {stockOf} from "./goods";
 import {trustStars} from "./regulars";
-import type {GoodsCount, ShopConfig, ShopOrder, ShopPeople, ShopState} from "../generated/config";
+import type {GoodsCount, ShopConfig, ShopOrder, ShopPeople, ShopState} from "../generated/resources";
 
 const NONE = 0;
 const NOBODY_YET = "No regulars met yet.";

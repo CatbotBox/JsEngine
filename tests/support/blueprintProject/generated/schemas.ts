@@ -7,7 +7,7 @@ import {Panel} from "./blueprints/panel";
 import {Scorer} from "./blueprints/scorer";
 import {Shot} from "./blueprints/shot";
 import {Spawner} from "./blueprints/spawner";
-import {BlueprintConfig} from "./config";
+import {BlueprintConfig} from "./resources";
 import {TWEEN_POSITION_SCHEMA_ENTRY} from "@jsengine/engine/animation";
 import {AUDIO_CLIP_ASSET_TYPE_ENTRY, AUDIO_ONE_SHOT_SCHEMA_ENTRY} from "@jsengine/engine/audio";
 import {INPUT_MAP_SCHEMA_ENTRY} from "@jsengine/engine/input";

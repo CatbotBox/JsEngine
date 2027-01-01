@@ -3,7 +3,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
 import {ReaderSearchSystem} from "../search/searchSystem";
 import {ReaderSystem} from "../shell/readerSystem";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {Ink} from "./ink";
 import {inkOf, paletteOf} from "./readerLook";
 

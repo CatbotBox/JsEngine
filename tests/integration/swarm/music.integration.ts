@@ -19,7 +19,7 @@ import {ConsoleOutput, expect, finishTest, log, recordConsole, TestEnd} from "..
 import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SettingRow, SETTINGS_DOCUMENT, SettingValue} from "../../../src/engine/gameSettings";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 import {MUSIC_BUS} from "../../../demo/swarm/scripts/audio/music";
 import {EFFECTS_BUS} from "../../../demo/swarm/scripts/audio/soundPlayback";
 

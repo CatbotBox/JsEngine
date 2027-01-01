@@ -10,7 +10,7 @@ import type {Placement} from "./partAssembler";
 import {QUARTER_TURN_RAD, SizedMeshes} from "./partLayouts";
 import {ahead} from "./piece";
 import {PieceLookSystem} from "./pieceLookSystem";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 
 const PIPS_PER_SIDE = 3;
 const PIP_COUNT = 12;

@@ -12,7 +12,7 @@ import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from 
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
 import {LevelSelect, LevelSetHeading, MarathonCell, MarathonColumn, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
-import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitlePanel} from "../../../demo/marble/generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitlePanel} from "../../../demo/marble/generated/resources";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
 export const TICKS_PER_SECOND = 60;

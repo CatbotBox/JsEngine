@@ -4,7 +4,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene, reloadDataAsset, worldSceneLoading} from "@jsengine/engine/scene";
-import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../generated/config";
+import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../generated/resources";
 import {BOT_TEAM, Crate, isAlive, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
 import {ShellContacts} from "../shellContacts";
 import {currentDifficultyOf, currentStageOf, killScoreMultiplierOf, runArenaOf, stageArenaOf, versusArenaOf, waveBotsOf} from "../campaign";

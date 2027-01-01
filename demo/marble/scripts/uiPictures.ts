@@ -3,7 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {NOT_IN_TREE, UiImage, UiSize, UiTreeIndex} from "@jsengine/engine/ui";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 
 export const PictureName = {

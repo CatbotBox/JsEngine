@@ -3,7 +3,7 @@ import {describe, expect, test} from "@jsengine/engine/testing";
 import {customersPerDayOf} from "./shopEvents";
 import {NO_SPECIAL, planSpecialDay, specialOn} from "./specialDays";
 import {auctionResultOf, bidderOf, dayOutsideFair, fairCrowdOn, isFairKnown, lotOnShelfOf, rollFair, sendLotOff} from "./townFair";
-import {AmountRange, CountRange, Difficulty, FairCrowd, FairLot, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState, SpecialDay, SpecialKind} from "../generated/config";
+import {AmountRange, CountRange, Difficulty, FairCrowd, FairLot, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState, SpecialDay, SpecialKind} from "../generated/resources";
 
 const SEED = 20261224;
 const ROLLS = 60;

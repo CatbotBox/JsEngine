@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {copyFields, NetworkClient} from "@jsengine/engine/network";
-import {TanksState} from "../../generated/config";
+import {TanksState} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {HudSystem} from "../hud/hudSystem";
 import {TanksProgressSystem} from "../progress/progressSystem";

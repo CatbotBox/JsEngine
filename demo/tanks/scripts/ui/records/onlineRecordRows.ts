@@ -6,7 +6,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {showUiNode, UiSize, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {PlateStyle} from "../../art/plateArt";
 import {plateUiBox} from "../../hud/uiTexts";
 import {isSoloTable} from "../../progress/onlineScores";

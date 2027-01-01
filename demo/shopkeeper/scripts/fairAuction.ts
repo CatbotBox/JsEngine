@@ -3,7 +3,7 @@ import {stockChangedBy} from "./goods";
 import {closeDay, record} from "./shopRules";
 import {saveShop} from "./shopSave";
 import {auctionResultOf, clearLot, fairResultLineOf, largestLotsOf, sendsToFair} from "./townFair";
-import {FairLot, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
+import {FairLot, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
 
 const LEAST_UNITS = 1;
 const LEAST_GOLD = 1;

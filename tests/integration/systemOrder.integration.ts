@@ -24,7 +24,7 @@ import {countOf, destroyEnemies} from "../support/swarm/entities";
 import {markSwarmTipsSeen} from "../support/swarm/progress";
 import {INCLUDING_BOSSES} from "../support/swarm/testConstants";
 import {Boss} from "../../demo/swarm/scripts/bosses/bossComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/resources";
 import {graphText} from "../../src/toolchain/testing/blueprintGraphs";
 import {sceneText} from "../../src/engine/testing/sceneDocuments";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../src/engine/scene";
@@ -195,7 +195,7 @@ function scoreProject(displayAfter: readonly string[]): Readonly<Record<string, 
             name: "Display", after: displayAfter, variables: [{name: "shown", type: "number", default: 0}],
             nodes: [["tick", "event.tick"], ["points", "resource.get", {field}], ["show", "variable.set", {variable: "shown"}]], links: [["tick.then", "show.in"], ["points.value", "show.value"]],
         }),
-        "scripts/keeper.ts": "import {System} from \"@jsengine/engine/core\";\nimport {Score} from \"../generated/config\";\nexport class KeeperSystem extends System {\n    onUpdate(): void {\n        this.world.resources.get(Score);\n    }\n}\n",
+        "scripts/keeper.ts": "import {System} from \"@jsengine/engine/core\";\nimport {Score} from \"../generated/resources\";\nexport class KeeperSystem extends System {\n    onUpdate(): void {\n        this.world.resources.get(Score);\n    }\n}\n",
     };
 }
 

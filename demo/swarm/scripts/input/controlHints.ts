@@ -1,5 +1,5 @@
 import {hintTextFor, InputDevice} from "@jsengine/engine/input";
-import type {ControlHints} from "../../generated/config";
+import type {ControlHints} from "../../generated/resources";
 
 const FIRST_CHOICE_NUMBER = 1;
 

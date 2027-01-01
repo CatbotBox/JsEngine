@@ -1,6 +1,6 @@
 import {CONFIG_FILE} from "./configFile";
 import {NOT_LISTED} from "./runOptions";
-import type {ShopConfig, ShopState, Upgrade} from "../generated/config";
+import type {ShopConfig, ShopState, Upgrade} from "../generated/resources";
 
 const NONE = 0;
 

@@ -7,7 +7,7 @@ import {ShopCustomerSystem} from "../customerSystem";
 import {Puff, puffAt} from "../effects";
 import {ShopActionSystem} from "../shopActionSystem";
 import {ShopSystem} from "../shopSystem";
-import {ShopConfig} from "../../generated/config";
+import {ShopConfig} from "../../generated/resources";
 
 const DOORS = {write: {animator: SpriteAnimator}};
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}};

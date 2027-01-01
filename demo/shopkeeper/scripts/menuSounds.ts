@@ -6,8 +6,8 @@ import {ShopActionSystem} from "./shopActionSystem";
 import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
-import {ShopConfig} from "../generated/config";
-import type {ShopSounds} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
+import type {ShopSounds} from "../generated/resources";
 
 function soundOf({menuMove, menuConfirm}: ShopSounds, cue: MenuCue): VariedSound | undefined {
     switch (cue) {

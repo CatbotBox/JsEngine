@@ -9,8 +9,8 @@ import {LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Z}
 import {CheckpointMarker} from "./components";
 import {fullEffectsShown} from "./effectsLevel";
 import {MarbleLookSystem} from "./marbleLook";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {PadFlash} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {PadFlash} from "../generated/resources";
 
 const SAME_SPOT_UNITS = 0.01;
 const SETTLED_MS = 0;

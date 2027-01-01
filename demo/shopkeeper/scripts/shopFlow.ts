@@ -12,7 +12,7 @@ import {continueSavedShop, reloadShopState, startNewShop} from "./shopRules";
 import {hasSavedShop} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
-import {ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
+import {ShopPhase, ShopRunOptions, ShopState} from "../generated/resources";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
 export const SHOP_SCENE_FILE = "scenes/shop.scene.json";

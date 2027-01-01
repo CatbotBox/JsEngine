@@ -1,6 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SwarmPhase} from "../../generated/config";
+import {SwarmPhase} from "../../generated/resources";
 
 const DISARMED_MS = 0;
 

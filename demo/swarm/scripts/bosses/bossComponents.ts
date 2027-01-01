@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {BossKind} from "../../generated/config";
+import {BossKind} from "../../generated/resources";
 import {SWARM_CATEGORY, UNSEEN_COUNT} from "../componentConventions";
 
 export const BossPhase = {

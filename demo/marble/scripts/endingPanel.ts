@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuAxis, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/resources";
 import {playEffect} from "./effectSounds";
 import {EndingFireworks} from "./endingFireworks";
 import {endingLineText} from "./endingTexts";

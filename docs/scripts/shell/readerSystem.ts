@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
-import {DocsColours, DocsMenu, DocsReader} from "../../generated/config";
+import {DocsColours, DocsMenu, DocsReader} from "../../generated/resources";
 import {ReaderShell} from "./components";
 
 export abstract class ReaderSystem extends System {

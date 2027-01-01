@@ -3,7 +3,7 @@ import type {Resource, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {GpuMeshPassSettings, GpuPostProcessSettings, GpuShadowSettings} from "@jsengine/backends/gpu";
-import {Demo3dConfig} from "../../generated/config";
+import {Demo3dConfig} from "../../generated/resources";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
 import {DemoSurfaceShaderSystem} from "./gpuSurfaceShaders";
 import {otherTextureFiltering, sampleCountOf} from "./gpuSettingChoices";

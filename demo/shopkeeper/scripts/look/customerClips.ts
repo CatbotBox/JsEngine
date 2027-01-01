@@ -1,7 +1,7 @@
 import {CustomerMood} from "../components";
 import type {Customer} from "../components";
-import {ShopStance} from "../../generated/config";
-import type {StormOutConfig} from "../../generated/config";
+import {ShopStance} from "../../generated/resources";
+import type {StormOutConfig} from "../../generated/resources";
 
 export const CustomerClip = {
     Walk: "walk",

@@ -4,7 +4,7 @@ import {drawTurnsOf, ParticleTurn} from "@jsengine/engine/particles";
 import type {ParticleEffect} from "@jsengine/engine/particles";
 import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {EffectLook} from "../../generated/config";
+import {EffectLook} from "../../generated/resources";
 import {ArtCanvas} from "./artCanvas";
 import {disc, line, PIXEL_UNITS, polygon, ring} from "./artKit";
 import {paintParts, PLAIN_FRAME, SMOOTH_FRAME} from "./artParts";

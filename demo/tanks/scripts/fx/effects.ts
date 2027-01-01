@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
 import type {BurstOptions, ParticleEffect} from "@jsengine/engine/particles";
-import type {TanksEffect} from "../../generated/config";
+import type {TanksEffect} from "../../generated/resources";
 import {fineArtOf} from "../art/tanksArt";
 
 const ON_THE_GROUND = 0;

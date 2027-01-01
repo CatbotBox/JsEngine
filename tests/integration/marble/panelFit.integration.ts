@@ -1,6 +1,6 @@
 import {Key} from "../../../src/engine/input";
 import {UiScreenFit} from "../../../src/engine/ui";
-import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
+import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/resources";
 import {EVERY_SET} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf} from "../../../demo/marble/scripts/progress";

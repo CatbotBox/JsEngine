@@ -3,7 +3,7 @@ import {Color, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "@jsengine
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {formatHudText, UiImage, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {HudVitals, SwarmHudConfig} from "../../../generated/config";
+import type {HudVitals, SwarmHudConfig} from "../../../generated/resources";
 import type {SwarmHudVitals} from "./hudComponents";
 import {paintLabel, showNode} from "./hudLabels";
 import {IconStrips} from "./iconStrips";

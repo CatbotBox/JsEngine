@@ -7,7 +7,7 @@ import {isNameMenuOpen} from "../../../src/engine/leaderboards/menu";
 import type {PlatformSite} from "../../../src/engine/platform";
 import {formatHudText, UiBox, UiButton, UiText} from "../../../src/engine/ui";
 import {TextColor} from "../../../src/engine/rendering";
-import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord, MarbleUiStyle, TitlePanel} from "../../../demo/marble/generated/config";
+import {MarbleMarathon, MarbleMedal, MarblePhase, MarbleRecord, MarbleUiStyle, TitlePanel} from "../../../demo/marble/generated/resources";
 import {attractPlaybackOf} from "../../../demo/marble/scripts/attractPlayback";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";

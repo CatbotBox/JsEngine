@@ -14,8 +14,8 @@ import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {BlobShadow} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {BlobShadow} from "../generated/resources";
 
 const SHADOW_PREFAB_FIELD = "MarbleConfig.shadow.prefab";
 const GPU_BACKEND = "gpu";

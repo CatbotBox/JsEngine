@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {GameSettings, isSettingChanged} from "@jsengine/engine/gameSettings";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 
 const RUN_SETTING_COMPONENT = "SwarmRunSetting";
 const ROW_COMPONENT = "SettingRow";

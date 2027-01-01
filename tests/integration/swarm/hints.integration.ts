@@ -5,7 +5,7 @@ import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {NO_KEYS, SAFE_LIVES, SETTLE_FRAMES, STICK_AT_REST, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";

@@ -2,7 +2,7 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiImage} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/resources";
 import {medalPictureNameOf, medalTintOf} from "./medalPictures";
 import {LevelCell} from "./menuComponents";
 import {isLevelUnlocked, levelRecordAt, marbleProgressOf} from "./progress";

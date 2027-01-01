@@ -3,7 +3,7 @@ import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/cor
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {Crate} from "../components";
 import {CrateLook} from "../look/lookComponents";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";

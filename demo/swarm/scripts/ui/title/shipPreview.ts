@@ -3,7 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
-import type {ShipModel} from "../../../generated/config";
+import type {ShipModel} from "../../../generated/resources";
 import {headingFrameOf} from "../../looks/turning";
 import {drawsInCells} from "../look/uiSpace";
 

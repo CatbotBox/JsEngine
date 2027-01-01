@@ -3,7 +3,7 @@ import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../generated/config";
+import {TanksConfig} from "../generated/resources";
 import {Crate, DESTROYED, isExpired, NO_PICKUP, POWER_UP_OVER, Shell, Tank} from "./components";
 import {ShellContacts} from "./shellContacts";
 import {ticksOf} from "./session";

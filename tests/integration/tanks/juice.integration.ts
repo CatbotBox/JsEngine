@@ -18,7 +18,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {expect, finishTest, recordConsole} from "../../support/integrationReport";
-import {ServerMode, TanksPhase} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksPhase} from "../../../demo/tanks/generated/resources";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import {isAlive, isProtectedAt, NO_PLAYER, Shell, Tank} from "../../../demo/tanks/scripts/components";
 import {directionIndexOf} from "../../../demo/tanks/scripts/directions";

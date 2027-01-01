@@ -3,7 +3,7 @@ import {formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {capitalized, goodsPhrase, listPriceOf} from "./goods";
 import {pickedOf} from "./picking";
-import type {ShopConfig, ShopPeople, ShopState, Visit} from "../generated/config";
+import type {ShopConfig, ShopPeople, ShopState, Visit} from "../generated/resources";
 
 const NONE = 0;
 const NO_VALUES: HudValues = {};

@@ -11,8 +11,8 @@ import {compareWithRival, rollSpecialVisit} from "./specialVisits";
 import {giveTries, LEAST_GOLD, limitOf, openingOfferOf, pickedLotOf, rollWince} from "./visitParts";
 import type {Shop} from "./visitParts";
 import {freshTemplate, wordsFor} from "./visitWords";
-import {Visit, VisitForm} from "../generated/config";
-import type {AdviceNeed, CustomerKind, GoodsCount, Manner, ShopConfig, ShopOrder, ShopPeople, ShopState} from "../generated/config";
+import {Visit, VisitForm} from "../generated/resources";
+import type {AdviceNeed, CustomerKind, GoodsCount, Manner, ShopConfig, ShopOrder, ShopPeople, ShopState} from "../generated/resources";
 
 export const NO_NEED = -1;
 

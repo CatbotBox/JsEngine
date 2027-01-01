@@ -3,7 +3,7 @@ import {box, disc, inPixels, line} from "./artKit";
 import type {ArtFrame, ArtPart} from "./artParts";
 import type {ArtPoint} from "./artShapes";
 import {Color} from "@jsengine/engine/rendering";
-import {TankModel} from "../../generated/config";
+import {TankModel} from "../../generated/resources";
 
 const SOOT_RGB = Color.hex("#14110f");
 const EMBER_RGB = Color.hex("#ff7a1e");

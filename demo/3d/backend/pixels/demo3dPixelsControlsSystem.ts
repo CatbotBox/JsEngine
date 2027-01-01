@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {MeshPixelPassSettings} from "@jsengine/backends/pixels/3d";
 import {SupersamplePresetKeys} from "../../scripts/supersamplePresetKeys";
-import {Demo3dConfig} from "../../generated/config";
+import {Demo3dConfig} from "../../generated/resources";
 
 
 export class Demo3dPixelsControlsSystem extends System {

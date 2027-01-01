@@ -1,7 +1,7 @@
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {TanksPhase, TanksState} from "../../generated/config";
+import {TanksPhase, TanksState} from "../../generated/resources";
 import {Crate, NO_PICKUP, NO_PLAYER, PLAYERS_TEAM, Shell, Tank} from "../components";
 import {isSolo} from "../session";
 import {ShellContacts} from "../shellContacts";

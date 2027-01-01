@@ -3,7 +3,7 @@ import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {Int} from "@jsengine/engine/scene";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {AugmentChoiceBanner} from "../../../generated/config";
+import {AugmentChoiceBanner} from "../../../generated/resources";
 import {Arrangement} from "../look/panelLayout";
 import type {UiSpace} from "../look/uiSpace";
 import {augmentCardsLayout} from "./augmentCardsLayout";

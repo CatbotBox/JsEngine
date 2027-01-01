@@ -8,7 +8,7 @@ import {ANY_PAD} from "../../../src/engine/input";
 import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
-import type {RumbleConfig} from "../../../demo/swarm/generated/config";
+import type {RumbleConfig} from "../../../demo/swarm/generated/resources";
 import {NO_PLAYS} from "./testConstants";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "swarm", "sounds");

@@ -1,8 +1,8 @@
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
-import {BossKind} from "../../../generated/config";
-import type {SwarmConfig} from "../../../generated/config";
+import {BossKind} from "../../../generated/resources";
+import type {SwarmConfig} from "../../../generated/resources";
 import {bossStatsOf} from "../../bosses/bossWaves";
 import type {LifetimeStats} from "../../progress/lifetimeStats";
 import type {SwarmProgress} from "../../progress/progress";

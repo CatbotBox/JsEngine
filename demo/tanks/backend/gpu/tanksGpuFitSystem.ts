@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {GpuRenderBackend} from "@jsengine/engine/rendering";
 import {PixelPresenterResource, PixelRenderSettings} from "@jsengine/backends/pixels";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {ArtScale} from "../../scripts/art/artScale";
 import {pixelsPerUnitFittingView} from "../../scripts/viewFit";
 

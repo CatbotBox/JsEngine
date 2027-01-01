@@ -4,7 +4,7 @@ import {PixelsRenderBackend} from "@jsengine/engine/rendering";
 import {mixRgb, PixelRenderSettings} from "@jsengine/backends/pixels";
 import {SwarmArena} from "../../scripts/arena/arena";
 import {SkySystem} from "../../scripts/arena/sky";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 
 export class SwarmPixelsSkySystem extends System {
     protected override systemGroup() {

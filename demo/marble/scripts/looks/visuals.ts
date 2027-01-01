@@ -8,7 +8,7 @@ import {ActiveScene, SceneInstance} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
 import {boardMeshesShown} from "../board/boardMeshSystem";
 import {levelSetOf} from "../levelSets";
-import {MarbleConfig, MarbleState} from "../../generated/config";
+import {MarbleConfig, MarbleState} from "../../generated/resources";
 import {Decoration} from "./lookComponents";
 import {UNIT} from "./partAssembler";
 import type {Point} from "./partAssembler";

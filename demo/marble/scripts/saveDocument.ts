@@ -1,6 +1,6 @@
 import {SAVED_AMOUNT, SAVED_COUNT, SAVED_TEXT, savedAs, savedChoice, savedDocument, savedList, savedMap, savedOptional, savedOr, savedRecord, savedSet} from "@jsengine/engine/saveData";
 import type {SavedShape} from "@jsengine/engine/saveData";
-import {MarbleMedal} from "../generated/config";
+import {MarbleMedal} from "../generated/resources";
 import {GHOST_TRACK} from "./ghostTrack";
 import type {GhostTrack} from "./ghostTrack";
 import {UNKNOWN_RUN} from "./rankedRuns";

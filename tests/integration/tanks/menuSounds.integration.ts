@@ -15,7 +15,7 @@ import {BACK_SOUND, CONFIRM_SOUND, DENIED_SOUND, MenuSoundTracker, MOVE_SOUND} f
 import {coopButtonOf, menuButtonOf} from "../../support/tanks/menuPointer";
 import {centerOf, movePointer, pressPointer, releasePointer} from "../../support/uiPointer";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksPhase} from "../../../demo/tanks/generated/config";
+import {TanksPhase} from "../../../demo/tanks/generated/resources";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {focusedSettingField, settingValueShowing} from "../../support/settingRows";
 import {CoopMenuAction, CoopMenuAddress} from "../../../src/engine/coop/menu";

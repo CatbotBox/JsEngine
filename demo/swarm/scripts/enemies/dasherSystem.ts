@@ -1,7 +1,7 @@
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Dasher, DasherPhase} from "./enemyKindComponents";
 import {Enemy} from "./enemyComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {EnemyBehaviourSystem} from "./enemyBehaviourSystem";
 
 const POSITION_STRIDE = LocalPosition.f32Width;

@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {rumbleEveryPad} from "@jsengine/engine/input";
 import {fractionBetween} from "./fractions";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
 
 const NO_RUMBLE = 0;
 

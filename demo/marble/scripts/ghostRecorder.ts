@@ -1,6 +1,6 @@
 import {Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
-import type {GhostRace} from "../generated/config";
+import type {GhostRace} from "../generated/resources";
 import {AXES_PER_SAMPLE} from "./ghostTrack";
 import type {GhostTrack} from "./ghostTrack";
 

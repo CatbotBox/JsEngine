@@ -7,7 +7,7 @@ import type {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {Parent} from "../../../src/engine/translation";
 import {NOT_IN_TREE, UiFocus, UiRect, UiTreeIndex} from "../../../src/engine/ui";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {projectInputActionNames} from "../../../demo/swarm/generated/inputActions";
 import {quitConfirmArmed} from "../../../demo/swarm/scripts/flow/quitConfirm";
 import {ControlDevice, padCodeOf} from "../../../demo/swarm/scripts/input/controls/controlCodes";

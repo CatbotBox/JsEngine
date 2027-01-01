@@ -1,7 +1,7 @@
 import {HALF} from "@jsengine/engine/math";
 import type {Sprite} from "@jsengine/engine/rendering/2d";
 import type {LocalPosition} from "@jsengine/engine/translation";
-import type {SkyConfig, SkySector} from "../../generated/config";
+import type {SkyConfig, SkySector} from "../../generated/resources";
 import type {SwarmArena} from "./arena";
 import {wrappedFraction} from "./starPlacement";
 

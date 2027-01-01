@@ -5,7 +5,7 @@ import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Ship} from "../player/shipComponents";
 import {SCOREBOARD_FIELDS, SwarmScoreboard} from "./flowComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {playGameOverSound} from "../audio/sounds";
 import {playWaveStartSoundFor} from "../bosses/bossWaves";

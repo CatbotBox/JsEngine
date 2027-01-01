@@ -1,5 +1,5 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import type {FreeForAllHudConfig, StatsConfig} from "../../../generated/config";
+import type {FreeForAllHudConfig, StatsConfig} from "../../../generated/resources";
 import type {LifetimeStats} from "../../progress/lifetimeStats";
 import {accuracyTextOf} from "../../versus/versusRanking";
 

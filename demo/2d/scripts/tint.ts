@@ -5,7 +5,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {seededRandomOf} from "@jsengine/engine/math";
 import {randomRgb} from "./color";
 import {RandomizeTint} from "./components";
-import {Demo2dConfig} from "../generated/config";
+import {Demo2dConfig} from "../generated/resources";
 
 
 function byCreationOrder(a: Entity, b: Entity): number {

@@ -1,8 +1,8 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {TouchControls, TouchControlsButton} from "@jsengine/engine/input";
 import {projectInputActionNames} from "../../generated/inputActions";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import type {HintText} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
+import type {HintText} from "../../generated/resources";
 import {padButtonFor, reboundPadButton} from "./controls/boundActions";
 import type {SwarmControls} from "./controls/boundActions";
 import {swarmControlsOf} from "./controls/swarmControls";

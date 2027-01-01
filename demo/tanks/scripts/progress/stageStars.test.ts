@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {StageConfig, StarsText} from "../../generated/config";
+import {StageConfig, StarsText} from "../../generated/resources";
 import {clearedStageStarsOf, mergedStarsOf, NO_STARS, stageStarsTextOf, starCountOf} from "./stageStars";
 
 const STAGE = Object.assign(new StageConfig(), {parSeconds: 45, starDeaths: 2});

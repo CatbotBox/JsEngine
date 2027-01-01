@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
 import type {ParticleEffect} from "@jsengine/engine/particles";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
 import {fractionOfPercent} from "./fractions";
 import {loadedSettingsOf} from "./loadedSettings";
 

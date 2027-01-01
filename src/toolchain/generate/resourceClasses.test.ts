@@ -3,10 +3,10 @@ import * as ts from "typescript";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
-import {GENERATED_CONFIG_FILE, GENERATED_SCHEMAS_FILE} from "../projectLayout";
+import {GENERATED_RESOURCES_FILE, GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {ENGINE_KEEPING_PROGRAM_HOST, programOf, withProject} from "../testing/projectFixture";
 import type {ProjectFiles} from "../testing/projectFixture";
-import {CONFIG_GENERATED_HEADER, CONFIG_GENERATOR} from "./configClasses";
+import {RESOURCES_GENERATED_HEADER, RESOURCES_GENERATOR} from "./resourceClasses";
 import {UNREADABLE_RESOURCE_ASSET_WARNING} from "./resourceAssets";
 import {checkGeneratedFiles, writeGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles} from "./generatedFiles";
@@ -32,12 +32,12 @@ function configProject(schema: JsonObject | undefined, fields: JsonObject, types
 }
 
 function generateFixture(files: ProjectFiles): GeneratorOutput {
-    return withProject(files, project => CONFIG_GENERATOR.generate(project.sources()));
+    return withProject(files, project => RESOURCES_GENERATOR.generate(project.sources()));
 }
 
 function configLines(files: ProjectFiles): string[] {
     const output = generateFixture(files);
-    expect(output.sources.map(source => source.file)).toEqual([GENERATED_CONFIG_FILE]);
+    expect(output.sources.map(source => source.file)).toEqual([GENERATED_RESOURCES_FILE]);
     return output.sources[0].source.split(LINE_BREAK);
 }
 
@@ -55,7 +55,7 @@ function sourceOf(generated: GeneratedFiles, file: string): string {
 }
 
 function diagnosticsOf(folder: string): string[] {
-    const file = join(folder, GENERATED_CONFIG_FILE);
+    const file = join(folder, GENERATED_RESOURCES_FILE);
     const program = programOf([file]);
     return ts.getPreEmitDiagnostics(program, program.getSourceFile(file)).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, LINE_BREAK));
 }
@@ -74,10 +74,10 @@ const EVERY_KIND_FIELDS = {
     curve: {base: 1, max: null}, spare: null, hud: {label: "HUD", size: 2}, tints: ["#000001"], waves: [{count: 4, curve: {base: 2, max: 9}}], grid: [[1, null], []],
 };
 
-describe("config generator", () => {
+describe("resources generator", () => {
     test("emits enums, then struct and resource classes whose fields start at their kind defaults", () => {
         expect(configLines(configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES))).toEqual([
-            CONFIG_GENERATED_HEADER,
+            RESOURCES_GENERATED_HEADER,
             'import {Resource} from "@jsengine/engine/core";',
             'import {Vec2, Vec3, Vec4} from "@jsengine/engine/math";',
             'import {Color, TextColor} from "@jsengine/engine/rendering";',
@@ -178,24 +178,24 @@ describe("config generator", () => {
         expect(failureOf({...configProject({speed: "number"}, {speed: 1}), [CONFIG_PATH]: asset("Other", {speed: "number"}, {speed: 1})}))
             .toBe(`${CONFIG_PATH} holds a Other, but the project manifest binds it as GameConfig`);
         expect(failureOf(configProject({display: "UiDisplaySettings"}, {display: {}}))).toBe(`Data asset "${CONFIG_PATH}": schema.display: "UiDisplaySettings" is not a field kind, names no entry in types and is no engine enum`);
-        expect(failureOf(configProject({spawn: "Vec3"}, {spawn: {x: 1}}, {Vec3: {x: "number"}}))).toBe(`${CONFIG_PATH} declares the config type Vec3, which the engine already declares`);
+        expect(failureOf(configProject({spawn: "Vec3"}, {spawn: {x: 1}}, {Vec3: {x: "number"}}))).toBe(`${CONFIG_PATH} declares the resource type Vec3, which the engine already declares`);
         expect(failureOf(configProject({hud: {size: "integer"}}, {hud: {size: 1}}, {GameConfigHud: {size: "integer"}})))
-            .toBe(`${CONFIG_PATH} declares the config type GameConfigHud, which ${CONFIG_PATH} already declares`);
+            .toBe(`${CONFIG_PATH} declares the resource type GameConfigHud, which ${CONFIG_PATH} already declares`);
     });
 });
 
-describe("config classes in the schema list", () => {
-    const SCRIPT = `import {GameConfig} from "../generated/config";\nexport const configType = GameConfig;\n`;
+describe("resource classes in the schema list", () => {
+    const SCRIPT = `import {GameConfig} from "../generated/resources";\nexport const configType = GameConfig;\n`;
 
     test("the schema list derives the config resource's entry from the generated classes, in the same run", () => {
         const files = {...configProject({speed: "number", hud: {size: "integer"}}, {speed: 2, hud: {size: 1}}), "scripts/uses.ts": SCRIPT};
         withProject(files, ({folder}) => {
             const generated = checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST);
             const schemas = sourceOf(generated, GENERATED_SCHEMAS_FILE);
-            expect(schemas.includes('import {GameConfig, GameConfigHud} from "./config";')).toBe(true);
+            expect(schemas.includes('import {GameConfig, GameConfigHud} from "./resources";')).toBe(true);
             expect(schemas.includes('{kind: "resource", ctor: GameConfig, name: "GameConfig", fields: [')).toBe(true);
             expect(schemas.includes('{key: "hud", kind: "struct", typeName: "GameConfigHud", create: () => new GameConfigHud(), fields: [')).toBe(true);
-            expect(sourceOf(generated, GENERATED_CONFIG_FILE).startsWith(CONFIG_GENERATED_HEADER)).toBe(true);
+            expect(sourceOf(generated, GENERATED_RESOURCES_FILE).startsWith(RESOURCES_GENERATED_HEADER)).toBe(true);
         });
     });
 
@@ -203,7 +203,7 @@ describe("config classes in the schema list", () => {
         const handWritten = `import {Resource} from "@jsengine/engine/core";\nexport class GameConfig extends Resource {\n    public speed = 0;\n}\n`;
         const files = {...configProject({speed: "number"}, {speed: 2}), "scripts/gameConfig.ts": handWritten};
         withProject(files, ({folder}) => {
-            expect(() => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST)).toThrow(`GameConfig is defined by both ${GENERATED_CONFIG_FILE} (from a resource file's schema) and scripts/gameConfig.ts; delete the hand-written class`);
+            expect(() => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST)).toThrow(`GameConfig is defined by both ${GENERATED_RESOURCES_FILE} (from a resource file's schema) and scripts/gameConfig.ts; delete the hand-written class`);
         });
     });
 });

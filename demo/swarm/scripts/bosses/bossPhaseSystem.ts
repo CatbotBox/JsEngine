@@ -2,8 +2,8 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@js
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Boss, BossPhase} from "./bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import type {BossesConfig} from "../../generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
+import type {BossesConfig} from "../../generated/resources";
 import {WaveSystem} from "../waves/waveSystem";
 import {bossStatsOf} from "./bossWaves";
 

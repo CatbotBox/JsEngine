@@ -4,8 +4,8 @@ import {BeforeTranslationSystemGroup, NetworkRoles, PlaySessions, System} from "
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Velocity} from "@jsengine/engine/motion";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig} from "../../generated/config";
-import type {EngineSound} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {EngineSound} from "../../generated/resources";
 import {isAlive, NO_PLAYER, Tank} from "../components";
 import {EFFECTS_BUS} from "./tankSoundPlayer";
 import {simulationRunning} from "../flow/runPhases";

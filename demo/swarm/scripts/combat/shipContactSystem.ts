@@ -5,7 +5,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Ship} from "../player/shipComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {reportTeamRun} from "../progress/teamRunReport";
 import {isServerHost, presentsEffects} from "../session";
 import {playGameOverSound} from "../audio/sounds";

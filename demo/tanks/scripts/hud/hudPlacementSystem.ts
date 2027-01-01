@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import {Camera, coveredScreenEdgesOf, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSize} from "@jsengine/engine/rendering";
 import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {TanksHud} from "./hudComponents";
 
 const HALF = 0.5;

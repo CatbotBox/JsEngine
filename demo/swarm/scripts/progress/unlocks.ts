@@ -1,5 +1,5 @@
-import {UnlockKind} from "../../generated/config";
-import type {BossKind, SwarmConfig, UnlockCondition} from "../../generated/config";
+import {UnlockKind} from "../../generated/resources";
+import type {BossKind, SwarmConfig, UnlockCondition} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import type {SwarmUnlocks} from "./saveDocuments";
 

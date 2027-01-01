@@ -4,7 +4,7 @@ import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {NO_AUGMENT_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {presentsEffects} from "../session";
 import {SwarmGameFlowSystem} from "../flow/gameFlowSystem";
 import {offerAugments} from "./augmentOffers";

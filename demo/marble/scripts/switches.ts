@@ -6,7 +6,7 @@ import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {FloorSwitch, LATCHING_SWITCH_MS} from "./pieceComponents";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 
 const RUN_OUT_MS = 0;
 const NO_TICKS = 0;

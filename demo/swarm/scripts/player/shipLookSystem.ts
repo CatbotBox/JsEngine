@@ -4,7 +4,7 @@ import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {HIDDEN_OPACITY} from "../componentConventions";
 import {Ship} from "./shipComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {isPlayPhase} from "../session";
 import {TurningArt} from "../looks/turningArt";
 import {isShipModel} from "../flow/runOptions";

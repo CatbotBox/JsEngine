@@ -8,7 +8,7 @@ import {CONFIG_FILE} from "./configFile";
 import {ShopPageSystem} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {clickedArrowStep, sideStepsOf} from "./stepArrows";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 
 const PREFAB_FIELD = "ShopConfig.howToPlay.prefab";
 const PANELS = {panel: ShopHowToPlay};

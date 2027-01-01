@@ -8,7 +8,7 @@ import {sceneEntitiesInCreationOrder} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
 import {UiText} from "../../src/engine/ui";
 import {Coin} from "../../docs/examples/first-game-blueprints/generated/blueprints/coin";
-import {Score} from "../../docs/examples/first-game-blueprints/generated/config";
+import {Score} from "../../docs/examples/first-game-blueprints/generated/resources";
 import {DOCS_FOLDER, runExampleOnCells, stopExampleWorlds} from "./exampleRun";
 import type {ExampleRun} from "./exampleRun";
 

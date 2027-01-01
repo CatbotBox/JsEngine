@@ -1,6 +1,6 @@
 import {NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {Demo3dState} from "../generated/config";
+import {Demo3dState} from "../generated/resources";
 import type {ModelCatalog} from "./modelCatalog";
 
 export const NO_SHOWCASE_LIGHT = -1;

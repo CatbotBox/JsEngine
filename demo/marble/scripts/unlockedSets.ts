@@ -1,4 +1,4 @@
-import type {MarbleConfig} from "../generated/config";
+import type {MarbleConfig} from "../generated/resources";
 import {levelInSetSlot, NO_LEVEL} from "./levelSets";
 import {isLevelUnlocked} from "./progress";
 import type {MarbleProgressData} from "./saveDocument";

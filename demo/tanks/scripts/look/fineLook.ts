@@ -3,8 +3,8 @@ import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/ne
 import {EntityQuery} from "@jsengine/engine/core";
 import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {TankModel} from "../../generated/config";
-import type {PowerUpKind, TanksConfig} from "../../generated/config";
+import {TankModel} from "../../generated/resources";
+import type {PowerUpKind, TanksConfig} from "../../generated/resources";
 import {BOT_TEAM, isAlive, NO_PLAYER, Tank} from "../components";
 import type {Crate, Shell} from "../components";
 import {directionIndexOf, headingToward} from "../directions";

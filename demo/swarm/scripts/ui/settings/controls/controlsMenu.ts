@@ -6,7 +6,7 @@ import {enabledMenuButtonOf} from "@jsengine/engine/ui/gameMenu";
 import {closeUiModal, UiFocus, UiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../../generated/inputActions";
-import {SwarmConfig} from "../../../../generated/config";
+import {SwarmConfig} from "../../../../generated/resources";
 import {playUiConfirmSound, playUiNavigateSound} from "../../../audio/cueSounds";
 import {AssignmentResult} from "../../../input/controls/controlChanges";
 import {assignSwarmControl, resetSwarmControls} from "../../../input/controls/swarmControls";

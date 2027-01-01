@@ -2,7 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {UiListSelection} from "@jsengine/engine/ui";
 import {NO_ITEM} from "./goods";
 import {soldItemsOf} from "./shopUpgrades";
-import {ShopConfig, ShopState} from "../generated/config";
+import {ShopConfig, ShopState} from "../generated/resources";
 
 const FIRST_SELECTED = 0;
 

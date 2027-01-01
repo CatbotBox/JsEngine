@@ -2,8 +2,8 @@ import {PEOPLE_FILE} from "./configFile";
 import {listPriceOf, requireItemNamed, stockOf} from "./goods";
 import {requireMannerNamed} from "./manners";
 import {shelfCapacityOf} from "./shopUpgrades";
-import {RegularNotes} from "../generated/config";
-import type {GoodsCount, Regular, ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {RegularNotes} from "../generated/resources";
+import type {GoodsCount, Regular, ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 export const NO_REGULAR = -1;
 

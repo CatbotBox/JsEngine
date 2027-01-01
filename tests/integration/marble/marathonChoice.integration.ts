@@ -1,8 +1,8 @@
 import {GamepadButton, Key, PointerKind} from "../../../src/engine/input";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
-import {MarbleMarathon, MarbleMedal, MarblePhase, TitlePanel} from "../../../demo/marble/generated/config";
-import type {MarbleConfig} from "../../../demo/marble/generated/config";
+import {MarbleMarathon, MarbleMedal, MarblePhase, TitlePanel} from "../../../demo/marble/generated/resources";
+import type {MarbleConfig} from "../../../demo/marble/generated/resources";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {EVERY_SET, marathonFirstLevel, marathonMedalTimes, marathonName} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";

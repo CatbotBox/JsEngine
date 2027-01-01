@@ -10,7 +10,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {copyPixelFrame} from "../../../src/backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../../src/backends/pixels/pixelFrame";
 import type {PixelPresenter} from "../../../src/backends/pixels/pixelPresenter";
-import {MarbleMedal} from "../../../demo/marble/generated/config";
+import {MarbleMedal} from "../../../demo/marble/generated/resources";
 import {UNKNOWN_RUN} from "../../../demo/marble/scripts/rankedRuns";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";

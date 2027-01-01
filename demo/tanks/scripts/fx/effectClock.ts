@@ -1,5 +1,5 @@
 import type {World} from "@jsengine/engine/core";
-import {TanksState} from "../../generated/config";
+import {TanksState} from "../../generated/resources";
 import {isSolo} from "../session";
 import {HitStop} from "./hitStop";
 

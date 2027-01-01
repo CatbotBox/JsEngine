@@ -10,7 +10,7 @@ import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {NETWORK_POSITION_STEP_UNITS, NETWORK_TIMER_STEP_MS, Ship} from "./shipComponents";
 import {SwarmArena} from "../arena/arena";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {isNetworked, isPlayPhase, simulationStepMs, snappedTo} from "../session";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 

@@ -1,6 +1,6 @@
 import type {World} from "../../../src/engine/core";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, VisitForm, Wince} from "../../../demo/shopkeeper/generated/config";
-import type {GoodsCount, Upgrade} from "../../../demo/shopkeeper/generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, VisitForm, Wince} from "../../../demo/shopkeeper/generated/resources";
+import type {GoodsCount, Upgrade} from "../../../demo/shopkeeper/generated/resources";
 import {CustomerMood} from "../../../demo/shopkeeper/scripts/components";
 import {difficultyOf} from "../../../demo/shopkeeper/scripts/runOptions";
 import {countOf, listPriceOf, missingGoodsOf, stockOf, supplierCostOf} from "../../../demo/shopkeeper/scripts/goods";

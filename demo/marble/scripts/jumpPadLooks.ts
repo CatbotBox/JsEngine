@@ -8,8 +8,8 @@ import {LocalPosition, LocalScale, Parent} from "@jsengine/engine/translation";
 import {fullEffectsShown} from "./effectsLevel";
 import {JumpPadSystem} from "./jumpPads";
 import {JumpPad, JumpSpring} from "./pieceComponents";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {JumpPads} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {JumpPads} from "../generated/resources";
 
 const SETTLED_MS = 0;
 const WHOLE = 1;

@@ -1,5 +1,5 @@
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import type {StageConfig, StarsText} from "../../generated/config";
+import type {StageConfig, StarsText} from "../../generated/resources";
 
 export interface StageStars {
     readonly cleared: boolean;

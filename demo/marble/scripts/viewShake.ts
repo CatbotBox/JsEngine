@@ -1,8 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {screenShakeFraction} from "./effectsLevel";
 import {fractionBetween} from "./fractions";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {ShakeKick} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {ShakeKick} from "../generated/resources";
 
 const NO_SHAKE = 0;
 const FULL_STRENGTH = 1;

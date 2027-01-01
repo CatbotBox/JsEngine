@@ -2,7 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {leaderboardSettingsOf, playerNameText, shownLeaderboardOf} from "@jsengine/engine/leaderboards";
 import {formatHudText, UiButton, writeUiText} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {HighScoreMode} from "../../progress/highScores";
 import {titleScoreText} from "../../progress/highScoreText";
 import {swarmProgressOf} from "../../progress/progress";

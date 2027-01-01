@@ -1,7 +1,7 @@
 import {Key} from "../../../src/engine/input";
 import {Quaternions, Vec} from "../../../src/engine/math";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
-import {MarbleSettings} from "../../../demo/marble/generated/config";
+import {MarbleSettings} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";

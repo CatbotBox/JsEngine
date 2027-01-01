@@ -2,7 +2,7 @@ import {wrappedIndex} from "@jsengine/engine/math";
 import {LotRow} from "./components";
 import {listPriceOf, NO_ITEM} from "./goods";
 import {largestLotsOf, lastYearGoldOf, lotOnShelfOf} from "./townFair";
-import type {FairLot, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import type {FairLot, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 const FIRST = 0;
 const NONE = 0;

@@ -5,7 +5,7 @@ import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepad
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {HALF} from "../../../src/engine/math/units";

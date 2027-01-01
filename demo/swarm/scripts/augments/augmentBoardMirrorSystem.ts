@@ -7,7 +7,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {NO_AUGMENT_CHOICE, Ship} from "../player/shipComponents";
 import {SwarmAugment} from "./augmentComponents";
 import {UNSEEN_COUNT} from "../componentConventions";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {ScoreboardMirrorSystem} from "../flow/scoreboardMirrorSystem";
 import {ShipCommandSystem} from "../player/shipCommandSystem";

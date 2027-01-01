@@ -13,7 +13,7 @@ import {racingGhost} from "./ghostSplits";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {marbleProgressOf} from "./progress";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/resources";
 
 const GHOST_PREFAB_FIELD = "MarbleConfig.ghostRace.prefab";
 const NO_GHOST_MS = 0;

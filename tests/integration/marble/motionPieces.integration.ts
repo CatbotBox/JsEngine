@@ -1,5 +1,5 @@
 import {Key} from "../../../src/engine/input";
-import {MarbleSettings} from "../../../demo/marble/generated/config";
+import {MarbleSettings} from "../../../demo/marble/generated/resources";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleTip, MarbleTipSystem} from "../../../demo/marble/scripts/tips";
 import type {MarbleDriver, Waypoint} from "../../support/marble/driver";

@@ -1,6 +1,6 @@
 import {LifetimeSystem} from "@jsengine/engine/motion";
 import {simulationStepMs} from "../session";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {SwarmMotionSystem} from "./motionSystem";
 

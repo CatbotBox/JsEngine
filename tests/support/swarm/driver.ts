@@ -10,7 +10,7 @@ import {nodePlatform} from "../../../src/hosts/terminal";
 import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
-import {SwarmConfig, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmState} from "../../../demo/swarm/generated/resources";
 import {particlesOf} from "../../../src/engine/particles";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import {seededSwarmFiles} from "../demoFrameHashLaunch";

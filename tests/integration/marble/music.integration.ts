@@ -4,7 +4,7 @@ import {audioClipPreloadsByDefault} from "../../../src/engine/audio/audioClipSid
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {nodePlatform} from "../../../src/hosts/terminal";
-import {MarbleMarathon} from "../../../demo/marble/generated/config";
+import {MarbleMarathon} from "../../../demo/marble/generated/resources";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {FRAME_MS} from "../../support/marble/driver";

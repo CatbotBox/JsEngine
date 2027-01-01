@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {NO_AUDIO_VOICE} from "@jsengine/engine/audio";
 import type {AudioVoice} from "@jsengine/engine/audio";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {augmentsOwned} from "../augments/augmentPicks";
 import {onLastLife} from "../ui/hud/hudValues";
 import {swarmProgressOf} from "../progress/progress";

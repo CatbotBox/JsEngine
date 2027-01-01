@@ -5,7 +5,7 @@ import {GamepadButton, Key, NO_MODIFIERS, PointerKind} from "../../../src/engine
 import {NOT_IN_TREE, UiFocus, UiRect, UiTreeIndex} from "../../../src/engine/ui";
 import {HALF} from "../../../src/engine/math/units";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
 import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";

@@ -10,7 +10,7 @@ import {backendTypeNames} from "../../src/toolchain/generate/reachability";
 import {SWARM_PROJECT} from "../../tests/support/demoProjects";
 import {seededSwarmFiles} from "../../tests/support/demoFrameHashLaunch";
 import {pinSwarmPerfLoad, SWARM_PERF_WAVE} from "../../tests/support/swarm/perfLoad";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/resources";
 import {FRAME_MS, pendingWorkSettled} from "./benchScene";
 import type {BenchScene, MeasuredGame} from "./benchScene";
 import type {BenchBackend} from "./benchOutput";

@@ -2,7 +2,7 @@ import {lerpPackedRgb} from "@jsengine/engine/animation";
 import type {Color} from "@jsengine/engine/rendering";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {UiRichTextFont} from "@jsengine/engine/ui/richText";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {hasDarkLetters, lettersOn} from "./liveColour";
 
 export type KeyPlace = "code" | "sentence";

@@ -10,8 +10,8 @@ import {Bumper, Marble} from "./components";
 import {fullEffectsShown} from "./effectsLevel";
 import {MarbleAudioSystem} from "./marbleAudio";
 import {startShake} from "./viewShake";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {Bumpers} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {Bumpers} from "../generated/resources";
 import {BoostPadSystem} from "./boostPads";
 
 const SETTLED_MS = 0;

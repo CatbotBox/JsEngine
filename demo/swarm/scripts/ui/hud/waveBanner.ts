@@ -1,6 +1,6 @@
 import {formatHudLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {SwarmConfig, SwarmState} from "../../../generated/config";
+import type {SwarmConfig, SwarmState} from "../../../generated/resources";
 import {bossKindAt, bossStatsOf, isBossWave} from "../../bosses/bossWaves";
 
 const NO_INCOMING_LINE = "";

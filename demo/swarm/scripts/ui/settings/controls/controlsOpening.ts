@@ -3,7 +3,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {UiModal} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../../../generated/config";
+import {SwarmConfig} from "../../../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../../../session";
 
 const CONTROLS_PREFAB_FIELD = "SwarmConfig.menu.controls.prefab";

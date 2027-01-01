@@ -1,4 +1,4 @@
-import {EffectLook, TankModel} from "../../demo/tanks/generated/config";
+import {EffectLook, TankModel} from "../../demo/tanks/generated/resources";
 import {ArtCanvas} from "../../demo/tanks/scripts/art/artCanvas";
 import {ArtNoise} from "../../demo/tanks/scripts/art/artNoise";
 import {ARENA_THEMES} from "../../demo/tanks/scripts/art/arenaThemes";

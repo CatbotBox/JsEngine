@@ -6,7 +6,7 @@ import {BrightMeshes} from "./brightMeshes";
 import {BumperCapPart} from "./lookComponents";
 import {PieceLookSystem} from "./pieceLookSystem";
 import {spawnRipple} from "./ripples";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 
 const WHOLE = 1;
 const FLOOR_LIFT_UNITS = 0.015;

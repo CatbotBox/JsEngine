@@ -1,6 +1,6 @@
 import type {RandomSource} from "../../../../src/engine/math";
-import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/config";
-import type {ShopConfig, ShopPeople} from "../../../../demo/shopkeeper/generated/config";
+import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/resources";
+import type {ShopConfig, ShopPeople} from "../../../../demo/shopkeeper/generated/resources";
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
 import {mostProfitableLot, upgradePaidByLot} from "./fairLots";
 import type {LotPlan} from "./fairLots";

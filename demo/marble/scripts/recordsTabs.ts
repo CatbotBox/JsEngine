@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiFocus} from "@jsengine/engine/ui";
 import {UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {RecordsTab} from "./menuComponents";
 import {MarbleMenuSelectionSystem} from "./menuSelection";
 

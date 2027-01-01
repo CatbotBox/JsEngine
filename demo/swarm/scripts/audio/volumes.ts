@@ -1,7 +1,7 @@
 import {AudioMixer} from "@jsengine/engine/audio";
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {MUSIC_BUS} from "./music";
 import {EFFECTS_BUS} from "./soundPlayback";
 

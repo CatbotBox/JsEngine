@@ -6,7 +6,7 @@ import {FULL_TURN_RAD, seededRandomOf} from "@jsengine/engine/math";
 import type {Random} from "@jsengine/engine/math";
 import {Dasher, Spitter, Splitter, Weaver} from "./enemyKindComponents";
 import {Enemy, Scatter} from "./enemyComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {difficultyOf, scaledHitPoints} from "../flow/runOptions";
 

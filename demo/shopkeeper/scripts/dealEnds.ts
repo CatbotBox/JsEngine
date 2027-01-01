@@ -4,8 +4,8 @@ import {CustomerMood} from "./components";
 import type {Customer} from "./components";
 import {saveShop} from "./shopSave";
 import {playShopSound} from "./shopSounds";
-import {ShopConfig, ShopState} from "../generated/config";
-import type {Visit} from "../generated/config";
+import {ShopConfig, ShopState} from "../generated/resources";
+import type {Visit} from "../generated/resources";
 
 const NO_TIME = 0;
 

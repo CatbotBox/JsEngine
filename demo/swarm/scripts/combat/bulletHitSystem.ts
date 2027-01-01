@@ -5,7 +5,7 @@ import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/e
 import {LocalToWorld, MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "@jsengine/engine/translation";
 import {Bullet, Explosive, Needle} from "./combatComponents";
 import {Enemy} from "../enemies/enemyComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {presentsEffects} from "../session";
 import {playBurstSound, playHitSounds} from "../audio/sounds";
 import {KillCause, scoreKill} from "../fx/killScoring";

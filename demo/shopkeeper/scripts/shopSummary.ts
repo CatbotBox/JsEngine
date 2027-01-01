@@ -13,8 +13,8 @@ import {daysText, itemName, NO_RECORD, profitToday, rentDueOn, signedGold} from 
 import {availableUpgradesOf, ownedUpgradesOf} from "./shopUpgrades";
 import {specialToday} from "./specialDays";
 import {fairResultLineOf} from "./townFair";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
-import type {DayNotes, Difficulty, RunTotals} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
+import type {DayNotes, Difficulty, RunTotals} from "../generated/resources";
 
 const RANK_NUMBER_OFFSET = 1;
 const PERCENT = 100;

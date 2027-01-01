@@ -1,4 +1,4 @@
-import type {BossKind, SwarmState} from "../../generated/config";
+import type {BossKind, SwarmState} from "../../generated/resources";
 
 export interface RunRecord {
     ship: string;

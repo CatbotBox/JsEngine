@@ -6,7 +6,7 @@ import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, showUiNode, UiButton, UiFocus, UiTextMetricsWatch, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {fineArtOf} from "../../art/tanksArt";
 import {PlateStyle} from "../../art/plateArt";
 import {difficultyAt} from "../../campaign";

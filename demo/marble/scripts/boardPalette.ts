@@ -7,8 +7,8 @@ import {levelSetOf} from "./levelSets";
 import {LevelSelect, NO_SET_CHOSEN, TitlePage} from "./menuComponents";
 import {SwitchGate} from "./pieceComponents";
 import {MarbleTitleSystem} from "./titleMenu";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {LevelSetLook, LevelSetPalette} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {LevelSetLook, LevelSetPalette} from "../generated/resources";
 
 const BACKDROP_ROWS = {write: {backdrop: Backdrop, mesh: RenderMesh}};
 const SELECT_ROWS = {read: {select: LevelSelect}};

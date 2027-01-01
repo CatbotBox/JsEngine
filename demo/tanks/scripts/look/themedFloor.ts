@@ -1,4 +1,4 @@
-import type {LookConfig} from "../../generated/config";
+import type {LookConfig} from "../../generated/resources";
 import {ARENA_THEMES} from "../art/arenaThemes";
 import type {ArenaTheme} from "../art/arenaThemes";
 import {mixedRgb, scaledRgb} from "./pixelCanvas";

@@ -7,8 +7,8 @@ import {expect, finishSwarmTest, gamepadChannelWarningCount, log} from "../../su
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
-import type {VariedSound} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
+import type {VariedSound} from "../../../demo/swarm/generated/resources";
 import {SWARM_PERF_WAVE} from "../../support/swarm/perfLoad";
 import {MAX_HIT_SOUNDS_PER_FRAME} from "../../../demo/swarm/scripts/audio/sounds";
 import {shockwaveFor} from "../../../demo/swarm/scripts/fx/effects";

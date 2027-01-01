@@ -1,7 +1,7 @@
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {playUiConfirmSound, playUiNavigateSound} from "./cueSounds";
 
 export class SwarmMenuSoundSystem extends System {

@@ -11,8 +11,8 @@ import {MarbleAudioSystem} from "./marbleAudio";
 import {JumpPad} from "./pieceComponents";
 import {burstSparkles} from "./effectsLevel";
 import {startShake} from "./viewShake";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
-import type {JumpPads} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
+import type {JumpPads} from "../generated/resources";
 import {ConveyorSystem} from "./conveyors";
 
 const NO_CONTACTS = 0;

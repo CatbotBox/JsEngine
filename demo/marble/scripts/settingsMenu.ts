@@ -4,7 +4,7 @@ import {SettingRow, SettingRowsSystem} from "@jsengine/engine/gameSettings";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {showUiNode} from "@jsengine/engine/ui";
 import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarbleSettings, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleSettings, MarbleState} from "../generated/resources";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {MarblePauseSystem} from "./pauseMenu";
 import {loadedSettingsOf, SETTINGS_PREFAB_FIELD} from "./loadedSettings";

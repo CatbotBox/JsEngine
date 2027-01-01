@@ -18,8 +18,8 @@ import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {isGreatSale} from "./salePopup";
 import {auctionResultOf, bidderOf, fairCrowdOn} from "./townFair";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
-import type {FairCrowd, FairLot} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
+import type {FairCrowd, FairLot} from "../generated/resources";
 
 const PREFAB_FIELD = "ShopConfig.auctionPrefab";
 const PANELS = {panel: ShopAuctionPage};

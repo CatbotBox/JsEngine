@@ -3,7 +3,7 @@ import type {VariedSound} from "@jsengine/engine/audio";
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {asFloat32Array, Vec3} from "@jsengine/engine/math";
-import {TanksConfig, TanksPhase} from "../../generated/config";
+import {TanksConfig, TanksPhase} from "../../generated/resources";
 import {soloPhaseOf} from "../flow/runPhases";
 
 export const EFFECTS_BUS = "sfx";

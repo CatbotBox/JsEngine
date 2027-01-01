@@ -6,7 +6,7 @@ import {ShopPauseSystem} from "./pauseMenu";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

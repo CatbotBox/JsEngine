@@ -9,7 +9,7 @@ import {ShopPageSystem} from "./menuPage";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
 import {crowdLineOf, isFairEve} from "./townFair";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
 
 const PREFAB_FIELD = "ShopConfig.fairLetterPrefab";
 const PANELS = {panel: ShopFairLetter};

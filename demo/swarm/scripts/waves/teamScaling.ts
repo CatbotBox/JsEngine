@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
-import {SwarmConfig, SwarmState} from "../../generated/config";
-import type {CoopPlayerScalingConfig} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
+import type {CoopPlayerScalingConfig} from "../../generated/resources";
 
 const SINGLE_SCALE = 1;
 const ONE_PLAYER = 1;

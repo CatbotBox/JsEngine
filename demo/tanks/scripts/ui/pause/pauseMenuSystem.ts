@@ -9,7 +9,7 @@ import {formatHudText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {GameMenu} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig, TanksState} from "../../../generated/config";
+import {TanksConfig, TanksState} from "../../../generated/resources";
 import {currentArenaOf} from "../../campaign";
 import {isCoop, isSolo, isVersus, playsCampaign, playsSurvival, TANKS_CONFIG_FILE} from "../../session";
 import {waveNumberOf} from "../../survival/survivalWaves";

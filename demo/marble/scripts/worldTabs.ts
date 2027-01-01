@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {Int} from "@jsengine/engine/scene";
 import {UiBox, UiText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 import {MarbleLookPartSystem} from "./lookParts";
 import {LevelSelect} from "./menuComponents";

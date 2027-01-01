@@ -3,8 +3,8 @@ import {System} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
 import {playEffect} from "./effectSounds";
-import {MarbleConfig} from "../generated/config";
-import type {MarbleSounds} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
+import type {MarbleSounds} from "../generated/resources";
 
 function soundOf(sounds: MarbleSounds, cue: MenuCue): VariedSound | undefined {
     switch (cue) {

@@ -4,8 +4,8 @@ import {wrappedIndex} from "@jsengine/engine/math";
 import {saveDataOf} from "@jsengine/engine/saveData";
 import {hasEarnedGoal} from "./shopGoals";
 import {DECOR_DOCUMENT} from "./shopSave";
-import {ShopConfig} from "../generated/config";
-import type {DecorOption, DecorSlot} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
+import type {DecorOption, DecorSlot} from "../generated/resources";
 
 const USUAL_OPTION = 0;
 

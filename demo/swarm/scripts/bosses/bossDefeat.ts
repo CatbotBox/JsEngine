@@ -4,7 +4,7 @@ import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import {SphereCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {ExplosionChain} from "./bossComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {isNetworked} from "../session";
 import {playBossDefeatedSound} from "../audio/sounds";
 import {startHitStop} from "../fx/impactFeel";

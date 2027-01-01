@@ -7,7 +7,7 @@ import {disc, line, ring} from "./artKit";
 import {mixedRgb} from "../look/pixelCanvas";
 import {paintParts} from "./artParts";
 import type {ArtFrame, ArtPart} from "./artParts";
-import {TankModel} from "../../generated/config";
+import {TankModel} from "../../generated/resources";
 import {LINK_UNITS, TANK_BLUEPRINTS} from "./tankBlueprints";
 import {tankDamageParts, WRECK_TURRET_SHIFT, wreckParts} from "./tankDamage";
 

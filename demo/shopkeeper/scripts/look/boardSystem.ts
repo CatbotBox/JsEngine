@@ -5,7 +5,7 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_LOOKS, UiButton, UiDrawListSystem, UiImage, UiLayoutSystem, uiLookOf, UiRect, UiSize} from "@jsengine/engine/ui";
 import {boxPaintOf, installUiBoxPaint, UI_HAIRLINE_EDGES} from "@jsengine/engine/ui/boxPaint";
-import {ShopConfig} from "../../generated/config";
+import {ShopConfig} from "../../generated/resources";
 import {BoardSide, ShopBoard} from "../components";
 import {boardPicture} from "./boardPicture";
 

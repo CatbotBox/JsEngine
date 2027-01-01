@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
-import {MarbleMedal, MarbleRecord} from "../generated/config";
-import type {MarbleConfig, MarbleState} from "../generated/config";
+import {MarbleMedal, MarbleRecord} from "../generated/resources";
+import type {MarbleConfig, MarbleState} from "../generated/resources";
 import {playEffect} from "./effectSounds";
 
 const NO_MS = 0;

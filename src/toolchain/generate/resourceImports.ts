@@ -30,9 +30,9 @@ const ENGINE_NAMES: ReadonlyMap<string, EngineName> = new Map<string, EngineName
     ...[...ENGINE_ASSET_VALUE_SOURCES.values()].map(source => [source.name, {entryPoint: source.entryPoint, mode: "type"}] as const),
 ]);
 
-export const RESERVED_CONFIG_NAMES: readonly string[] = [...ENGINE_NAMES.keys(), "Object", "Number"];
+export const RESERVED_RESOURCE_NAMES: readonly string[] = [...ENGINE_NAMES.keys(), "Object", "Number"];
 
-export class ConfigImports {
+export class ResourceImports {
     private readonly used = new Map<string, EngineName>();
 
     public constructor(private readonly repoRoot: string) {

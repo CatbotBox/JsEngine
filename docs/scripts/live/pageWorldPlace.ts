@@ -1,6 +1,6 @@
 import type {Component, Entity, World} from "@jsengine/engine/core";
 import {NO_TAB_STOP, UiBox, UiFocusable, UiInteractable, UiLayout, UiOffset, UiText} from "@jsengine/engine/ui";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {Ink} from "../look/ink";
 import {buttonColumnsOf} from "../look/textWidth";
 import type {FontWidths} from "../look/textWidth";

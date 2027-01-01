@@ -15,7 +15,7 @@ import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memory
 import {UiFocus, UiTextField} from "../../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import type {TerminalSize} from "../../../src/hosts/terminal";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {SwarmRunRequests} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {seededSwarmFiles} from "../demoFrameHashLaunch";
 import {pendingWorkSettled} from "../demoFrameHashScripts";

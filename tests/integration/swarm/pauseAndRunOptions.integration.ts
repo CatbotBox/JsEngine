@@ -5,7 +5,7 @@ import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmConfig} from "../../../demo/swarm/generated/config";
+import {SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {NO_PLAYS, ONE_PLAY, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";

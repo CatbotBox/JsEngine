@@ -75,7 +75,7 @@ describe("the open blueprints", () => {
             return asked;
         };
         expect(["assets/score.asset.json", "scripts/coins.ts", OTHER_PATH, "jsengine.project.json"].map(asksAfter)).toEqual([true, true, true, true]);
-        expect(["scenes/main.scene.json", "sprites/coin.png", "generated/config.ts"].map(asksAfter)).toEqual([false, false, false]);
+        expect(["scenes/main.scene.json", "sprites/coin.png", "generated/resources.ts"].map(asksAfter)).toEqual([false, false, false]);
         await editors.whenSettled();
     });
 

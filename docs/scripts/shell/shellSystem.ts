@@ -6,7 +6,7 @@ import {drawsShapes, readerMetricsOf} from "../look/readerMetrics";
 import {writeInto} from "../look/writeInto";
 import {ReaderPageSystem} from "../page/pageSystem";
 import {pageTextsOf} from "../text/pageTexts";
-import {DocsReader} from "../../generated/config";
+import {DocsReader} from "../../generated/resources";
 import {readerOf} from "./reader";
 import type {Reader, ReaderPanel} from "./reader";
 import {ReaderSystem} from "./readerSystem";

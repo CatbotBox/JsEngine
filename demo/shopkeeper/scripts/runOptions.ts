@@ -1,8 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {wrappedIndex} from "@jsengine/engine/math";
 import {CONFIG_FILE} from "./configFile";
-import {ShopConfig, ShopState} from "../generated/config";
-import type {Difficulty} from "../generated/config";
+import {ShopConfig, ShopState} from "../generated/resources";
+import type {Difficulty} from "../generated/resources";
 
 export const NOT_LISTED = -1;
 

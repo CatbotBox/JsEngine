@@ -2,7 +2,7 @@ import {describe, expect, MemoryHostCommandPlayer, MemoryPlatform, test} from "@
 import {createSystems, World} from "@jsengine/engine/core";
 import {AUDIO_CHANNEL_NAME, AUDIO_SYSTEMS, AudioBus, AudioClip, AudioMixer, readAudioCommand} from "@jsengine/engine/audio";
 import {HostCommandReader, HostCommands} from "@jsengine/engine/hostCommands";
-import {TanksConfig, VariedSound} from "../../generated/config";
+import {TanksConfig, VariedSound} from "../../generated/resources";
 import {EFFECTS_BUS, TankSoundPlayer} from "./tankSoundPlayer";
 
 const ASKS = 3;

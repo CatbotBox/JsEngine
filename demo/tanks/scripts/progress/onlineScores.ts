@@ -1,8 +1,8 @@
 import {CoopRole, coopSessionOf} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import {leaderboardsOf} from "@jsengine/engine/leaderboards";
-import {TanksPhase} from "../../generated/config";
-import type {TanksState} from "../../generated/config";
+import {TanksPhase} from "../../generated/resources";
+import type {TanksState} from "../../generated/resources";
 import {isRunOver} from "../flow/runPhases";
 import {isSolo} from "../session";
 import type {HighScoreEntry} from "./highScores";

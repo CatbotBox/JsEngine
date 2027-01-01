@@ -6,8 +6,8 @@ import {AfterPhysicsSystemGroup, ContactEvents, PhysicsSettings} from "@jsengine
 import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {Marble} from "./components";
 import {FloorSurface, SurfaceKind} from "./pieceComponents";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
-import type {SurfaceTuning} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
+import type {SurfaceTuning} from "../generated/resources";
 import {MarbleFlowSystem} from "./marbleFlow";
 
 const FULL_STEER = 1;

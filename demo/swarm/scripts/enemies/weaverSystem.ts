@@ -2,7 +2,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import {Enemy} from "./enemyComponents";
 import {Weaver} from "./enemyKindComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {EnemyBehaviourSystem} from "./enemyBehaviourSystem";
 
 const POSITION_STRIDE = LocalPosition.f32Width;

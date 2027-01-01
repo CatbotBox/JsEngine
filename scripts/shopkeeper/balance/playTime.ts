@@ -1,5 +1,5 @@
 import {SECONDS_PER_MINUTE} from "../../../src/engine/math/units";
-import type {ShopConfig} from "../../../demo/shopkeeper/generated/config";
+import type {ShopConfig} from "../../../demo/shopkeeper/generated/resources";
 import type {VisitCounts} from "./runTypes";
 
 const WALKS_PER_CUSTOMER = 2;

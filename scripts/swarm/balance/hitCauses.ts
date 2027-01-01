@@ -6,8 +6,8 @@ import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Dasher, DasherPhase, Spitter, Splitter, Weaver} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
-import type {BossKind} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
+import type {BossKind} from "../../../demo/swarm/generated/resources";
 import {ShipContactSystem} from "../../../demo/swarm/scripts/combat/shipContactSystem";
 import {bossStatsOf} from "../../../demo/swarm/scripts/bosses/bossWaves";
 

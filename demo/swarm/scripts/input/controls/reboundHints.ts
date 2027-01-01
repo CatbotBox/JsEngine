@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {quittingOffered} from "@jsengine/engine/hostWindow";
 import {Key} from "@jsengine/engine/input";
-import {ControlHints, HintText, SwarmConfig} from "../../../generated/config";
+import {ControlHints, HintText, SwarmConfig} from "../../../generated/resources";
 import {projectInputActionNames} from "../../../generated/inputActions";
 import {controlCodeOf, controlCodesOf, shippedControlCodesOf} from "./boundActions";
 import type {SwarmControls} from "./boundActions";

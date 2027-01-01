@@ -4,8 +4,8 @@ import {NO_ITEM} from "./goods";
 import {happens} from "./picking";
 import {NO_REGULAR} from "./regulars";
 import {isQuiet, quietNews, rolledNewsFor} from "./shopEvents";
-import {DayNews} from "../generated/config";
-import type {ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {DayNews} from "../generated/resources";
+import type {ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 const NEXT_DAY = 1;
 const MOST_ROLLS = 20;

@@ -6,7 +6,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiBox, UiSize, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {HighScoreMode} from "../../progress/highScores";
 import {SWARM_CONFIG_FILE} from "../../session";
 import {showNode} from "../hud/hudLabels";

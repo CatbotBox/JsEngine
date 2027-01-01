@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {SCOREBOARD_FIELDS, SwarmScoreboard} from "./flowComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {SwarmHudSystem} from "../ui/hud/hud";
 import type {SystemCtor} from "@jsengine/engine/core";

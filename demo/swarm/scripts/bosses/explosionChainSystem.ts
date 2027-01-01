@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/e
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
 import {ExplosionChain} from "./bossComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {BossLookSystem} from "./bossLookSystem";
 import {playBurstSound} from "../audio/sounds";
 

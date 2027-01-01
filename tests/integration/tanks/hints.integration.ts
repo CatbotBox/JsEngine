@@ -15,8 +15,8 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TANKS_HINTS} from "../../support/tanks/controlHints";
-import {TanksPhase} from "../../../demo/tanks/generated/config";
-import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
+import {TanksPhase} from "../../../demo/tanks/generated/resources";
+import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/resources";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
 const FRAMES_PER_SECOND = 60;

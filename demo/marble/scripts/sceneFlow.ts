@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene} from "@jsengine/engine/scene";
-import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitleLanding} from "../generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitleLanding} from "../generated/resources";
 import {recordUnfinishedAttempt} from "./progress";
 
 export const MARBLE_CONFIG_FILE = "assets/config.asset.json";

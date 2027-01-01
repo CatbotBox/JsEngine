@@ -1,4 +1,4 @@
-import type {AugmentsConfig, SwarmConfig} from "../../generated/config";
+import type {AugmentsConfig, SwarmConfig} from "../../generated/resources";
 import {isBossWave} from "../bosses/bossWaves";
 
 const NO_CADENCE = 0;

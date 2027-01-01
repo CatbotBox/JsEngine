@@ -1,7 +1,7 @@
 import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {TanksConfig, TanksState} from "../generated/config";
+import {TanksConfig, TanksState} from "../generated/resources";
 import {BOT_TEAM, NO_PLAYER, Tank, TankRound} from "./components";
 import {isVersus} from "./session";
 import {runsArena} from "./flow/runPhases";

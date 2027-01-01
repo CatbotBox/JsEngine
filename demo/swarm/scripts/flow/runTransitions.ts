@@ -2,7 +2,7 @@ import {leaveCoop} from "@jsengine/engine/coop";
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {loadWorldScene, reloadDataAsset} from "@jsengine/engine/scene";
-import {SwarmState} from "../../generated/config";
+import {SwarmState} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";

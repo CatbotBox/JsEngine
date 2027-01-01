@@ -7,7 +7,7 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {KILLS, MAX_WAIT_FRAMES, NORMAL, PLAYER, SITE_FOLDER, startTanks} from "../../support/tanks/onlineTanks";
 import type {SentPost, TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
-import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/resources";
 import {FIRST_STAGE, runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
 import {RECORD_TABLES, RecordTable} from "../../../demo/tanks/scripts/progress/progress";
 import {leaderboardOf} from "../../../demo/tanks/scripts/progress/recordBoards";

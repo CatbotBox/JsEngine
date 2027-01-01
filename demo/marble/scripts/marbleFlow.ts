@@ -18,7 +18,7 @@ import {rumbleOnFall} from "./rumble";
 import {burstSparkles} from "./effectsLevel";
 import type {BurstOrigin} from "./effectsLevel";
 import {loadMarbleLevel} from "./sceneFlow";
-import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {JumpLandingMarkSystem} from "./jumpLandingMark";

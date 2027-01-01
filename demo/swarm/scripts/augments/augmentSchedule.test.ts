@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {augmentPicksAfterWave} from "./augmentSchedule";
 
 const FIRST_WAVE = 1;

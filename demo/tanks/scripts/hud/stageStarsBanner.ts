@@ -1,6 +1,6 @@
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {formatHudLines} from "@jsengine/engine/ui";
-import type {StageConfig, StarsText, TanksState} from "../../generated/config";
+import type {StageConfig, StarsText, TanksState} from "../../generated/resources";
 import {clearedStageStarsOf, starTextOf} from "../progress/stageStars";
 
 const FIRST_STAGE_NUMBER = 1;

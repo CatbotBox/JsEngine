@@ -16,8 +16,8 @@ import {MarbleFlowSystem} from "./marbleFlow";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {burstSparkles} from "./effectsLevel";
 import {startShake} from "./viewShake";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {FallFade, RespawnDrop} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {FallFade, RespawnDrop} from "../generated/resources";
 
 const GHOST_PREFAB_FIELD = "MarbleConfig.respawnDrop.ghostPrefab";
 const LANDED_MS = 0;

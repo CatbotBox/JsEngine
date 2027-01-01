@@ -1,5 +1,5 @@
-import {VisitForm} from "../generated/config";
-import type {Visit} from "../generated/config";
+import {VisitForm} from "../generated/resources";
+import type {Visit} from "../generated/resources";
 
 const NO_GOODS = 0;
 

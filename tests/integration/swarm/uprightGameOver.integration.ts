@@ -1,5 +1,5 @@
 import {Key} from "../../../src/engine/input";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {shownTexts} from "../../support/onlineScores";
 import {UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen} from "../../support/phoneScreens";

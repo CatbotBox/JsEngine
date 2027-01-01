@@ -2,7 +2,7 @@ import {LINE_BREAK_RUN} from "../flow/flowRun";
 import type {BoxRun, FlowRun, TextLook} from "../flow/flowRun";
 import {codeSpansOf} from "../text/codeLines";
 import type {LiveCodeValue} from "../text/liveCode";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {isClassName, nameTarget, splitAtClassNames} from "./classNames";
 
 export interface CodePlan {

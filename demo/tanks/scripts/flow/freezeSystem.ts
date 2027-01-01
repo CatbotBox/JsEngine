@@ -4,7 +4,7 @@ import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {ParticleSystem} from "@jsengine/engine/particles";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
-import {TanksPhase, TanksState} from "../../generated/config";
+import {TanksPhase, TanksState} from "../../generated/resources";
 import {Pickup, Shell, Tank} from "../components";
 import {TankBot} from "../bots/tankBot";
 import {TankBotSystem} from "../bots/tankBotSystem";

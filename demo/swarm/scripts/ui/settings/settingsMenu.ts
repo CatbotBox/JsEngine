@@ -12,7 +12,7 @@ import {isHighScoresOpen} from "../highScores/highScoresState";
 import {SwarmPauseMenu} from "../pause/pauseComponents";
 import {SwarmResetConfirm, SwarmSettingAction, SwarmSettingButton} from "./settingsComponents";
 import {resetSwarmProgress} from "../../progress/progressLoading";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../../session";
 import {SwarmControlsMenu} from "./controls/controlsComponents";
 import {activatedByRepeat} from "./controls/controlsInput";

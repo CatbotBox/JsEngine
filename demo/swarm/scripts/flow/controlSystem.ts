@@ -11,7 +11,7 @@ import {isHighScoresOrNameOpen} from "../ui/highScores/highScoresState";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {isPlayPhase} from "../session";
 import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
 import {showSwarmTitle} from "./runTransitions";

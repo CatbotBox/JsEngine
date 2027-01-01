@@ -2,8 +2,8 @@ import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, Netwo
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {Color, TextColor} from "@jsengine/engine/rendering";
 import {COLUMN_METRICS, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
-import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
-import type {DifficultyConfig, TitleText} from "../../../generated/config";
+import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/resources";
+import type {DifficultyConfig, TitleText} from "../../../generated/resources";
 import {fineArtOf} from "../../art/tanksArt";
 import {difficultyAt, stageArenaOf} from "../../campaign";
 import {isConnectingClient} from "../../session";

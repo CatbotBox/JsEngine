@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {HostWindow} from "@jsengine/engine/hostWindow";
 import {GamepadSettings, Input, LastInputDeviceSystem} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmPhase, SwarmState} from "../../generated/resources";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 

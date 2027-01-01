@@ -5,8 +5,8 @@ import {BeforeTranslationSystemGroup, NetworkRoles, PlaySessions, System} from "
 import type {SystemCtor} from "@jsengine/engine/core";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {GhostOwner, localGhostOwnerOf, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
-import type {TanksMusicConfig} from "../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../generated/resources";
+import type {TanksMusicConfig} from "../../generated/resources";
 import {NO_PLAYER, Tank, TankRound} from "../components";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../campaign";
 import {isVersus, playsCampaign} from "../session";

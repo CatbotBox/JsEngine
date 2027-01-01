@@ -7,7 +7,7 @@ import {ticksPerSnapshotOf} from "@jsengine/engine/network";
 import {particlesOf} from "@jsengine/engine/particles";
 import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {HIDDEN_OPACITY} from "../componentConventions";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {splitIfSplitter} from "../enemies/enemySpawning";
 import {HitFlashes} from "../fx/hitFlashes";

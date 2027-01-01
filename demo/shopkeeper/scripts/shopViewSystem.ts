@@ -20,8 +20,8 @@ import {ShopSystem} from "./shopSystem";
 import {isItemUnlocked, shelfCapacityOf, soldItemsOf} from "./shopUpgrades";
 import {canHaggle, canLook, showsPatience} from "./visitForms";
 import {answersFor, canRefuseVisit, canTakeOffer, patienceOf, requestOf, visitNoteOf} from "./visitView";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState, VisitForm} from "../generated/config";
-import type {Visit} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState, VisitForm} from "../generated/resources";
+import type {Visit} from "../generated/resources";
 
 const SHOP_UI = {shopUi: ShopUi};
 const LIST_SIZES = {read: {shopList: ShopList}, write: {list: UiList}};

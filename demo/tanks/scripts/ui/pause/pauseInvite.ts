@@ -3,7 +3,7 @@ import {Component} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
 import type {GameMenu} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {TANKS_CATEGORY} from "../../components";
 import {TanksMenuAction} from "../menu/menuComponents";
 import type {TanksMenuButton} from "../menu/menuComponents";

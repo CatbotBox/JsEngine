@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {GameSettings, useGameSettings} from "@jsengine/engine/gameSettings";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {MarbleConfig, MarbleSettings} from "../generated/config";
+import {MarbleConfig, MarbleSettings} from "../generated/resources";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 
 export const SETTINGS_PREFAB_FIELD = "MarbleConfig.settingsPrefab";

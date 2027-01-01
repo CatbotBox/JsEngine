@@ -4,7 +4,7 @@ import type {System, SystemCtor} from "@jsengine/engine/core";
 import {loadedSettingsOf} from "./loadedSettings";
 import {EFFECTS_BUS} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig, ShopPhase, ShopSettings, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopSettings, ShopState} from "../generated/resources";
 
 const FULL_VOLUME = 1;
 const PERCENT = 100;

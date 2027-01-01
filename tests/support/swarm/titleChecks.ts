@@ -4,12 +4,12 @@ import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} fro
 import {expect} from "./report";
 import {FIRST_SHIP_MODEL, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {ShipPreviewImages} from "../../../demo/swarm/scripts/ui/title/shipPreview";
 import {SwarmTitleAction, SwarmTitleButton} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {shipStatFractions} from "../../../demo/swarm/scripts/ui/title/titleText";
 import {filledColumns, nodeText, shipSelectionOf, shownStatColumns} from "./hudNodes";
-import type {ShipModel} from "../../../demo/swarm/generated/config";
+import type {ShipModel} from "../../../demo/swarm/generated/resources";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {SceneLoader} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiImage, UiRect, UiTreeIndex} from "../../../src/engine/ui";

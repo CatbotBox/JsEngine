@@ -10,7 +10,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksPhase} from "../../../demo/tanks/generated/config";
+import {TanksPhase} from "../../../demo/tanks/generated/resources";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
 import {CAMPAIGN_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";

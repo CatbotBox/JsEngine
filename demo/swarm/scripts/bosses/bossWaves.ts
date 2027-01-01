@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
-import {BossKind, SwarmConfig} from "../../generated/config";
-import type {BossesConfig, BossStats} from "../../generated/config";
+import {BossKind, SwarmConfig} from "../../generated/resources";
+import type {BossesConfig, BossStats} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {playBossWarningSound, playWaveStartSound} from "../audio/sounds";
 

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {DifficultyConfig, TanksConfig, UnlockCondition, UnlockKind} from "../../generated/config";
+import {DifficultyConfig, TanksConfig, UnlockCondition, UnlockKind} from "../../generated/resources";
 import {noUnlocks} from "./saveDocuments";
 import {isDifficultyUnlocked, olderSavesDifficultyOf, startingDifficultyOf, survivalConditionMet, unlockConditionMet, unlockedDifficultyUpTo} from "./unlocks";
 

@@ -11,7 +11,7 @@ import {marathonRunning} from "./marathon";
 import {MarbleHudSystem} from "./marbleHud";
 import {medalFor, medalTimeMs} from "./progress";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleState} from "../generated/resources";
 
 const HUD_PACE_PREFAB_FIELD = "MarbleConfig.hudPace.prefab";
 const NO_TEXT = "";

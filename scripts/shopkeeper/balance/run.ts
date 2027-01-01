@@ -9,7 +9,7 @@ import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
-import {ShopConfig, ShopPeople} from "../../../demo/shopkeeper/generated/config";
+import {ShopConfig, ShopPeople} from "../../../demo/shopkeeper/generated/resources";
 import {startProject} from "../../../demo/shopkeeper/generated/game";
 import {startNewShop} from "../../../demo/shopkeeper/scripts/shopRules";
 import {applyOverrides} from "../../balance/configOverrides";

@@ -10,7 +10,7 @@ import {ProjectTypeChecks, projectTypeDiagnostics} from "./projectTypeDiagnostic
 const DIAGNOSTICS_TEST_TIMEOUT_MS = 60_000;
 const CONFIG_FILE = "assets/config.asset.json";
 const RULES_FILE = "scripts/rules.ts";
-const RULES_SCRIPT = `import type {GameConfig} from "../generated/config";\n\nexport function startLives(config: GameConfig): number {\n    return config.lives + config.speed;\n}\n`;
+const RULES_SCRIPT = `import type {GameConfig} from "../generated/resources";\n\nexport function startLives(config: GameConfig): number {\n    return config.lives + config.speed;\n}\n`;
 const REMOVED_KEY_DIAGNOSTIC = `${RULES_FILE}:4:19 Property 'lives' does not exist on type 'GameConfig'.`;
 const INPUT_FILE = "assets/input.asset.json";
 const CONTROLS_FILE = "scripts/controls.ts";

@@ -8,7 +8,7 @@ import type {StartProject} from "../../../src/engine/project";
 import {Color} from "../../../src/engine/rendering";
 import type {RenderPassCtor} from "../../../src/engine/rendering";
 import {ENGINE_SCHEMAS} from "../../../src/engine/scene";
-import {DocsPage} from "../../../docs/generated/config";
+import {DocsPage} from "../../../docs/generated/resources";
 import {PageTexts} from "../../../docs/scripts/text/pageTexts";
 import {writeDocs} from "./docsFixture";
 import type {FixtureFiles, KeptDocsFixture} from "./docsFixture";

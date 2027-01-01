@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {SettingRowsSystem} from "@jsengine/engine/gameSettings";
 import {UiDisplaySettings} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {swarmUiScaleOf} from "../../arena/arena";
 import type {SystemCtor} from "@jsengine/engine/core";
 

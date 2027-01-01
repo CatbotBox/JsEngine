@@ -23,8 +23,8 @@ import {ShopSystem} from "./shopSystem";
 import {ShopTouchLayoutSystem} from "./touchLayoutSystem";
 import {slideEndOrPlace} from "./touchPlace";
 import {canHaggle, wantsGoods} from "./visitForms";
-import {ShopConfig, ShopPeople, ShopPhase, ShopSettings, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
-import type {Visit} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopSettings, ShopStance, ShopState, VisitForm, Wince} from "../generated/resources";
+import type {Visit} from "../generated/resources";
 
 const SHOP_UI = {shopUi: ShopUi};
 const DAY_SUMMARY = {summary: ShopDaySummary};

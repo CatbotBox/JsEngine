@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {formatHudText} from "@jsengine/engine/ui";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {currentStageIndexOf, currentWaveOf} from "../campaign";
 import {playsCampaign, playsSurvival} from "../session";
 import {waveNumberOf} from "../survival/survivalWaves";

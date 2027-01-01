@@ -7,7 +7,7 @@ import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {UiFocus} from "../../../src/engine/ui";
 import {SwarmDriver} from "./driver";
 import {countOf, positionsOf} from "./entities";

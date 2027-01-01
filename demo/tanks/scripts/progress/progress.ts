@@ -3,7 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
-import {TanksConfig, TanksRunOptions} from "../../generated/config";
+import {TanksConfig, TanksRunOptions} from "../../generated/resources";
 import {addReachedStage, addStageStars, noCampaignProgress} from "./campaignProgress";
 import type {CampaignProgress} from "./campaignProgress";
 import {addHighScore, emptyHighScoreTables} from "./highScores";

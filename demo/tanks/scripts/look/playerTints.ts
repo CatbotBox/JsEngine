@@ -1,4 +1,4 @@
-import type {TanksConfig} from "../../generated/config";
+import type {TanksConfig} from "../../generated/resources";
 import type {Color} from "@jsengine/engine/rendering";
 import {NO_PLAYER} from "../components";
 

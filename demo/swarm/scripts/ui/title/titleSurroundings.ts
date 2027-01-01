@@ -6,7 +6,7 @@ import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {coveredScreenEdgesOf} from "@jsengine/engine/rendering";
 import {UiOffset, UiSize} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {SwarmArena} from "../../arena/arena";
 import {SwarmHudSystem} from "../hud/hud";
 import {SwarmHud} from "../hud/hudComponents";

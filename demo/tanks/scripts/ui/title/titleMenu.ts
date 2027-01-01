@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {wrappedIndex} from "@jsengine/engine/math";
-import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
+import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/resources";
 import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked, startingDifficultyOf} from "../../progress/unlocks";
 

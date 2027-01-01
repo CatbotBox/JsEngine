@@ -8,8 +8,8 @@ import {Bumper, Marble, Wall} from "./components";
 import {fractionBetween} from "./fractions";
 import {rumbleOnBump} from "./rumble";
 import {shakeOnBump} from "./viewShake";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {BumpSound, MarbleSounds, RollSound} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {BumpSound, MarbleSounds, RollSound} from "../generated/resources";
 
 const SILENT = 0;
 const FULL = 1;

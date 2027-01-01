@@ -8,7 +8,7 @@ import {LocalPosition} from "../../../src/engine/translation";
 import {Bullet, Explosive, Homing, Needle, Ricochet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Dasher, DasherPhase, Spitter, Splitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {SwarmConfig} from "../../../demo/swarm/generated/config";
+import {SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {PrefabSpawner} from "../../../src/engine/scene";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import {SwarmArena} from "../../../demo/swarm/scripts/arena/arena";

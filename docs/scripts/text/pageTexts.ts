@@ -3,8 +3,8 @@ import type {World} from "@jsengine/engine/core";
 import {parseMarkdown} from "@jsengine/engine/markdown";
 import type {MarkdownBlock} from "@jsengine/engine/markdown";
 import {AssetFiles} from "@jsengine/engine/project";
-import {DocsMenu} from "../../generated/config";
-import type {DocsPage} from "../../generated/config";
+import {DocsMenu} from "../../generated/resources";
+import type {DocsPage} from "../../generated/resources";
 
 export interface ReaderPage {
     readonly address: string;

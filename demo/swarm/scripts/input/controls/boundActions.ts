@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import {InputMapAction} from "@jsengine/engine/input";
 import type {GamepadButton, Key} from "@jsengine/engine/input";
-import type {ControlHints} from "../../../generated/config";
+import type {ControlHints} from "../../../generated/resources";
 import {projectInputActionNames} from "../../../generated/inputActions";
 import {ControlDevice, padButtonOf, padCodeOf} from "./controlCodes";
 import type {ControlCode} from "./controlCodes";

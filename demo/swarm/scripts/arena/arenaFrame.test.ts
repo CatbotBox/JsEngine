@@ -5,7 +5,7 @@ import {Camera, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSaf
 import type {CoveredScreenEdges} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {UiLayoutSystem, UiOffset, UiRect, UiScale, UiSize, UiWholeScreen} from "@jsengine/engine/ui";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmArenaSystem} from "./arena";
 import {SwarmArenaFrame} from "./arenaComponents";

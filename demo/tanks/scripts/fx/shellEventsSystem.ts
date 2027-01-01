@@ -3,8 +3,8 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} fro
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
-import type {EffectsConfig, TankKind, TankSoundsConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {EffectsConfig, TankKind, TankSoundsConfig} from "../../generated/resources";
 import {ArenaBlocks, NO_BLOCK} from "../arenaBlocks";
 import {fineArtOf} from "../art/tanksArt";
 import type {TanksArt} from "../art/tanksArt";

@@ -1,8 +1,8 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {insertRanked, saveDataOf, todayText} from "@jsengine/engine/saveData";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord} from "../generated/config";
-import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord} from "../generated/resources";
+import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/resources";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter, levelIndexBefore} from "./levels";
 import {keepCurrentMarathonRuns, rankedMarathonRuns} from "./marathonCourses";

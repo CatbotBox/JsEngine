@@ -4,7 +4,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Camera, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WIDTH, ScreenSafeArea, ScreenSize} from "@jsengine/engine/rendering";
 import type {CoveredScreenEdges} from "@jsengine/engine/rendering";
 import {UiLayoutSystem, UiOffset, UiRect, UiSize, UiWholeScreen} from "@jsengine/engine/ui";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {TanksHud} from "./hudComponents";
 import {HudPlacementSystem} from "./hudPlacementSystem";
 

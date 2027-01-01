@@ -1,7 +1,7 @@
 import {AudioMixer} from "@jsengine/engine/audio";
 import {MUSIC_BUS_NAME} from "@jsengine/engine/audio/music";
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {EFFECTS_BUS} from "./tankSoundPlayer";
 
 function busVolumeOrUndefined(config: TanksConfig, busName: string): number | undefined {

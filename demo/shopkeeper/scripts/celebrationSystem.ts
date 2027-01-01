@@ -2,7 +2,7 @@ import {Ease} from "@jsengine/engine/animation";
 import {Mulberry32Random} from "@jsengine/engine/math";
 import {flySprite} from "./effects";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/resources";
 
 const CONFETTI_SEED = 7;
 const BOTH_SIDES = 2;

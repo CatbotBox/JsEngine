@@ -7,7 +7,7 @@ import {isNameMenuOpen} from "../../../src/engine/leaderboards/menu";
 import {TextColor} from "../../../src/engine/rendering";
 import {UiText} from "../../../src/engine/ui";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
-import {ServerMode, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksPhase, TanksRun, TanksState} from "../../../demo/tanks/generated/resources";
 import {NetworkClient} from "../../../src/engine/network";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {RecordTable, tanksProgressOf} from "../../../demo/tanks/scripts/progress/progress";

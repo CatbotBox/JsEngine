@@ -54,7 +54,7 @@ function scoreText(points: number, livesOrNone?: number): string {
 function tallySource(version: number): string {
     return [
         `import {Resource, System} from "@jsengine/engine/core";`,
-        `import {Score} from "../generated/config";`,
+        `import {Score} from "../generated/resources";`,
         `export class Tally extends Resource {`,
         `    public count = 0;`,
         `    public seenPoints = 0;`,

@@ -4,7 +4,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {NetworkServer} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {SwarmAugment} from "./augmentComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {ScoreboardSystem} from "../flow/scoreboardSystem";
 import {picksOf} from "./augmentPicks";

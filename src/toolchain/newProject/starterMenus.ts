@@ -87,7 +87,7 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {GameMenu, MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
-import {GameConfig} from "../generated/config";
+import {GameConfig} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {PlayerMovementSystem} from "./playerMovement";

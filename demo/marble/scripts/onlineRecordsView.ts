@@ -8,7 +8,7 @@ import {formatHudText, UiBox, writeUiText} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES} from "@jsengine/engine/ui/boxPaint";
 import type {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {TextColor} from "@jsengine/engine/rendering";
-import {MarbleConfig, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarbleUiStyle} from "../generated/resources";
 import {secondsText} from "./levels";
 import {MarbleMenuAction, OnlineListPart, OnlineRecordBar, OnlineRecordCell, OnlineRecordColumn, OnlineRecordsStatus, OnlineRecordsTable, RecordsTab, RecordsTabRow, RecordsView, RecordsViewPart, UnsentRecordText} from "./menuComponents";
 import type {MarbleMenuButton} from "./menuComponents";

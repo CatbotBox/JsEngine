@@ -4,8 +4,8 @@ import {AfterPhysicsSystemGroup, TranslationAfterPhysicsSystem} from "@jsengine/
 import {FULL_TURN_RAD, HALF} from "@jsengine/engine/math";
 import {fullEffectsShown} from "../effectsLevel";
 import {MarbleLookSystem} from "../marbleLook";
-import {MarbleConfig, MarbleState} from "../../generated/config";
-import type {PieceLooks} from "../../generated/config";
+import {MarbleConfig, MarbleState} from "../../generated/resources";
+import type {PieceLooks} from "../../generated/resources";
 
 const START_MS = 0;
 

@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig, TanksPhase} from "../../../generated/config";
+import {TanksConfig, TanksPhase} from "../../../generated/resources";
 import {Tank} from "../../components";
 import {botWakeTickOf, spawnBotTank} from "../../bots/botSpawns";
 import {TankBotSystem} from "../../bots/tankBotSystem";

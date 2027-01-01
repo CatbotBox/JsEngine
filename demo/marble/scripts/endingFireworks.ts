@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
-import type {MarbleEnding} from "../generated/config";
+import type {MarbleEnding} from "../generated/resources";
 import {burstSparkles} from "./effectsLevel";
 
 const NO_MS = 0;

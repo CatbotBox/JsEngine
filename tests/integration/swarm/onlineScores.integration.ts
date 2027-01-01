@@ -19,7 +19,7 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {shownEntities} from "../../support/onlineScores";
 import {startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import type {SwarmServerWorld} from "../../support/swarm/coopWorlds";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 import {SwarmRunRequests, TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
 import {SwarmProgress} from "../../../demo/swarm/scripts/progress/progress";

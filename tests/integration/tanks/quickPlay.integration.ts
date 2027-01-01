@@ -9,7 +9,7 @@ import type {NetworkTransportHandlers} from "../../../src/engine/network";
 import {saveDataOf} from "../../../src/engine/saveData";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {formatHudText, UiFocus, UiHost, UiText} from "../../../src/engine/ui";
-import {ServerMode, TanksMode, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksMode, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/resources";
 import {HostedMode} from "../../../demo/tanks/scripts/online/teamRequests";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";

@@ -1,5 +1,5 @@
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import type {MarbleConfig} from "../generated/config";
+import type {MarbleConfig} from "../generated/resources";
 
 export const FIRST_LEVEL_INDEX = 0;
 export const LEVEL_NUMBER_OFFSET = 1;

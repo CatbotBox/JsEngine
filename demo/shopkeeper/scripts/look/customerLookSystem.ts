@@ -11,7 +11,7 @@ import {ShopSystem} from "../shopSystem";
 import {CustomerClip, customerClipOf} from "./customerClips";
 import {stanceOf} from "../manners";
 import {isLastChance} from "../visitView";
-import {ShopConfig, ShopPeople, ShopStance, ShopState} from "../../generated/config";
+import {ShopConfig, ShopPeople, ShopStance, ShopState} from "../../generated/resources";
 
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}, write: {sprite: Sprite, animator: SpriteAnimator}};
 const USUAL_SPEED = 1;

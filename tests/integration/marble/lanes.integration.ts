@@ -4,7 +4,7 @@ import {Vec} from "../../../src/engine/math";
 import {inflate} from "../../../src/engine/rendering/3d";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
-import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
 import {MarbleHostCommandLog} from "../../support/marble/hostCommandLog";
 import {MarbleDriver} from "../../support/marble/driver";

@@ -8,7 +8,7 @@ import {wrappedIndex} from "@jsengine/engine/math";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarbleState, TitlePanel} from "../generated/config";
+import {MarbleConfig, MarbleState, TitlePanel} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {gemTotalOf} from "./gems";

@@ -3,7 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleMarathon, MarbleMedal, MarbleState, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarbleMarathon, MarbleMedal, MarbleState, MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";

@@ -2,7 +2,7 @@ import {InvitePrompt} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
 import type {GameMenu} from "@jsengine/engine/ui/gameMenu";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {applyOfferedFit} from "../look/offeredFit";
 import {SwarmInviteBox, SwarmInviteLink, SwarmInviteNote, SwarmPauseAction} from "./pauseComponents";
 import type {SwarmPauseButton} from "./pauseComponents";

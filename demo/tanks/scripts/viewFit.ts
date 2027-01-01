@@ -1,4 +1,4 @@
-import type {TanksConfig} from "../generated/config";
+import type {TanksConfig} from "../generated/resources";
 
 const MIN_PIXELS_PER_UNIT = 1;
 const NO_PIXELS = 0;

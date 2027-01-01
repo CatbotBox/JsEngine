@@ -3,7 +3,7 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {isServerHost, TANKS_CONFIG_FILE} from "../session";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {TanksCrew} from "./onlineComponents";

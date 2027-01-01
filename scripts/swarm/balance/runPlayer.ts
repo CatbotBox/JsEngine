@@ -1,7 +1,7 @@
 import type {World} from "../../../src/engine/core";
 import {Input, Key} from "../../../src/engine/input";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "../../../src/engine/math/units";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 import type {Int} from "../../../src/engine/scene";
 import {SwarmArena} from "../../../demo/swarm/scripts/arena/arena";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";

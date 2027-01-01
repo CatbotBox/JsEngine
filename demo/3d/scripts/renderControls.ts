@@ -3,7 +3,7 @@ import {Input} from "@jsengine/engine/input";
 import {RenderPasses} from "@jsengine/engine/rendering";
 import {MeshRenderSettings} from "@jsengine/engine/rendering/3d";
 import {stateOf} from "./session";
-import {Demo3dConfig, Demo3dState} from "../generated/config";
+import {Demo3dConfig, Demo3dState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

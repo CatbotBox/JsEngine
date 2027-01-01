@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {CameraShakeSystem} from "@jsengine/engine/cameraControllers/2d";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {particlesOf} from "@jsengine/engine/particles";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {isConnectedClient, isNetworked, simulationStepMs} from "../session";
 import {SwarmGameFlowSystem} from "../flow/gameFlowSystem";
 import {breakCombo} from "./killScoring";

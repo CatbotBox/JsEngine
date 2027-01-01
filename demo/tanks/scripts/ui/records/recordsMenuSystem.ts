@@ -7,7 +7,7 @@ import {formatHudText, UiText, writeUiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../../generated/resources";
 import {difficultyAt} from "../../campaign";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {highScoreTableOf} from "../../progress/highScores";

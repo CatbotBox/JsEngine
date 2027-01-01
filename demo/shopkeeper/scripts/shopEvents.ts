@@ -6,8 +6,8 @@ import {difficultyAt, NOT_LISTED} from "./runOptions";
 import {NO_SPECIAL, specialOn, specialToday} from "./specialDays";
 import {isItemUnlocked, unlockedItemsOf, upgradeTotalsOf} from "./shopUpgrades";
 import {isFairDay} from "./townFair";
-import {DayNews} from "../generated/config";
-import type {DailyEvent, KindWeight, ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {DayNews} from "../generated/resources";
+import type {DailyEvent, KindWeight, ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 export const NO_EVENT = -1;
 

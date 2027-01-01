@@ -6,7 +6,7 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import type {DecalConfig} from "../../generated/config";
+import type {DecalConfig} from "../../generated/resources";
 import {TANKS_CATEGORY} from "../components";
 import {TANKS_CONFIG_FILE} from "../session";
 

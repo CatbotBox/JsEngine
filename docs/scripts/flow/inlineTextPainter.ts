@@ -5,7 +5,7 @@ import {UiBox} from "@jsengine/engine/ui";
 import {UiRichText} from "@jsengine/engine/ui/richText";
 import {writeInto} from "../look/writeInto";
 import {setShown} from "../shell/shellSize";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {NO_LINK} from "./inlineText";
 import type {InlineLook, InlineText} from "./inlineText";
 

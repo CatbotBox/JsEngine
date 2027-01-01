@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {useGameSettings} from "@jsengine/engine/gameSettings";
 import {saveDataOf} from "@jsengine/engine/saveData";
 import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
-import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
+import {SwarmConfig, SwarmRunOptions} from "../../generated/resources";
 import {emptyHighScoreBook} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import {keepRunOptionsUnlocked, swarmProgressOf} from "./progress";

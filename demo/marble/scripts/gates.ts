@@ -8,8 +8,8 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {playEffect} from "./effectSounds";
 import {richLooksShown} from "./looks/visuals";
 import {FloorSwitch, SwitchGate} from "./pieceComponents";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {Gates, SwitchChannel} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {Gates, SwitchChannel} from "../generated/resources";
 
 const NO_CHANNELS = 0;
 const CHANNEL_BIT = 1;

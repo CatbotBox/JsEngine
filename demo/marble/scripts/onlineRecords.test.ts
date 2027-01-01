@@ -1,7 +1,7 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import config from "../assets/config.asset.json";
 import leaderboards from "../assets/leaderboards.asset.json";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
 import {marathonSets} from "./marathonCourses";
 import {levelBoard, marathonBoard} from "./onlineRecords";
 

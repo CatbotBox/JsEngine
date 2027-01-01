@@ -9,7 +9,7 @@ import {ShopPageSystem} from "./menuPage";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {decorUnlockedBy} from "./shopDecor";
 import {goalDescription, hasEarnedGoal} from "./shopGoals";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 
 const PREFAB_FIELD = "ShopConfig.goalsPrefab";
 const PANELS = {panel: ShopGoalsPage};

@@ -17,7 +17,7 @@ import {PageLink, ReaderAction, ReaderButton, ReaderShell} from "../../docs/scri
 import {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
 import {readTarget} from "../../docs/scripts/text/linkTarget";
 import {PageTexts, pageTextsOf} from "../../docs/scripts/text/pageTexts";
-import {DocsPage as MenuPage} from "../../docs/generated/config";
+import {DocsPage as MenuPage} from "../../docs/generated/resources";
 import {readDocsContent} from "./docsPages";
 import type {DocsPage} from "./docsPages";
 import {runExampleOnPixels, stopExampleWorlds} from "./exampleRun";

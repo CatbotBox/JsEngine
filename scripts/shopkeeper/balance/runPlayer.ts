@@ -1,6 +1,6 @@
 import type {World} from "../../../src/engine/core";
 import {Mulberry32Random} from "../../../src/engine/math";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../../demo/shopkeeper/generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../../demo/shopkeeper/generated/resources";
 import {Customer} from "../../../demo/shopkeeper/scripts/components";
 import {DealOutcome} from "../../../demo/shopkeeper/scripts/dealEnds";
 import {LotOutcome, setFairLot, settleAuction} from "../../../demo/shopkeeper/scripts/fairAuction";

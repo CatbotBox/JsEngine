@@ -12,8 +12,8 @@ import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
 import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
 import {clickedArrowStep, sideStepsOf} from "./stepArrows";
-import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
-import type {Difficulty} from "../generated/config";
+import {ShopConfig, ShopRunOptions, ShopState} from "../generated/resources";
+import type {Difficulty} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

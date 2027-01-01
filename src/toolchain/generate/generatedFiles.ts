@@ -6,7 +6,7 @@ import {generatedFileStamp} from "./generatedHeader";
 import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
 import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PATTERN, toPosix} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
-import {CONFIG_GENERATOR} from "./configClasses";
+import {RESOURCES_GENERATOR} from "./resourceClasses";
 import {GAME_GENERATOR} from "./gameModule";
 import {HOSTED_PROJECTS_GENERATOR} from "./hostedProjectModules";
 import {INPUT_ACTIONS_GENERATOR} from "./inputActions";
@@ -14,7 +14,7 @@ import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, HOSTED_PROJECTS_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [RESOURCES_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, HOSTED_PROJECTS_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";

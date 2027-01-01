@@ -7,7 +7,7 @@ import {BrightMeshes} from "./brightMeshes";
 import {PieceLookSystem} from "./pieceLookSystem";
 import {spawnRipple} from "./ripples";
 import {richLooksShown} from "./visuals";
-import {MarbleConfig, MarbleState} from "../../generated/config";
+import {MarbleConfig, MarbleState} from "../../generated/resources";
 import {CheckpointMarkerSystem} from "../checkpointMarkers";
 import {MarbleShadowSystem} from "../marbleShadow";
 

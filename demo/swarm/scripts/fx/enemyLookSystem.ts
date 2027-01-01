@@ -7,7 +7,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Enemy} from "../enemies/enemyComponents";
 import {HIDDEN_OPACITY, UNSEEN_COUNT} from "../componentConventions";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {playHitSounds} from "../audio/sounds";
 import {ShipLookSystem} from "../player/shipLookSystem";

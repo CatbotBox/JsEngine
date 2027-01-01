@@ -6,8 +6,8 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {Children} from "@jsengine/engine/translation";
 import {COLUMN_METRICS, UiImage, UiLayout, UiText, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {SwarmTitleLogo} from "./titleComponents";
-import {SwarmConfig} from "../../../generated/config";
-import type {TitleLogo} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
+import type {TitleLogo} from "../../../generated/resources";
 import {drawsInCells, ownScaleOf, uncoveredSpaceOf} from "../look/uiSpace";
 
 const COMPACT_LOGO_ROWS = 1;

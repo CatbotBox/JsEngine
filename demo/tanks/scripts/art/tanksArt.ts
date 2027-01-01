@@ -4,7 +4,7 @@ import type {SpriteAnimation} from "@jsengine/engine/animation";
 import {ParticleEffect} from "@jsengine/engine/particles";
 import {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import type {EffectLook, TankModel, TanksEffect} from "../../generated/config";
+import type {EffectLook, TankModel, TanksEffect} from "../../generated/resources";
 import {CRATE_VARIANTS} from "../crateVariants";
 import {arenaDrawing} from "./arenaArt";
 import type {ArenaPlan} from "./arenaArt";

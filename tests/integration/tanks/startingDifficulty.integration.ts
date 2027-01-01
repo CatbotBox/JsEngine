@@ -12,7 +12,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, storeOf, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import type {SavedDocument} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
+import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/resources";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
 import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";

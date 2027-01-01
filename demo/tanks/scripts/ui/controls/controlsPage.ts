@@ -1,6 +1,6 @@
 import {InputDevice, InputMap} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {TanksMenuAction} from "../menu/menuComponents";
 import type {MenuPageContent} from "../menu/menuPage";
 import {TanksControlsKeys, TanksControlsLabels, TanksControlsPad, TanksControlsTouch} from "./controlsComponents";

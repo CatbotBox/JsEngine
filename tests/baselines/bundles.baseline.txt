@@ -73,7 +73,6 @@ src/editor/app web gpu page: 74 modules, 61707 bytes minified
 src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
-  demo/2d/generated/config.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
   demo/2d/generated/inputActions.ts: 1,4,6,8
   demo/2d/generated/main.terminal.ts: 1
@@ -84,6 +83,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/2d/generated/main.web-pixels.ts: 5
   demo/2d/generated/main.web-pixels.worker.ts: 6
   demo/2d/generated/main.web.ts: 2
+  demo/2d/generated/resources.ts: 1,4,6,8
   demo/2d/generated/schemas.cells.ts: 1,4
   demo/2d/generated/schemas.gpu.ts: 8
   demo/2d/generated/schemas.pixels.ts: 6
@@ -104,7 +104,6 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/3d/backend/gpu/gpuSettingChoices.ts: 16
   demo/3d/backend/gpu/gpuSurfaceShaders.ts: 16
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts: 14
-  demo/3d/generated/config.ts: 9,12,14,16
   demo/3d/generated/game.ts: 9,12,14,16
   demo/3d/generated/inputActions.ts: 9,12,14,16
   demo/3d/generated/main.terminal.ts: 9
@@ -115,6 +114,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/3d/generated/main.web-pixels.ts: 13
   demo/3d/generated/main.web-pixels.worker.ts: 14
   demo/3d/generated/main.web.ts: 10
+  demo/3d/generated/resources.ts: 9,12,14,16
   demo/3d/generated/schemas.cells.ts: 9,12
   demo/3d/generated/schemas.gpu.ts: 16
   demo/3d/generated/schemas.pixels.ts: 14
@@ -156,7 +156,6 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/audio/scripts/components.ts: 33,36,38,40
   demo/marble/backend/gpu/marbleSurfaces.ts: 48
   demo/marble/backend/pixels/worldBackground.ts: 46
-  demo/marble/generated/config.ts: 41,44,46,48
   demo/marble/generated/game.ts: 41,44,46,48
   demo/marble/generated/inputActions.ts: 41,44,46,48
   demo/marble/generated/main.terminal.ts: 41
@@ -167,6 +166,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/marble/generated/main.web-pixels.ts: 45
   demo/marble/generated/main.web-pixels.worker.ts: 46
   demo/marble/generated/main.web.ts: 42
+  demo/marble/generated/resources.ts: 41,44,46,48
   demo/marble/generated/schemas.cells.ts: 41,44
   demo/marble/generated/schemas.gpu.ts: 48
   demo/marble/generated/schemas.pixels.ts: 46
@@ -303,7 +303,6 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/marble/scripts/viewShake.ts: 41,44,46,48
   demo/marble/scripts/volumes.ts: 41,44,46,48
   demo/marble/scripts/worldTabs.ts: 41,44,46,48
-  demo/shopkeeper/generated/config.ts: 49,52,54,56
   demo/shopkeeper/generated/game.ts: 49,52,54,56
   demo/shopkeeper/generated/inputActions.ts: 49,52,54,56
   demo/shopkeeper/generated/main.terminal.ts: 49
@@ -314,6 +313,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/shopkeeper/generated/main.web-pixels.ts: 53
   demo/shopkeeper/generated/main.web-pixels.worker.ts: 54
   demo/shopkeeper/generated/main.web.ts: 50
+  demo/shopkeeper/generated/resources.ts: 49,52,54,56
   demo/shopkeeper/generated/schemas.cells.ts: 49,52
   demo/shopkeeper/generated/schemas.gpu.ts: 56
   demo/shopkeeper/generated/schemas.pixels.ts: 54
@@ -407,7 +407,6 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts: 24
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts: 22
   demo/swarm/backend/pixels/swarmPixelsSkySystem.ts: 22
-  demo/swarm/generated/config.ts: 17,20,22,24
   demo/swarm/generated/game.ts: 17,20,22,24
   demo/swarm/generated/inputActions.ts: 17,20,22,24
   demo/swarm/generated/main.terminal.ts: 17
@@ -418,6 +417,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/swarm/generated/main.web-pixels.ts: 21
   demo/swarm/generated/main.web-pixels.worker.ts: 22
   demo/swarm/generated/main.web.ts: 18
+  demo/swarm/generated/resources.ts: 17,20,22,24
   demo/swarm/generated/schemas.cells.ts: 17,20
   demo/swarm/generated/schemas.gpu.ts: 24
   demo/swarm/generated/schemas.pixels.ts: 22
@@ -621,7 +621,6 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/swarm/scripts/waves/waveSystem.ts: 17,20,22,24
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts: 64
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts: 62
-  demo/tanks/generated/config.ts: 57,60,62,64
   demo/tanks/generated/game.ts: 57,60,62,64
   demo/tanks/generated/inputActions.ts: 57,60,62,64
   demo/tanks/generated/main.terminal.ts: 57
@@ -632,6 +631,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/tanks/generated/main.web-pixels.ts: 61
   demo/tanks/generated/main.web-pixels.worker.ts: 62
   demo/tanks/generated/main.web.ts: 58
+  demo/tanks/generated/resources.ts: 57,60,62,64
   demo/tanks/generated/schemas.cells.ts: 57,60
   demo/tanks/generated/schemas.gpu.ts: 64
   demo/tanks/generated/schemas.pixels.ts: 62
