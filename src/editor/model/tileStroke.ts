@@ -8,7 +8,7 @@ import type {EditorWorkspace} from "./editorWorkspace";
 import type {PaintMode} from "./tilePaint";
 
 export const NO_TILE_CHOSEN = "This tile set has no tiles to paint with; add some to it in Data Assets";
-export const MAP_LIMIT_REACHED = `The tile map did not grow further: a stroke can enlarge a map to at most ${MOST_TILES_GROWN_TO} tiles`;
+export const MAP_LIMIT_REACHED = `The tile map did not grow further: a stroke can enlarge a map to at most ${MOST_TILES_GROWN_TO.toLocaleString("en")} tiles`;
 
 const COALESCE_PREFIX = "tiles:";
 const LABELS: Readonly<Record<PaintMode, string>> = {brush: "Paint Tiles", eraser: "Erase Tiles", rectangle: "Paint Rectangle", fill: "Fill Tiles"};

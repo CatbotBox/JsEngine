@@ -4,7 +4,7 @@ import {isSameRectangle, rectangleAround, rectangleOfTiles, resizeTileMap, tileC
 import type {TileRectangle} from "./tileRectangle";
 import type {TileSpan} from "./tileSpans";
 
-export const MOST_TILES_GROWN_TO = 512 * 512;
+export const MOST_TILES_GROWN_TO = 2048 * 2048;
 
 export interface TileRun extends TileSpan {
     readonly letter: string;
