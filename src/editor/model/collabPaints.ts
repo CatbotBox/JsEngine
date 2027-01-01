@@ -12,6 +12,8 @@ export const PAINTED_FIELDS: readonly string[] = TILE_FIELDS.map(key => componen
 
 const ONE_TILE = 1;
 const FIRST_NUMBER = 0;
+const COVERED = true;
+const LEFT_OVER = false;
 
 interface PaintDiff {
     readonly op: CollabPaintTiles;
@@ -126,8 +128,8 @@ export interface SplitPaint {
 
 export function splitPaint(op: CollabPaintTiles, inverse: readonly CollabOperation[], painted: readonly TileRun[]): SplitPaint {
     const cover = runsByRow(painted), {kind, target} = op;
-    const withoutSize = (from: CollabPaintTiles): CollabPaintTiles => ({kind, target, runs: cut(from.runs, cover, true)});
-    const rest = (from: CollabPaintTiles): CollabPaintTiles => ({...from, runs: cut(from.runs, cover, false)});
+    const withoutSize = (from: CollabPaintTiles): CollabPaintTiles => ({kind, target, runs: cut(from.runs, cover, COVERED)});
+    const rest = (from: CollabPaintTiles): CollabPaintTiles => ({...from, runs: cut(from.runs, cover, LEFT_OVER)});
     const backs = inverse.filter(back => back.kind === "paintTiles");
     return {known: {op: withoutSize(op), inverse: backs.map(withoutSize)}, unknown: {op: rest(op), inverse: backs.map(rest)}};
 }

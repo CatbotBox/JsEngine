@@ -23,6 +23,7 @@ const FILES = {rootLabel: "fixture", list: () => Promise.resolve([])} as unknown
 const PLAIN: SceneViewModifiers = {command: false, shift: false, alt: false};
 const ALT: SceneViewModifiers = {...PLAIN, alt: true};
 const SCALE = {originLeftPx: 0, originTopPx: 0, pxPerUnitX: 1, pxPerUnitY: 2};
+const NOT_CANCELLED = false;
 const SETTLE_TURNS = 20;
 const TILE_MIDDLE = 0.5;
 const ROWS = ["####", "#..#", "#..#", "####"];
@@ -59,7 +60,7 @@ async function painting(mode: PaintMode, role: CollabRole = CollabRole.Editor, t
     workspace.tilePaint.setMode(mode);
     const drag = async (...places: readonly (readonly [number, number])[]): Promise<void> => {
         places.forEach(([column, row], index) => index === 0 ? controller.pointerDown(overTile(column, row), PointerButton.Left, PLAIN) : controller.pointerMove(overTile(column, row), PLAIN));
-        controller.pointerUp(false);
+        controller.pointerUp(NOT_CANCELLED);
         await settle();
     };
     return {world, entity, map, workspace, controller, drag};
@@ -102,7 +103,7 @@ describe("the Paint tool", () => {
         await settle();
         const outlined = controller.overlay()?.outlinedTiles;
         expect([map.rows, outlined?.corner, outlined?.opposite]).toEqual([ROWS, {column: 4, row: 1}, {column: 2, row: 0}]);
-        controller.pointerUp(false);
+        controller.pointerUp(NOT_CANCELLED);
         await settle();
         expect(map.rows).toEqual(["##ooo", "#.ooo", "#..#.", "####."]);
     });
@@ -120,7 +121,7 @@ describe("the Paint tool", () => {
         workspace.tilePaint.choose("o");
         for (const [column, row, letter] of [[1, 1, "o"], [0, 0, "#"]] as const) {
             controller.pointerDown(overTile(column, row), PointerButton.Left, ALT);
-            controller.pointerUp(false);
+            controller.pointerUp(NOT_CANCELLED);
             await settle();
             expect(workspace.tilePaint.letter).toBe(letter);
         }
