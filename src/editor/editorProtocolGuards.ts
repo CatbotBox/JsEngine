@@ -178,7 +178,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "setFields":
             return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
         case "paintTiles":
-            return isEntityHandle(value.entity) && isTileRunList(value.runs) && isAbsentOr(value.size, isTileRectangle);
+            return isEntityHandle(value.entity) && isTileRunList(value.runs) && isAbsentOr(value.size, isTileRectangle) && isAbsentOr(value.mostReplaced, isWholeNumber);
         case "getConnectedTiles":
             return isEntityHandle(value.entity) && isTilePlace(value);
         case "getTilePalette":

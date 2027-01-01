@@ -6,9 +6,12 @@ import type {TileRun} from "../../engine/tileMaps/tilePainting";
 import type {TilePlace, TileSpan} from "../../engine/tileMaps/tileSpans";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {PaintMode} from "./tilePaint";
+import {MOST_RUNS_PER_STROKE} from "./tilePieces";
 
 export const NO_TILE_CHOSEN = "This tile set has no tiles to paint with; add some to it in Data Assets";
 export const MAP_LIMIT_REACHED = `The tile map did not grow further: a stroke can enlarge a map to at most ${MOST_TILES_GROWN_TO.toLocaleString("en")} tiles`;
+
+export const STROKE_TOO_SCATTERED = `Too many separate pieces of the tile map would change: at most ${MOST_RUNS_PER_STROKE.toLocaleString("en")} can in one stroke. Paint a smaller part at a time`;
 
 const COALESCE_PREFIX = "tiles:";
 const LABELS: Readonly<Record<PaintMode, string>> = {brush: "Paint Tiles", eraser: "Erase Tiles", rectangle: "Paint Rectangle", fill: "Fill Tiles"};
@@ -22,6 +25,7 @@ export class TileStroke {
     private _isSending = false;
     private _isFinished = false;
     private _reachedLimit = false;
+    private _replaced = 0;
 
     private constructor(private readonly workspace: EditorWorkspace, public readonly entity: Entity, private readonly mode: PaintMode, private readonly letter: string, private readonly start: TilePlace) {
         this._last = start;
@@ -67,18 +71,21 @@ export class TileStroke {
         } catch (error) {
             this._isSending = false;
             workspace.reportError(error);
+            if (this._isFinished) this.end();
         }
     }
 
     private paint(spans: readonly TileSpan[]): void {
-        this._waiting.push(...spans.map(span => ({...span, letter: this.letter})));
+        for (const span of spans) this._waiting.push({...span, letter: this.letter});
         if (!this._isSending) void this.send();
     }
 
     private async send(): Promise<void> {
         this._isSending = true;
         while (this._waiting.length > 0) {
-            const painted = await this.workspace.paintTiles({entity: this.entity, runs: this._waiting.splice(0)}, LABELS[this.mode], this._key);
+            const painted = await this.workspace.paintTiles({entity: this.entity, runs: this._waiting.splice(0), mostReplaced: MOST_RUNS_PER_STROKE - this._replaced}, LABELS[this.mode], this._key);
+            this._replaced += painted?.replaced.length ?? 0;
+            if (painted?.isRefused === true) this.workspace.notice("warn", STROKE_TOO_SCATTERED);
             if (painted?.reachedLimit === true && !this._reachedLimit) {
                 this._reachedLimit = true;
                 this.workspace.notice("warn", MAP_LIMIT_REACHED);

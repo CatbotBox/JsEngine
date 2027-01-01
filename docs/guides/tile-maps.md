@@ -34,6 +34,9 @@ Everything between pressing and letting go is one step for undo.
 When you paint past the edge, the map grows. It stays where it is, and so do its other tiles. A stroke can enlarge a map to
 4,194,304 tiles at most, for example 2048 by 2048 or 8192 by 512. The eraser never makes a map larger.
 
+One stroke can change at most 400,000 separate pieces, where tiles of one kind beside each other in a row are one piece. Only a fill
+or a rectangle over a very large, very busy map comes near that. It then changes nothing and the editor says so; do it in parts.
+
 You can paint only one map at a time. To paint another one, select it in the Hierarchy. Painting works in 2D scenes.
 
 ## What the scene saves

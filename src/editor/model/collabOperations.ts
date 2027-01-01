@@ -1,7 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {isSceneJsonObject, parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {SceneDocument, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
-import type {EditorFieldEdit, EditorFieldValue, InstantiateEntitiesRequest, SetParentRequest} from "../editorProtocol";
+import type {EditorFieldEdit, EditorFieldValue, InstantiateEntitiesRequest, PaintTilesResult, SetParentRequest} from "../editorProtocol";
 import type {
     CollabAddComponent,
     CollabAddResource,
@@ -21,8 +21,6 @@ import type {
     CollabUpdatePrefab,
 } from "../project/collabProtocol";
 import {tilesPutBack} from "../../engine/tileMaps/tilePainting";
-import type {ReplacedRun} from "../../engine/tileMaps/tilePainting";
-import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import {isTileField, TILE_FIELDS, TILE_MAP_TYPE_NAME} from "./collabPaints";
 import {EditorClientClosedError} from "./editorClient";
 import type {CollabRecords} from "./collabRecords";
@@ -185,7 +183,7 @@ export function instantiateInverseOf(path: string, roots: readonly Entity[], ent
     }));
 }
 
-export function paintInverseOf(path: string, target: CollabRecordId, {replaced, sizeBefore}: {readonly replaced: readonly ReplacedRun[], readonly sizeBefore?: TileRectangle}): readonly CollabPathedOperation[] {
+export function paintInverseOf(path: string, target: CollabRecordId, {replaced, sizeBefore}: Pick<PaintTilesResult, "replaced" | "sizeBefore">): readonly CollabPathedOperation[] {
     const size = sizeBefore === undefined ? {} : {size: sizeBefore};
     return replaced.length === 0 && sizeBefore === undefined ? NO_INVERSE : onPath(path, [{kind: "paintTiles", target, runs: tilesPutBack(replaced), ...size}]);
 }

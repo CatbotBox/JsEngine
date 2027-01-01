@@ -1,12 +1,12 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 478 modules, 499934 bytes minified
+demo/2d terminal cells main: 478 modules, 499938 bytes minified
 demo/2d web all bootstrap: 9 modules, 2951 bytes minified
 demo/2d web cells page: 56 modules, 52489 bytes minified
-demo/2d web cells worker: 477 modules, 507028 bytes minified
+demo/2d web cells worker: 477 modules, 507032 bytes minified
 demo/2d web pixels page: 56 modules, 46375 bytes minified
-demo/2d web pixels worker: 499 modules, 529006 bytes minified
+demo/2d web pixels worker: 499 modules, 529010 bytes minified
 demo/2d web gpu page: 57 modules, 46864 bytes minified
-demo/2d web gpu worker: 556 modules, 622544 bytes minified
+demo/2d web gpu worker: 556 modules, 622548 bytes minified
 demo/3d terminal cells main: 464 modules, 534076 bytes minified
 demo/3d web all bootstrap: 9 modules, 2951 bytes minified
 demo/3d web cells page: 46 modules, 44891 bytes minified
@@ -63,14 +63,14 @@ demo/tanks web pixels page: 88 modules, 94962 bytes minified
 demo/tanks web pixels worker: 952 modules, 1123896 bytes minified
 demo/tanks web gpu page: 89 modules, 95491 bytes minified
 demo/tanks web gpu worker: 1009 modules, 1217980 bytes minified
-src/editor/app terminal cells main: 1792 modules, 2113619 bytes minified
+src/editor/app terminal cells main: 1793 modules, 2115018 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
-src/editor/app web cells worker: 1794 modules, 2112891 bytes minified
+src/editor/app web cells worker: 1795 modules, 2114287 bytes minified
 src/editor/app web pixels page: 72 modules, 61055 bytes minified
-src/editor/app web pixels worker: 1811 modules, 2131731 bytes minified
+src/editor/app web pixels worker: 1812 modules, 2133130 bytes minified
 src/editor/app web gpu page: 74 modules, 61707 bytes minified
-src/editor/app web gpu worker: 1910 modules, 2270873 bytes minified
+src/editor/app web gpu worker: 1911 modules, 2272271 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1756,6 +1756,7 @@ src/editor/app web gpu worker: 1910 modules, 2270873 bytes minified
   src/editor/model/tileCommands.ts: 65,68,70,72
   src/editor/model/tileMapCreation.ts: 65,68,70,72
   src/editor/model/tilePaint.ts: 65,68,70,72
+  src/editor/model/tilePieces.ts: 65,68,70,72
   src/editor/model/tileStroke.ts: 65,68,70,72
   src/editor/model/tileUndo.ts: 65,68,70,72
   src/editor/model/toolCommands.ts: 65,68,70,72

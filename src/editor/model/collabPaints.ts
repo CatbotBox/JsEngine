@@ -1,9 +1,10 @@
 import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
 import {rectangleAround} from "../../engine/tileMaps/tileRectangle";
-import type {TileRun} from "../../engine/tileMaps/tilePainting";
+import type {ReplacedRun, TileRun} from "../../engine/tileMaps/tilePainting";
 import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import type {SceneFieldValues} from "../../engine/scene/sceneDocument";
 import type {CollabOperation, CollabPaintTiles, CollabRecordId} from "../project/collabProtocol";
+import {MOST_RUNS_PER_STROKE, piecesOf} from "./tilePieces";
 import {componentField} from "./writtenFields";
 
 export const TILE_MAP_TYPE_NAME = "TileMap";
@@ -12,6 +13,7 @@ export const PAINTED_FIELDS: readonly string[] = TILE_FIELDS.map(key => componen
 
 const ONE_TILE = 1;
 const FIRST_NUMBER = 0;
+const MOST_COMPARED_PAIRS = 1_000_000;
 const COVERED = true;
 const LEFT_OVER = false;
 
@@ -69,6 +71,7 @@ function clashes(remote: PathedOperation, own: OwnOperation): boolean {
     if (!tileTargetsOf(remote.op).some(target => ownTargets.includes(target))) return false;
     if (remote.op.kind !== "paintTiles" || own.op.kind !== "paintTiles") return true;
     if (remote.op.size !== undefined || changesSize(own)) return true;
+    if (remote.op.runs.length * own.op.runs.length > MOST_COMPARED_PAIRS) return true;
     const ownRuns = runsByRow(own.op.runs);
     return remote.op.runs.some(run => ownRuns.get(run.row)?.some(other => isOverlapping(run, other)) === true);
 }
@@ -79,7 +82,7 @@ export function areApart(remote: readonly PathedOperation[], own: readonly OwnOp
 
 function savedTilesOf({rows, firstColumn, firstRow}: SceneFieldValues): SavedTiles | undefined {
     if (!Array.isArray(rows)) return undefined;
-    const letters = rows.map(row => [...String(row)]), columns = Math.max(0, ...letters.map(row => row.length));
+    const letters = rows.map(row => [...String(row)]), columns = letters.reduce((longest, row) => Math.max(longest, row.length), 0);
     const numberOf = (value: unknown): number => typeof value === "number" ? value : FIRST_NUMBER;
     return {letters, size: {firstColumn: numberOf(firstColumn), firstRow: numberOf(firstRow), columns, rows: letters.length}};
 }
@@ -88,24 +91,27 @@ function letterIn({letters, size}: SavedTiles, column: number, row: number): str
     return letters[row - size.firstRow]?.[column - size.firstColumn] ?? EMPTY_LETTER;
 }
 
-function runsFrom(before: SavedTiles, after: SavedTiles): TileRun[] {
-    const {firstColumn, firstRow, columns, rows} = rectangleAround(before.size, after.size), runs: {column: number, row: number, length: number, letter: string}[] = [];
-    for (let row = firstRow; row < firstRow + rows; row++) {
+function runsBetween(before: SavedTiles, after: SavedTiles): ReplacedRun[] {
+    const {firstColumn, firstRow, columns, rows} = rectangleAround(before.size, after.size), runs: {column: number, row: number, length: number, letter: string, over: string}[] = [];
+    for (let row = firstRow; row < firstRow + rows && runs.length <= MOST_RUNS_PER_STROKE; row++) {
         for (let column = firstColumn; column < firstColumn + columns; column++) {
-            const letter = letterIn(after, column, row), last = runs[runs.length - 1];
-            if (letter === letterIn(before, column, row)) continue;
-            if (last?.row === row && last.letter === letter && last.column + last.length === column) last.length++;
-            else runs.push({column, row, length: ONE_TILE, letter});
+            const letter = letterIn(after, column, row), over = letterIn(before, column, row), last = runs[runs.length - 1];
+            if (letter === over) continue;
+            if (last?.row === row && last.letter === letter && last.over === over && last.column + last.length === column) last.length++;
+            else runs.push({column, row, length: ONE_TILE, letter, over});
         }
     }
     return runs;
 }
 
-export function paintDiffOf(target: CollabRecordId, previous: SceneFieldValues, current: SceneFieldValues): PaintDiff | undefined {
-    const before = savedTilesOf(previous), after = savedTilesOf(current);
-    if (before === undefined || after === undefined) return undefined;
-    const paint = (from: SavedTiles, to: SavedTiles): CollabPaintTiles => ({kind: "paintTiles", target, runs: runsFrom(from, to), size: to.size});
-    return {op: paint(before, after), inverse: [paint(after, before)]};
+export function paintDiffsOf(target: CollabRecordId, previous: SceneFieldValues, current: SceneFieldValues): readonly PaintDiff[] | undefined {
+    const before = savedTilesOf(previous), after = savedTilesOf(current), runs = before === undefined || after === undefined ? [] : runsBetween(before, after);
+    if (before === undefined || after === undefined || runs.length > MOST_RUNS_PER_STROKE) return undefined;
+    const pieces = piecesOf(runs);
+    return pieces.map((piece, index) => ({
+        op: {kind: "paintTiles", target, runs: piece.map(({over: _, ...run}) => run), ...index === pieces.length - 1 ? {size: after.size} : {}},
+        inverse: [{kind: "paintTiles", target, runs: piece.map(({over, ...run}) => ({...run, letter: over})), ...index === 0 ? {size: before.size} : {}}],
+    }));
 }
 
 function cut(runs: readonly TileRun[], cover: RunsByRow, isCovered: boolean): TileRun[] {

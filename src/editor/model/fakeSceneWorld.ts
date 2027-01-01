@@ -31,6 +31,7 @@ export class FakeSceneWorld extends FakeInspectedWorld {
     public viewProblemOrNone: string | undefined = undefined;
     public emitterPreview: EmitterPreviewState = {emitters: 0, paused: false};
     public readonly emitterActions: EmitterPreviewAction[] = [];
+    public failsToConnectTiles = false;
     public paletteTiles: readonly EditorPaletteTile[] = [];
     private readonly tileMaps = new Map<Entity, TileMap>();
 
@@ -68,8 +69,9 @@ export class FakeSceneWorld extends FakeInspectedWorld {
             case "pickEntities":
                 return {entities: this.hits};
             case "paintTiles":
-                return paintTiles(this.tileMaps.get(request.entity)!, request.runs, request.size);
+                return paintTiles(this.tileMaps.get(request.entity)!, request.runs, request);
             case "getConnectedTiles": {
+                if (this.failsToConnectTiles) throw new Error("the world does not answer");
                 const map = this.tileMaps.get(request.entity)!;
                 return {letter: map.letterAt(map.cellIn(request.column, request.row)), spans: connectedTiles(map, request)};
             }

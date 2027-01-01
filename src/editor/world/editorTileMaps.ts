@@ -45,9 +45,9 @@ export function hasTileAt(map: TileMap, [x, y]: EditorVec3, worldX: number, worl
     return tileSet !== undefined && map.tileAt(map.cellIn(Math.floor((worldX - x) / tileSet.tileWidthUnits), Math.floor((worldY - y) / tileSet.tileHeightUnits))) !== undefined;
 }
 
-export function paintTileMap(world: World, {entity, runs, size}: PaintTilesRequest): PaintTilesResult {
+export function paintTileMap(world: World, {entity, runs, size, mostReplaced}: PaintTilesRequest): PaintTilesResult {
     requireTileMap(world, entity);
-    return paintTiles(world.entityManager.getComponent<TileMap>(entity, TileMap)!, runs, size);
+    return paintTiles(world.entityManager.getComponent<TileMap>(entity, TileMap)!, runs, {size, mostReplaced});
 }
 
 export function connectedTilesIn(world: World, {entity, column, row}: GetConnectedTilesRequest): ConnectedTilesResult {

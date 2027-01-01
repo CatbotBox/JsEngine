@@ -8,6 +8,8 @@ import {connectedTiles, tilesInRectangle, tilesOnLine} from "./tileSpans";
 import type {TileSpan} from "./tileSpans";
 import {TileSet} from "./tileSet";
 
+const MANY_ROWS = 250_000;
+
 function mapOf(...rows: string[]): TileMap {
     return Object.assign(new TileMap(), {rows, tileSet: new TileSet()});
 }
@@ -33,14 +35,14 @@ describe("paintTiles", () => {
         const {replaced, sizeBefore} = paintTiles(map, [{column: -2, row: -1, length: 1, letter: "x"}, {column: 3, row: 2, length: 1, letter: "y"}]);
         expect([map.rows, tileRectangleOf(map)]).toEqual([["x.....", "..ab..", "..cd..", ".....y"], {firstColumn: -2, firstRow: -1, columns: 6, rows: 4}]);
         expect([sizeBefore, map.letterAt(map.cellIn(1, 1))]).toEqual([before, "d"]);
-        paintTiles(map, tilesPutBack(replaced), sizeBefore);
+        paintTiles(map, tilesPutBack(replaced), {size: sizeBefore});
         expect([map.rows, tileRectangleOf(map)]).toEqual([["ab", "cd"], before]);
     });
 
     test("putting back leaves alone what was painted over since, and keeps the part of the map it needs", () => {
         const map = mapOf("..."), {replaced, sizeBefore} = paintTiles(map, [{column: 0, row: 0, length: 6, letter: "x"}]);
         paintTiles(map, [{column: 1, row: 0, length: 1, letter: "o"}, {column: 4, row: 0, length: 1, letter: "o"}]);
-        paintTiles(map, tilesPutBack(replaced), sizeBefore);
+        paintTiles(map, tilesPutBack(replaced), {size: sizeBefore});
         expect(map.rows).toEqual([".o..o"]);
     });
 
@@ -57,11 +59,27 @@ describe("paintTiles", () => {
         expect(map.columns).toBe(MOST_TILES_GROWN_TO);
     });
 
+    test("a stroke that would replace too many separate pieces changes nothing, not even the size", () => {
+        const map = mapOf("a.a.a", "....."), before = tileRectangleOf(map), runs = [{column: -2, row: 1, length: 1, letter: "x"}, {column: 0, row: 0, length: 5, letter: "x"}];
+        expect(paintTiles(map, runs, {mostReplaced: 5})).toEqual({replaced: [], reachedLimit: false, isRefused: true});
+        expect([map.rows, tileRectangleOf(map)]).toEqual([["a.a.a", "....."], before]);
+        expect(paintTiles(map, runs, {mostReplaced: 6}).replaced.length).toBe(6);
+    });
+
     test("an empty map begins where its first tile is painted", () => {
         const map = mapOf(), {replaced, sizeBefore} = paintTiles(map, [{column: 7, row: -4, length: 2, letter: "x"}]);
         expect([map.rows, map.firstColumn, map.firstRow]).toEqual([["xx"], 7, -4]);
-        paintTiles(map, tilesPutBack(replaced), sizeBefore);
+        paintTiles(map, tilesPutBack(replaced), {size: sizeBefore});
         expect([map.columns, map.rowCount]).toEqual([0, 0]);
+    });
+});
+
+describe("a map with very many rows", () => {
+    test("can be loaded, painted and filled", () => {
+        const map = Object.assign(new TileMap(), {rows: Array.from({length: MANY_ROWS}, () => "#.#.")}), spans = connectedTiles(map, {column: 1, row: 0});
+        expect([map.columns, map.rowCount, spans.length]).toEqual([4, MANY_ROWS, MANY_ROWS]);
+        expect(paintTiles(map, spans.map(span => ({...span, letter: "x"}))).replaced.length).toBe(MANY_ROWS);
+        expect(map.rows[MANY_ROWS - 1]).toBe("#x#.");
     });
 });
 
