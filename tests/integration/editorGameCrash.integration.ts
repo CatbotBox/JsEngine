@@ -14,7 +14,6 @@ import {sleep, waitUntil} from "../support/waiting";
 const ROOT = resolve(__dirname, "..", "..");
 const SOURCE_PROJECT = join(ROOT, "demo", "widgets");
 const FIXTURE_PREFIX = "editorGameCrash-";
-const EDITED_SCRIPT = join("scripts", "galleryConsole.ts");
 const CRASH_SCRIPT = join("scripts", "crashSwitch.ts");
 const SCENE = "scenes/other.scene.json";
 const SCENE_TEXT = JSON.stringify({format: "jsengine-scene", version: 3, entities: [{id: 1, name: "Root", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}]});
@@ -78,8 +77,15 @@ function rootName(workspace: EditorWorkspace): string | undefined {
     return workspace.entities.find(entity => entity.name?.startsWith("Root") === true)?.name ?? undefined;
 }
 
+interface NewCodeCase {
+    readonly when: string;
+    readonly unsavedName: string;
+    readonly addedComponent: string;
+    readonly hangs: () => boolean;
+}
+
 class CrashingEditor {
-    public constructor(public readonly folder: string, public readonly served: ServedProjectSession, public readonly workspace: EditorWorkspace, private readonly consoleTexts: () => string[]) {
+    public constructor(public readonly folder: string, public readonly served: ServedProjectSession, public readonly workspace: EditorWorkspace, private readonly consoleTexts: () => string[], public readonly whenSettled: () => Promise<void>) {
     }
 
     public get workerCount(): number {
@@ -144,14 +150,16 @@ async function verifyRestart(editor: CrashingEditor, mode: CrashMode, unsavedNam
     await editor.renameRoot(earlierName);
 }
 
-async function verifyRebuildWhileHanging(editor: CrashingEditor): Promise<void> {
-    await editor.renameRoot("Root 4");
-    const workers = editor.workerCount;
+async function verifyNewCodeWhileHanging(editor: CrashingEditor, {when, unsavedName, addedComponent, hangs}: NewCodeCase): Promise<void> {
+    await editor.renameRoot(unsavedName);
     await editor.crash(CrashMode.LoopsForever);
-    appendFileSync(join(editor.folder, EDITED_SCRIPT), "\n");
-    const answers = await waitUntil(() => editor.workerCount === workers + 2 && editor.served.session.running && editor.workspace.status.text.includes("started again"), RESTART_TIMEOUT_MS);
+    const hung = await waitUntil(hangs, ANSWER_TIMEOUT_MS);
+    const before = editor.served.lines.length;
+    appendFileSync(join(editor.folder, CRASH_SCRIPT), `\nexport class ${addedComponent} extends Component {}\n`);
+    const replaced = await waitUntil(() => editor.workspace.schemas.has(addedComponent), RESTART_TIMEOUT_MS);
+    await editor.whenSettled();
     const saved = await editor.savedRootName();
-    expect(answers && saved === "Root 4", `new game code replaces a game that hangs, with the unsaved edit (${saved}; ${JSON.stringify(editor.served.lines.slice(-4))})`);
+    expect(hung && replaced && saved === unsavedName, `new game code saved ${when} replaces the game, with the unsaved edit (hung ${hung}, replaced ${replaced}, ${saved}; ${JSON.stringify(editor.served.lines.slice(before))})`);
 }
 
 async function verifyCrashes(server: ProjectServer, folder: string): Promise<void> {
@@ -168,13 +176,15 @@ async function verifyCrashes(server: ProjectServer, folder: string): Promise<voi
         session.frames.show(VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
         await workspace.scenes.openScene(SCENE);
         await waitUntil(() => rootName(workspace) !== undefined, ANSWER_TIMEOUT_MS);
-        const editor = new CrashingEditor(folder, served, workspace, () => [...lines, ...project.console.log.entries.map(entry => entry.text)]);
+        const editor = new CrashingEditor(folder, served, workspace, () => [...lines, ...project.console.log.entries.map(entry => entry.text)], () => project.workspaceHost.whenSettled());
         await verifyErrorsThatGoOn(editor);
         await verifyRestart(editor, CrashMode.EndsWorker, "Root 2", WORKER_ENDED_TEXT);
         await sleep(REPEATED_FAILURE_MS);
         await verifyRestart(editor, CrashMode.LoopsForever, "Root 3", HANG_TEXT);
         await sleep(LONG_REQUEST_AFTERMATH_MS);
-        await verifyRebuildWhileHanging(editor);
+        await verifyNewCodeWhileHanging(editor, {when: "as a game begins to hang", unsavedName: "Root 4", addedComponent: "AddedAtOnce", hangs: () => true});
+        await sleep(REPEATED_FAILURE_MS);
+        await verifyNewCodeWhileHanging(editor, {when: "after the hang is noticed", unsavedName: "Root 5", addedComponent: "AddedLater", hangs: () => session.trouble?.kind === "hangs"});
     } finally {
         clearInterval(frames);
         inspector.dispose();
