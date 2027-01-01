@@ -93,7 +93,7 @@ const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
 const TOOLCHAIN_ROOT = path.join(SRC, "toolchain");
 const BUNDLER_CALL = "await Bun.build(";
-const BUNDLER_CALLERS = ["src/toolchain/build/bundleMetafile.ts", "src/toolchain/build/windowBuild.ts"];
+const BUNDLER_CALLERS = ["src/toolchain/build/bundleMetafile.ts", "src/toolchain/build/windowBuild.ts", "src/toolchain/inPage/prebuiltEngine.ts"];
 const TOP_LEVEL_STATEMENT_ALLOWLIST: readonly string[] = [];
 const COLOR_SOURCE_ROOTS = [SRC, DEMO, ...["docs", "scripts", "bench", "tests"].map(folder => path.join(ROOT, folder))];
 const PACKED_HEX_NUMBER = /\b0x[0-9a-f]{6}\b/i;

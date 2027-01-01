@@ -1,17 +1,15 @@
 import {basename, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
-import {MemoryFileSystem} from "../files/memoryFileSystem";
 import {checkGeneratedFiles} from "../generate/generatedFiles";
 import type {GeneratedFiles} from "../generate/generatedFiles";
 import {IncrementalGenerator} from "../generate/incrementalGenerator";
 import {ProjectTypeChecks} from "../generate/projectTypeDiagnostics";
-import {documentPathsUnder} from "../projectDocuments";
 import {REPO_ROOT} from "../repoPaths";
-import {mountEngineSources, readEngineSources} from "./engineSources";
+import {readEngineSources} from "./engineSources";
+import {projectHeldInMemory} from "./memoryProject";
+import type {MemoryProject} from "./memoryProject";
 
 const GENERATION_TIMEOUT_MS = 120_000;
-const MEMORY_PROJECTS_FOLDER = join(REPO_ROOT, "projects-only-in-memory");
 const PROJECTS: readonly string[] = ["docs/examples/first-game", "docs/examples/first-game-blueprints", "demo/marble"];
 const COINS_SCRIPT = "scripts/coins.ts";
 const COIN_VALUE = "public value = 1;";
@@ -20,11 +18,8 @@ const COIN_VALUE_OF_WRONG_TYPE = "public value: string = 1;";
 
 const engineSources = readEngineSources();
 
-function memoryWith(projectPath: string): {readonly fileSystem: MemoryFileSystem; readonly folder: string} {
-    const fileSystem = new MemoryFileSystem(), source = join(REPO_ROOT, projectPath), folder = join(MEMORY_PROJECTS_FOLDER, basename(projectPath));
-    mountEngineSources(fileSystem, engineSources);
-    for (const path of documentPathsUnder(source, () => true)) fileSystem.writeText(join(folder, path), DISK_FILE_SYSTEM.readText(join(source, path)));
-    return {fileSystem, folder};
+function memoryWith(projectPath: string): MemoryProject {
+    return projectHeldInMemory(join(REPO_ROOT, projectPath), engineSources);
 }
 
 function sourcesByFile(folder: string, {files}: GeneratedFiles): Record<string, string> {

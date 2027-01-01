@@ -2,6 +2,7 @@ import {join} from "path";
 import * as ts from "typescript";
 import type {EnumMember} from "../../engine/scene/fieldSchema";
 import {ENTRY_POINT_BARREL_FILE, entryPointSegments, PUBLIC_ENTRY_POINTS} from "../publicEntryPoints";
+import {textOrNone} from "../files/toolchainFileSystem";
 import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {compilerHostOf} from "./compilerHost";
 import {projectCompilerOptions} from "./projectSources";
@@ -13,6 +14,7 @@ export interface EngineEnumAlias {
 }
 
 const ENGINE_ENTRY_POINT_PREFIX = "engine/";
+const NO_TEXT = "";
 const SOURCE_FOLDER = "src";
 
 type EngineSources = Pick<ProjectSources, "repoRoot" | "fileSystem">;
@@ -25,7 +27,7 @@ function barrelOf(repoRoot: string, entryPoint: string): string {
 }
 
 function exportsName(fileSystem: ToolchainFileSystem, barrel: string, name: string): boolean {
-    const sourceFile = ts.createSourceFile(barrel, fileSystem.readText(barrel), ts.ScriptTarget.Latest);
+    const sourceFile = ts.createSourceFile(barrel, textOrNone(fileSystem, barrel) ?? NO_TEXT, ts.ScriptTarget.Latest);
     return sourceFile.statements.some(statement => ts.isExportDeclaration(statement) && statement.exportClause !== undefined
         && ts.isNamedExports(statement.exportClause) && statement.exportClause.elements.some(element => element.name.text === name));
 }
