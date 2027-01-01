@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {EditorComponentDescription, EditorComponentDetails, EditorFieldDescription} from "../editorProtocol";
 import type {Command} from "./commandRegistry";
 import type {ImageFieldTarget} from "./imageExtraction";
+import {PREFAB_INSTANCE_TYPE_NAME} from "./prefabInstancePaths";
 import {editingProblem} from "./workspaceCommandScope";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
@@ -9,7 +10,7 @@ export interface ComponentTarget {
     readonly entities: readonly Entity[];
     readonly typeName: string;
     readonly first: EditorComponentDetails | undefined;
-    readonly resettable: boolean;
+    readonly resetProblem?: string;
 }
 
 export interface ComponentCommands {
@@ -25,7 +26,9 @@ export const COMPONENT_CATEGORY = "Component";
 export const EXTRACT_ONE_ENTITY_REASON = "Select one entity; each inline image is extracted to its own file";
 export const INLINE_ONE_ENTITY_REASON = "Select one entity; a pattern file is inlined into one entity at a time";
 
-const NOT_RESETTABLE_REASON = "This component has required entity fields, so it has no default to reset to";
+export const REQUIRED_ENTITY_RESET_REASON = "This component has required entity fields, so it has no default to reset to";
+export const PREFAB_LINK_RESET_REASON = "This component ties the entity to its prefab; Revert puts the prefab's values back";
+const NO_SCHEMA_RESET_REASON = "The game's code does not describe this component, so its defaults are not known";
 const NO_COMPONENT_VALUES_REASON = "Nothing to copy yet";
 const NO_COPIED_VALUES_REASON = "No component values copied";
 
@@ -33,8 +36,14 @@ export function requiredEntityFields(schema: EditorComponentDescription): Editor
     return schema.fields.filter(field => field.kind === "entity" && !field.nullable);
 }
 
+function resetProblemOf(typeName: string, schema: EditorComponentDescription | undefined): string | undefined {
+    if (typeName === PREFAB_INSTANCE_TYPE_NAME) return PREFAB_LINK_RESET_REASON;
+    if (schema === undefined) return NO_SCHEMA_RESET_REASON;
+    return requiredEntityFields(schema).length === 0 ? undefined : REQUIRED_ENTITY_RESET_REASON;
+}
+
 export function componentTargetOf(entities: readonly Entity[], typeName: string, schema: EditorComponentDescription | undefined, first: EditorComponentDetails | undefined): ComponentTarget {
-    return {entities, typeName, first, resettable: schema !== undefined && requiredEntityFields(schema).length === 0};
+    return {entities, typeName, first, resetProblem: resetProblemOf(typeName, schema)};
 }
 
 export function registerComponentCommands(scope: WorkspaceCommandScope): ComponentCommands {
@@ -46,7 +55,7 @@ export function registerComponentCommands(scope: WorkspaceCommandScope): Compone
     return {
         reset: registry.addTargeted<ComponentTarget>({
             id: "component.reset", category: COMPONENT_CATEGORY, label: "Reset",
-            disabledReason: target => unwritable() ?? (target.resettable ? undefined : NOT_RESETTABLE_REASON),
+            disabledReason: target => unwritable() ?? target.resetProblem,
             run: target => void scope.workspace().resetComponent(target.entities, target.typeName),
         }),
         remove: registry.addTargeted<ComponentTarget>({

@@ -33,6 +33,13 @@ sheep near that point lose the component and turn orange. Do it again, and they 
 A component has fields with a default value and no behaviour. The type of a field decides how it is saved in scenes and
 what the editor shows for it. Numbers, strings, booleans, colours, pictures and other assets work.
 
+A scene file stores the value of every field, also of those you never touched. When you change a default in a script or a
+blueprint, components you add from then on start with the new value, and so does a field that a file doesn't have yet.
+Components that are already in a scene or a prefab keep the value they have. To give one the new defaults, open the **⋮** menu
+at the right of its name in the Inspector and choose **Reset**. It puts all of the component's fields back to their defaults,
+and undo brings your values back. On a prefab instance, **Reset** also uses the defaults from the code. **Revert Prefab
+Overrides** in the same menu puts the whole instance back to what its prefab has.
+
 The sheep also have components that come with the engine: `LocalPosition`, `Velocity` and `Sprite`, which is their picture.
 
 ## Systems are behaviour

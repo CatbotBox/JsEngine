@@ -1,4 +1,4 @@
-import {Database} from "bun:sqlite";
+import {constants, Database} from "bun:sqlite";
 import {chmodSync, mkdirSync, statSync, writeFileSync} from "fs";
 import {dirname, join} from "path";
 import {isBetterScore, LeaderboardBest, playerKeyOf, SHOWN_LEADERBOARD_ROWS, teamKeyOf} from "../../engine/leaderboards";
@@ -12,6 +12,7 @@ const SCORES_FILE = "scores.sqlite";
 const EMPTY_FORMAT = 0;
 const STORE_FORMAT = 1;
 const BUSY_WAIT_MS = 1000;
+const DELETE_LOG_ON_CLOSE = 0;
 const LOWEST_FIRST = 1;
 const HIGHEST_FIRST = -1;
 const BOARD_SEPARATOR = "/";
@@ -170,6 +171,7 @@ function requireKnownFormat(database: Database, path: string): void {
 function openedDatabase(path: string): Database {
     const database = new Database(path, {readwrite: true, create: false, strict: true});
     try {
+        database.fileControl(constants.SQLITE_FCNTL_PERSIST_WAL, DELETE_LOG_ON_CLOSE);
         database.run(`pragma busy_timeout = ${BUSY_WAIT_MS}`);
         database.run("pragma synchronous = full");
         requireKnownFormat(database, path);

@@ -188,7 +188,7 @@ describe("scene management commands", () => {
         editor.mount();
         const plainEntries = ["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values"];
         const menuOf = (fields: Record<string, EditorFieldValue>, entities: readonly Entity[] = [FIRST]) =>
-            menuItemsOf(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first: {typeName: "Sprite", inspectable: true, inferred: false, fields}, resettable: true}));
+            menuItemsOf(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first: {typeName: "Sprite", inspectable: true, inferred: false, fields}}));
         const inlineImage = {image: {inline: {width: 2, height: 2}}, tint: "#ffffff"};
         const patterns = {image: {rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]}, mask: {path: "art/mask.pattern.json"}};
         expect([{tint: "#ffffff"}, inlineImage, patterns].map(fields => labels(menuOf(fields)))).toEqual([

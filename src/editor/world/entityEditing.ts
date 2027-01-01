@@ -9,11 +9,17 @@ import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {assignFieldValue, decodeFieldValue, defaultAssetFields, inferComponentSchema, isEntityField} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, SceneAssetLoader, SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentValues} from "../editorProtocol";
-import {requireSceneEntity} from "./entityInspection";
+import {encodeFullFieldValue, requireSceneEntity} from "./entityInspection";
 import {requireNoCycle, subtreeOf} from "./hierarchyEditing";
 import {editableComponentOf, editorDecodeContext, fieldsOf, requireFieldsSchema, unregisteredTypeNamed} from "./fieldEditing";
 
 const NO_INITIAL_COMPONENTS: EditorComponentValues = {};
+const NO_VALUES: SceneJsonObject = {};
+
+interface NewComponent {
+    readonly schema: ComponentSchema;
+    readonly component: Component;
+}
 
 function quotedKeys(keys: readonly string[]): string {
     return keys.map(key => JSON.stringify(key)).join(", ");
@@ -53,6 +59,32 @@ function createInferred(type: AnyCT, typeName: string): Component {
     }
 }
 
+function unregisteredType(world: World, registry: ComponentSchemaRegistry, typeName: string): AnyCT {
+    const type = unregisteredTypeNamed(world, registry, typeName);
+    if (type === undefined) throw new Error(`No component type named "${typeName}" is registered`);
+    return type;
+}
+
+function newComponent(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string, values: SceneJsonObject): NewComponent {
+    const registered = registry.byName(typeName) === undefined ? undefined : requireFieldsSchema(registry, typeName);
+    const component = registered === undefined ? createInferred(unregisteredType(world, registry, typeName), typeName) : registered.create();
+    const schema = registered ?? inferComponentSchema(component);
+    decodeValuesOnto(world, registry, assets, schema, component, values, typeName);
+    return {schema, component};
+}
+
+function completeNewComponent(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string, values: SceneJsonObject): Component {
+    const {schema, component} = newComponent(world, registry, assets, typeName, values);
+    const missing = missingRequiredEntities(schema, component);
+    if (missing.length > 0) throw new Error(`${typeName} needs ${quotedKeys(missing)} set to an entity in its values`);
+    return component;
+}
+
+export function defaultComponentFields(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string): SceneJsonObject {
+    const {schema, component} = newComponent(world, registry, assets, typeName, NO_VALUES), values = fieldsOf(component);
+    return Object.fromEntries(schema.fields.map(field => [field.key, encodeFullFieldValue(world, registry, field, values[field.key], `${typeName}.${field.key}`)]));
+}
+
 export function addComponentTo(
     world: World,
     registry: ComponentSchemaRegistry,
@@ -63,22 +95,9 @@ export function addComponentTo(
 ): void {
     requireSceneEntity(world, entity);
     const entityManager = world.entityManager;
-    const registered = registry.byName(typeName);
-    if (registered === undefined) {
-        const type = unregisteredTypeNamed(world, registry, typeName);
-        if (type === undefined) throw new Error(`No component type named "${typeName}" is registered`);
-        if (entityManager.hasComponent(entity, type)) throw new Error(`Entity ${entity} already has ${typeName}`);
-        const component = createInferred(type, typeName);
-        decodeValuesOnto(world, registry, assets, inferComponentSchema(component), component, values, typeName);
-        entityManager.addComponent(entity, component);
-        return;
-    }
-    const schema = requireFieldsSchema(registry, typeName);
-    if (entityManager.hasComponent(entity, ComponentType.of(schema.ctor))) throw new Error(`Entity ${entity} already has ${typeName}`);
-    const component = schema.create();
-    decodeValuesOnto(world, registry, assets, schema, component, values, typeName);
-    const missing = missingRequiredEntities(schema, component);
-    if (missing.length > 0) throw new Error(`${typeName} needs ${quotedKeys(missing)} set to an entity in its values`);
+    const type = registry.byName(typeName) === undefined ? unregisteredType(world, registry, typeName) : ComponentType.of(requireFieldsSchema(registry, typeName).ctor);
+    if (entityManager.hasComponent(entity, type)) throw new Error(`Entity ${entity} already has ${typeName}`);
+    const component = completeNewComponent(world, registry, assets, typeName, values);
     if (component instanceof Parent) requireNoCycle(world, entity, component.entity);
     entityManager.addComponent(entity, component);
 }
@@ -99,11 +118,7 @@ export function renameEntity(world: World, entity: Entity, name: string | null):
 function initialComponent(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string, values: SceneJsonObject): Component {
     const schema = requireFieldsSchema(registry, typeName);
     if (schema.ctor === Parent) throw new Error("A new entity takes its parent from parent, not from a Parent component");
-    const component = schema.create();
-    decodeValuesOnto(world, registry, assets, schema, component, values, typeName);
-    const missing = missingRequiredEntities(schema, component);
-    if (missing.length > 0) throw new Error(`${typeName} needs ${quotedKeys(missing)} set to an entity in its values`);
-    return component;
+    return completeNewComponent(world, registry, assets, typeName, values);
 }
 
 export function createEditorEntity(

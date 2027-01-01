@@ -59,6 +59,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     listSettings: "keeps",
     reloadDataAsset: "ends",
     reloadPrefab: "ends",
+    defaultComponentFields: "keeps",
     defaultResourceFields: "keeps",
     startTweenPreview: "ends",
     stopTweenPreview: "ends",
