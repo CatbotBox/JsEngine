@@ -23,6 +23,7 @@ import {literalTypeOf, PENDING_ENTITY} from "./blueprintPins";
 import {isSkippedWhileReplaying} from "./blueprintPrediction";
 import type {BlueprintPinType} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
+import {ResourceUses} from "./blueprintResourceUses";
 import type {BlueprintScope} from "./blueprintScope";
 import type {BlueprintTraceLines} from "./blueprintTraceLines";
 
@@ -48,6 +49,7 @@ export function parenthesized(expression: BlueprintExpression): string {
 }
 
 export abstract class BodyEmitter {
+    public readonly resourceUses = new ResourceUses();
     private readonly reportedReads = new Set<string>();
     private readonly reportedFilters = new Set<string>();
     private tracing = false;
@@ -126,7 +128,7 @@ export abstract class BodyEmitter {
             isGiven: pin => this.graph.dataSources.has(pinKey(id, pin)) || Object.hasOwn(resolved.node.values, pin),
             input: pin => this.inputExpression(pass, resolved, pin),
             operand: pin => parenthesized(this.inputExpression(pass, resolved, pin)),
-            readField: field => this.readField(pass, field),
+            readField: field => this.readAnyField(pass, field),
             selfEntity: () => this.selfEntity(pass),
             readEntityField: (field, entity) => this.readEntityField(field, entity),
             lookup: owner => this.lookup(owner),
@@ -136,6 +138,11 @@ export abstract class BodyEmitter {
             componentOwner: source => this.componentOwner(source),
             readOwnComponent: (owner, typeText) => this.readOwnComponent(pass, owner, typeText),
         };
+    }
+
+    protected readAnyField(pass: PassEmitter, field: BlueprintFieldReference): BlueprintExpression {
+        if (field.owner.role === "resource") this.resourceUses.reads(this.componentClass(field.owner));
+        return this.readField(pass, field);
     }
 
     protected expressionContext(pass: PassEmitter, resolved: ResolvedNode, output: string): ExpressionContext {
@@ -159,6 +166,12 @@ export abstract class BodyEmitter {
             isLinked: pin => this.graph.execTargets.has(pinKey(id, pin)),
             isRead: pin => this.graph.readOutputs.has(pinKey(id, pin)),
             writeOwnField: (field, write) => this.writeOwnField(pass, id, field, write),
+            changedResource: field => {
+                this.resourceUses.writes(this.componentClass(field.owner));
+                return this.readField(pass, field).text;
+            },
+            callsFunction: name => this.resourceUses.callsFunction(name),
+            callsScript: () => this.resourceUses.callsScript(),
             returnFromFunction: () => this.returnFromFunction(pass, resolved),
             local: nameHint => this.module.names.claim(nameHint),
             give: (pin, expression) => pass.give(pinKey(id, pin), expression),

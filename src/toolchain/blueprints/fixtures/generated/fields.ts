@@ -51,6 +51,7 @@ export class InspectorSystem extends System {
     }
 
     protected override onCreate(): void {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this.declaredResources = {reads: [PhysicsSettings]};
         this.requireResourceForUpdate(PhysicsSettings);
     }
 

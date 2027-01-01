@@ -1,12 +1,13 @@
 import type {System, World} from "../../engine/core";
 import type {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {systemsNotSeenRunning, unorderedSystems} from "../../engine/core/unorderedSystems";
-import type {SharedComponent} from "../../engine/core/unorderedSystems";
+import type {SharedComponent, SharedResource, SharedUse} from "../../engine/core/unorderedSystems";
 
 export interface UnorderedPeer {
     readonly system: System;
     readonly runsFirst: boolean;
     readonly shared: readonly SharedComponent[];
+    readonly sharedResources: readonly SharedResource[];
 }
 
 export interface CheckedSystemOrder {
@@ -25,8 +26,8 @@ const NO_PEERS: readonly UnorderedPeer[] = [];
 const RUNS_FIRST = true;
 const RUNS_SECOND = false;
 
-function fromTheOtherSide({type, firstWrites, secondWrites}: SharedComponent): SharedComponent {
-    return {type, firstWrites: secondWrites, secondWrites: firstWrites};
+function fromTheOtherSide<Shared extends SharedUse>(shared: Shared): Shared {
+    return {...shared, firstWrites: shared.secondWrites, secondWrites: shared.firstWrites};
 }
 
 function checkedOrderOf(world: World, recorder: QueryAccessRecorder): CheckedSystemOrder {
@@ -36,9 +37,9 @@ function checkedOrderOf(world: World, recorder: QueryAccessRecorder): CheckedSys
         if (known === undefined) peers.set(system, [peer]);
         else known.push(peer);
     };
-    for (const {first, second, shared} of unorderedSystems(world, recorder)) {
-        add(first, {system: second, runsFirst: RUNS_SECOND, shared});
-        add(second, {system: first, runsFirst: RUNS_FIRST, shared: shared.map(fromTheOtherSide)});
+    for (const {first, second, shared, sharedResources} of unorderedSystems(world, recorder)) {
+        add(first, {system: second, runsFirst: RUNS_SECOND, shared, sharedResources});
+        add(second, {system: first, runsFirst: RUNS_FIRST, shared: shared.map(fromTheOtherSide), sharedResources: sharedResources.map(fromTheOtherSide)});
     }
     return {notSeenRunning: new Set(systemsNotSeenRunning(world, recorder)), peersOf: system => peers.get(system) ?? NO_PEERS};
 }

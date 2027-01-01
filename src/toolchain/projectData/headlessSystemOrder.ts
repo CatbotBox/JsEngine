@@ -40,6 +40,16 @@ const RECORDED_TICKS = 120;
 const NO_TICKS = 0;
 const TICK_MS = 1000 / 60;
 
+async function declaringResources<T>(read: () => Promise<T>): Promise<T> {
+    const before = globalThis.JSENGINE_BLUEPRINT_TRACE;
+    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
+    try {
+        return await read();
+    } finally {
+        globalThis.JSENGINE_BLUEPRINT_TRACE = before;
+    }
+}
+
 const playRecordedTicks: PlayStartedWorld = (_, step) => step(RECORDED_TICKS);
 
 interface BackendModules {
@@ -84,7 +94,7 @@ export async function startedSystemOrder(folder: string, backend: HeadlessBacken
 }
 
 export async function playedUnorderedSystems(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse, play: PlayStartedWorld = playRecordedTicks): Promise<UnorderedSystemsReport> {
-    return readFromStartedWorld(folder, backend, use, world => {
+    return declaringResources(() => readFromStartedWorld(folder, backend, use, world => {
         const recorder = new QueryAccessRecorder(world);
         let played = NO_TICKS;
         recorder.attach();
@@ -99,5 +109,5 @@ export async function playedUnorderedSystems(folder: string, backend: HeadlessBa
             }
             return unorderedSystemsReport(world, recorder, played);
         };
-    });
+    }));
 }

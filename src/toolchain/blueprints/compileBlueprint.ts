@@ -17,7 +17,7 @@ import {graphSystemGroupOf} from "./blueprintPrediction";
 import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope, RESERVED_VARIABLE_NAMES} from "./blueprintScope";
-import {SystemEmitter} from "./blueprintSystem";
+import {SystemEmitter, systemDeclaring} from "./blueprintSystem";
 import {BlueprintTraceLines} from "./blueprintTraceLines";
 
 export const BLUEPRINTS_GENERATOR_NAME = "blueprints";
@@ -130,8 +130,10 @@ class GraphChecks {
 function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, functionGraphs: readonly FunctionGraph[], problems: BlueprintProblems): SourceLine[] {
     const module = new BlueprintModule(scope);
     const trace = new BlueprintTraceLines(module);
-    const system = new SystemEmitter(module, scope, graph, problems, trace).emit();
-    const functions = functionGraphs.map(each => new FunctionEmitter(module, scope, each.graph, problems, trace, each.body.graphFunction).emit());
+    const systemEmitter = new SystemEmitter(module, scope, graph, problems, trace), system = systemEmitter.emit();
+    const functionEmitters = functionGraphs.map(each => ({name: each.body.graphFunction.name, emitter: new FunctionEmitter(module, scope, each.graph, problems, trace, each.body.graphFunction)}));
+    const functions = functionEmitters.map(({emitter}) => emitter.emit());
+    const resources = systemEmitter.resourceUses.withCalled(new Map(functionEmitters.map(({name, emitter}) => [name, emitter.resourceUses])));
     const body = new BlueprintLines();
     body.append(plainLines(module.componentLines()));
     if (system?.startedTag === true) body.append(plainLines(["", ...module.tagLines()]));
@@ -141,7 +143,7 @@ function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, functionGraph
     if (system !== undefined && system.rowTypes.length > 0) body.append(plainLines(["", ...system.rowTypes]));
     for (const block of [...module.eventQueueBlocks(), ...module.functionBlocks()]) body.append(plainLines(["", ...block]));
     for (const lines of functions) body.append([{text: ""}, ...lines]);
-    if (system !== undefined) body.append([{text: ""}, ...system.system]);
+    if (system !== undefined) body.append([{text: ""}, ...(resources.namesAny ? systemDeclaring(system.system, system.createPlace, resources.declaration()) : system.system)]);
     return [...plainLines([BLUEPRINTS_GENERATED_HEADER, ...module.importLines(), ""]), ...body.lines];
 }
 

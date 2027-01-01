@@ -47,13 +47,14 @@ export const NO_QUERIES_TEXT = "No queries.";
 export const CHILDREN_SECTION_TITLE = "Children";
 export const QUERIES_SECTION_TITLE = "Queries";
 export const UNSTATED_ORDER_SECTION_TITLE = "Order not stated";
-export const ORDER_BLIND_SPOTS_TEXT = "Not checked: getComponent, ComponentLookup and resources.";
+export const ORDER_BLIND_SPOTS_TEXT = "Not checked: getComponent, ComponentLookup and resources a system does not declare.";
 export const ORDER_NOT_CHECKED_TEXT = "order known once it uses its queries";
 export const NOTHING_RECORDED_TEXT = "read/write and order known once it uses its queries";
 export const RUNS_BEFORE_TEXT = "runs before this one";
 export const RUNS_AFTER_TEXT = "runs after this one";
 
 const UPDATED_LAST_ROW: SystemSummaryRow = {kind: "text", label: "Last", text: "after all others in its group"};
+const RESOURCE_CHIP_SUFFIX = " (resource)";
 const FIRST_QUERY_NUMBER = 1;
 const NO_CHILDREN: readonly string[] = [];
 
@@ -98,7 +99,7 @@ export function systemQueryLines(query: EditorSystemQuery): SystemQueryLine[] {
 }
 
 function sharedUseLine(label: SharedUseLabel, access: ChipAccess, components: readonly EditorSharedComponent[]): SharedUseLine {
-    return {label, chips: chipsOf(components.map(component => component.typeName), access)};
+    return {label, chips: chipsOf(components.map(component => component.isResource === true ? component.typeName + RESOURCE_CHIP_SUFFIX : component.typeName), access)};
 }
 
 export function unorderedSystemLines({name, runsFirst, shared}: EditorUnorderedSystem): UnorderedSystemLines {

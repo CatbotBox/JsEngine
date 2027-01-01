@@ -809,6 +809,7 @@ export interface EditorSharedComponent {
     readonly typeName: string;
     readonly writes: boolean;
     readonly otherWrites: boolean;
+    readonly isResource?: boolean;
 }
 
 export interface EditorUnorderedSystem {

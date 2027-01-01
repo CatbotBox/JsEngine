@@ -40,6 +40,7 @@ export class WatcherSystem extends System {
     }
 
     protected override onCreate(): void {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this.declaredResources = {reads: [PhysicsSettings]};
         this.requireAnyForUpdate(this._owners);
         this.requireResourceForUpdate(PhysicsSettings);
     }

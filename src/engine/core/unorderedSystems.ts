@@ -1,5 +1,6 @@
 import type {AnyCT} from "../util/tokenUtils";
 import type {EntityQuery} from "./entityQuery";
+import type {Resource, ResourceCtor} from "./resource";
 import type {System} from "./system";
 import {SystemGroup} from "./systemGroup";
 import type {QueryAccessRecorder} from "./systemIntrospection";
@@ -7,10 +8,17 @@ import {resolveOrder, statedEdgesOf} from "./systemOrder";
 import type {OrderScope} from "./systemOrder";
 import type {World} from "./world";
 
-export interface SharedComponent {
-    readonly type: AnyCT;
+export interface SharedUse {
     readonly firstWrites: boolean;
     readonly secondWrites: boolean;
+}
+
+export interface SharedComponent extends SharedUse {
+    readonly type: AnyCT;
+}
+
+export interface SharedResource extends SharedUse {
+    readonly type: ResourceCtor<Resource>;
 }
 
 export interface UnorderedSystems {
@@ -18,6 +26,7 @@ export interface UnorderedSystems {
     readonly first: System;
     readonly second: System;
     readonly shared: readonly SharedComponent[];
+    readonly sharedResources: readonly SharedResource[];
 }
 
 class StatedOrder {
@@ -49,9 +58,15 @@ interface Access {
 const WRITES = true;
 const READS = false;
 
+interface ResourceUse {
+    readonly type: ResourceCtor<Resource>;
+    readonly writes: boolean;
+}
+
 type AccessesBySystem = ReadonlyMap<System, readonly Access[]>;
 
 const NO_ACCESSES: readonly Access[] = [];
+const NO_RESOURCES: readonly ResourceCtor<Resource>[] = [];
 
 function accessesByRunningSystem(world: World, recorder: QueryAccessRecorder): AccessesBySystem {
     const byRunner = new Map<System, Access[]>();
@@ -75,9 +90,20 @@ function accessesOf(system: System, bySystem: AccessesBySystem): readonly Access
     return system instanceof SystemGroup ? [...own, ...system.systems.flatMap(child => accessesOf(child, bySystem))] : own;
 }
 
+function resourceUsesOf(system: System, bySystem: AccessesBySystem): readonly ResourceUse[] {
+    const {reads = NO_RESOURCES, writes = NO_RESOURCES} = system.declaredResources ?? {};
+    const isSeenRunning = system.ownedQueries.length === 0 || bySystem.has(system);
+    const own = isSeenRunning ? [...reads.map(type => ({type, writes: READS})), ...writes.map(type => ({type, writes: WRITES}))] : [];
+    return system instanceof SystemGroup ? [...own, ...system.systems.flatMap(child => resourceUsesOf(child, bySystem))] : own;
+}
+
 function meetOnAnEntityWith(type: AnyCT, a: EntityQuery, b: EntityQuery): boolean {
     for (const archetype of a.archetypes) if (archetype.getColumn(type) !== undefined && b.matches(archetype)) return true;
     return false;
+}
+
+function withUse(known: SharedUse | undefined, firstWrites: boolean, secondWrites: boolean): SharedUse {
+    return {firstWrites: firstWrites || known?.firstWrites === true, secondWrites: secondWrites || known?.secondWrites === true};
 }
 
 function sharedComponents(first: readonly Access[], second: readonly Access[]): SharedComponent[] {
@@ -85,21 +111,30 @@ function sharedComponents(first: readonly Access[], second: readonly Access[]): 
     for (const a of first) {
         for (const b of second) {
             if (a.type !== b.type || !(a.writes || b.writes) || !meetOnAnEntityWith(a.type, a.query, b.query)) continue;
-            const known = shared.get(a.type);
-            shared.set(a.type, {type: a.type, firstWrites: a.writes || known?.firstWrites === true, secondWrites: b.writes || known?.secondWrites === true});
+            shared.set(a.type, {type: a.type, ...withUse(shared.get(a.type), a.writes, b.writes)});
+        }
+    }
+    return [...shared.values()];
+}
+
+function sharedResourcesOf(first: readonly ResourceUse[], second: readonly ResourceUse[]): SharedResource[] {
+    const shared = new Map<ResourceCtor<Resource>, SharedResource>();
+    for (const a of first) {
+        for (const b of second) {
+            if (a.type === b.type && (a.writes || b.writes)) shared.set(a.type, {type: a.type, ...withUse(shared.get(a.type), a.writes, b.writes)});
         }
     }
     return [...shared.values()];
 }
 
 function unorderedMembersOf(group: SystemGroup, bySystem: AccessesBySystem): UnorderedSystems[] {
-    const systems = group.systems, order = new StatedOrder(group.orderScope), accesses = systems.map(system => accessesOf(system, bySystem)), found: UnorderedSystems[] = [];
+    const systems = group.systems, order = new StatedOrder(group.orderScope), accesses = systems.map(system => accessesOf(system, bySystem)), resources = systems.map(system => resourceUsesOf(system, bySystem)), found: UnorderedSystems[] = [];
     systems.forEach((first, at) => {
         for (let later = at + 1; later < systems.length; later++) {
             const second = systems[later];
             if (order.puts(first, second)) continue;
-            const shared = sharedComponents(accesses[at], accesses[later]);
-            if (shared.length > 0) found.push({group, first, second, shared});
+            const shared = sharedComponents(accesses[at], accesses[later]), sharedResources = sharedResourcesOf(resources[at], resources[later]);
+            if (shared.length > 0 || sharedResources.length > 0) found.push({group, first, second, shared, sharedResources});
         }
     });
     return [...found, ...systems.filter(system => system instanceof SystemGroup).flatMap(inner => unorderedMembersOf(inner as SystemGroup, bySystem))];
@@ -113,4 +148,11 @@ export function unorderedSystems(world: World, recorder: QueryAccessRecorder): U
 export function systemsNotSeenRunning(world: World, recorder: QueryAccessRecorder): System[] {
     const seen = accessesByRunningSystem(world, recorder);
     return [...world.systems()].filter(system => system.ownedQueries.length > 0 && !seen.has(system));
+}
+
+export function systemsWithUndeclaredResources(world: World): System[] {
+    return [...world.systems()].filter(system => {
+        const declared = system.declaredResources;
+        return !(system instanceof SystemGroup) && (declared === undefined || declared.isPartial === true);
+    });
 }

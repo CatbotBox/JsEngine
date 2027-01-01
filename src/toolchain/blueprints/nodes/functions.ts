@@ -53,6 +53,7 @@ export const FUNCTION_CALL_NODE: StatementNodeDefinition = {
     },
     emit: context => {
         const called = context.settings.graphFunction(FUNCTION_SETTING);
+        context.callsFunction(called.name);
         const values = called.inputs.map(input => context.input(input.name).text);
         const call = `${called.name}(${[context.world, context.selfEntity(), ...values].join(ARGUMENT_SEPARATOR)})`;
         const read = called.outputs.filter(output => context.isRead(output.name));

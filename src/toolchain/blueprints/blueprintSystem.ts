@@ -62,6 +62,8 @@ const CONDITION_SEPARATOR = " && ";
 const ROW_MODES: readonly RowMode[] = ["read", "write", "optional"];
 const KEY_SEPARATOR = "\0";
 const QUERY_SUFFIX = "Query";
+const CREATE_HEAD = "protected override onCreate(): void {";
+const NO_CREATE_PLACE: CreatePlace = {line: 0, hasCreate: false};
 
 interface FrameState {
     readonly member: string;
@@ -93,6 +95,27 @@ export interface SystemLines {
     readonly constants: readonly string[];
     readonly rowTypes: readonly string[];
     readonly system: readonly SourceLine[];
+    readonly createPlace: CreatePlace;
+}
+
+interface CreatePlace {
+    readonly line: number;
+    readonly hasCreate: boolean;
+}
+
+export function systemDeclaring(lines: readonly SourceLine[], {line, hasCreate}: CreatePlace, declaration: string): SourceLine[] {
+    const added = new BlueprintLines();
+    added.indented(() => {
+        if (hasCreate) {
+            added.indented(() => added.line(declaration));
+            return;
+        }
+        added.line("");
+        added.line(CREATE_HEAD);
+        added.indented(() => added.line(declaration));
+        added.line("}");
+    });
+    return [...lines.slice(0, line), ...added.lines, ...lines.slice(line)];
 }
 
 export class SystemEmitter extends BodyEmitter {
@@ -105,6 +128,7 @@ export class SystemEmitter extends BodyEmitter {
     private readonly tickValues = new Map<string, FrameValue>();
     private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
+    private createPlace = NO_CREATE_PLACE;
     private inputUsed = false;
     private predictionTickUsed = false;
 
@@ -243,7 +267,7 @@ export class SystemEmitter extends BodyEmitter {
                 this.inputUsed = true;
                 return INPUT_LOCAL;
             },
-            readResource: field => this.access.readField(pass, field),
+            readResource: field => this.readAnyField(pass, field),
             frameState: (nameHint, kind, initializer) => {
                 const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
                 this.frameStates.push({member, kind, initializer, nodeId: event.node.id});
@@ -330,7 +354,7 @@ export class SystemEmitter extends BodyEmitter {
             names.set(pass, passNames);
         }
         const entityOptions = needsEntity && includeDisabled ? module.value(ENTITIES_INCLUDING_DISABLED) : withEntity;
-        return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, entityOptions, names)};
+        return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, entityOptions, names), createPlace: this.createPlace};
     }
 
     private systemLines(actionTable: string | undefined, entityOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): SourceLine[] {
@@ -395,9 +419,11 @@ export class SystemEmitter extends BodyEmitter {
         if (!this.scope.document.component.includeDisabled) lines.push(`this.requireAnyForUpdate(this.${this.update.hasEvents ? OWNERS_MEMBER : UNSTARTED_MEMBER});`);
         for (const resource of this.access.resources.values()) lines.push(`this.requireResourceForUpdate(${resource.className});`);
         if (actionTable !== undefined) lines.push(`this.${ACTIONS_MEMBER} = ${this.module.value(RESOLVE_INPUT_ACTIONS)}(${THIS_WORLD}, ${actionTable});`);
+        this.createPlace = {line: out.lines.length, hasCreate: false};
         if (lines.length === 0) return;
         out.line("");
-        out.line("protected override onCreate(): void {");
+        out.line(CREATE_HEAD);
+        this.createPlace = {line: out.lines.length, hasCreate: true};
         out.indented(() => lines.forEach(line => out.line(line)));
         out.line("}");
     }
