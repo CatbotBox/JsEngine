@@ -1,0 +1,57 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "ScoreText",
+    "category": "First Game",
+    "requires": ["UiText"],
+    "includeDisabled": false
+  },
+  "variables": [],
+  "settings": {
+    "after": ["CoinSystem"],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "changed",
+      "type": "resource.changed",
+      "at": [0, 0],
+      "values": {
+        "field": "Score.points"
+      }
+    },
+    {
+      "id": "points",
+      "type": "resource.get",
+      "at": [0, 120],
+      "values": {
+        "field": "Score.points"
+      }
+    },
+    {
+      "id": "text",
+      "type": "text.join",
+      "at": [380, 120],
+      "values": {
+        "part0": "Score: "
+      }
+    },
+    {
+      "id": "show",
+      "type": "field.set",
+      "at": [740, 0],
+      "values": {
+        "field": "UiText.text"
+      }
+    }
+  ],
+  "links": [
+    ["changed.then", "show.in"],
+    ["points.value", "text.part1"],
+    ["text.text", "show.value"]
+  ],
+  "functions": []
+}

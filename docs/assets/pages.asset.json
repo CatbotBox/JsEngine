@@ -21,7 +21,8 @@
       {
         "title": "Start here",
         "pages": [
-          {"address": "start/first-game", "title": "Your first game", "text": {"path": "start/first-game.md"}}
+          {"address": "start/first-game", "title": "Your first game", "text": {"path": "start/first-game.md"}},
+          {"address": "start/first-game-blueprints", "title": "Your first game with blueprints", "text": {"path": "start/first-game-blueprints.md"}}
         ]
       },
       {

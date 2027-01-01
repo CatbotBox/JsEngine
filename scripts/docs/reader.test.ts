@@ -61,6 +61,7 @@ export class PlayerMovementSystem extends System { onUpdate(): void { this.moveE
 `;
 const {pages} = readDocsContent();
 const [firstPage, secondPage] = pages;
+const IDEAS_PAGE = "ideas/entities-components-systems";
 
 function standsForExample(before: MarkdownBlock | undefined): boolean {
     return before?.kind === "comment" && exampleMarkerOf(before.text) !== undefined;
@@ -231,7 +232,7 @@ describe("the documentation reader", () => {
         run.press(Key.Slash);
         run.type("command buffer");
         run.press(Key.Enter);
-        expect(run.address).toBe(secondPage.address);
+        expect(run.address).toBe(IDEAS_PAGE);
         expect(run.reader.history.current.place.heading).toBe("changing-what-an-entity-does");
         expect(run.reader.panel).toBe("none");
     });

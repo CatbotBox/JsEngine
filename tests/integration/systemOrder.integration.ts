@@ -33,6 +33,8 @@ import {leaveRunForTitle} from "../../demo/swarm/scripts/flow/runTransitions";
 
 const DEMOS: readonly HashedDemo[] = ["swarm", "tanks", "2d", "3d", "widgets", "marble"];
 const BACKENDS: readonly HashedBackend[] = ["cells", "pixels"];
+const ORDERED_EXAMPLES: readonly string[] = ["first-game", "first-game-blueprints"];
+const EXAMPLES_FOLDER = join(resolve(__dirname, "..", ".."), "docs", "examples");
 const EDITOR_APP = join(resolve(__dirname, "..", ".."), "src", "editor", "app");
 const FRAME_MS = 1000 / 60;
 const RANDOM_SEED = 20261116;
@@ -216,6 +218,10 @@ async function main(): Promise<void> {
         await checkSwarmCoop(backend);
     }
     for (const backend of BACKENDS) {
+        for (const example of ORDERED_EXAMPLES) {
+            const {unordered} = await playedUnorderedSystems(join(EXAMPLES_FOLDER, example), backend, "regenerate");
+            expect(unordered.length === 0, `the example ${example} on ${backend} states every order${unordered.map(({first, second}) => `\n     ${first} before ${second}`).join("")}`);
+        }
         const {unordered} = await playedUnorderedSystems(EDITOR_APP, backend, "regenerate", useOpenEditorProject);
         const unstated = unordered.map(({first, second}) => `${first} before ${second}`).filter(pair => !PAIRS_OF_SEPARATELY_IMPORTED_UI_FEATURES.has(pair));
         expect(unstated.length === 0, `the editor app with an open project on ${backend}: systems that share component data have a stated order, unless a game can import one without the other${unstated.map(pair => `\n     ${pair}`).join("")}`);

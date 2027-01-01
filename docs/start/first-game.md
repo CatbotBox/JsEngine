@@ -145,15 +145,23 @@ The last piece is a text. Make `scripts/scoreText.ts`:
 
 <!-- code: examples/first-game/scripts/scoreText.ts -->
 ```ts
-import {Component, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, Component, System} from "@jsengine/engine/core";
 import {UiText} from "@jsengine/engine/ui";
-import {Score} from "./coins";
+import {CoinCollectingSystem, Score} from "./coins";
 
 export class ScoreText extends Component {
 }
 
 export class ScoreTextSystem extends System {
     private readonly _texts = this.createEntityQuery([ScoreText, UiText]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter() {
+        return [CoinCollectingSystem];
+    }
 
     onUpdate(): void {
         const score = this.world.resources.getOrCreate(Score);
@@ -173,6 +181,10 @@ bun run jsengine data add-component scenes/main.scene.json "Score text" UiText -
 bun run jsengine data add-component scenes/main.scene.json "Score text" ScoreText --project ../my-game
 ```
 
+The system states two orders. `updateAfter` puts it after the coins, so it sees the points of the same tick. `systemGroup` puts
+it with the other systems of the game, and that group runs before everything is drawn. Without them the new score could be drawn
+one frame late.
+
 `UiText` comes with the engine. `ScoreText` is yours and has no fields: it only marks the text that shows the score.
 
 ## Try something
@@ -180,6 +192,8 @@ bun run jsengine data add-component scenes/main.scene.json "Score text" ScoreTex
 - Give the coin a `value` of 5.
 - Add a second coin with `create-entity`, at another position.
 - Make the player slower each time it picks up a coin.
+
+The same game also works without a script: [Your first game with blueprints](first-game-blueprints.md).
 
 The next page explains the idea behind all of this:
 [Entities, components and systems](../ideas/entities-components-systems.md).

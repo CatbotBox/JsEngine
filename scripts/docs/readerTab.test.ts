@@ -23,6 +23,7 @@ const AT_PAGE_END = 0;
 const IN_MENU = 1;
 const WIDE = {columns: 160};
 const {pages: [firstPage, secondPage]} = readDocsContent();
+const IDEAS_PAGE = "ideas/entities-components-systems";
 
 interface HistoryItem {
     readonly state: unknown;
@@ -121,15 +122,15 @@ describe("the reader in a browser tab", () => {
 
     test("the browser's back and forward buttons turn the pages", async () => {
         const tab = new FakeTab(START), run = await readerIn(tab);
-        open(run, secondPage.address, "the-order-of-systems");
-        expect(tab.url.search).toBe(`?page=${secondPage.address}&heading=the-order-of-systems`);
+        open(run, IDEAS_PAGE, "the-order-of-systems");
+        expect(tab.url.search).toBe(`?page=${IDEAS_PAGE}&heading=the-order-of-systems`);
         expect(tab.items.length).toBe(2);
         tab.go(-1);
         run.run.runTicks(TICKS_TO_ANSWER);
         expect(run.address).toBe(firstPage.address);
         tab.go(1);
         run.run.runTicks(TICKS_TO_ANSWER);
-        expect(run.address).toBe(secondPage.address);
+        expect(run.address).toBe(IDEAS_PAGE);
         expect(tab.items.length).toBe(2);
         run.press(Key.Left, {alt: true});
         expect(run.address).toBe(firstPage.address);
@@ -162,12 +163,12 @@ describe("the reader in a browser tab", () => {
         const plainPageButtons = () => run.shownWith(ReaderButton).filter(entity => run.component(entity, ReaderButton).action === ReaderAction.OpenPlainPage);
         expect(plainPageButtons().length).toBe(2);
         run.click(plainPageButtons()[IN_MENU]);
-        open(run, secondPage.address, "the-order-of-systems");
+        open(run, IDEAS_PAGE, "the-order-of-systems");
         run.click(plainPageButtons()[IN_MENU]);
         run.press(Key.End);
         run.click(plainPageButtons()[AT_PAGE_END]);
-        expect(tab.assigned.slice(0, 2)).toEqual([`${SITE}/${firstPage.address}.html`, `${SITE}/${secondPage.address}.html#the-order-of-systems`]);
-        expect(tab.assigned[2].startsWith(`${SITE}/${secondPage.address}.html#`)).toBe(true);
+        expect(tab.assigned.slice(0, 2)).toEqual([`${SITE}/${firstPage.address}.html`, `${SITE}/${IDEAS_PAGE}.html#the-order-of-systems`]);
+        expect(tab.assigned[2].startsWith(`${SITE}/${IDEAS_PAGE}.html#`)).toBe(true);
     });
 
     test("without a browser page there is no plain page to open", async () => {

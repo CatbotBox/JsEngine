@@ -50,6 +50,16 @@ const PICTURES: readonly ExamplePicture[] = [
         },
     },
     {
+        example: "first-game-blueprints",
+        size: PICTURE_SIZE,
+        play: run => {
+            hold(run, Key.Right, 55);
+            hold(run, Key.Down, 25);
+            hold(run, Key.Left, 90);
+            hold(run, Key.Up, 45);
+        },
+    },
+    {
         example: "flock",
         size: PICTURE_SIZE,
         play: run => {
