@@ -5,7 +5,7 @@ import {NULL_ENTITY} from "../../../engine/core/entity";
 import type {NetworkLinkSettings} from "../../../engine/network";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {componentSchema, parseSceneDocument, resourceSchema} from "../../../engine/scene";
-import type {SceneEntityRecord} from "../../../engine/scene";
+import type {PrefabAsset, SceneEntityRecord, SceneJsonObject, SceneJsonValue} from "../../../engine/scene";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
 import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS} from "../../project/collabRoom";
@@ -41,6 +41,9 @@ const WEATHER = "Weather";
 const WIND = "wind";
 const FOCUS = "focus";
 const SWITCH = "Switch";
+const MOTOR = "Motor";
+const TURRET = "Turret";
+const MISSING_PATH = "prefabs/missing.prefab.json";
 const SOLO = 1;
 const PAIR = 2;
 const REJOIN_TIMEOUT_MS = 10_000;
@@ -89,6 +92,18 @@ class Switch extends Component {
     public lights: Entity = NULL_ENTITY;
 }
 
+class Motor extends Component {
+    public static readonly schema = componentSchema(Motor, MOTOR).number("speed").string("label").build();
+    public speed = 8;
+    public label = "motor";
+}
+
+class Turret extends Component {
+    public static readonly schema = componentSchema(Turret, TURRET).prefab("shot", {defaultPath: MISSING_PATH}).number("power").build();
+    public shot: PrefabAsset | undefined = undefined;
+    public power = 1;
+}
+
 class EditorCountAnnouncer implements CollabPresenceSource {
     private latest: CollabEditorsEvent | undefined;
     private readonly listeners = new Set<(data: unknown) => void>();
@@ -130,6 +145,8 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
         register: registry => {
             registry.registerResourceClasses([Weather]);
             registry.registerComponentClass(Switch);
+            registry.registerComponentClass(Motor);
+            registry.registerComponentClass(Turret);
         },
     });
     const role = options.role ?? CollabRole.Editor;
@@ -167,6 +184,8 @@ async function startedAgain(client: Client): Promise<Client> {
         register: registry => {
             registry.registerResourceClasses([Weather]);
             registry.registerComponentClass(Switch);
+            registry.registerComponentClass(Motor);
+            registry.registerComponentClass(Turret);
         },
     });
     await workspace.startInNewWorld({...workspace.session, client: harnessed.client, events: eventsOf(harnessed)}, "latest");
@@ -220,6 +239,21 @@ async function moveTo(client: Client, name: string, xyz: readonly number[]): Pro
     const entity = await entityNamed(client, name);
     const before = (await positionOf(client, name)) as number[];
     await client.workspace.setFields([{entity, typeName: POSITION, key: XYZ, before, after: [...xyz], entityShape: false}], "Move");
+}
+
+async function lampValues(client: Client, typeName: string): Promise<unknown> {
+    return fieldsOf(await ask(client.harnessed, {op: "getEntity", entity: await entityNamed(client, "Lamp")}), typeName);
+}
+
+async function changeLamp(client: Client, typeName: string, key: string, before: SceneJsonValue, after: SceneJsonValue): Promise<void> {
+    await client.workspace.setFields([{entity: await entityNamed(client, "Lamp"), typeName, key, before, after, entityShape: false}], "Change Lamp");
+}
+
+async function twoClientsWithLampHolding(typeName: string, values: SceneJsonObject): Promise<{readonly a: Client, readonly b: Client}> {
+    const {a, b} = await twoClients();
+    await a.workspace.addComponent([await entityNamed(a, "Lamp")], typeName, values);
+    await expectConverged([a, b]);
+    return {a, b};
 }
 
 async function twoClients(): Promise<{readonly server: FakeProjectServer, readonly room: CollabRoom, readonly a: Client, readonly b: Client}> {
@@ -536,6 +570,32 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         expect(await namesIn(a)).toEqual(["Level", "Lamp"]);
         expect(errorsOf(a)).toEqual([]);
         expect(a.workspace.undo.canUndo).toBe(false);
+    });
+
+    test("a component reset reaches the other editor, whose undo of a field the reset left alone still works, and so does the undo of the reset", async () => {
+        const {a, b} = await twoClientsWithLampHolding(MOTOR, {speed: 5, label: "mine"});
+        await changeLamp(b, MOTOR, "speed", 5, 8);
+        await expectConverged([a, b]);
+        await a.workspace.resetComponent([await entityNamed(a, "Lamp")], MOTOR);
+        await expectConverged([a, b]);
+        expect(await lampValues(b, MOTOR)).toEqual({speed: 8, label: "motor"});
+
+        await b.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await lampValues(a, MOTOR)).toEqual({speed: 5, label: "motor"});
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await lampValues(b, MOTOR)).toEqual({speed: 5, label: "mine"});
+    });
+
+    test("a component reset that fails leaves the component as it was in both editors and says why", async () => {
+        const values = {shot: null, power: 4};
+        const {a, b} = await twoClientsWithLampHolding(TURRET, values);
+        const {depth} = a.workspace.undo;
+        await a.workspace.resetComponent([await entityNamed(a, "Lamp")], TURRET);
+        await expectConverged([a, b]);
+        expect([await lampValues(a, TURRET), await lampValues(b, TURRET), a.workspace.undo.depth]).toEqual([values, values, depth]);
+        expect(a.workspace.status.text.startsWith("Could not reset Turret: ") && a.workspace.status.text.includes(MISSING_PATH)).toBe(true);
     });
 
     test("undo finds an entity by its record id after another editor deleted and restored it", async () => {
