@@ -57,11 +57,13 @@ const FRAME_ONLY_NODES: readonly GraphNode[] = [
     ["entered", "physics.contactEntered"],
     ["stayed", "physics.contactStayed"],
     ["exited", "physics.contactExited"],
+    ["changed", "resource.changed", {field: "PhysicsSettings.contactHertz"}],
 ];
 const FRAME_ONLY_ADVICE: Readonly<Record<string, RegExp>> = {
     "ui.click": /UI events on this computer/,
     "physics.contactEntered": /handle contacts in a separate graph that is not predicted/,
     "physics.contactStayed": /handle contacts in a separate graph that is not predicted/,
+    "resource.changed": /compares a value with the one it saw a tick before.*react to the change in a graph that is not predicted/,
     "physics.contactExited": /handle contacts in a separate graph that is not predicted/,
 };
 const SECOND_ACTION_NODES: readonly string[] = ["input.actionInputAxis", "input.actionAxis"];
@@ -237,7 +239,7 @@ describe("predicted blueprint graphs", () => {
         expect(compileBlueprint(graphDocument(nodes, [["tick.then", "spawn.in"]], {}), {...catalog(), prefabRootComponents: undefined}, PATH).problems).toEqual([]);
     });
 
-    test("nodes that read this computer's keys, UI events or physics contacts are errors in a predicted graph, each pointing at what to use instead", () => {
+    test("nodes that read this computer's keys, UI events, physics contacts or changed values are errors in a predicted graph, each pointing at what to use instead", () => {
         for (const node of FRAME_ONLY_NODES) {
             const result = graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]]);
             expect(result.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: node[0], subject: "settings.predicted", severity: "error"}]);
@@ -246,6 +248,18 @@ describe("predicted blueprint graphs", () => {
             expect(editorTexts(result)[0].startsWith("predicted: ")).toBe(true);
             expect(graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]], {predicted: NOT_PREDICTED}).problems).toEqual([]);
         }
+    });
+
+    test("changing a resource is an error in a predicted graph, also in its Begin, pointing at an event into another graph, while reading one is fine", () => {
+        const field = "PhysicsSettings.contactHertz";
+        for (const [type, event] of [["resource.set", "event.tick"], ["resource.add", "event.begin"]]) {
+            const nodes: GraphNode[] = [["when", event], ["change", type, {field, value: 1}]], links: GraphLink[] = [["when.then", "change.in"]];
+            const result = graph(nodes, links);
+            expect(result.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: "change", subject: "settings.predicted", severity: "error"}]);
+            expectMatches(result.problems[0].message, /a replayed tick would change it again; raise an event into a graph that is not predicted/);
+            expect(graph(nodes, links, {predicted: NOT_PREDICTED}).problems).toEqual([]);
+        }
+        expect(graph([["tick", "event.tick"], ["hertz", "resource.get", {field}], ["say", "debug.print"]], [["tick.then", "say.in"], ["hertz.value", "say.value"]]).problems).toEqual([]);
     });
 
     test("a Raycast in a predicted graph is a warning that physics is read once per frame, and the graph still compiles; in any other graph it is no problem", () => {

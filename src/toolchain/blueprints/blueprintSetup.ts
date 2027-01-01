@@ -31,7 +31,9 @@ const FIELD_SEPARATOR = ".";
 const EVENT_SEPARATOR = ".";
 const CALLABLE_TYPES = "number, boolean, string, Entity and ReadonlyVec<2> or <3> values";
 const ADDABLE_TYPES: readonly BlueprintValueType[] = ["number", "integer", "vec2", "vec3"];
-const ADDING_USES: readonly FieldUse[] = ["add", "entityAdd"];
+const ADDING_USES: readonly FieldUse[] = ["add", "entityAdd", "resourceAdd"];
+const RESOURCE_USES: readonly FieldUse[] = ["resource", "resourceWrite", "resourceAdd"];
+const READING_USES: readonly FieldUse[] = ["read", "entityRead", "resource"];
 const OWN_ROW_WRITES: readonly FieldUse[] = ["write", "add"];
 const HANDLED_TYPES = `number, integer, boolean, string, vec2, vec3 and entity fields, and ${BLUEPRINT_ASSET_TYPES.join(", ")} assets`;
 const NO_EVENTS: ReadonlyMap<string, CustomEvent> = new Map<string, CustomEvent>();
@@ -253,12 +255,14 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     private ownerFits(subject: string, owner: BlueprintFieldOwner, use: FieldUse): boolean {
-        if (use === "resource" && owner.role !== "resource") {
-            this.problem(subject, `${owner.name} is a component; resource.get reads resources and field.get reads the owner's components`);
+        const usesResource = RESOURCE_USES.includes(use), reads = READING_USES.includes(use);
+        if (usesResource && owner.role !== "resource") {
+            const works = reads ? "resource.get reads resources and field.get reads the owner's components" : `${this.node.type} changes resources, and field.set and field.add change the owner's components`;
+            this.problem(subject, `${owner.name} is a component; ${works}`);
             return false;
         }
-        if (use !== "resource" && owner.role === "resource") {
-            this.problem(subject, `${owner.name} is a resource; read it with resource.get`);
+        if (!usesResource && owner.role === "resource") {
+            this.problem(subject, `${owner.name} is a resource; ${reads ? "read it with resource.get" : "change it with resource.set or resource.add"}`);
             return false;
         }
         if (OWN_ROW_WRITES.includes(use) && !owner.present) {

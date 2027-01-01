@@ -16,7 +16,7 @@ export type BlueprintReferenceRename = (reference: BlueprintReferenceSetting, te
 
 const FIELD_SETTING = "field";
 const COMPONENT_SETTING = "component";
-const FIELD_REFERENCE_TYPES: readonly string[] = ["field.get", "field.set", "field.add", "resource.get", "entity.getField", "entity.setField", "entity.addToField"];
+const FIELD_REFERENCE_TYPES: readonly string[] = ["field.get", "field.set", "field.add", "resource.get", "resource.set", "resource.add", "resource.changed", "entity.getField", "entity.setField", "entity.addToField"];
 const COMPONENT_REFERENCE_TYPES: readonly string[] = ["entity.hasComponent", "structure.addComponent", "structure.removeComponent"];
 const COMPONENT_LIST_SETTINGS: readonly string[] = ["with", "without"];
 export const QUERY_NODE_TYPES: readonly string[] = ["query.forEach", "query.count", "query.first"];
