@@ -1,4 +1,4 @@
-export {actionAxisOf, actionHeldOf, actionValueOf, predictedRandomFraction, randomIntegerIn, randomNumberIn} from "./blueprintRuntime";
+export {actionAxisOf, actionHeldOf, actionValueOf, predictedRandomFraction, randomIntegerIn, randomNumberIn, ValueChange, VecChange} from "./blueprintRuntime";
 export {BlueprintTrace} from "./blueprintTrace";
 export {
     BLUEPRINT_TRACE_CONSTANT,

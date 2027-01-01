@@ -44,7 +44,7 @@ function literalPinsOf(node: BlueprintNodeLayout, linkedInputs: ReadonlySet<stri
 
 export function nodeDetailsKey(node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly ShownNodeProblem[]): string {
     const flags = flagSettingsOf(stored.type), settings = shownSettingKeysOf(node, stored, Object.keys(stored.values)).filter(key => !flags.includes(key)).map(key => [key, stored.values[key]]);
-    return JSON.stringify([node.id, node.title, node.category, node.replay, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
+    return JSON.stringify([node.id, node.title, node.category, node.replay, node.description, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
 }
 
 function commitWarning(build: BlueprintDetailsBuild, name: string, type: string): undefined {
@@ -66,6 +66,7 @@ function entityPinDrawer(context: DrawerContext, build: BlueprintDetailsBuild, v
 function buildNodeSummary(build: BlueprintDetailsBuild, parent: Entity, node: BlueprintNodeLayout, problems: readonly ShownNodeProblem[]): Entity[] {
     const look = build.look;
     const parts = [detailsText(build, parent, "place", (node.reported ? node.category : UNREPORTED_CATEGORY) + PLACE_SEPARATOR + node.id, look.note)];
+    if (node.description !== undefined) parts.push(detailsText(build, parent, "description", node.description, look.note));
     if (node.replay !== undefined) parts.push(detailsText(build, parent, "replay", REPLAY_TEXTS[node.replay], look.note));
     problems.forEach((problem, index) => parts.push(detailsText(build, parent, `problem${index}`, problem.text, problemColorOf(look, problem.severity))));
     return parts;

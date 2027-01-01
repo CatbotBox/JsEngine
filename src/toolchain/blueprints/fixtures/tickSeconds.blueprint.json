@@ -1,0 +1,50 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Stopwatch",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": true
+  },
+  "variables": [
+    {
+      "name": "elapsed",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "seconds",
+      "type": "time.tickSeconds",
+      "at": [240, 0],
+      "values": {}
+    },
+    {
+      "id": "count",
+      "type": "field.add",
+      "at": [480, 0],
+      "values": {
+        "field": "Stopwatch.elapsed"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "count.in"],
+    ["seconds.seconds", "count.value"]
+  ],
+  "functions": []
+}

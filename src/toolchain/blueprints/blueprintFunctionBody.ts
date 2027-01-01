@@ -34,11 +34,18 @@ const ACTIONS_LOCAL_HINT = "inputActions";
 const ACTION_NAMES_HINT = "ACTION_NAMES";
 const PREDICTION_TICK_LOCAL_HINT = "predictionTick";
 
+interface TickLocal {
+    readonly name: string;
+    readonly initializer: string;
+    readonly nodeId: string;
+}
+
 export class FunctionEmitter extends BodyEmitter {
     private readonly pass = new PassEmitter("update");
     private readonly access: FieldAccess;
     private readonly lookups = new Map<string, MemberUse>();
     private readonly actions: string[] = [];
+    private readonly tickLocals = new Map<string, TickLocal>();
     private actionsLocal: string | undefined;
     private predictionTickLocal: string | undefined;
     private returnedAtTop = false;
@@ -56,6 +63,14 @@ export class FunctionEmitter extends BodyEmitter {
         const type = this.graph.nodes.get(nodeId)?.node.type ?? nodeId;
         this.problems.node(nodeId, type, `${type} needs the graph's system, so it works in the event graph, not in the function ${this.graphFunction.name}`);
         return UNEMITTED;
+    }
+
+    protected perTick(nodeId: string, nameHint: string, _type: string, initializer: string): string {
+        const known = this.tickLocals.get(initializer);
+        if (known !== undefined) return known.name;
+        const name = this.module.names.claim(identifierFrom(nameHint));
+        this.tickLocals.set(initializer, {name, initializer, nodeId});
+        return name;
     }
 
     protected readField(_pass: PassEmitter, field: BlueprintFieldReference): BlueprintExpression {
@@ -151,6 +166,7 @@ export class FunctionEmitter extends BodyEmitter {
             out.line(this.trace.enterFunction(this.scope.document.component.name, this.scope.path), entryId);
             for (const lookup of this.lookups.values()) out.line(`const ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(${WORLD_PARAMETER}, ${lookup.className});`);
             for (const line of this.sharedLocalLines()) out.line(line);
+            for (const {name, initializer, nodeId} of this.tickLocals.values()) out.line(`const ${name} = ${initializer};`, nodeId);
             out.append(pass.lines.lines);
             if (!this.returnedAtTop) for (const line of this.fallThroughLines()) out.line(line);
         });

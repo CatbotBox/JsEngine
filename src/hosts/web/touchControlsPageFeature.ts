@@ -4,6 +4,7 @@ import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 import {mountSafeAreaProbe} from "./safeAreaInsets";
 import type {SafeAreaProbe} from "./safeAreaInsets";
+import {TouchDeviceKind} from "./touchControlsDom";
 import type {TouchOrientationSensor, TouchOverlayPage} from "./touchControlsDom";
 import {installTouchControlsOverlay} from "./touchControlsOverlay";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -15,6 +16,8 @@ const UPRIGHT_DEGREES = 0;
 const RESIZE_EVENT = "resize";
 const PAGE_OWN_VALUE = "";
 const NOTHING_PX = 0;
+const APPLE_TOUCH_AGENT = /iPhone|iPad|iPod/;
+const ANDROID_AGENT = /Android/;
 
 interface OrientationWindow {
     readonly DeviceOrientationEvent?: TouchOrientationSensor;
@@ -26,6 +29,16 @@ function screenAngleOf(view: Window): number {
     if (typeof angle === "number") return angle;
     const legacyAngle = (view as unknown as OrientationWindow).orientation;
     return typeof legacyAngle === "number" ? legacyAngle : UPRIGHT_DEGREES;
+}
+
+function deviceKindOf(userAgent: string): TouchDeviceKind {
+    if (APPLE_TOUCH_AGENT.test(userAgent)) return TouchDeviceKind.Apple;
+    return ANDROID_AGENT.test(userAgent) ? TouchDeviceKind.Android : TouchDeviceKind.Unknown;
+}
+
+function startTimerIn(view: Window, run: () => void, delayMs: number): () => void {
+    const timer = view.setTimeout(run, delayMs);
+    return () => view.clearTimeout(timer);
 }
 
 function marginOf(reservedPx: number): string {
@@ -62,6 +75,8 @@ function domTouchOverlayPage(container: HTMLElement, safeArea: SafeAreaProbe): T
         primaryPointerIsCoarse: () => typeof view.matchMedia === "function" && view.matchMedia(COARSE_POINTER_QUERY).matches,
         orientationSensor: () => (view as unknown as OrientationWindow).DeviceOrientationEvent,
         screenAngleDegrees: () => screenAngleOf(view),
+        deviceKind: () => deviceKindOf(view.navigator.userAgent),
+        startTimer: (run, delayMs) => startTimerIn(view, run, delayMs),
         viewportSize: () => ({widthPx: view.innerWidth, heightPx: view.innerHeight}),
         safeAreaInsets: () => safeArea.insets(),
         reserveAroundContainer: area => reserveAroundContainer(container, view, area),

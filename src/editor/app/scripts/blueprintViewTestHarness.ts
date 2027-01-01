@@ -70,6 +70,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     public readonly files = new MemoryProjectTree();
     public problems: readonly BlueprintReportProblem[] = [];
     public replays: ReadonlyMap<string, BlueprintReplayNote> = new Map();
+    public descriptions: ReadonlyMap<string, string> = new Map();
     public palette: readonly BlueprintPaletteEntry[] = TEST_PALETTE;
     public worldSession: FakeProjectWorldSession | undefined;
     public readonly editorWorld = new FakeInspectedWorld();
@@ -127,8 +128,8 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     private reportOf(text: string, path: string) {
         const report = reportFor(blueprintStateOf(text, path));
         const nodes = report.nodes.map((node): BlueprintReportNode => {
-            const replay = this.replays.get(node.id);
-            return replay === undefined ? node : {...node, replay};
+            const replay = this.replays.get(node.id), description = this.descriptions.get(node.id);
+            return {...node, ...replay === undefined ? {} : {replay}, ...description === undefined ? {} : {description}};
         });
         return {...report, nodes, palette: this.palette, problems: this.problems};
     }

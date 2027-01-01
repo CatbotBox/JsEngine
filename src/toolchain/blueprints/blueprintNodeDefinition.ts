@@ -6,9 +6,9 @@ import type {CustomEvent} from "./blueprintCustomEvents";
 import type {BlueprintPin} from "./blueprintPins";
 
 export type BlueprintPass = "begin" | "update";
-export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
+export type FieldUse = "read" | "write" | "add" | "resource" | "resourceWrite" | "resourceAdd" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
-export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts";
+export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts" | "sharedValues" | "valueChanges";
 
 export interface BlueprintFieldOwner {
     readonly name: string;
@@ -111,6 +111,7 @@ export interface SystemContext extends ModuleContext {
     readonly world: string;
     readonly predicted: boolean;
     systemMember(nameHint: string, initializer: string): string;
+    perTick(nameHint: string, type: string, initializer: string): string;
     ownComponent(): string;
     actionReference(action: string): string;
     predictionTick(): string;
@@ -157,6 +158,7 @@ export interface StatementContext extends DataContext {
 export interface EventContext extends SystemContext {
     readonly settings: NodeSettings;
     input(): string;
+    readResource(field: BlueprintFieldReference): BlueprintExpression;
     frameState(nameHint: string, kind: FrameStateKind, initializer: string): string;
     frameValue(nameHint: string, type: string, initializer: string): string;
     rowEntity(): string;
@@ -186,6 +188,7 @@ interface NodeDefinitionBase {
     readonly type: string;
     readonly title: string;
     readonly category: string;
+    readonly description?: string;
     readonly settings: readonly string[];
     readonly sideEffect?: SideEffect;
     readonly frameOnly?: FrameOnlySource;

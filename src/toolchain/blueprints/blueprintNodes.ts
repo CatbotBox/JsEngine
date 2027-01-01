@@ -12,11 +12,14 @@ import {FIELD_NODES} from "./nodes/fields";
 import {FLOW_NODES} from "./nodes/flow";
 import {FUNCTION_NODES} from "./nodes/functions";
 import {INPUT_NODES} from "./nodes/input";
+import {LOGIC_NODES} from "./nodes/logic";
 import {MATH_NODES} from "./nodes/math";
 import {QUERY_NODES} from "./nodes/queries";
 import {RANDOM_NODES} from "./nodes/random";
 import {SCENE_NODES} from "./nodes/scene";
 import {STRUCTURE_NODES} from "./nodes/structure";
+import {TEXT_NODES} from "./nodes/text";
+import {TIME_NODES} from "./nodes/time";
 import {TWEEN_NODES} from "./nodes/tweens";
 import {UI_EVENT_NODES} from "./nodes/ui";
 import {VARIABLE_NODES} from "./nodes/variables";
@@ -30,7 +33,10 @@ export const BLUEPRINT_NODES: ReadonlyMap<string, BlueprintNodeDefinition> = new
     ...UI_EVENT_NODES,
     ...CUSTOM_EVENT_NODES,
     ...FLOW_NODES,
+    ...TIME_NODES,
     ...MATH_NODES,
+    ...LOGIC_NODES,
+    ...TEXT_NODES,
     ...RANDOM_NODES,
     ...VECTOR_NODES,
     ...FIELD_NODES,

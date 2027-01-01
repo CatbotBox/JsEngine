@@ -1,0 +1,115 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Watcher",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "hertz",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "hertzChanges",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "hertzChangesToo",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "gravityChanges",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "hertzChanged",
+      "type": "resource.changed",
+      "at": [0, 0],
+      "values": {
+        "field": "PhysicsSettings.contactHertz"
+      }
+    },
+    {
+      "id": "countHertz",
+      "type": "field.add",
+      "at": [300, 0],
+      "values": {
+        "field": "Watcher.hertzChanges",
+        "value": 1
+      }
+    },
+    {
+      "id": "hertz",
+      "type": "resource.get",
+      "at": [600, 0],
+      "values": {
+        "field": "PhysicsSettings.contactHertz"
+      }
+    },
+    {
+      "id": "keepHertz",
+      "type": "variable.set",
+      "at": [900, 0],
+      "values": {
+        "variable": "hertz"
+      }
+    },
+    {
+      "id": "hertzChangedToo",
+      "type": "resource.changed",
+      "at": [0, 200],
+      "values": {
+        "field": "PhysicsSettings.contactHertz"
+      }
+    },
+    {
+      "id": "countHertzToo",
+      "type": "field.add",
+      "at": [300, 200],
+      "values": {
+        "field": "Watcher.hertzChangesToo",
+        "value": 1
+      }
+    },
+    {
+      "id": "gravityChanged",
+      "type": "resource.changed",
+      "at": [600, 200],
+      "values": {
+        "field": "PhysicsSettings.gravityUnitsPerSecondSquared"
+      }
+    },
+    {
+      "id": "countGravity",
+      "type": "field.add",
+      "at": [900, 200],
+      "values": {
+        "field": "Watcher.gravityChanges",
+        "value": 1
+      }
+    }
+  ],
+  "links": [
+    ["hertzChanged.then", "countHertz.in"],
+    ["countHertz.then", "keepHertz.in"],
+    ["hertz.value", "keepHertz.value"],
+    ["hertzChangedToo.then", "countHertzToo.in"],
+    ["gravityChanged.then", "countGravity.in"]
+  ],
+  "functions": []
+}

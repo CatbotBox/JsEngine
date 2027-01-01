@@ -1,0 +1,209 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Steered",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "speed",
+      "type": "number",
+      "default": 20
+    },
+    {
+      "name": "startAxis",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "travelled",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "event.begin",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "startAxis",
+      "type": "input.actionAxis",
+      "at": [240, 0],
+      "values": {
+        "positive": "right",
+        "negative": "left"
+      }
+    },
+    {
+      "id": "keepStart",
+      "type": "variable.set",
+      "at": [480, 0],
+      "values": {
+        "variable": "startAxis"
+      }
+    },
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [720, 0],
+      "values": {}
+    },
+    {
+      "id": "axis",
+      "type": "input.actionAxis",
+      "at": [960, 0],
+      "values": {
+        "positive": "right",
+        "negative": "left"
+      }
+    },
+    {
+      "id": "seconds",
+      "type": "time.tickSeconds",
+      "at": [0, 160],
+      "values": {}
+    },
+    {
+      "id": "speed",
+      "type": "variable.get",
+      "at": [240, 160],
+      "values": {
+        "variable": "speed"
+      }
+    },
+    {
+      "id": "distance",
+      "type": "math.multiply",
+      "at": [480, 160],
+      "values": {}
+    },
+    {
+      "id": "stepX",
+      "type": "math.multiply",
+      "at": [720, 160],
+      "values": {}
+    },
+    {
+      "id": "step",
+      "type": "vec3.make",
+      "at": [960, 160],
+      "values": {}
+    },
+    {
+      "id": "move",
+      "type": "field.add",
+      "at": [0, 320],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "once",
+      "type": "function.call",
+      "at": [240, 320],
+      "values": {
+        "function": "travel",
+        "scale": 1
+      }
+    },
+    {
+      "id": "twice",
+      "type": "function.call",
+      "at": [480, 320],
+      "values": {
+        "function": "travel",
+        "scale": 2
+      }
+    }
+  ],
+  "links": [
+    ["begin.then", "keepStart.in"],
+    ["startAxis.axis", "keepStart.value"],
+    ["tick.then", "move.in"],
+    ["speed.value", "distance.a"],
+    ["seconds.seconds", "distance.b"],
+    ["axis.axis", "stepX.a"],
+    ["distance.result", "stepX.b"],
+    ["stepX.result", "step.x"],
+    ["axis.axis", "step.y"],
+    ["step.value", "move.value"],
+    ["move.then", "once.in"],
+    ["once.then", "twice.in"]
+  ],
+  "functions": [
+    {
+      "name": "travel",
+      "exported": true,
+      "inputs": [
+        {
+          "name": "scale",
+          "type": "number"
+        }
+      ],
+      "outputs": [],
+      "nodes": [
+        {
+          "id": "travelEntry",
+          "type": "function.entry",
+          "at": [0, 0],
+          "values": {}
+        },
+        {
+          "id": "travelAxis",
+          "type": "input.actionAxis",
+          "at": [240, 0],
+          "values": {
+            "positive": "right",
+            "negative": "left"
+          }
+        },
+        {
+          "id": "travelSeconds",
+          "type": "time.tickSeconds",
+          "at": [480, 0],
+          "values": {}
+        },
+        {
+          "id": "travelStep",
+          "type": "math.multiply",
+          "at": [720, 0],
+          "values": {}
+        },
+        {
+          "id": "scaled",
+          "type": "math.multiply",
+          "at": [960, 0],
+          "values": {}
+        },
+        {
+          "id": "keepTravel",
+          "type": "field.add",
+          "at": [0, 160],
+          "values": {
+            "field": "Steered.travelled"
+          }
+        }
+      ],
+      "links": [
+        ["travelEntry.then", "keepTravel.in"],
+        ["travelAxis.axis", "travelStep.a"],
+        ["travelSeconds.seconds", "travelStep.b"],
+        ["travelStep.result", "scaled.a"],
+        ["travelEntry.scale", "scaled.b"],
+        ["scaled.result", "keepTravel.value"]
+      ]
+    }
+  ]
+}

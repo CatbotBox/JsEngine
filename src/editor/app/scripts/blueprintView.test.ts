@@ -63,6 +63,7 @@ const ADDED_VARIABLE_FIELDS = "blueprint.variable.1";
 const RENAMED_VARIABLE = "speed";
 const WHEEL_DOWN = -1;
 const ONE_STEP = 1;
+const NODE_DESCRIPTION = "Adds two numbers";
 const TWO_STEPS = 2;
 
 interface OpenedGraph {
@@ -70,6 +71,7 @@ interface OpenedGraph {
     readonly text?: string;
     readonly problems?: BlueprintViewTestWorld["problems"];
     readonly replays?: BlueprintViewTestWorld["replays"];
+    readonly descriptions?: BlueprintViewTestWorld["descriptions"];
 }
 
 describe("the blueprint graph view", () => {
@@ -246,6 +248,15 @@ describe("the blueprint graph view", () => {
         expect([app.component(app.entityNamed("blueprintNode.print"), UiTooltip).text, app.component(app.entityNamed("blueprintNode.add"), UiTooltip).text]).toEqual([REPLAY_TEXTS.skipped, REPLAY_TEXTS.spawnsGhost]);
         await app.clickCanvas(app.headerPoint("print"));
         expect(shownTexts().some(({text}) => text === REPLAY_TEXTS.skipped)).toBe(true);
+    });
+
+    test("a node's description stands in its details", async () => {
+        await opened({descriptions: new Map([["add", NODE_DESCRIPTION]])});
+        const isDescribed = (): boolean => shownTexts().some(({text}) => text === NODE_DESCRIPTION);
+        await app.clickCanvas(app.headerPoint("print"));
+        expect(isDescribed()).toBe(false);
+        await app.clickCanvas(app.headerPoint("add"));
+        expect(isDescribed()).toBe(true);
     });
 
     test("picking a graph's tab shows that graph, a middle click closes it, and with no graph left the panel says how to open one while the Scene view stays", async () => {

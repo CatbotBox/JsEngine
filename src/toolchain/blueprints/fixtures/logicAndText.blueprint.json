@@ -1,0 +1,261 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Judge",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "left",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "right",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "both",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "either",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "opposite",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "neither",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "target",
+      "type": "vec3",
+      "default": [0, 0, 0]
+    },
+    {
+      "name": "gap",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "length",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "pair",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "left",
+      "type": "variable.get",
+      "at": [260, 0],
+      "values": {
+        "variable": "left"
+      }
+    },
+    {
+      "id": "right",
+      "type": "variable.get",
+      "at": [520, 0],
+      "values": {
+        "variable": "right"
+      }
+    },
+    {
+      "id": "target",
+      "type": "variable.get",
+      "at": [780, 0],
+      "values": {
+        "variable": "target"
+      }
+    },
+    {
+      "id": "at",
+      "type": "field.get",
+      "at": [1040, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "and",
+      "type": "logic.and",
+      "at": [0, 160],
+      "values": {}
+    },
+    {
+      "id": "or",
+      "type": "logic.or",
+      "at": [260, 160],
+      "values": {}
+    },
+    {
+      "id": "not",
+      "type": "logic.not",
+      "at": [520, 160],
+      "values": {}
+    },
+    {
+      "id": "neither",
+      "type": "logic.not",
+      "at": [780, 160],
+      "values": {}
+    },
+    {
+      "id": "gap",
+      "type": "vec3.distance",
+      "at": [1040, 160],
+      "values": {}
+    },
+    {
+      "id": "length",
+      "type": "vec3.distance",
+      "at": [0, 320],
+      "values": {}
+    },
+    {
+      "id": "setBoth",
+      "type": "variable.set",
+      "at": [260, 320],
+      "values": {
+        "variable": "both"
+      }
+    },
+    {
+      "id": "setEither",
+      "type": "variable.set",
+      "at": [520, 320],
+      "values": {
+        "variable": "either"
+      }
+    },
+    {
+      "id": "setOpposite",
+      "type": "variable.set",
+      "at": [780, 320],
+      "values": {
+        "variable": "opposite"
+      }
+    },
+    {
+      "id": "setNeither",
+      "type": "variable.set",
+      "at": [1040, 320],
+      "values": {
+        "variable": "neither"
+      }
+    },
+    {
+      "id": "setGap",
+      "type": "variable.set",
+      "at": [0, 480],
+      "values": {
+        "variable": "gap"
+      }
+    },
+    {
+      "id": "setLength",
+      "type": "variable.set",
+      "at": [260, 480],
+      "values": {
+        "variable": "length"
+      }
+    },
+    {
+      "id": "join",
+      "type": "text.join",
+      "at": [520, 480],
+      "values": {
+        "count": 4,
+        "part0": "\"a\" `${b}` \\ ",
+        "part2": " "
+      }
+    },
+    {
+      "id": "pair",
+      "type": "text.join",
+      "at": [780, 480],
+      "values": {
+        "part0": 1
+      }
+    },
+    {
+      "id": "setLabel",
+      "type": "variable.set",
+      "at": [1040, 480],
+      "values": {
+        "variable": "label"
+      }
+    },
+    {
+      "id": "setPair",
+      "type": "variable.set",
+      "at": [0, 640],
+      "values": {
+        "variable": "pair"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "setBoth.in"],
+    ["setBoth.then", "setEither.in"],
+    ["setEither.then", "setOpposite.in"],
+    ["setOpposite.then", "setNeither.in"],
+    ["setNeither.then", "setGap.in"],
+    ["setGap.then", "setLength.in"],
+    ["setLength.then", "setLabel.in"],
+    ["setLabel.then", "setPair.in"],
+    ["left.value", "and.a"],
+    ["right.value", "and.b"],
+    ["left.value", "or.a"],
+    ["right.value", "or.b"],
+    ["left.value", "not.value"],
+    ["or.result", "neither.value"],
+    ["and.result", "setBoth.value"],
+    ["or.result", "setEither.value"],
+    ["not.result", "setOpposite.value"],
+    ["neither.result", "setNeither.value"],
+    ["at.value", "gap.a"],
+    ["target.value", "gap.b"],
+    ["gap.distance", "setGap.value"],
+    ["at.value", "length.a"],
+    ["length.distance", "setLength.value"],
+    ["length.distance", "join.part1"],
+    ["left.value", "join.part3"],
+    ["join.text", "setLabel.value"],
+    ["pair.text", "setPair.value"]
+  ],
+  "functions": []
+}

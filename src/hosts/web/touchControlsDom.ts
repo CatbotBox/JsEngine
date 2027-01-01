@@ -85,6 +85,12 @@ export interface TouchOrientationSensor {
     requestPermission?(): Promise<string>;
 }
 
+export enum TouchDeviceKind {
+    Apple,
+    Android,
+    Unknown,
+}
+
 export interface TouchOverlayFocusOptions {
     readonly preventScroll: boolean;
 }
@@ -105,6 +111,8 @@ export interface TouchOverlayPage<E extends TouchOverlayElement> {
     primaryPointerIsCoarse(): boolean;
     orientationSensor(): TouchOrientationSensor | undefined;
     screenAngleDegrees(): number;
+    deviceKind(): TouchDeviceKind;
+    startTimer(run: () => void, delayMs: number): () => void;
     viewportSize(): TouchOverlaySize;
     safeAreaInsets(): SafeAreaInsets;
     reserveAroundContainer(area: ReservedTouchArea): void;

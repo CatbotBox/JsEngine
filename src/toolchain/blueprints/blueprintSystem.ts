@@ -102,6 +102,7 @@ export class SystemEmitter extends BodyEmitter {
     private readonly access: FieldAccess;
     private readonly frameStates: FrameState[] = [];
     private readonly frameValues = new Map<string, FrameValue>();
+    private readonly tickValues = new Map<string, FrameValue>();
     private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
     private inputUsed = false;
@@ -158,6 +159,10 @@ export class SystemEmitter extends BodyEmitter {
         const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
         this.systemMembers.set(key, {member, initializer, nodeId});
         return `this.${member}`;
+    }
+
+    protected perTick(nodeId: string, nameHint: string, type: string, initializer: string): string {
+        return this.assignedValue(this.tickValues, nodeId, nameHint, type, initializer);
     }
 
     protected actionReference(action: string): string {
@@ -238,6 +243,7 @@ export class SystemEmitter extends BodyEmitter {
                 this.inputUsed = true;
                 return INPUT_LOCAL;
             },
+            readResource: field => this.access.readField(pass, field),
             frameState: (nameHint, kind, initializer) => {
                 const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
                 this.frameStates.push({member, kind, initializer, nodeId: event.node.id});
@@ -257,11 +263,15 @@ export class SystemEmitter extends BodyEmitter {
     }
 
     private frameValue(nodeId: string, nameHint: string, type: string, initializer: string): string {
+        return this.assignedValue(this.frameValues, nodeId, nameHint, type, initializer);
+    }
+
+    private assignedValue(values: Map<string, FrameValue>, nodeId: string, nameHint: string, type: string, initializer: string): string {
         const key = `${nameHint}${KEY_SEPARATOR}${initializer}`;
-        const known = this.frameValues.get(key);
+        const known = values.get(key);
         if (known !== undefined) return `this.${known.member}`;
         const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
-        this.frameValues.set(key, {member, type, initializer, nodeId});
+        values.set(key, {member, type, initializer, nodeId});
         return `this.${member}`;
     }
 
@@ -362,7 +372,7 @@ export class SystemEmitter extends BodyEmitter {
         for (const resource of this.access.resources.values()) out.line(`private ${resource.member}!: ${resource.className};`);
         if (this.predictionTickUsed) out.line(`private ${PREDICTION_TICK_MEMBER}!: ${this.module.type(PREDICTION_TICK)};`);
         for (const state of this.frameStates) out.line(`private ${state.member} = ${state.kind === "flag" ? "false" : this.noSteps()};`, state.nodeId);
-        for (const value of this.frameValues.values()) out.line(`private ${value.member}!: ${value.type};`, value.nodeId);
+        for (const value of [...this.tickValues.values(), ...this.frameValues.values()]) out.line(`private ${value.member}!: ${value.type};`, value.nodeId);
     }
 
     private ownersQueryText(excluded: readonly string[]): string {
@@ -408,6 +418,7 @@ export class SystemEmitter extends BodyEmitter {
             if (this.predictionTickUsed) out.line(`this.${PREDICTION_TICK_MEMBER} = ${THIS_WORLD}.resources.get(${this.module.value(PREDICTION_TICK)});`);
             if (this.inputUsed) out.line(`const ${INPUT_LOCAL} = ${THIS_WORLD}.resources.get(${this.module.value(INPUT_RESOURCE)});`);
             for (const resource of this.access.resources.values()) out.line(`this.${resource.member} = ${THIS_WORLD}.resources.get(${resource.className});`);
+            for (const value of this.tickValues.values()) out.line(`this.${value.member} = ${value.initializer};`, value.nodeId);
             const begin = names.get(this.begin);
             if (begin !== undefined) {
                 const stream = `this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${entityOptions})`;

@@ -1,5 +1,5 @@
 import {GENERATED_INDENT} from "../../generate/generatedModule";
-import {VEC, VEC2, VEC3} from "../blueprintEngineNames";
+import {DISTANCE_BETWEEN, VEC, VEC2, VEC3} from "../blueprintEngineNames";
 import {vectorText} from "../blueprintModule";
 import {dataInput, dataOutput} from "../blueprintPins";
 import {atomic, NO_SETTINGS} from "../blueprintNodeDefinition";
@@ -9,6 +9,10 @@ type Axis = "x" | "y" | "z";
 
 const VECTORS_CATEGORY = "Vectors";
 const VALUE_PIN = "value";
+const FROM_PIN = "a";
+const TO_PIN = "b";
+const DISTANCE_PIN = "distance";
+const ORIGIN: readonly number[] = [0, 0, 0];
 const NO_AMOUNT = 0;
 const VEC2_AXES: readonly Axis[] = ["x", "y"];
 const VEC3_AXES: readonly Axis[] = ["x", "y", "z"];
@@ -80,4 +84,14 @@ function breakNode(type: string, title: string, vectorType: "vec2" | "vec3", axe
 export const BREAK_VEC2_NODE = breakNode("vec2.break", "Break Vec2", "vec2", VEC2_AXES);
 export const BREAK_VEC3_NODE = breakNode("vec3.break", "Break Vec3", "vec3", VEC3_AXES);
 
-export const VECTOR_NODES: readonly ExpressionNodeDefinition[] = [MAKE_VEC2_NODE, MAKE_VEC3_NODE, BREAK_VEC2_NODE, BREAK_VEC3_NODE];
+export const DISTANCE_NODE: ExpressionNodeDefinition = {
+    type: "vec3.distance",
+    title: "Distance",
+    category: VECTORS_CATEGORY,
+    kind: "expression",
+    settings: NO_SETTINGS,
+    pins: () => [dataInput(FROM_PIN, "vec3", ORIGIN), dataInput(TO_PIN, "vec3", ORIGIN), dataOutput(DISTANCE_PIN, "number")],
+    emit: context => atomic(`${context.value(DISTANCE_BETWEEN)}(${context.input(FROM_PIN).text}${ARGUMENT_SEPARATOR}${context.input(TO_PIN).text})`),
+};
+
+export const VECTOR_NODES: readonly ExpressionNodeDefinition[] = [MAKE_VEC2_NODE, MAKE_VEC3_NODE, BREAK_VEC2_NODE, BREAK_VEC3_NODE, DISTANCE_NODE];
