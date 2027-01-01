@@ -1,14 +1,16 @@
 import {mkdirSync, writeFileSync} from "fs";
-import {join} from "path";
+import {dirname, join} from "path";
 import {deflateSync} from "zlib";
 import {encodePng} from "../../src/engine/assets";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {SCENE_FILE_SUFFIX} from "../../src/engine/project/projectManifest";
 import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
+import {blueprintPictureFile, drawBlueprintPictures} from "./blueprintPictures";
 import {DOCS_FOLDER, runExampleOnPixels} from "./exampleRun";
 import type {ExampleRun} from "./exampleRun";
 
 const PICTURES_FOLDER = "images";
+const BLUEPRINTS_NAME = "blueprints";
 const PICTURE_SIZE = {widthPx: 1280, heightPx: 768};
 const TOWER_PICTURE_SIZE = {widthPx: 1280, heightPx: 640};
 const WIDE_PICTURE_SIZE = {widthPx: 1280, heightPx: 512};
@@ -142,6 +144,12 @@ async function drawPictures(names: readonly string[]): Promise<void> {
     mkdirSync(join(DOCS_FOLDER, PICTURES_FOLDER), {recursive: true});
     const wanted = names.length === 0 ? PICTURES : PICTURES.filter(picture => names.includes(pictureName(picture)));
     for (const picture of wanted) await drawPicture(picture);
+    if (names.length > 0 && !names.includes(BLUEPRINTS_NAME)) return;
+    for (const {picture, widthPx, heightPx, rgba} of await drawBlueprintPictures()) {
+        const file = blueprintPictureFile(picture);
+        mkdirSync(dirname(file), {recursive: true});
+        writeFileSync(file, encodePng(widthPx, heightPx, rgba, deflated));
+    }
 }
 
-if (require.main === module) void drawPictures(process.argv.slice(2));
+if (require.main === module) void drawPictures(process.argv.slice(2)).then(() => process.exit());

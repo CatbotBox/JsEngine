@@ -24,19 +24,13 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [0, 0],
-      "values": {}
-    },
-    {
-      "id": "moving",
-      "type": "flow.branch",
-      "at": [1020, 0],
+      "at": [1200, 150],
       "values": {}
     },
     {
       "id": "move",
       "type": "field.add",
-      "at": [1660, 0],
+      "at": [1430, 150],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -44,43 +38,25 @@
     {
       "id": "sideways",
       "type": "input.actionAxis",
-      "at": [0, 260],
+      "at": [610, 30],
       "values": {
         "positive": "moveRight",
         "negative": "moveLeft"
       }
     },
     {
-      "id": "isSideways",
-      "type": "math.notEqual",
-      "at": [420, 90],
-      "values": {}
-    },
-    {
       "id": "upDown",
       "type": "input.actionAxis",
-      "at": [0, 390],
+      "at": [610, 400],
       "values": {
         "positive": "moveDown",
         "negative": "moveUp"
       }
     },
     {
-      "id": "isUpDown",
-      "type": "math.notEqual",
-      "at": [420, 190],
-      "values": {}
-    },
-    {
-      "id": "isMoving",
-      "type": "logic.or",
-      "at": [720, 130],
-      "values": {}
-    },
-    {
       "id": "speed",
       "type": "variable.get",
-      "at": [0, 540],
+      "at": [0, 150],
       "values": {
         "variable": "speedUnitsPerSecond"
       }
@@ -88,42 +64,35 @@
     {
       "id": "seconds",
       "type": "time.tickSeconds",
-      "at": [0, 660],
+      "at": [0, 260],
       "values": {}
     },
     {
       "id": "distance",
       "type": "math.multiply",
-      "at": [420, 540],
+      "at": [345, 190],
       "values": {}
     },
     {
       "id": "stepX",
       "type": "math.multiply",
-      "at": [1020, 300],
+      "at": [937, 90],
       "values": {}
     },
     {
       "id": "stepY",
       "type": "math.multiply",
-      "at": [1020, 420],
+      "at": [937, 330],
       "values": {}
     },
     {
       "id": "step",
       "type": "vec3.make",
-      "at": [1340, 300],
+      "at": [1200, 240],
       "values": {}
     }
   ],
   "links": [
-    ["tick.then", "moving.in"],
-    ["sideways.axis", "isSideways.a"],
-    ["upDown.axis", "isUpDown.a"],
-    ["isSideways.result", "isMoving.a"],
-    ["isUpDown.result", "isMoving.b"],
-    ["isMoving.result", "moving.condition"],
-    ["moving.true", "move.in"],
     ["speed.value", "distance.a"],
     ["seconds.seconds", "distance.b"],
     ["sideways.axis", "stepX.a"],
@@ -132,7 +101,8 @@
     ["distance.result", "stepY.b"],
     ["stepX.result", "step.x"],
     ["stepY.result", "step.y"],
-    ["step.value", "move.value"]
+    ["step.value", "move.value"],
+    ["tick.then", "move.in"]
   ],
   "functions": []
 }
