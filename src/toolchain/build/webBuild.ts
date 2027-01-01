@@ -49,6 +49,7 @@ import type {TargetFeatureReport} from "./featureReport";
 import {writeHomeScreenApp} from "./homeScreenApp";
 import {isHomeScreenIcon} from "./homeScreenIcons";
 import {withHomeScreenHead} from "./homeScreenPage";
+import {writeInPageProjects} from "../inPage/inPageProjectsBuild";
 import {pageReferencesOf} from "./pageReferences";
 import {projectPageHtml, withAutostartHead} from "./projectPage";
 import {fileVersionsIn, pageWithFileVersions} from "./siteFileVersions";
@@ -320,6 +321,7 @@ class WebSiteBuild {
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         const page = this.projectPage(project);
         if (this.isInstallable(project)) this.writeHomeScreenAppOf(project);
+        if (this.worksWithoutProjectServer(project)) await writeInPageProjects(join(this.out, project.slug));
         const assets = await this.writeProjectAssets(project);
         const dataFiles = this.writeProjectDataFiles(project, project.folder);
         const hostedDataFiles = hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path)));
@@ -349,6 +351,10 @@ class WebSiteBuild {
             bootstrap: webBundleFile(webPageBootstrapBundle(slug)),
             filesItAsksFor: [...bundles, PROJECT_ASSET_LIST],
         }, versions);
+    }
+
+    private worksWithoutProjectServer(project: SiteProject): boolean {
+        return this.options.prod && this.options.target === WEB_TARGET && isEditorApp(project);
     }
 
     private isInstallable(project: SiteProject): boolean {

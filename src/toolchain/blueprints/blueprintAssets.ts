@@ -5,6 +5,7 @@ import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import {SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {PREFAB_ASSET_TYPE} from "../../engine/scene/prefabAssetType";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {documentPathsUnder} from "../projectDocuments";
 
 const ASSET_FILE_SUFFIXES: Readonly<Record<BlueprintAssetType, readonly string[]>> = {
@@ -35,6 +36,6 @@ function isScenePath(path: string): boolean {
     return path.toLowerCase().endsWith(SCENE_FILE_SUFFIX);
 }
 
-export function blueprintFilePathsUnder(folder: string): readonly string[] {
-    return documentPathsUnder(folder, path => assetTypeOfFile(path) !== undefined || isScenePath(path));
+export function blueprintFilePathsUnder(folder: string, fileSystem: ToolchainFileSystem): readonly string[] {
+    return documentPathsUnder(folder, path => assetTypeOfFile(path) !== undefined || isScenePath(path), fileSystem);
 }

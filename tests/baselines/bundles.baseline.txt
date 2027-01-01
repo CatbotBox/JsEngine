@@ -63,14 +63,14 @@ demo/tanks web pixels page: 94 modules, 105327 bytes minified
 demo/tanks web pixels worker: 954 modules, 1127652 bytes minified
 demo/tanks web gpu page: 95 modules, 105856 bytes minified
 demo/tanks web gpu worker: 1011 modules, 1221736 bytes minified
-src/editor/app terminal cells main: 1797 modules, 2124091 bytes minified
+src/editor/app terminal cells main: 1801 modules, 2129310 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 77 modules, 76896 bytes minified
-src/editor/app web cells worker: 1799 modules, 2123293 bytes minified
+src/editor/app web cells worker: 1803 modules, 2128510 bytes minified
 src/editor/app web pixels page: 79 modules, 71144 bytes minified
-src/editor/app web pixels worker: 1816 modules, 2142139 bytes minified
+src/editor/app web pixels worker: 1820 modules, 2147358 bytes minified
 src/editor/app web gpu page: 81 modules, 71794 bytes minified
-src/editor/app web gpu worker: 1915 modules, 2281283 bytes minified
+src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
@@ -1593,12 +1593,14 @@ src/editor/app web gpu worker: 1915 modules, 2281283 bytes minified
   src/editor/model/hostedGameMessages.ts: 65,68,70,72
   src/editor/model/hotReload.ts: 65,68,70,72
   src/editor/model/imageExtraction.ts: 65,68,70,72
+  src/editor/model/inPageProjectWorldHost.ts: 65,68,70,72
   src/editor/model/inputBindingChoices.ts: 65,68,70,72
   src/editor/model/inputMapDraft.ts: 65,68,70,72
   src/editor/model/inspectedSubject.ts: 65,68,70,72
   src/editor/model/inspectorFieldCommit.ts: 65,68,70,72
   src/editor/model/inspectorSelection.ts: 65,68,70,72
   src/editor/model/intervalPoll.ts: 65,68,70,72
+  src/editor/model/isolatedBundleWorkers.ts: 65,68,70,72
   src/editor/model/jsonTextFormat.ts: 65,68,70,72
   src/editor/model/keptChangeRecords.ts: 65,68,70,72
   src/editor/model/keptChanges.ts: 65,68,70,72
@@ -1789,6 +1791,7 @@ src/editor/app web gpu worker: 1915 modules, 2281283 bytes minified
   src/editor/model/worldRestarts.ts: 65,68,70,72
   src/editor/model/worldTrouble.ts: 65,68,70,72
   src/editor/model/writtenFields.ts: 65,68,70,72
+  src/editor/project/base64.ts: 65,68,70,72
   src/editor/project/blueprintReportApi.ts: 65,68,70,72
   src/editor/project/collabProtocol.ts: 65,68,70,72
   src/editor/project/dockPanelIds.ts: 65,68,70,72
@@ -1803,6 +1806,7 @@ src/editor/app web gpu worker: 1915 modules, 2281283 bytes minified
   src/editor/project/hostedGameLink.ts: 65,68,70,72
   src/editor/project/httpFetch.ts: 65,68,70,72
   src/editor/project/httpProjectFileSystem.ts: 65,68,70,72
+  src/editor/project/inPageProjects.ts: 65,68,70,72
   src/editor/project/networkPlaySettings.ts: 65,68,70,72
   src/editor/project/newProjectTemplates.ts: 65,68,70,72
   src/editor/project/ownerRights.ts: 65,68,70,72

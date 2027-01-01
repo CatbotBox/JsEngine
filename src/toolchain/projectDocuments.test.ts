@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join, relative} from "path";
 import {PROJECT_MANIFEST_FILE} from "../engine/project/projectManifest";
+import {DISK_FILE_SYSTEM} from "./files/diskFileSystem";
 import {projectFilesStamp} from "./blueprints/blueprintReportCatalog";
 import {discoverProjectFiles} from "./generate/projectSources";
 import {documentPathsUnder} from "./projectDocuments";
@@ -27,7 +28,7 @@ describe("the files of a project", () => {
     }
 
     function sources(): string[] {
-        return discoverProjectFiles(folder).map(path => slashed(relative(folder, path)));
+        return discoverProjectFiles(folder, DISK_FILE_SYSTEM).map(path => slashed(relative(folder, path)));
     }
 
     test("are those of its subfolders too, but not those of another project in one", () => {

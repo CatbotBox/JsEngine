@@ -1,0 +1,81 @@
+import {join, relative} from "path";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
+import type {GameTarget} from "../../editor/project/editorSettings";
+import type {GenerateProjectReport} from "../../editor/project/projectServerApi";
+import {errorText} from "../../engine/debugging/errorText";
+import {blueprintReportOf} from "../blueprints/blueprintReport";
+import {BlueprintCatalogCache, blueprintReportCatalog} from "../blueprints/blueprintReportCatalog";
+import {BLUEPRINTS_GENERATOR} from "../blueprints/blueprintsGenerator";
+import {CliError} from "../cliArguments";
+import type {MemoryFileSystem} from "../files/memoryFileSystem";
+import type {GeneratedFiles} from "../generate/generatedFiles";
+import {IncrementalGenerator} from "../generate/incrementalGenerator";
+import {ProjectTypeChecks} from "../generate/projectTypeDiagnostics";
+import {readProjectManifest} from "../project";
+import {editorWorkerMainFile} from "../projectLayout";
+import {slashed} from "../repoPaths";
+import {editorWorkerDefines} from "../targets";
+import {browserEntryPoints} from "./browserEntryPoints";
+import {ModuleLinker} from "./moduleLinker";
+
+export type InPageBuild =
+    | {readonly ok: true; readonly code: string; readonly warnings: readonly string[]; readonly typeDiagnostics: readonly string[]}
+    | {readonly ok: false; readonly errors: readonly string[]};
+
+export const TERMINAL_TARGET_UNAVAILABLE = "The terminal cannot be simulated in a browser. Choose a Web target in the toolbar.";
+export const EDITOR_EXTENSIONS_UNAVAILABLE = "The editor extensions of this project are left out: they do not run in the editor on a website.";
+
+const TERMINAL_TARGET = "terminal";
+
+function errorLines(error: unknown): readonly string[] {
+    return error instanceof CliError && error.details.length > 0 ? [error.message, ...error.details] : [errorText(error)];
+}
+
+export class InPageToolchain {
+    private readonly generator: IncrementalGenerator;
+    private readonly typeChecks = new ProjectTypeChecks();
+    private readonly linker: ModuleLinker;
+    private readonly blueprintCatalogs: BlueprintCatalogCache;
+    private readonly engineEntryPoints: ReadonlySet<string> = new Set(browserEntryPoints());
+
+    public constructor(private readonly fileSystem: MemoryFileSystem, private readonly engineUrl: string) {
+        this.generator = new IncrementalGenerator(fileSystem);
+        this.linker = new ModuleLinker(fileSystem);
+        this.blueprintCatalogs = new BlueprintCatalogCache(fileSystem);
+    }
+
+    public build(projectFolder: string, {target, backend}: GameTarget): InPageBuild {
+        if (target === TERMINAL_TARGET) return {ok: false, errors: [TERMINAL_TARGET_UNAVAILABLE]};
+        try {
+            const {warnings, typeDiagnostics = []} = this.generator.writeGeneratedFiles([projectFolder], this.typeChecks.diagnosticsOf)[0];
+            const linked = this.linker.link({
+                projectFolder,
+                entry: join(projectFolder, editorWorkerMainFile(backend)),
+                engineUrl: this.engineUrl,
+                engineEntryPoints: this.engineEntryPoints,
+                constants: editorWorkerDefines(target),
+            });
+            if (!linked.ok) return linked;
+            const hasExtensions = readProjectManifest(projectFolder, this.fileSystem).editorExtensions !== undefined;
+            return {ok: true, code: linked.code, warnings: hasExtensions ? [...warnings, EDITOR_EXTENSIONS_UNAVAILABLE] : warnings, typeDiagnostics};
+        } catch (error) {
+            return {ok: false, errors: errorLines(error)};
+        }
+    }
+
+    public generate(projectFolder: string): GenerateProjectReport {
+        let generated: GeneratedFiles;
+        try {
+            [generated] = this.generator.writeGeneratedFiles([projectFolder]);
+        } catch (error) {
+            return {ok: false, errors: errorLines(error)};
+        }
+        const paths = (written: boolean) => generated.files.filter(file => (file.state !== "upToDate") === written).map(file => slashed(relative(projectFolder, file.path)));
+        return {ok: true, written: paths(true), unchanged: paths(false), warnings: generated.warnings};
+    }
+
+    public blueprintReport(projectFolder: string, {path, text, paletteKey}: BlueprintReportRequest): BlueprintReportResponse {
+        const catalog = this.blueprintCatalogs.catalogOf(projectFolder, () => blueprintReportCatalog(this.generator.sourcesBefore(BLUEPRINTS_GENERATOR, projectFolder), path));
+        return blueprintReportOf(text, path, catalog, paletteKey);
+    }
+}

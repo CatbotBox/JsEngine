@@ -1,4 +1,3 @@
-import {readFileSync} from "fs";
 import {extname} from "path";
 import * as ts from "typescript";
 import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
@@ -199,10 +198,10 @@ class ReachabilityAnalysis {
     }
 
     private dataTypeNames(): NamedType[] {
-        return listProjectFiles(this.sources.folder, isProjectDataDocument).flatMap(path => {
+        return listProjectFiles(this.sources.folder, isProjectDataDocument, this.sources.fileSystem).flatMap(path => {
             const file = this.sources.relativeFile(path);
             try {
-                const document: unknown = JSON.parse(readFileSync(path, "utf8"));
+                const document: unknown = JSON.parse(this.sources.fileSystem.readText(path));
                 this.addListsBroughtByData(document);
                 this.addAssetKindsHeldByResources(document);
                 return uniqueSorted(typeNamesInDocument(document)).map(name => ({name, file}));
@@ -238,7 +237,7 @@ class ReachabilityAnalysis {
 
     private imageDecoders(): CatalogImageDecoder[] {
         const splashImage = this.sources.manifest?.splash?.image;
-        const paths = [...listProjectFiles(this.sources.folder, () => true), ...(splashImage === undefined ? [] : [splashImage])];
+        const paths = [...listProjectFiles(this.sources.folder, () => true, this.sources.fileSystem), ...(splashImage === undefined ? [] : [splashImage])];
         const extensions = new Set(paths.map(path => extname(path).toLowerCase()));
         return IMAGE_DECODER_CATALOG.filter(decoder => decoder.extensions.some(extension => extensions.has(extension)));
     }

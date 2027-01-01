@@ -1,6 +1,6 @@
 import {mkdirSync, symlinkSync} from "fs";
 import {dirname, join} from "path";
-import {ENGINE_PACKAGES} from "./publicEntryPoints";
+import {ENGINE_PACKAGES} from "./enginePackages";
 
 const NODE_MODULES_FOLDER = "node_modules";
 const DIRECTORY_LINK_TYPE = "junction";

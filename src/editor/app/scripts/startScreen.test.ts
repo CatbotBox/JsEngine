@@ -7,13 +7,14 @@ import type {NewProjectRequest} from "../../model/newProjectForm";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
+import type {ExampleProject} from "../../project/inPageProjects";
 import {NESTED_PROJECT_NEEDED} from "../../project/ownerRights";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppNewProjectSystem} from "./newProject";
 import {creatingText} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
-import {NO_RECENT_PROJECTS_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
+import {BEST_ON_COMPUTER_TEXT, NO_RECENT_PROJECTS_TEXT, NOTHING_KEPT_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
 import {openingText} from "./startScreenState";
 
 const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.project.json";
@@ -29,6 +30,8 @@ class AnsweringOpener implements ProjectOpener {
     public readonly created: {readonly projectFolder: string, readonly request: NewProjectRequest}[] = [];
     public shared = false;
     public refusal: string | undefined;
+    public examples: readonly ExampleProject[] = [];
+    public onPhone = false;
     private _answer: ((opening: ProjectOpening) => void) | undefined;
 
     public open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening> {
@@ -43,6 +46,7 @@ class AnsweringOpener implements ProjectOpener {
     }
 
     public probe(): Promise<ProjectServerProbe> {
+        if (this.examples.length > 0) return Promise.resolve({kind: "inPage", examples: this.examples, onPhone: this.onPhone});
         if (this.refusal !== undefined) return Promise.resolve({kind: "refused", problem: this.refusal});
         return Promise.resolve(this.shared ? {kind: "shared", label: SHARED_ORIGIN} : {kind: "local"});
     }
@@ -112,6 +116,30 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         await app.click(app.named("startScreen.recent0Forget"));
         await app.settle();
         expect([text("recent0Open"), app.world.entityManager.isEnabled(app.named("startScreen.recent1")), readRecentProjects(storage).map(project => project.name)]).toEqual(["2D", false, ["2D"]]);
+    });
+
+    test("without a project server it offers the examples, says that nothing is kept, and remembers none of them", async () => {
+        opener.examples = [{name: "first-game", title: "First game", description: "collect coins"}, {name: "marble", title: "Marble", description: "roll"}];
+        start("");
+        await app.settle();
+        const texts = app.shownTexts();
+        expect([texts.includes("First game"), texts.includes("collect coins"), texts.includes(NOTHING_KEPT_TEXT), texts.includes(OPEN_FOLDER_HEADING), texts.includes(BEST_ON_COMPUTER_TEXT)]).toEqual([true, true, true, false, false]);
+        await app.click(app.named("startScreen.example1Open"));
+        opener.answer({kind: "opened", path: "marble", name: "Marble maze", isExample: true});
+        await app.settle();
+        expect([opener.asked, app.modalCount, readRecentProjects(editorKeyValueStorage(editorAppStorageOf(app.world)))]).toEqual([["marble"], 0, []]);
+    });
+
+    test("an example opened by its address leads back to the examples when it is closed", async () => {
+        opener.examples = [{name: "first-game", title: "First game", description: "collect coins"}];
+        opener.onPhone = true;
+        start("?project=first-game");
+        await app.settle();
+        opener.answer({kind: "opened", path: "first-game", name: "My game", isExample: true});
+        await app.openWorkspace();
+        app.project.commands.file.closeProject.runAlone();
+        await app.settle();
+        expect([app.shownTexts().includes("First game"), app.shownTexts().includes(BEST_ON_COMPUTER_TEXT), app.shownTexts().includes(OPEN_FOLDER_HEADING)]).toEqual([true, true, false]);
     });
 
     test("Close Project tears the open project down and brings the screen back, from which a project opens again", async () => {

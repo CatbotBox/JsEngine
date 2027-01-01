@@ -15,15 +15,9 @@ import {PROJECT_GENERATORS} from "./generate/generatedFiles";
 import {isInside, projectCompilerOptions, ProjectSources} from "./generate/projectSources";
 import {starterProjectFiles} from "./newProject/starterProjectFiles";
 import {ENGINE_IMPORT_PREFIX} from "./projectLayout";
-import {
-    closestPublicEntryPoints,
-    ENGINE_PACKAGES,
-    ENTRY_POINT_BARREL_FILE,
-    entryPointSegments,
-    isPublicEntryPoint,
-    PUBLIC_ENTRY_POINTS,
-    readPackageManifest,
-} from "./publicEntryPoints";
+import {ENGINE_PACKAGES} from "./enginePackages";
+import {readPackageManifest} from "./packageManifests";
+import {closestPublicEntryPoints, ENTRY_POINT_BARREL_FILE, entryPointSegments, isPublicEntryPoint, PUBLIC_ENTRY_POINTS, } from "./publicEntryPoints";
 import {ENGINE_KEEPING_PROGRAM_HOST, withProject, writeFileUnder} from "./testing/projectFixture";
 import type {ProjectFiles} from "./testing/projectFixture";
 

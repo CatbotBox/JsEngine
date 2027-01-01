@@ -35,7 +35,7 @@ export const RESERVED_RESOURCE_NAMES: readonly string[] = [...ENGINE_NAMES.keys(
 export class ResourceImports {
     private readonly used = new Map<string, EngineName>();
 
-    public constructor(private readonly repoRoot: string) {
+    public constructor(private readonly sources: ProjectSources) {
     }
 
     public use(name: string): string {
@@ -45,7 +45,7 @@ export class ResourceImports {
     }
 
     public useEngineEnum(name: string): string {
-        const alias = engineEnumAlias(this.repoRoot, name);
+        const alias = engineEnumAlias(this.sources, name);
         if (alias === undefined) throw new Error(`${name} is not an engine enum`);
         this.used.set(name, {entryPoint: alias.entryPoint, mode: "type"});
         return name;

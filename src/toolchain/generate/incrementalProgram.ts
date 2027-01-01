@@ -1,7 +1,10 @@
 import * as ts from "typescript";
-import {overlaidText, overlayHoldsDirectory, overlaySignature} from "./programOverlay";
+import {textOrNone} from "../files/toolchainFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
+import {compilerHostOf, foldersIn, realPathOrSame} from "./compilerHost";
 import type {ProgramOverlay} from "./programOverlay";
 import type {CacheableFileExtraction, ProjectProgramHost, ProjectSources} from "./projectSources";
+import {slashed} from "../repoPaths";
 import {errorText} from "../../engine/debugging/errorText";
 
 type SourceFileCreation = ts.ScriptTarget | ts.CreateSourceFileOptions;
@@ -154,13 +157,22 @@ class ProbeTable<T> implements RevalidatedTable {
 }
 
 export class FileSystemProbes {
-    public readonly fileExists = new ProbeTable(path => ts.sys.fileExists(path), Object.is);
-    public readonly directoryExists = new ProbeTable(path => ts.sys.directoryExists(path), Object.is);
-    public readonly readFile = new ProbeTable(path => ts.sys.readFile(path), Object.is);
-    public readonly realpath = new ProbeTable(path => ts.sys.realpath === undefined ? path : ts.sys.realpath(path), Object.is);
-    public readonly directories = new ProbeTable(path => ts.sys.getDirectories(path), sameEntries);
-    private readonly tables: readonly RevalidatedTable[] = [this.fileExists, this.directoryExists, this.readFile, this.realpath, this.directories];
+    public readonly fileExists: ProbeTable<boolean>;
+    public readonly directoryExists: ProbeTable<boolean>;
+    public readonly readFile: ProbeTable<string | undefined>;
+    public readonly realpath: ProbeTable<string>;
+    public readonly directories: ProbeTable<string[]>;
+    private readonly tables: readonly RevalidatedTable[];
     private generation = 0;
+
+    public constructor(public readonly fileSystem: ToolchainFileSystem) {
+        this.fileExists = new ProbeTable(path => fileSystem.isFile(path), Object.is);
+        this.directoryExists = new ProbeTable(path => fileSystem.isFolder(path), Object.is);
+        this.readFile = new ProbeTable(path => textOrNone(fileSystem, path), Object.is);
+        this.realpath = new ProbeTable(path => slashed(realPathOrSame(fileSystem, path)), Object.is);
+        this.directories = new ProbeTable(path => foldersIn(fileSystem, path), sameEntries);
+        this.tables = [this.fileExists, this.directoryExists, this.readFile, this.realpath, this.directories];
+    }
 
     public get epoch(): number {
         return this.generation;
@@ -188,6 +200,10 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
     public constructor(private readonly sourceFiles: SourceFileCache, private readonly probes: FileSystemProbes) {
     }
 
+    public get fileSystem(): ToolchainFileSystem {
+        return this.probes.fileSystem;
+    }
+
     public get reusedPreviousProgram(): boolean {
         return this.reusedProgram;
     }
@@ -198,7 +214,7 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
 
     public createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program {
         this.sourceFiles.useOptions(options);
-        const signature = overlaySignature(overlay);
+        const signature = overlay.signature;
         const canReuse = this.programEpoch === this.probes.epoch && this.programOverlay === signature;
         const oldProgram = canReuse ? this.program : undefined;
         if (oldProgram === undefined) this.importsByFile.clear();
@@ -255,18 +271,18 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
     }
 
     private compilerHost(options: ts.CompilerOptions, overlay: ProgramOverlay): ts.CompilerHost {
-        const system = ts.createCompilerHost(options);
+        const system = compilerHostOf(this.fileSystem);
         const resolutionCache = ts.createModuleResolutionCache(system.getCurrentDirectory(), fileName => system.getCanonicalFileName(fileName), options);
         const probes = this.probes;
         const host: ts.CompilerHost = {
             ...system,
             getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) =>
-                this.sourceFiles.sourceFile(fileName, creation, onError, shouldCreateNewSourceFile, path => overlaidText(overlay, path) ?? ts.sys.readFile(path)),
-            fileExists: path => overlaidText(overlay, path) !== undefined || probes.fileExists.read(path),
-            directoryExists: path => overlayHoldsDirectory(overlay, path) || probes.directoryExists.read(path),
-            readFile: path => overlaidText(overlay, path) ?? probes.readFile.read(path),
+                this.sourceFiles.sourceFile(fileName, creation, onError, shouldCreateNewSourceFile, path => overlay.textOf(path) ?? textOrNone(this.fileSystem, path)),
+            fileExists: path => overlay.textOf(path) !== undefined || probes.fileExists.read(path),
+            directoryExists: path => overlay.holdsDirectory(path) || probes.directoryExists.read(path),
+            readFile: path => overlay.textOf(path) ?? probes.readFile.read(path),
             getDirectories: path => probes.directories.read(path),
-            realpath: system.realpath === undefined ? undefined : path => probes.realpath.read(path),
+            realpath: path => probes.realpath.read(path),
             resolveModuleNameLiterals: (literals, containingFile, redirectedReference, compilerOptions, containingSourceFile) =>
                 this.resolveImports(literals, containingFile, redirectedReference, compilerOptions, containingSourceFile, host, resolutionCache),
             getModuleResolutionCache: () => resolutionCache,

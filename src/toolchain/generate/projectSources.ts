@@ -1,17 +1,18 @@
-import {readdirSync} from "fs";
 import {dirname, isAbsolute, join, relative, resolve} from "path";
 import * as ts from "typescript";
 import {PROJECTS_MANIFEST_KEY} from "../../engine/project/hostedProjectPaths";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {CliError} from "../cliArguments";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
 import {ENGINE_IMPORT_PREFIX, GENERATED_FOLDER} from "../projectLayout";
-import {PROJECT_COMPILER_SETTINGS} from "../projectPackage";
+import {PROJECT_COMPILER_SETTINGS} from "../compilerSettings";
 import {ProjectReach} from "../projectReach";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
 import type {GeneratedSource} from "./generatedHeader";
-import {overlaidCompilerHost, overlayKey} from "./programOverlay";
-import type {ProgramOverlay} from "./programOverlay";
+import {compilerHostOf} from "./compilerHost";
+import {overlaidCompilerHost, ProgramOverlay} from "./programOverlay";
 
 export const SOURCE_EXTENSION_PATTERN = /\.tsx?$/;
 export const DEFAULT_EXPORT_NAME = "default";
@@ -52,17 +53,24 @@ export interface HostedProjectSources {
 }
 
 export interface ProjectProgramHost {
+    readonly fileSystem: ToolchainFileSystem;
+
     createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program;
     extractFromFile<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T;
     rereadChangedFiles(): void;
     forHostedProject?(projectFolder: string): ProjectProgramHost;
 }
 
-export const ONE_SHOT_PROGRAM_HOST: ProjectProgramHost = {
-    createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(ts.createCompilerHost(options), overlay)}),
-    extractFromFile: (sources, file, extraction) => extraction(sources, file),
-    rereadChangedFiles: () => undefined,
-};
+export function oneShotProgramHost(fileSystem: ToolchainFileSystem): ProjectProgramHost {
+    return {
+        fileSystem,
+        createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(compilerHostOf(fileSystem), overlay)}),
+        extractFromFile: (sources, file, extraction) => extraction(sources, file),
+        rereadChangedFiles: () => undefined,
+    };
+}
+
+export const ONE_SHOT_PROGRAM_HOST = oneShotProgramHost(DISK_FILE_SYSTEM);
 
 export function toPosix(path: string): string {
     return path.replace(/\\/g, "/");
@@ -83,14 +91,14 @@ function isProjectSourceFile(name: string): boolean {
     return isSource && !isExcluded;
 }
 
-export function listProjectFiles(projectFolder: string, include: (name: string) => boolean): string[] {
+export function listProjectFiles(projectFolder: string, include: (name: string) => boolean, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): string[] {
     const found: string[] = [];
     const generatedFolder = join(projectFolder, GENERATED_FOLDER);
     const visit = (directory: string): void => {
-        for (const entry of readdirSync(directory, {withFileTypes: true})) {
+        for (const entry of fileSystem.entriesOf(directory)) {
             const path = join(directory, entry.name);
             if (entry.isDirectory()) {
-                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder && !hasProjectManifest(path)) visit(path);
+                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder && !hasProjectManifest(path, fileSystem)) visit(path);
             } else if (include(entry.name)) {
                 found.push(path);
             }
@@ -100,21 +108,21 @@ export function listProjectFiles(projectFolder: string, include: (name: string) 
     return found.sort((a, b) => compareText(toPosix(relative(projectFolder, a)), toPosix(relative(projectFolder, b))));
 }
 
-export function discoverProjectFiles(projectFolder: string): string[] {
-    return listProjectFiles(projectFolder, isProjectSourceFile);
+export function discoverProjectFiles(projectFolder: string, fileSystem: ToolchainFileSystem): string[] {
+    return listProjectFiles(projectFolder, isProjectSourceFile, fileSystem);
 }
 
 export function projectCompilerOptions(): ts.CompilerOptions {
     return {...ts.convertCompilerOptionsFromJson(PROJECT_COMPILER_SETTINGS, SETTINGS_BASE_PATH).options, types: []};
 }
 
-function resolvesEngine(projectFolder: string, options: ts.CompilerOptions): boolean {
+function resolvesEngine(projectFolder: string, options: ts.CompilerOptions, fileSystem: ToolchainFileSystem): boolean {
     const probe = join(projectFolder, RESOLUTION_PROBE_FILE);
-    return ts.resolveModuleName(ENGINE_IMPORT_PREFIX + ENGINE_ROOT_ENTRY_POINT, probe, options, ts.sys).resolvedModule !== undefined;
+    return ts.resolveModuleName(ENGINE_IMPORT_PREFIX + ENGINE_ROOT_ENTRY_POINT, probe, options, compilerHostOf(fileSystem)).resolvedModule !== undefined;
 }
 
 export function projectResolvesEngine(projectFolder: string): boolean {
-    return resolvesEngine(resolve(projectFolder), projectCompilerOptions());
+    return resolvesEngine(resolve(projectFolder), projectCompilerOptions(), DISK_FILE_SYSTEM);
 }
 
 function foreignEngineRoot(program: ts.Program, projectFolder: string, engineDirectory: string): string | undefined {
@@ -127,8 +135,8 @@ function foreignEngineRoot(program: ts.Program, projectFolder: string, engineDir
     return undefined;
 }
 
-function manifestOf(projectFolder: string): ProjectManifest | undefined {
-    return hasProjectManifest(projectFolder) ? readProjectManifest(projectFolder) : undefined;
+function manifestOf(projectFolder: string, fileSystem: ToolchainFileSystem): ProjectManifest | undefined {
+    return hasProjectManifest(projectFolder, fileSystem) ? readProjectManifest(projectFolder, fileSystem) : undefined;
 }
 
 function isOptionalParameter(checker: ts.TypeChecker, parameter: ts.Symbol): boolean {
@@ -146,7 +154,7 @@ export class ProjectSources {
     private readonly engineDirectory: string;
     private readonly backendsDirectory: string;
     private readonly sourceFiles: string[];
-    private readonly generatedSources = new Map<string, string>();
+    private readonly generatedSources: ProgramOverlay;
     private builtProgram: ts.Program | undefined;
     private builtChecker: ts.TypeChecker | undefined;
     private readManifest: ProjectManifest | undefined;
@@ -161,6 +169,7 @@ export class ProjectSources {
         private readonly reach: ProjectReach,
     ) {
         this.sourceFiles = [...discoveredFiles];
+        this.generatedSources = new ProgramOverlay(programHost.fileSystem.isCaseSensitive);
         this.engineDirectory = join(repoRoot, ...ENGINE_SOURCE_PATH);
         this.backendsDirectory = join(repoRoot, ...BACKENDS_SOURCE_PATH);
     }
@@ -168,15 +177,19 @@ export class ProjectSources {
     public static read(projectFolder: string, repoRoot: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): ProjectSources {
         const folder = resolve(projectFolder);
         const root = resolve(repoRoot);
-        const reach = new ProjectReach(folder, root);
+        const reach = new ProjectReach(folder, root, programHost.fileSystem);
         reach.refuseLinksLeadingOut();
-        const files = discoverProjectFiles(folder);
+        const files = discoverProjectFiles(folder, programHost.fileSystem);
         const options = projectCompilerOptions();
-        if (!resolvesEngine(folder, options)) {
+        if (!resolvesEngine(folder, options, programHost.fileSystem)) {
             throw new CliError(`${displayPath(folder)} does not resolve ${ENGINE_IMPORT_PREFIX}${ENGINE_ROOT_ENTRY_POINT}; `
                 + `run jsengine link --project ${displayPath(folder)} to add this checkout's engine packages to its package.json and install them`);
         }
         return new ProjectSources(folder, root, files, programHost, reach);
+    }
+
+    public get fileSystem(): ToolchainFileSystem {
+        return this.programHost.fileSystem;
     }
 
     public get files(): readonly string[] {
@@ -196,12 +209,12 @@ export class ProjectSources {
         if (this.builtProgram !== undefined) throw new Error(`${generated.file} can join the project's program only before the program is built`);
         const file = join(this.folder, generated.file);
         this.sourceFiles.push(file);
-        this.generatedSources.set(overlayKey(file), generated.source);
+        this.generatedSources.add(file, generated.source);
     }
 
     public snapshot(): ProjectSources {
         const copy = new ProjectSources(this.folder, this.repoRoot, this.sourceFiles, this.programHost, this.reach);
-        for (const [key, source] of this.generatedSources) copy.generatedSources.set(key, source);
+        copy.generatedSources.addAll(this.generatedSources);
         return copy;
     }
 
@@ -224,7 +237,7 @@ export class ProjectSources {
 
     public get manifest(): ProjectManifest | undefined {
         if (!this.manifestWasRead) {
-            this.readManifest = manifestOf(this.folder);
+            this.readManifest = manifestOf(this.folder, this.fileSystem);
             this.manifestWasRead = true;
         }
         return this.readManifest;

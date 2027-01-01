@@ -1,4 +1,3 @@
-import {existsSync, readFileSync} from "fs";
 import {join} from "path";
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {GENERATED_INPUT_ACTIONS_FILE} from "../projectLayout";
@@ -56,9 +55,9 @@ export function projectActionNames(sources: ProjectSources): ActionNames {
     const binding = sources.manifest?.resources?.find(each => each.type === INPUT_MAP_RESOURCE_NAME);
     if (binding === undefined) return {names: NO_NAMES, warnings: []};
     const file = join(sources.folder, binding.path);
-    if (!existsSync(file)) return {names: NO_NAMES, warnings: [`${binding.path} ${MISSING_INPUT_MAP_WARNING}`]};
+    if (!sources.fileSystem.exists(file)) return {names: NO_NAMES, warnings: [`${binding.path} ${MISSING_INPUT_MAP_WARNING}`]};
     try {
-        return actionNamesIn(binding.path, JSON.parse(readFileSync(file, "utf8")));
+        return actionNamesIn(binding.path, JSON.parse(sources.fileSystem.readText(file)));
     } catch (error) {
         return {names: NO_NAMES, warnings: [`${binding.path} ${UNREADABLE_INPUT_MAP_WARNING}: ${error instanceof Error ? error.message : String(error)}`]};
     }
