@@ -35,7 +35,7 @@ export function registerToolCommands(scope: WorkspaceCommandScope, hooks: ToolCo
             shortcuts: [TOOL_SHORTCUTS[tool]],
             checked: () => scope.workspaceOrNone()?.tool === tool,
             yieldsKey: () => hooks.capturesKeys(),
-            ...tool === "paint" ? {disabledReason: scope.whenOpen(paintProblem)} : {},
+            ...tool === "paint" ? {disabledReason: scope.writing(paintProblem)} : {},
         })),
         handlePosition: scope.action("tools.togglePivotCenter", TOOLS_CATEGORY, "Toggle Pivot/Center", workspace => workspace.setHandleModes(withHandlePositionToggled(workspace.handleModes))),
         handleRotation: scope.action("tools.toggleLocalGlobal", TOOLS_CATEGORY, "Toggle Local/Global Handles", workspace => workspace.setHandleModes(withHandleRotationToggled(workspace.handleModes)), {

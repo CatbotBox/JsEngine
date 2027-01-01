@@ -33,7 +33,7 @@ describe("editor menu bar", () => {
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
         expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "Blueprint", "-", "Config Asset", "Data Asset"]);
         expect(labels(menuNamed(menus, "Entity"))).toEqual([
-            "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
+            "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Tile Map", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
         expect(labels(menuNamed(menus, "Window"))).toEqual([
             "Maximize on Play", "Stats", "Others' Selections", "-", "Scene", "New Scene View", "Game", "UI", "Blueprint", "Hierarchy", "System Hierarchy", "Inspector", "Entity Systems", "-", "Project", "Console", "History", "Settings", "Data Assets", "Network", "-", "Reset Layout",
@@ -90,7 +90,7 @@ describe("editor context menus", () => {
         const editor = fakeEditor();
         editor.mount();
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.scene.json", kind: "scene"})))).toEqual(["Open", "Open Scene Additive", "Set as Start Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
-        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Open in Editor", "Add to Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Open in Editor", "Add to Scene", "Create Tile Set", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         const code = menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"}));
         expect(action(code, "Open in Editor").disabled).toBe(true);
         editor.workspace.openExternally = true;

@@ -15,6 +15,6 @@ export function registerTileCommands(scope: WorkspaceCommandScope): TileCommands
         workspace.tilePaint.setMode(mode);
     }, {
         checked: () => scope.workspaceOrNone()?.tilePaint.mode === mode,
-        disabledReason: scope.whenOpen(paintProblem),
+        disabledReason: scope.writing(paintProblem),
     }));
 }

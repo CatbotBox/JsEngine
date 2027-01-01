@@ -9,6 +9,7 @@ import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectOpening";
 import {PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
 import type {SceneDocuments} from "./sceneDocuments";
 import {NOT_A_SCENE_REASON} from "./startSceneCommand";
+import {askAndCreateTileSet, CREATE_TILE_SET_LABEL, isTileSetPicture, NOT_A_PICTURE_REASON} from "./tileMapCreation";
 import {editingProblem, WAITING_REASON} from "./workspaceCommandScope";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
@@ -58,6 +59,7 @@ export interface AssetCommands {
     readonly duplicate: Command<readonly string[]>;
     readonly remove: Command<readonly string[]>;
     readonly importAseprite: Command<string | undefined>;
+    readonly createTileSet: Command<string | undefined>;
 }
 
 export const ASSETS_CATEGORY = "Assets";
@@ -155,6 +157,14 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
             disabledReason: path => unwritable() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
             run: path => {
                 if (path !== undefined) void project().importAsepriteAnimation(path);
+            },
+        }),
+        createTileSet: registry.addTargeted<string | undefined>({
+            id: "assets.createTileSet", category: ASSETS_CATEGORY, label: CREATE_TILE_SET_LABEL,
+            target: () => selectedPaths()[selectedPaths().length - 1],
+            disabledReason: path => unwritable() ?? (path === undefined || !isTileSetPicture(path) ? NOT_A_PICTURE_REASON : undefined),
+            run: path => {
+                if (path !== undefined) void askAndCreateTileSet(scope.workspace(), path);
             },
         }),
     };

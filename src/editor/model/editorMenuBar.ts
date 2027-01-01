@@ -102,6 +102,7 @@ function entityMenu(commands: EditorCommands): MenuEntry[] {
         MENU_SEPARATOR,
         commandEntry(entity.createCamera, "Camera"),
         commandEntry(entity.createSprite, "Sprite"),
+        commandEntry(entity.createTileMap, "Tile Map"),
         commandEntry(entity.createText, "Text"),
         commandEntry(entity.createMesh, "Mesh"),
         MENU_SEPARATOR,

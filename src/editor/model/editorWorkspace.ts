@@ -135,6 +135,7 @@ import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 import {StashRefresh} from "./stashRefresh";
 import type {StashTaken} from "./stashRefresh";
+import {chosenTileSet, CREATE_TILE_MAP_LABEL, newTileMapRequest} from "./tileMapCreation";
 import {TilePaint} from "./tilePaint";
 import {TilesCommand} from "./tileUndo";
 import {errorText} from "../../engine/debugging/errorText";
@@ -980,6 +981,16 @@ export class EditorWorkspace implements UndoContext {
             const context = {knownTypeNames: new Set(this.schemas.keys()), perspective: hasPerspectiveCamera(this.entities)};
             const created = await this.request(entityTemplateRequest(template, context));
             await this.recordCreation(`Create ${ENTITY_TEMPLATE_NAMES[template]}`, [created.entity]);
+            this.select([created.entity]);
+        });
+    }
+
+    public async createTileMap(): Promise<void> {
+        const tileSetPath = await chosenTileSet(this).catch(error => this.reportError(error));
+        if (tileSetPath === undefined) return;
+        await this.run(async () => {
+            const created = await this.request(newTileMapRequest(tileSetPath, new Set(this.schemas.keys())));
+            await this.recordCreation(CREATE_TILE_MAP_LABEL, [created.entity]);
             this.select([created.entity]);
         });
     }

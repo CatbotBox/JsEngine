@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {Random} from "../../../engine/math/random";
+import {encodePpm} from "../../../engine/assets/image/ppm";
 import {createSystems} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
@@ -15,6 +16,8 @@ import {CollabSession} from "../../model/collabSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {GUEST_EDIT_REFUSED} from "../../model/guestAccess";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
+import {askAndCreateTileSet, NO_TILE_SET_TEXT, TILE_SIZE_PROBLEM} from "../../model/tileMapCreation";
 import {CollabRole} from "../../project/collabProtocol";
 import {CollabRoom, GUEST_EDITS_REFUSED} from "../../project/collabRoom";
 import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
@@ -61,7 +64,13 @@ function sharedMap(): SharedMap {
     return {files, room: new CollabRoom()};
 }
 
-async function opened({files, room}: SharedMap, name: string, role: CollabRole = CollabRole.Editor, grantedRole: CollabRole = role): Promise<Painter> {
+interface PainterOptions {
+    readonly role?: CollabRole;
+    readonly grantedRole?: CollabRole;
+    readonly prompts?: RecordingEditorPrompts;
+}
+
+async function opened({files, room}: SharedMap, name: string, {role = CollabRole.Editor, grantedRole = role, prompts = new RecordingEditorPrompts()}: PainterOptions = {}): Promise<Painter> {
     const harnessed = editorWorld(world => {
         createSystems(world, TILE_MAP_SYSTEMS);
         world.entityManager.createEntity("Camera", [new Camera(), new LocalPosition(MAP_X, MAP_Y, 0), new LocalToWorld(), Object.assign(new ScreenSize(), {x: SCREEN_COLUMNS, y: SCREEN_ROWS})]);
@@ -70,7 +79,7 @@ async function opened({files, room}: SharedMap, name: string, role: CollabRole =
     });
     const link = new CollabTestLink(room, {role: grantedRole});
     let session: CollabSession | undefined;
-    const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH}, {
+    const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, prompts}, {
         role, collaboration: {attach: owner => session = new CollabSession(owner, {transport: link, url: () => TEST_SESSION_URL, name})},
     });
     await session!.whenConnected();
@@ -144,10 +153,10 @@ describe("painting tiles", () => {
     });
 
     test("a guest's painting is refused in the window, and by the room when the window lets it through", async () => {
-        const shared = sharedMap(), ada = await opened(shared, "Ada"), guest = await opened(shared, "Gil", CollabRole.Guest), run = {column: 0, row: 0, length: 1, letter: "o"};
+        const shared = sharedMap(), ada = await opened(shared, "Ada"), guest = await opened(shared, "Gil", {role: CollabRole.Guest}), run = {column: 0, row: 0, length: 1, letter: "o"};
         await paint(guest, [run]);
         expect([await rowsOf(guest), guest.workspace.status.text]).toEqual([ROWS, GUEST_EDIT_REFUSED]);
-        const sly = await opened(shared, "Sly", CollabRole.Editor, CollabRole.Guest);
+        const sly = await opened(shared, "Sly", {grantedRole: CollabRole.Guest});
         await paint(sly, [run]);
         await quiet(ada, guest);
         expect([await rowsOf(ada), await rowsOf(guest), shared.room.loggedOperationCount(LEVEL_PATH)]).toEqual([ROWS, ROWS, 0]);
@@ -218,5 +227,31 @@ describe("two people painting one map", () => {
             }
             disposeEditorWorlds();
         }
+    });
+});
+
+describe("making tile sets and maps", () => {
+    test("a picture becomes a tile set of the asked tile size, in one step", async () => {
+        const shared = sharedMap(), prompts = new RecordingEditorPrompts(), {workspace} = await opened(shared, "Ada", {prompts});
+        await shared.files.remove(TILE_SET_PATH);
+        shared.files.put("sprites/cave.ppm", encodePpm(4, 2, new Uint8Array(4 * 2 * 4).fill(255)));
+        await workspace.createTileMap();
+        expect(workspace.status.text).toBe(NO_TILE_SET_TEXT);
+        prompts.textAnswer = "2";
+        const path = await askAndCreateTileSet(workspace, "sprites/cave.ppm");
+        expect([path, prompts.askedTexts[0].validate!("5")]).toEqual(["sprites/caveTiles.asset.json", TILE_SIZE_PROBLEM]);
+        const {fields} = JSON.parse(await shared.files.readText(path!)) as {readonly fields: Record<string, unknown>};
+        expect([fields.image, fields.tileWidthPx, (fields.tiles as {readonly letter: string}[]).map(({letter}) => letter)]).toEqual([{path: "sprites/cave.ppm"}, 2, ["A", "B"]]);
+        await workspace.undoLast();
+        expect(await workspace.assetChoices("TileSet")).toEqual([]);
+    });
+
+    test("a new map takes the only tile set, is empty and selected, and can be undone", async () => {
+        const painter = await opened(sharedMap(), "Ada"), {workspace, harnessed} = painter;
+        await workspace.createTileMap();
+        const {components} = await ask(harnessed, {op: "getEntity", entity: workspace.primary!}), {tileSet, rows} = components.find(({typeName}) => typeName === "TileMap")!.fields, lines = rows as readonly string[];
+        expect([tileSet, lines.length, new Set(lines)]).toEqual([{path: TILE_SET_PATH}, 12, new Set([".".repeat(20)])]);
+        await workspace.undoLast();
+        expect((await ask(harnessed, {op: "listEntities"})).entities.map(({name}) => name)).toEqual([MAP]);
     });
 });
