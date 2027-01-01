@@ -698,7 +698,7 @@ function requireConfigTypesUnclaimed(schemaClasses: readonly SchemaClass[]): voi
     for (const generated of schemaClasses.filter(schemaClass => schemaClass.relativeFile === GENERATED_CONFIG_FILE)) {
         const handWritten = schemaClasses.find(schemaClass => schemaClass.className === generated.className && schemaClass !== generated);
         if (handWritten === undefined) continue;
-        throw new CliError(`${generated.className} is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
+        throw new CliError(`${generated.className} is defined by both ${GENERATED_CONFIG_FILE} (from a resource file's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
     }
 }
 

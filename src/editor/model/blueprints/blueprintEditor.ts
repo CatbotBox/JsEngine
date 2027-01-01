@@ -84,6 +84,10 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         else void this.load();
     }
 
+    public projectChanged(): void {
+        this.feed.requestSoon();
+    }
+
     public async whenSettled(): Promise<void> {
         do {
             await Promise.allSettled([...this.work]);

@@ -3,7 +3,7 @@ import type {EditorFieldDescription} from "../../editorProtocol";
 import {addFunction, addVariable, BLUEPRINT_VALUE_TYPES, removeFunction, removeVariable, variableNameProblem} from "../../model/blueprints";
 import type {BlueprintDocument, BlueprintEditor, BlueprintFunction, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
-import {buildListItem, buildListItems, buildSection, detailsRows} from "./blueprintDetailsSections";
+import {buildButtonRow, buildListItem, buildListItems, buildSection, detailsRows} from "./blueprintDetailsSections";
 import type {DetailsListItem} from "./blueprintDetailsSections";
 import {buildGraphSettings, GRAPH_HEADING, GRAPH_SECTION_KEY} from "./blueprintGraphSettingDetails";
 import {literalFieldOf, shownLiteralOf} from "./blueprintLiteralFields";
@@ -13,6 +13,10 @@ import {VARIABLE_DEFAULT_KEY, VARIABLE_NAME_KEY, VARIABLE_TYPE_KEY, variableAt, 
 export const VARIABLES_SECTION_KEY = "variables";
 export const BLUEPRINT_VARIABLES_HEADING = "Variables";
 export const NO_VARIABLES_TEXT = "No variables yet. Use Add to create one.";
+export const RESOURCES_SECTION_KEY = "resources";
+export const BLUEPRINT_RESOURCES_HEADING = "Resources";
+export const NEW_RESOURCE_TEXT = "New resource…";
+export const NEW_RESOURCE_BUTTON_NAME = "blueprint.resources.new";
 export const FUNCTIONS_SECTION_KEY = "functions";
 export const BLUEPRINT_FUNCTIONS_HEADING = "Functions";
 export const NO_FUNCTIONS_TEXT = "No functions yet. Use Add to create one.";
@@ -100,5 +104,7 @@ export function buildGraphDetails(build: BlueprintDetailsBuild, root: Entity, do
         : document.variables.flatMap((variable, index) => buildVariable(build, content, variable, index)));
     const functions = buildSection(build, root, {key: FUNCTIONS_SECTION_KEY, heading: BLUEPRINT_FUNCTIONS_HEADING, addOrNone: {kind: "action", run: () => void addFunction(editor)}},
         content => buildListItems(build, content, FUNCTIONS_SECTION_KEY, functionItemsOf(editor), NO_FUNCTIONS_TEXT));
-    return [graph, ...buildNameLists(build, root, document), variables, functions];
+    const resources = buildSection(build, root, {key: RESOURCES_SECTION_KEY, heading: BLUEPRINT_RESOURCES_HEADING, addOrNone: undefined},
+        content => [buildButtonRow(build, content, NEW_RESOURCE_BUTTON_NAME, NEW_RESOURCE_TEXT, () => void build.workspace.askAndCreateResource())]);
+    return [graph, ...buildNameLists(build, root, document), variables, resources, functions];
 }

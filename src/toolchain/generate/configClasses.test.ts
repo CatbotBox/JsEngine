@@ -7,7 +7,7 @@ import {GENERATED_CONFIG_FILE, GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {ENGINE_KEEPING_PROGRAM_HOST, programOf, withProject} from "../testing/projectFixture";
 import type {ProjectFiles} from "../testing/projectFixture";
 import {CONFIG_GENERATED_HEADER, CONFIG_GENERATOR} from "./configClasses";
-import {UNREADABLE_CONFIG_ASSET_WARNING} from "./configAssets";
+import {UNREADABLE_RESOURCE_ASSET_WARNING} from "./resourceAssets";
 import {checkGeneratedFiles, writeGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles} from "./generatedFiles";
 import type {GeneratorOutput} from "./generatedHeader";
@@ -155,7 +155,7 @@ describe("config generator", () => {
         });
     });
 
-    test("an asset may name another config asset's type, and a project without typed assets gets no file", () => {
+    test("an asset may name another resource's type, and a project without typed assets gets no file", () => {
         const files = {
             [PROJECT_MANIFEST_FILE]: manifest([{type: "GameConfig", path: CONFIG_PATH}, {type: "Waves", path: OTHER_PATH}, {type: "Plain", path: "assets/plain.asset.json"}]),
             [CONFIG_PATH]: asset("GameConfig", {waves: "asset<Waves>?"}, {waves: {path: OTHER_PATH}}),
@@ -173,7 +173,7 @@ describe("config generator", () => {
         const unreadable = generateFixture({[PROJECT_MANIFEST_FILE]: manifest([{type: "GameConfig", path: CONFIG_PATH}]), [CONFIG_PATH]: "{"});
         expect(unreadable.sources).toEqual([]);
         expect(unreadable.warnings.length).toBe(1);
-        expect(unreadable.warnings[0].startsWith(`${CONFIG_PATH} ${UNREADABLE_CONFIG_ASSET_WARNING}: `)).toBe(true);
+        expect(unreadable.warnings[0].startsWith(`${CONFIG_PATH} ${UNREADABLE_RESOURCE_ASSET_WARNING}: `)).toBe(true);
         expect(failureOf(configProject({speed: "flaot"}, {speed: 1}))).toBe(`Data asset "${CONFIG_PATH}": schema.speed: "flaot" is not a field kind, names no entry in types and is no engine enum`);
         expect(failureOf({...configProject({speed: "number"}, {speed: 1}), [CONFIG_PATH]: asset("Other", {speed: "number"}, {speed: 1})}))
             .toBe(`${CONFIG_PATH} holds a Other, but the project manifest binds it as GameConfig`);
@@ -199,11 +199,11 @@ describe("config classes in the schema list", () => {
         });
     });
 
-    test("a type defined by both a config asset and a hand-written class is an error", () => {
+    test("a type defined by both a resource file and a hand-written class is an error", () => {
         const handWritten = `import {Resource} from "@jsengine/engine/core";\nexport class GameConfig extends Resource {\n    public speed = 0;\n}\n`;
         const files = {...configProject({speed: "number"}, {speed: 2}), "scripts/gameConfig.ts": handWritten};
         withProject(files, ({folder}) => {
-            expect(() => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST)).toThrow(`GameConfig is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and scripts/gameConfig.ts; delete the hand-written class`);
+            expect(() => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST)).toThrow(`GameConfig is defined by both ${GENERATED_CONFIG_FILE} (from a resource file's schema) and scripts/gameConfig.ts; delete the hand-written class`);
         });
     });
 });

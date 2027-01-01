@@ -10,15 +10,15 @@ import {engineEnumAlias} from "./engineEnumAliases";
 import type {ProjectSources} from "./projectSources";
 import {errorText} from "../../engine/debugging/errorText";
 
-export const UNREADABLE_CONFIG_ASSET_WARNING = "could not be read for a config schema";
+export const UNREADABLE_RESOURCE_ASSET_WARNING = "could not be read for its schema";
 
-export interface ConfigAsset {
+export interface ResourceAsset {
     readonly path: string;
     readonly schema: DataAssetSchema;
 }
 
-export interface ConfigAssets {
-    readonly assets: readonly ConfigAsset[];
+export interface ResourceAssets {
+    readonly assets: readonly ResourceAsset[];
     readonly warnings: readonly string[];
 }
 
@@ -36,7 +36,7 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
         try {
             document = parseDataAssetDocumentWithSchema(readFileSync(file, "utf8"), binding.path);
         } catch (error) {
-            warnings.push(`${binding.path} ${UNREADABLE_CONFIG_ASSET_WARNING}: ${errorText(error)}`);
+            warnings.push(`${binding.path} ${UNREADABLE_RESOURCE_ASSET_WARNING}: ${errorText(error)}`);
             continue;
         }
         if (document.schema === undefined) continue;
@@ -46,7 +46,7 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
     return typed;
 }
 
-function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, repoRoot: string): ConfigAsset {
+function resourceAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, repoRoot: string): ResourceAsset {
     const engineEnumMembers = (typeName: string) => engineEnumAlias(repoRoot, typeName)?.members;
     try {
         return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes, engineEnumMembers})!};
@@ -55,9 +55,9 @@ function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, re
     }
 }
 
-export function projectConfigAssets(sources: ProjectSources): ConfigAssets {
+export function projectResourceAssets(sources: ProjectSources): ResourceAssets {
     const warnings: string[] = [];
     const typed = typedDocuments(sources, warnings);
     const assetTypes = new Set([...ENGINE_ASSET_VALUE_SOURCES.keys(), ...typed.map(each => each.document.type)]);
-    return {assets: typed.map(each => configAssetOf(each, assetTypes, sources.repoRoot)), warnings};
+    return {assets: typed.map(each => resourceAssetOf(each, assetTypes, sources.repoRoot)), warnings};
 }

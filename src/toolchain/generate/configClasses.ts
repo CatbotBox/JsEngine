@@ -1,5 +1,5 @@
 import {GENERATED_CONFIG_FILE} from "../projectLayout";
-import {projectConfigAssets} from "./configAssets";
+import {projectResourceAssets} from "./resourceAssets";
 import {ConfigDeclarations} from "./configDeclarations";
 import type {ConfigClass, ConfigEnum} from "./configDeclarations";
 import {ConfigImports, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configImports";
@@ -46,7 +46,7 @@ function configSource(sources: ProjectSources, declarations: ConfigDeclarations)
 }
 
 function configOf(sources: ProjectSources): GeneratorOutput {
-    const {assets, warnings} = projectConfigAssets(sources);
+    const {assets, warnings} = projectResourceAssets(sources);
     if (assets.length === 0) return {sources: [], warnings};
     const declarations = new ConfigDeclarations(RESERVED_CONFIG_NAMES);
     for (const asset of assets) declarations.declareAsset(asset);

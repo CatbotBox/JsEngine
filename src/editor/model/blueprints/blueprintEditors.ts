@@ -1,6 +1,8 @@
+import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import type {ChoiceOption} from "../editorPrompts";
 import type {KeptText} from "../keptChanges";
-import {normalizeProjectPath} from "../projectFiles";
+import {isHiddenProjectPath, normalizeProjectPath, projectFileKind} from "../projectFiles";
+import type {ProjectFileKind} from "../projectFiles";
 import {BlueprintEditor} from "./blueprintEditor";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
 import {propagateBlueprintRenames} from "./blueprintRenamePropagation";
@@ -12,6 +14,11 @@ export const UNSAVED_BLUEPRINT_TITLE = "Unsaved changes";
 const CLOSE_CHOICES: readonly ChoiceOption<CloseChoice>[] = [{label: "Save", value: "save", primary: true}, {label: "Don't save", value: "discard"}];
 const NOT_SUBSCRIBED = (): void => undefined;
 const SAVE_ALL_PASSES = 3;
+const KINDS_IN_PALETTES: ReadonlySet<ProjectFileKind> = new Set<ProjectFileKind>(["dataAsset", "blueprint", "code"]);
+
+function changesPalettes(path: string): boolean {
+    return path === PROJECT_MANIFEST_FILE || (KINDS_IN_PALETTES.has(projectFileKind(path)) && !isHiddenProjectPath(path));
+}
 
 export class BlueprintEditors {
     public clipboard: string | undefined;
@@ -147,7 +154,9 @@ export class BlueprintEditors {
     }
 
     private filesChanged(paths: readonly string[]): void {
-        for (const path of new Set(paths.map(normalizeProjectPath))) this.opened.get(path)?.fileChanged();
+        const changed = new Set(paths.map(normalizeProjectPath));
+        for (const path of changed) this.opened.get(path)?.fileChanged();
+        for (const [path, editor] of this.opened) if (!changed.has(path) && [...changed].some(changesPalettes)) editor.projectChanged();
     }
 
     private changed(): void {

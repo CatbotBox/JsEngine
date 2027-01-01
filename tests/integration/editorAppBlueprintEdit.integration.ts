@@ -3,12 +3,16 @@ import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {openFakeWorkspace} from "../../src/editor/app/scripts/appTestWorkspace";
 import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
+import {NEW_RESOURCE_BUTTON_NAME} from "../../src/editor/app/scripts/blueprintGraphDetails";
 import {GRAPH_SETTINGS_TYPE_NAME, ROLES_KEY} from "../../src/editor/app/scripts/blueprintGraphSettingDetails";
 import {ADD_LISTED_KEY} from "../../src/editor/app/scripts/blueprintDetailsSections";
 import {openDocumentsOf} from "../../src/editor/app/scripts/changedDocuments";
 import {nameListTypeName} from "../../src/editor/app/scripts/blueprintNameListDetails";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
+import {authorSchemaEdit} from "../../src/editor/model/schemaAuthoring";
+import {addSchemaKey} from "../../src/editor/model/schemaEdits";
+import {SCHEMA_ROOT} from "../../src/editor/model/schemaStructs";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
 import {VISITOR} from "../../src/editor/model/projectSharingAccess";
@@ -29,6 +33,10 @@ const CREATED_PATH = "blueprints/enemyChaser.blueprint.json";
 const CREATED_COMPONENT = "EnemyChaser";
 const CHOSEN_ROLES = "Server";
 const REQUIRED_COMPONENT = "Mover";
+const RESOURCE_NAME = "Ammo";
+const RESOURCE_PATH = "assets/ammo.asset.json";
+const RESOURCE_FIELD = "rounds";
+const TAKEN_RESOURCE_NAME = "BlueprintConfig";
 const REPORT_TIMEOUT_MS = 60_000;
 const FIRST_WIDGET = 0;
 
@@ -54,6 +62,31 @@ async function pickInto(app: BlueprintViewTestWorld, typeName: string, key: stri
     await app.pickFrom(widget, query);
     await app.settled();
     return true;
+}
+
+async function verifyNewResource(app: BlueprintViewTestWorld): Promise<void> {
+    const {prompts, blueprints} = app.project, workspace = app.project.workspace!;
+    const titlesOf = (name: string): readonly string[] => blueprints.active?.report?.palette.map(entry => entry.title).filter(title => title.includes(`${name}.`)).sort() ?? [];
+    await app.click(app.entityNamed(NEW_RESOURCE_BUTTON_NAME));
+    const isAsked = (): Promise<boolean> => appWaitsFor(app, () => prompts.pending.length > 0, REPORT_TIMEOUT_MS);
+    if (!await isAsked()) {
+        expect(false, "New resource… in the blueprint's details asks for a name");
+        return;
+    }
+    const named = prompts.pending.shift()!;
+    expect(named.options.validate?.(TAKEN_RESOURCE_NAME)?.includes("already the name") === true, `a name that a resource of the project has is refused (${named.options.validate?.(TAKEN_RESOURCE_NAME)})`);
+    named.answer(RESOURCE_NAME);
+    await isAsked();
+    prompts.pending.shift()!.answer(RESOURCE_PATH);
+    const files = workspace.session.files;
+    const exists = async (): Promise<boolean> => (await files.list()).some(entry => entry.path === RESOURCE_PATH);
+    let isWritten = false;
+    for (const deadline = performance.now() + REPORT_TIMEOUT_MS; !isWritten && performance.now() < deadline; isWritten = await exists()) await app.settle();
+    expect(isWritten, `the two answers write ${RESOURCE_PATH}`);
+    await authorSchemaEdit(workspace, RESOURCE_PATH, "Add rounds", addSchemaKey(SCHEMA_ROOT, RESOURCE_FIELD, "number", () => undefined));
+    const nodes = ["Add To", "Get", "Set"].map(verb => `${verb} Resource Field ${RESOURCE_NAME}.${RESOURCE_FIELD}`), expected = [...nodes, `Resource Changed ${RESOURCE_NAME}.${RESOURCE_FIELD}`].sort();
+    const offered = await appWaitsFor(app, () => titlesOf(RESOURCE_NAME).length > 0, REPORT_TIMEOUT_MS);
+    expect(offered && titlesOf(RESOURCE_NAME).join() === expected.join(), `the palette of the open blueprint offers the new resource's field without an edit of the blueprint (${titlesOf(RESOURCE_NAME).join()})`);
 }
 
 async function verifyNewBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {
@@ -98,6 +131,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
             `saving writes requires ${REQUIRED_COMPONENT}, after ${system} and roles ${CHOSEN_ROLES} to ${CREATED_PATH} (${JSON.stringify(graph)})`);
         const reported = await appWaitsFor(app, () => editor.report !== reportBefore && !editor.dirty, REPORT_TIMEOUT_MS);
         expect(reported && editor.report?.problems.length === 0, `the project server reports the saved graph without problems (${JSON.stringify(editor.report?.problems)})`);
+        await verifyNewResource(app);
     } finally {
         panel?.dispose();
         app.dispose();
