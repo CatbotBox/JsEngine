@@ -1,12 +1,12 @@
+import {relative} from "path";
 import * as ts from "typescript";
 import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {compilerHostOf} from "../generate/compilerHost";
 import {isInside, projectCompilerOptions} from "../generate/projectSources";
 import {engineImportError} from "../build/engineImportCheck";
-import {displayPath} from "../project";
 import {ENGINE_IMPORT_PREFIX} from "../projectLayout";
 import {slashed} from "../repoPaths";
-import {base64Of} from "./base64";
+import {base64Of} from "../../editor/project/base64";
 import {joinedSourceMap} from "./joinedSourceMap";
 import type {ModuleMap} from "./joinedSourceMap";
 import {prebuiltEngineExport} from "./prebuiltEngineExports";
@@ -52,7 +52,10 @@ const LOADER = [
     "if (known !== undefined) return known.exports;",
     "const module = {exports: {}}, [run, imports] = $modules[file];",
     "$loaded.set(file, module);",
-    "run(module.exports, specifier => imports[specifier](), module);",
+    "run(module.exports, specifier => {",
+    "if (imports[specifier] === undefined) throw new Error(`${specifier} is not loaded with the game: import() needs a path written out in the code`);",
+    "return imports[specifier]();",
+    "}, module);",
     "return module.exports;",
     "}",
 ].join(" ");
@@ -92,8 +95,8 @@ function requiredSpecifiers(found: Set<string>): ts.TransformerFactory<ts.Source
     };
 }
 
-function syntaxErrorText(file: string, source: string, {start, messageText}: ts.Diagnostic): string {
-    return `${displayPath(file)}:${lineOf(source, start ?? 0)} ${ts.flattenDiagnosticMessageText(messageText, MESSAGE_CHAIN_SEPARATOR)}`;
+function syntaxErrorText(source: string, {start, messageText}: ts.Diagnostic): string {
+    return `:${lineOf(source, start ?? 0)} ${ts.flattenDiagnosticMessageText(messageText, MESSAGE_CHAIN_SEPARATOR)}`;
 }
 
 function compiledJson(source: string): CompiledModule {
@@ -108,8 +111,8 @@ function compiledScript(file: string, source: string): CompiledModule {
         reportDiagnostics: true,
         transformers: {after: [requiredSpecifiers(specifiers)]},
     });
-    const errors = diagnostics.map(diagnostic => syntaxErrorText(file, source, diagnostic));
-    if (awaitsOutsideFunctions(ts.createSourceFile(file, source, ts.ScriptTarget.Latest))) errors.push(`${displayPath(file)} ${TOP_LEVEL_AWAIT_ERROR}`);
+    const errors = diagnostics.map(diagnostic => syntaxErrorText(source, diagnostic));
+    if (awaitsOutsideFunctions(ts.createSourceFile(file, source, ts.ScriptTarget.Latest))) errors.push(` ${TOP_LEVEL_AWAIT_ERROR}`);
     const {mappings} = JSON.parse(sourceMapText!) as {readonly mappings: string};
     return {source, code: outputText.replace(SOURCE_MAP_COMMENT, ""), mappings, specifiers: [...specifiers], errors};
 }
@@ -140,17 +143,21 @@ class Link {
         if (this.modules.has(file)) return;
         const compiled = this.compiledOf(file), imports = new Map<string, string>();
         this.modules.set(file, {file, compiled, imports});
-        this.errors.push(...compiled.errors);
+        this.errors.push(...compiled.errors.map(error => this.projectPath(file) + error));
         for (const specifier of compiled.specifiers) {
             const loading = specifier.startsWith(ENGINE_IMPORT_PREFIX) ? this.engineModule(file, specifier) : this.projectModule(file, specifier);
             if (loading !== undefined) imports.set(specifier, loading);
         }
     }
 
+    private projectPath(file: string): string {
+        return slashed(relative(this.request.projectFolder, file));
+    }
+
     private engineModule(importer: string, specifier: string): string | undefined {
         const entryPoint = specifier.slice(ENGINE_IMPORT_PREFIX.length);
         if (!this.request.engineEntryPoints.has(entryPoint)) {
-            this.errors.push(`${displayPath(importer)}: ${engineImportError(specifier) ?? `${specifier} does not run in a browser`}`);
+            this.errors.push(`${this.projectPath(importer)}: ${engineImportError(specifier) ?? `${specifier} does not run in a browser`}`);
             return undefined;
         }
         const name = prebuiltEngineExport(entryPoint);
@@ -161,11 +168,11 @@ class Link {
     private projectModule(importer: string, specifier: string): string | undefined {
         const resolved = ts.resolveModuleName(specifier, importer, this.options, this.host, this.resolutions).resolvedModule?.resolvedFileName;
         if (resolved === undefined || resolved.endsWith(DECLARATION_SUFFIX)) {
-            this.errors.push(`${displayPath(importer)} imports "${specifier}", which is not a file of the project or a part of the engine; installed packages are not available in a browser`);
+            this.errors.push(`${this.projectPath(importer)} imports "${specifier}", which is not a file of the project or a part of the engine; installed packages are not available in a browser`);
             return undefined;
         }
         if (!isInside(this.request.projectFolder, resolved)) {
-            this.errors.push(`${displayPath(importer)} imports "${specifier}", which is outside the project`);
+            this.errors.push(`${this.projectPath(importer)} imports "${specifier}", which is outside the project`);
             return undefined;
         }
         this.add(resolved);

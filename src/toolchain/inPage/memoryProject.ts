@@ -2,11 +2,9 @@ import {readFileSync} from "fs";
 import {basename, join} from "path";
 import {MemoryFileSystem} from "../files/memoryFileSystem";
 import {documentPathsUnder} from "../projectDocuments";
-import {REPO_ROOT} from "../repoPaths";
 import {mountEngineSources} from "./engineSources";
 import type {EngineSources} from "./engineSources";
-
-export const MEMORY_PROJECTS_FOLDER = join(REPO_ROOT, "projects-in-memory");
+import {MEMORY_PROJECTS_FOLDER} from "./memoryProjectsFolder";
 
 const TEST_FILE = /\.test\.tsx?$/;
 

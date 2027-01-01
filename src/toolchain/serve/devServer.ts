@@ -13,6 +13,7 @@ import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {builtSiteResponder} from "./builtSiteResponder";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
+import {withEditorFolderHeaders} from "./editorFolderHeaders";
 import {keptOwnerKey} from "./keptOwnerKey";
 import {servingProjectSessions} from "./projectSessionServing";
 import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
@@ -43,6 +44,8 @@ export interface DevServerOptions {
     readonly siteFolder?: string;
 }
 
+export const NO_PROJECTS_ON_A_WEBSITE = "a website serves its built files only; it cannot open, build or keep projects";
+
 const DEFAULT_PORT = 8080;
 const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
@@ -60,6 +63,7 @@ function sitePageFile(dist: string, page: string): string | undefined {
 }
 
 export async function serveSite(options: DevServerOptions): Promise<void> {
+    if (options.prod && options.editor !== undefined) throw new CliError(NO_PROJECTS_ON_A_WEBSITE);
     const dev = !options.prod;
     const dist = options.siteFolder ?? webDistOf(options.prod);
     const port = Number(process.env.PORT ?? DEFAULT_PORT);
@@ -79,7 +83,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const versionedCaching = options.isolated ? VersionedCaching.Forever : VersionedCaching.AskedAgain;
-    const respondToBuiltSite = options.prod ? productionSiteResponder(dist, {headers, versionedCaching}) : builtSiteResponder(dist, headers);
+    const respondToBuiltSite = options.prod ? withEditorFolderHeaders(productionSiteResponder(dist, {headers, versionedCaching})) : builtSiteResponder(dist, headers);
     const respondToSite: SiteResponder = async request => {
         if (devEvents !== undefined && new URL(request.url).pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
         return await respondToBuiltSite(request);

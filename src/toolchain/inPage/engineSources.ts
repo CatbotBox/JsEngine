@@ -4,8 +4,9 @@ import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
 import {compilerHostOf} from "../generate/compilerHost";
 import {projectCompilerOptions} from "../generate/projectSources";
-import {FEATURE_CONSTANTS_DECLARATION} from "../projectPackage";
-import {ENGINE_PACKAGES, PACKAGE_MANIFEST_FILE} from "../publicEntryPoints";
+import {FEATURE_CONSTANTS_DECLARATION} from "../compilerSettings";
+import {ENGINE_PACKAGES} from "../enginePackages";
+import {PACKAGE_MANIFEST_FILE} from "../packageManifests";
 import {REPO_ROOT, repoRelative} from "../repoPaths";
 import {browserEntryPoints, entryPointBarrel} from "./browserEntryPoints";
 

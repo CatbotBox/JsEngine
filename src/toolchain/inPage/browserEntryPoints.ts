@@ -1,6 +1,7 @@
 import {join} from "path";
-import {ENGINE_PACKAGES, ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
-import type {EnginePackage} from "../publicEntryPoints";
+import {ENGINE_PACKAGES} from "../enginePackages";
+import {ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
+import type {EnginePackage} from "../packageManifests";
 import {SOURCE_ROOT} from "../repoPaths";
 
 const FOLDERS_OF_OTHER_HOSTS: readonly string[] = ["toolchain", "editor/desktop", "hosts/terminal", "hosts/terminalInput", "hosts/server", "hosts/desktop"];

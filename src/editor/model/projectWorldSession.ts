@@ -51,6 +51,7 @@ import type {ProjectWorkerFactory} from "./projectWorker";
 import type {GameHostingOptions} from "./gameHosting";
 import type {ServedPlayers} from "./servedPlayers";
 import {HostedGameLink} from "../project/hostedGameLink";
+import type {HttpFetch} from "../project/httpFetch";
 import type {HostedGameFetch} from "../project/hostedGameLink";
 import {NO_OWNER_RIGHTS, ownerHeaders} from "../project/ownerRights";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
@@ -71,6 +72,7 @@ export interface ProjectWorldHost extends ProjectServerReach {
     readonly isShown?: () => boolean;
     readonly wake?: () => void;
     readonly quietFetch?: HostedGameFetch;
+    readonly fetchForGame?: HttpFetch;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -424,14 +426,14 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     private startWorldWorker(project: OpenedProjectWorld, start: WorldWorkerStart): Promise<ProjectWorldWorker> {
-        const {fetch, spawnWorker, createCanvas, openHostCommandScope, launchQuery, requestTimeoutMs} = this.options;
+        const {fetch, fetchForGame = fetch, spawnWorker, createCanvas, openHostCommandScope, launchQuery, requestTimeoutMs} = this.options;
         return ProjectWorldWorker.start({
             workerUrl: start.workerUrl,
             runMode: start.runMode,
             launchQuery,
             requestTimeoutMs,
             files: project.files,
-            fetch,
+            fetch: fetchForGame,
             frames: start.frames,
             spawnWorker,
             createCanvas,

@@ -3,12 +3,14 @@ import type {FolderEntry, ToolchainFileSystem} from "./toolchainFileSystem";
 
 const SEPARATOR = "/";
 const ROOT_FOLDER = "/";
+const UNKNOWN_TIME_MS = 0;
 const MISSING_FILE_CODE = "ENOENT";
 
 type EntryKind = "file" | "folder" | "link";
 
 interface MemoryFile {
     readonly version: number;
+    readonly writtenAtMs: number;
     readonly bytesOrText: Uint8Array | string;
     textOrNone: string | undefined;
 }
@@ -72,14 +74,23 @@ export class MemoryFileSystem implements ToolchainFileSystem {
         return file.textOrNone;
     }
 
+    public readBytes(path: string): Uint8Array<ArrayBuffer> {
+        const {bytesOrText} = this.fileAt(path);
+        return typeof bytesOrText === "string" ? new TextEncoder().encode(bytesOrText) : bytesOrText.slice();
+    }
+
+    public writtenAtMs(path: string): number {
+        return this.fileAt(path).writtenAtMs;
+    }
+
     public writeText(path: string, text: string): void {
         this.write(path, text);
     }
 
-    public write(path: string, bytesOrText: Uint8Array | string): void {
+    public write(path: string, bytesOrText: Uint8Array | string, writtenAtMs: number = UNKNOWN_TIME_MS): void {
         const target = this.resolved(path);
         if (this.folders.has(target)) throw new Error(`${path} is a folder`);
-        this.files.set(target, {version: ++this.writes, bytesOrText, textOrNone: undefined});
+        this.files.set(target, {version: ++this.writes, writtenAtMs, bytesOrText, textOrNone: undefined});
         this.list(target, "file");
     }
 

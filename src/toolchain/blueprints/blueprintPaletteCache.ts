@@ -1,6 +1,6 @@
-import {createHash} from "crypto";
 import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintPaletteEntry} from "../../editor/project/blueprintReportApi";
+import {sha256} from "../../editor/project/sha256";
 import type {BlueprintCatalog} from "./blueprintCatalog";
 import {orderableSystemsOf, requirableComponentsOf} from "./blueprintCatalogNames";
 import {CUSTOM_EVENT_NODE_TYPE} from "./blueprintInteropNames";
@@ -15,15 +15,13 @@ export interface KeyedPalette {
     readonly systems: readonly string[];
 }
 
-const PALETTE_KEY_DIGEST = "sha256";
-const PALETTE_KEY_ENCODING = "hex";
 const PALETTES_KEPT_PER_CATALOG = 16;
 const NO_NAMES: readonly string[] = [];
 
 const palettesByCatalog = new WeakMap<BlueprintCatalog, Map<string, KeyedPalette>>();
 
 export function keyedPalette(palette: readonly BlueprintPaletteEntry[], components: readonly string[] = NO_NAMES, systems: readonly string[] = NO_NAMES): KeyedPalette {
-    const key = createHash(PALETTE_KEY_DIGEST).update(JSON.stringify([palette, components, systems])).digest(PALETTE_KEY_ENCODING);
+    const key = sha256(new TextEncoder().encode(JSON.stringify([palette, components, systems]))).join();
     return {key, palette, components, systems};
 }
 

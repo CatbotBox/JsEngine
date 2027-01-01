@@ -13,6 +13,8 @@ import type {NewProjectRequest} from "../../model/newProjectForm";
 import type {FolderSource} from "../../model/folderPicking";
 import {pairAgainOrProblem, pairedConnection} from "../../model/projectServerPairing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
+import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWorldHost";
+import type {InPageProjects} from "../../model/inPageProjectWorldHost";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
@@ -33,13 +35,18 @@ import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
+const IS_EXAMPLE = true;
 const HIDDEN_PAGE = "hidden";
 
 interface PageScope {
     readonly document?: {readonly visibilityState: string};
 }
 
+const PHONE_BROWSER = /Mobi|Android|iPhone|iPad/;
+
 let launcherRelayedHost: ProjectWorldHost | undefined;
+let inPageProjects: InPageProjects | undefined;
+let findingInPageProjects: Promise<InPageProjects | undefined> | undefined;
 
 function hasPageLocation(): boolean {
     return typeof location !== "undefined";
@@ -54,6 +61,10 @@ function pageProjectWorldHostOrNone(): ProjectWorldHost | undefined {
         serverOrigin: location.origin,
         isShown: pageIsShown,
     } : undefined);
+}
+
+function isPhone(): boolean {
+    return optionalFeature("dom", () => PHONE_BROWSER.test(navigator.userAgent)) === true;
 }
 
 function pageIsShown(): boolean {
@@ -74,8 +85,25 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
     });
 }
 
-function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
-    const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
+async function foundInPageProjects(host: ProjectWorldHost): Promise<InPageProjects | undefined> {
+    if (await answersProjects(host)) return undefined;
+    return await optionalFeature("dom", () => inPageProjectsOrNone(host, {
+        baseUrl: location.href,
+        fetchPageFile: browserFetch(),
+        spawnScript: url => new Worker(url, MODULE_WORKER),
+    }));
+}
+
+async function pageHostWithProjectsOrNone(): Promise<ProjectWorldHost | undefined> {
+    const host = pageProjectWorldHostOrNone();
+    if (host === undefined || inPageProjects !== undefined) return inPageProjects?.host;
+    findingInPageProjects ??= foundInPageProjects(host).finally(() => findingInPageProjects = undefined);
+    inPageProjects = await findingInPageProjects;
+    return inPageProjects?.host ?? host;
+}
+
+async function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): Promise<ProjectWorldHost | undefined> {
+    const host = providedProjectWorldHost() ?? await pageHostWithProjectsOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
     if (host === undefined) return undefined;
     const ownerRights = host.ownerRights ?? launchedOwnerRights(world);
     return {...wakingProjectWorldHost(host, () => world.wake()), ownerRights, openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
@@ -116,6 +144,7 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
 }
 
 async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
+    if (inPageProjects !== undefined) return {kind: "inPage", examples: inPageProjects.examples, onPhone: isPhone()};
     const access = serverAccessOf(project, host);
     const connection = await ProjectServerClient.connection(access?.fetch ?? host.fetch);
     if (access !== undefined && (connection.kind === "unpaired" || (connection.kind === "connected" && connection.client.sharedProjectOnly))) return {kind: "shared", label: access.origin};
@@ -133,9 +162,9 @@ async function serverFolders(project: EditorAppProject, host: ProjectWorldHost):
     };
 }
 
-function usableHostOrNone(world: World): ProjectWorldHost | undefined {
+async function usableHostOrNone(world: World): Promise<ProjectWorldHost | undefined> {
     const parameters = world.resources.tryGet(LaunchParameters);
-    return nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(world, parameters) : undefined;
+    return nestingRefusalOf(parameters) === undefined ? await projectWorldHostOrNone(world, parameters) : undefined;
 }
 
 async function openProjectSession(project: EditorAppProject, launch: ProjectSessionLaunch, unauthorizedHost: ProjectWorldHost, pairingCodeOrNone: string | undefined): Promise<ProjectOpening> {
@@ -173,7 +202,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         return false;
     });
     const services = session.services;
-    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name};
+    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name, ...inPageProjects === undefined ? {} : {isExample: IS_EXAMPLE}};
     session.dispose();
     if (project.session === session) project.session = undefined;
     return {kind: "failed", problem};
@@ -200,15 +229,15 @@ function failedOpening(project: EditorAppProject, problem: string): Promise<Proj
 
 type SessionStart = (launch: ProjectSessionLaunch, host: ProjectWorldHost) => Promise<ProjectOpening>;
 
-function startedSession(world: World, project: EditorAppProject, projectPath: string, start: SessionStart): Promise<ProjectOpening> {
+async function startedSession(world: World, project: EditorAppProject, projectPath: string, start: SessionStart): Promise<ProjectOpening> {
     const parameters = world.resources.tryGet(LaunchParameters);
     const refusal = nestingRefusalOf(parameters);
-    if (refusal !== undefined) return failedOpening(project, refusal);
-    const host = projectWorldHostOrNone(world, parameters);
-    if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
+    if (refusal !== undefined) return await failedOpening(project, refusal);
+    const host = await projectWorldHostOrNone(world, parameters);
+    if (host === undefined) return await failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
     const backend = activeRenderBackend(world);
-    if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
-    return start({projectPath, backend, launchQuery: projectWorldQueryOf(parameters), fieldDrawers: world.resources.getOrCreate(EditorAppFieldDrawers)}, host);
+    if (backend === undefined) return await failedOpening(project, NO_RENDER_BACKEND_STATUS);
+    return await start({projectPath, backend, launchQuery: projectWorldQueryOf(parameters), fieldDrawers: world.resources.getOrCreate(EditorAppFieldDrawers)}, host);
 }
 
 export function projectOpenerOf(world: World, project: EditorAppProject): ProjectOpener {
@@ -216,11 +245,11 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
         open: (projectPath, pairingCodeOrNone) => startedSession(world, project, projectPath, (launch, host) => openProjectSession(project, launch, host, pairingCodeOrNone)),
         create: (projectFolder, request) => startedSession(world, project, projectFolder, (launch, host) => createProjectSession(project, launch, host, request)),
         probe: async () => {
-            const host = usableHostOrNone(world);
+            const host = await usableHostOrNone(world);
             return host === undefined ? LOCAL_SERVER : await probedServer(project, host);
         },
         folders: async () => {
-            const host = usableHostOrNone(world);
+            const host = await usableHostOrNone(world);
             return host === undefined ? undefined : await serverFolders(project, host);
         },
     };

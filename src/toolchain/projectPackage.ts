@@ -2,24 +2,14 @@ import {existsSync} from "fs";
 import {join} from "path";
 import {saveFile} from "../editor/desktop/savedFiles";
 import {CliError} from "./cliArguments";
+import {FEATURE_CONSTANTS_DECLARATION, PROJECT_COMPILER_SETTINGS} from "./compilerSettings";
 import {displayPath} from "./project";
 import {projectSlug} from "./projectLayout";
-import {ENGINE_PACKAGES, PACKAGE_MANIFEST_FILE, readPackageManifest} from "./publicEntryPoints";
-import {REPO_ROOT, slashed, SOURCE_ROOT} from "./repoPaths";
-
-export const PROJECT_COMPILER_SETTINGS = {
-    target: "ES2023",
-    module: "Preserve",
-    moduleResolution: "Bundler",
-    strict: true,
-    esModuleInterop: true,
-    resolveJsonModule: true,
-    skipLibCheck: true,
-    noEmit: true,
-} as const;
+import {ENGINE_PACKAGES} from "./enginePackages";
+import {PACKAGE_MANIFEST_FILE, readPackageManifest} from "./packageManifests";
+import {REPO_ROOT, slashed} from "./repoPaths";
 
 const TSCONFIG_FILE = "tsconfig.json";
-export const FEATURE_CONSTANTS_DECLARATION = join(SOURCE_ROOT, "engine", "platform", "features.d.ts");
 export const TYPE_ROOTS: readonly string[] = [join(REPO_ROOT, "node_modules", "@types")];
 export const AMBIENT_TYPE_PACKAGES: readonly string[] = ["node", "bun"];
 

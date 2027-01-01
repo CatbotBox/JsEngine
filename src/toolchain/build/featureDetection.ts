@@ -6,7 +6,8 @@ import type {FeatureProblem, MissingFeatures} from "../../editor/project/project
 import {optionalFeature, PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES} from "../../engine/platform/platform";
 import type {PlatformFeature} from "../../engine/platform/platform";
 import {isInside, projectCompilerOptions} from "../generate/projectSources";
-import {AMBIENT_TYPE_PACKAGES, FEATURE_CONSTANTS_DECLARATION, TYPE_ROOTS} from "../projectPackage";
+import {FEATURE_CONSTANTS_DECLARATION} from "../compilerSettings";
+import {AMBIENT_TYPE_PACKAGES, TYPE_ROOTS} from "../projectPackage";
 import {REPO_ROOT, repoRelative, slashed, SOURCE_ROOT} from "../repoPaths";
 import {featureConstantValues, TARGET_FEATURES} from "../targets";
 import type {CheckedTarget} from "../targets";

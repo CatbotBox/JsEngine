@@ -2,8 +2,10 @@ import {mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
 import {describe, expect, test} from "../engine/testing/harness";
-import {linkedPackageManifest, PROJECT_COMPILER_SETTINGS, projectTsconfig} from "./projectPackage";
-import {ENGINE_PACKAGES, PACKAGE_MANIFEST_FILE} from "./publicEntryPoints";
+import {PROJECT_COMPILER_SETTINGS} from "./compilerSettings";
+import {linkedPackageManifest, projectTsconfig} from "./projectPackage";
+import {ENGINE_PACKAGES} from "./enginePackages";
+import {PACKAGE_MANIFEST_FILE} from "./packageManifests";
 import {slashed} from "./repoPaths";
 
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-project-package-");

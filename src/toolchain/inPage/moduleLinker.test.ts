@@ -77,7 +77,7 @@ describe("linking a project's modules", () => {
     });
 
     test("what a browser cannot load is named with the file that asks for it", () => {
-        expect(errorsOf({"main.ts": `import "left-pad";\nimport "fs";\nimport "./missing";\nimport "@jsengine/hosts/terminal";\nimport "@jsengine/engine/nowhere";\nimport "../outside";`, "../outside.ts": ""}).map(error => error.replace(/^\S*main\.ts/, "main.ts"))).toEqual([
+        expect(errorsOf({"main.ts": `import "left-pad";\nimport "fs";\nimport "./missing";\nimport "@jsengine/hosts/terminal";\nimport "@jsengine/engine/nowhere";\nimport "../outside";`, "../outside.ts": ""})).toEqual([
             `main.ts imports "left-pad", which is not a file of the project or a part of the engine; installed packages are not available in a browser`,
             `main.ts imports "fs", which is not a file of the project or a part of the engine; installed packages are not available in a browser`,
             `main.ts imports "./missing", which is not a file of the project or a part of the engine; installed packages are not available in a browser`,
@@ -106,7 +106,7 @@ describe("linking a project's modules", () => {
             const line = lines.findIndex(each => each.includes(text) && !each.startsWith("//#")), found = map.originalPosition(line + 1, lines[line].indexOf(text) + 1);
             return `${found?.source}:${found?.line}`;
         };
-        expect(placeOf("throw new Error")).toBe("/project/deep/fail.ts:4");
+        expect(placeOf("\"marked place\"")).toBe("/project/deep/fail.ts:4");
         expect(placeOf("(0, fail_1.fail)")).toBe("/project/main.ts:4");
     });
 

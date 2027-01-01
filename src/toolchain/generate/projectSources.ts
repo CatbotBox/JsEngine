@@ -7,7 +7,7 @@ import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
 import {ENGINE_IMPORT_PREFIX, GENERATED_FOLDER} from "../projectLayout";
-import {PROJECT_COMPILER_SETTINGS} from "../projectPackage";
+import {PROJECT_COMPILER_SETTINGS} from "../compilerSettings";
 import {ProjectReach} from "../projectReach";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
 import type {GeneratedSource} from "./generatedHeader";

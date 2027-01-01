@@ -12,6 +12,12 @@ export interface RecentProjectSlot {
     readonly forget: Entity;
 }
 
+export interface ExampleProjectSlot {
+    readonly row: Entity;
+    readonly open: Entity;
+    readonly description: Entity;
+}
+
 export interface StartScreenModal extends ShownDialog {
     readonly noRecent: Entity;
     readonly slots: readonly RecentProjectSlot[];
@@ -22,6 +28,9 @@ export interface StartScreenModal extends ShownDialog {
     readonly busy: Entity;
     readonly problem: Entity;
     readonly projects: Entity;
+    readonly examples: Entity;
+    readonly exampleSlots: readonly ExampleProjectSlot[];
+    readonly onPhone: Entity;
     readonly pairing: Entity;
     readonly pairingCode: Entity;
     readonly pair: Entity;
@@ -40,9 +49,17 @@ export const PAIRING_HEADING = "Pair with the sharing editor";
 export const PAIR_TEXT = "Pair";
 export const PAIRING_CODE_PLACEHOLDER = "Pairing code";
 
+export const EXAMPLES_HEADING = "Open an example";
+export const NOTHING_KEPT_TEXT = "Try things out: you can change and play these games here. Nothing is kept yet, so your changes are gone when you close or reload this page.";
+export const BEST_ON_COMPUTER_TEXT = "Best on a computer: the editor needs a bigger screen and a keyboard.";
+export const MAX_EXAMPLE_PROJECTS = 6;
+
 const DIALOG_NAME = "startScreen";
 const NAME_WIDTH = 24;
 const FIELD_WIDTH = 50;
+const NO_GAP = 0;
+const EXAMPLE_NAME_WIDTH = 30;
+const EXAMPLES_TEXT_WIDTH = 40;
 const PAIRING_CODE_WIDTH = 24;
 export const RECENT_PATH_WIDTH = 44;
 export const START_SCREEN_TEXT_WIDTH = 72;
@@ -54,6 +71,13 @@ function recentSlot(tree: DialogTree, parent: Entity, index: number): RecentProj
     const path = tree.add(row, `recent${index}Path`, [textOf(NO_TEXT, tree.look.note), fixedWidth(RECENT_PATH_WIDTH)]);
     const forget = tree.add(row, `recent${index}Forget`, [...buttonParts(FORGET_TEXT), Object.assign(new UiTooltip(), {text: FORGET_TOOLTIP})]);
     return {row, open, path, forget};
+}
+
+function exampleSlot(tree: DialogTree, parent: Entity, index: number): ExampleProjectSlot {
+    const row = tree.add(parent, `example${index}`, [columnLayout(NO_GAP)]);
+    const open = tree.add(row, `example${index}Open`, [new UiButton(), textOf(NO_TEXT), fixedWidth(EXAMPLE_NAME_WIDTH)]);
+    const description = tree.add(row, `example${index}Description`, [textOf(NO_TEXT, tree.look.note)]);
+    return {row, open, description};
 }
 
 export function spawnStartScreenModal(world: World): StartScreenModal {
@@ -73,8 +97,13 @@ export function spawnStartScreenModal(world: World): StartScreenModal {
     const browse = tree.add(openRow, "browse", buttonParts(BROWSE_TEXT));
     const openFolder = tree.add(openRow, "openFolder", buttonParts(OPEN_FOLDER_TEXT));
     const newProject = tree.add(openRow, "newProject", buttonParts(NEW_PROJECT_BUTTON_TEXT));
+    const examples = tree.add(tree.dialog, "examples", [columnLayout(DIALOG_ROW_GAP)]);
+    const onPhone = tree.add(examples, "onPhone", wrappedTextParts(BEST_ON_COMPUTER_TEXT, EXAMPLES_TEXT_WIDTH, tree.look.problem));
+    tree.add(examples, "examplesHeading", [textOf(EXAMPLES_HEADING)]);
+    const exampleSlots = Array.from({length: MAX_EXAMPLE_PROJECTS}, (_, index) => exampleSlot(tree, examples, index));
+    tree.add(examples, "nothingKept", wrappedTextParts(NOTHING_KEPT_TEXT, EXAMPLES_TEXT_WIDTH, tree.look.note));
     const busy = tree.add(tree.dialog, "busy", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.note));
     const problem = tree.add(tree.dialog, "problem", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.problem));
     tree.finish();
-    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, browse, openFolder, newProject, busy, problem, projects, pairing, pairingCode, pair};
+    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, browse, openFolder, newProject, busy, problem, projects, examples, exampleSlots, onPhone, pairing, pairingCode, pair};
 }
