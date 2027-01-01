@@ -42,6 +42,7 @@ import {applyOperation, InverseCapture, NO_INVERSE, onPath} from "./collabOperat
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
 import {CollabRecords} from "./collabRecords";
 import {CollabRequester} from "./collabRequester";
+import {areApart} from "./collabPaints";
 import type {OwnOperationSink} from "./collabRequester";
 import {newWritesOf, splitByWritten, withoutFieldEditsOf} from "./collabRestoring";
 import {sceneDiffOperations} from "./collabSceneDiff";
@@ -168,6 +169,10 @@ function editsText(count: number): string {
 
 function changedOnDiskText(path: string): string {
     return `${path} changed on disk while you edited it alone, so your unsaved changes to it stay in this editor; saving asks whether to overwrite it`;
+}
+
+function keysWrittenWhole(live: readonly PendingOperation[]): Set<string> {
+    return writtenKeysOf(live.filter(({op}) => op.kind !== "paintTiles"));
 }
 
 export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, UndoGuard {
@@ -488,7 +493,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         const unsent = !this.connected || this.restoring.has(path) || this.pending.some(pending => pending.unsent && pending.path === path);
         const pending: PendingOperation = {opId: this.nextOpId++, path, op, appliedOnEcho, inverse, detached: false, unsent, stamped: false};
         this.pending.push(pending);
-        if (!appliedOnEcho) this.noteWrites(writesOf(path, op), OWN_WRITER);
+        if (!appliedOnEcho && op.kind !== "paintTiles") this.noteWrites(writesOf(path, op), OWN_WRITER);
         if (!unsent) this.room.send({type: "op", opId: pending.opId, path, op});
         return pending;
     }
@@ -651,9 +656,9 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         const recreated = await this.rollBack(live);
         const current = await this.world.raw.request({op: "saveScene", scene: {id: sceneId, path}});
         const former = sceneDiffOperations(parseSceneDocument(onDisk.text), parseSceneDocument(current.sceneText));
-        const {known, unknown} = this.workspace.readOnly ? {known: former, unknown: NOTHING_DIFFERS} : splitByWritten(path, former, writtenKeysOf(ops));
+        const {known, unknown} = this.workspace.readOnly ? {known: former, unknown: NOTHING_DIFFERS} : splitByWritten(path, former, writtenKeysOf(ops), ops.map(({op}) => op));
         recreated.push(...await this.rollBack(known.map(({op, inverse}) => ({path, op, inverse: onPath(path, inverse)}))));
-        const ownKeys = writtenKeysOf(live);
+        const ownKeys = keysWrittenWhole(live);
         for (const op of ops) await this.applyOne(op, op.op, ownKeys, newWritesOf(path, op.op, former));
         await this.redo(live, recreated);
         this.pending.unshift(...withoutFieldEditsOf(path, unknown, ownKeys).map(({op, inverse}): PendingOperation => ({
@@ -865,12 +870,12 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private async applyInOrder(ops: readonly CollabStampedOperation[]): Promise<void> {
         if (ops.length === 0) return;
         const live = this.liveOwnOperations();
-        const ownKeys = writtenKeysOf(live);
+        const ownKeys = keysWrittenWhole(live);
         if (live.length === 0) {
             for (const op of ops) await this.applyOne(op, op.op, ownKeys);
             return;
         }
-        if (ops.every(op => isCollabFieldOperation(op.op)) && live.every(pending => isCollabFieldOperation(pending.op))) {
+        if ([...ops, ...live].every(({op}) => isCollabFieldOperation(op) || op.kind === "paintTiles") && areApart(ops, live)) {
             for (const op of ops) await this.applyOne(op, withoutWrittenFields(op.path, op.op, ownKeys), ownKeys);
             return;
         }
@@ -886,7 +891,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         }
         const own = this.room.isOwn(stamped.memberId);
         const writes = written.filter(write => own || !ownKeys.has(writeKey(write)));
-        this.noteWrites(writes, own ? OWN_WRITER : stamped.memberId);
+        if (!own || stamped.op.kind !== "paintTiles") this.noteWrites(writes, own ? OWN_WRITER : stamped.memberId);
         this.lastAppliedSeqs.set(stamped.path, Math.max(this.lastAppliedSeqs.get(stamped.path) ?? NO_SEQ, stamped.seq));
     }
 

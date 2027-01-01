@@ -265,6 +265,11 @@ describe("reachable engine system lists", () => {
         expect(broughtBy(picture, mesh).lists).toBe("PARTICLE PARTICLE_SPRITE PARTICLE_MESH");
     });
 
+    test("a tile set brings what draws tile maps, so that the first map made from it shows before it is saved", () => {
+        const files = {[DATA_ASSET_FILE]: dataAssetText("TileSet", {image: {path: "tiles.sprite.txt"}})};
+        expect(listsOf(files)).toBe("TILE_MAP");
+    });
+
     test("a bound UiFonts asset brings its schema and the font file type, which no other project gets", () => {
         const fonts = {[DATA_ASSET_FILE]: dataAssetText("UiFonts", {text: {family: "Body", files: [{file: {path: "fonts/body.woff2"}}]}})};
         const fontEntries = (manifest: object, files: ProjectFiles = {}) => schemaEntries(files, manifest).filter(entry => entry.includes("FONT"));

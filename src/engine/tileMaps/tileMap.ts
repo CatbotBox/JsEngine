@@ -5,20 +5,28 @@ import type {TileKind, TileSet} from "./tileSet";
 export const NO_CELL = -1;
 export const CHUNK_TILES = 16;
 
-const EMPTY_LETTER = ".";
+export const EMPTY_LETTER = ".";
 const NOWHERE = 0;
 const NO_VERSION = 0;
 const NEIGHBOUR_TILES = 1;
+const FIRST_NUMBER = 0;
 
 export interface TileChange {
     readonly cell: number;
     readonly tile: string | undefined;
 }
 
+export interface LetterChange {
+    readonly cell: number;
+    readonly letter: string;
+}
+
 export class TileMap extends Component {
     static override readonly requires = [LocalToWorld];
 
     public tileSet: TileSet | undefined;
+    public firstColumn = FIRST_NUMBER;
+    public firstRow = FIRST_NUMBER;
     public leftUnits = NOWHERE;
     public topUnits = NOWHERE;
     private _letters: string[] = [];
@@ -65,7 +73,8 @@ export class TileMap extends Component {
     }
 
     public cellIn(column: number, row: number): number {
-        return column >= 0 && row >= 0 && column < this._columns && row < this.rowCount ? row * this._columns + column : NO_CELL;
+        const x = column - this.firstColumn, y = row - this.firstRow;
+        return x >= 0 && y >= 0 && x < this._columns && y < this.rowCount ? y * this._columns + x : NO_CELL;
     }
 
     public cellAt(xUnits: number, yUnits: number): number {
@@ -79,20 +88,28 @@ export class TileMap extends Component {
         return letter === undefined ? undefined : this.tileSet?.kindWithLetter(letter);
     }
 
+    public letterAt(cell: number): string {
+        return this._letters[cell] ?? EMPTY_LETTER;
+    }
+
     public setTile(cell: number, tile: string | undefined): void {
         this.change([{cell, tile}]);
     }
 
     public change(changes: readonly TileChange[]): readonly TileChange[] {
-        const letters = changes.map(({tile}) => this.letterOf(tile)), before = changes.map(({cell}) => ({cell, tile: this.tileAt(cell)?.name}));
+        const letters = changes.map(({cell, tile}) => ({cell, letter: this.letterOf(tile)})), before = changes.map(({cell}) => ({cell, tile: this.tileAt(cell)?.name}));
+        this.putLetters(letters);
+        return before.reverse();
+    }
+
+    public putLetters(changes: readonly LetterChange[]): void {
         this._version++;
         this._rowsOrUndefined = undefined;
-        changes.forEach(({cell}, index) => {
-            if (this._letters[cell] === undefined) return;
-            this._letters[cell] = letters[index];
+        for (const {cell, letter} of changes) {
+            if (this._letters[cell] === undefined) continue;
+            this._letters[cell] = letter;
             this.markAround(cell % this._columns, Math.floor(cell / this._columns));
-        });
-        return before.reverse();
+        }
     }
 
     private letterOf(tile: string | undefined): string {
@@ -102,10 +119,11 @@ export class TileMap extends Component {
         return kind.letter;
     }
 
-    private markAround(column: number, row: number): void {
-        for (const y of [row - NEIGHBOUR_TILES, row, row + NEIGHBOUR_TILES]) {
-            for (const x of [column - NEIGHBOUR_TILES, column, column + NEIGHBOUR_TILES]) {
-                if (this.cellIn(x, y) !== NO_CELL) this._chunkVersions[Math.floor(y / CHUNK_TILES) * this.chunkColumns + Math.floor(x / CHUNK_TILES)] = this._version;
+    private markAround(x: number, y: number): void {
+        const lastX = Math.min(this._columns - 1, x + NEIGHBOUR_TILES), lastY = Math.min(this.rowCount - 1, y + NEIGHBOUR_TILES);
+        for (let row = Math.max(0, y - NEIGHBOUR_TILES); row <= lastY; row++) {
+            for (let column = Math.max(0, x - NEIGHBOUR_TILES); column <= lastX; column++) {
+                this._chunkVersions[Math.floor(row / CHUNK_TILES) * this.chunkColumns + Math.floor(column / CHUNK_TILES)] = this._version;
             }
         }
     }

@@ -24,9 +24,11 @@ export class TileWalkCosts extends TileCells implements CellLayer {
     }
 
     public override read(map: TileMap, left: number, top: number): void {
-        this.isLaidOutAnew = left !== this.left || top !== this.top;
+        const {left: leftBefore, top: topBefore} = this;
+        this.isLaidOutAnew = false;
         this._changedColumns.length = this._changedRows.length = 0;
         super.read(map, left, top);
+        if (leftBefore !== this.left || topBefore !== this.top) this.isLaidOutAnew = true;
     }
 
     public stops(column: number, row: number): boolean {

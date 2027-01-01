@@ -19,6 +19,7 @@ import type {PlayControls} from "./playCommands";
 import {pauseToggleTarget, playToggleProblem, playToggleTarget, worldStoppedReason} from "./playModeRules";
 import {registerPrefabCommands} from "./prefabCommands";
 import {registerSceneCommands} from "./sceneCommands";
+import {registerTileCommands} from "./tileCommands";
 import {registerToolCommands} from "./toolCommands";
 import {registerViewCommands} from "./viewCommands";
 import {registerWindowCommands} from "./windowCommands";
@@ -247,6 +248,7 @@ export function fakeEditor(): FakeEditor {
         entity: registerEntityCommands(scope),
         play: registerPlayCommands(scope, () => playControls),
         particles: registerParticleCommands(scope),
+        tiles: registerTileCommands(scope),
         tools: registerToolCommands(scope, {capturesKeys: () => false, selectionRotated: () => workspace.selectionRotated}),
         view: registerViewCommands(scope, {
             focusView: view => calls.push(`focusView ${view}`),

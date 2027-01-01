@@ -10,6 +10,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {TileMap} from "../tileMaps/tileMap";
+import {resizeTileMap} from "../tileMaps/tileRectangle";
 import {TileMapSystem} from "../tileMaps/tileMapSystem";
 import {TileKind, TileSet} from "../tileMaps/tileSet";
 import {LocalPosition, LocalToWorld} from "../translation";
@@ -254,5 +255,21 @@ describe("PathFollower", () => {
             runTicks(world, 15);
         }
         expect(units.flatMap(unit => placeOf(world, unit)).reduce((sum, value, k) => sum + value * (k + 1), 0)).toBe(PLACES_AFTER_FIVE_SECONDS);
+    });
+
+    test("a map that begins left of and above its entity is walked around where it is drawn, and growing it to the left moves no wall", () => {
+        const rows = [".....", ".###.", "....."], {world, map, grid} = levelOf(rows), moved = levelOf(rows);
+        const direct = walked(grid, 0.5, 1.5, 4.5, 1.5)!;
+        Object.assign(moved.map, {firstColumn: -10, firstRow: -20});
+        runTicks(moved.world, 1);
+        const shifted = walked(moved.grid, -9.5, -18.5, -5.5, -18.5)!;
+        expect(shifted.length).toBe(direct.length);
+        shifted.forEach(({x, y}, step) => {
+            expect(x + 10).toBeCloseTo(direct[step].x, 5);
+            expect(y + 20).toBeCloseTo(direct[step].y, 5);
+        });
+        resizeTileMap(map, {firstColumn: -3, firstRow: 0, columns: 8, rows: 3});
+        runTicks(world, 1);
+        expect(walked(grid, 0.5, 1.5, 4.5, 1.5)).toEqual(direct);
     });
 });

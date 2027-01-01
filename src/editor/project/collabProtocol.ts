@@ -3,12 +3,15 @@ import {isNestedWithin, MAX_WRAPPED_JSON_NESTING} from "../../engine/network/rec
 import type {NetworkRoomColor, NetworkRoomMember, NetworkRoomMemberId} from "../../engine/network/room";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
+import type {TileRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
+import {isTileRectangle, isTileRunList} from "./tileRunGuards";
 
 export const PROJECT_SESSION_ROUTE = "session";
 export const MAX_COLLAB_MESSAGE_BYTES = 16 * 1024 * 1024;
 export const COLLAB_LINK_SETTINGS: NetworkLinkSettings = {maxMessageBytes: MAX_COLLAB_MESSAGE_BYTES, pingIntervalMs: 5000, timeoutMs: 30_000};
 export const MAX_RECORD_ID_ALLOCATION = 4096;
-export const COLLAB_PROTOCOL_VERSION = 5;
+export const COLLAB_PROTOCOL_VERSION = 6;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 export const MAX_CHAT_TEXT_LENGTH = 500;
 export const MAX_SCENE_PATH_LENGTH = 1024;
@@ -46,6 +49,13 @@ export type CollabTransformValues = {readonly [typeName: string]: SceneJsonObjec
 export interface CollabSetFields {
     readonly kind: "setFields";
     readonly edits: readonly CollabFieldEdit[];
+}
+
+export interface CollabPaintTiles {
+    readonly kind: "paintTiles";
+    readonly target: CollabRecordId;
+    readonly runs: readonly TileRun[];
+    readonly size?: TileRectangle;
 }
 
 export interface CollabRename {
@@ -140,6 +150,7 @@ export interface CollabRevertPrefab {
 
 export type CollabOperation =
     | CollabSetFields
+    | CollabPaintTiles
     | CollabRename
     | CollabSetEnabled
     | CollabAddComponent
@@ -301,6 +312,8 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
     switch (value.kind) {
         case "setFields":
             return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
+        case "paintTiles":
+            return isCollabRecordId(value.target) && isTileRunList(value.runs) && (value.size === undefined || isTileRectangle(value.size));
         case "rename":
             return isCollabRecordId(value.target) && isNullableString(value.name);
         case "setEnabled":

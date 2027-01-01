@@ -1,8 +1,16 @@
 export {TileCollider} from "./tileCollider";
 export {TILE_COLLIDER_SYSTEMS, TileColliderGatherSystem} from "./tileColliderGatherSystem";
-export {NO_CELL, TileMap} from "./tileMap";
-export type {TileChange} from "./tileMap";
+export {EMPTY_LETTER, NO_CELL, TileMap} from "./tileMap";
+export type {LetterChange, TileChange} from "./tileMap";
+export {tileKindsOfPicture} from "./tileKindsOfPicture";
 export {TILE_MAP_SYSTEMS, TileMapSpriteSystem} from "./tileMapSpriteSystem";
 export {TileMapSystem} from "./tileMapSystem";
+export {MOST_TILES_GROWN_TO, paintTiles, tilesPutBack} from "./tilePainting";
+export type {PaintedTiles, ReplacedRun, TileRun} from "./tilePainting";
+export {sampleCellOf, TilePictures} from "./tilePictures";
+export {rectangleAround, resizeTileMap, tileMapBounds} from "./tileRectangle";
+export type {TileMapBounds, TileRectangle} from "./tileRectangle";
+export {connectedTiles, tilesInRectangle, tilesOnLine} from "./tileSpans";
+export type {ConnectedTiles, TilePlace, TileSpan} from "./tileSpans";
 export {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "./tileSchemas";
 export {TileKind, TileNumber, TileSet} from "./tileSet";

@@ -9,6 +9,7 @@ import {isPointBounds, POINT_MARKER_RADIUS, selectedBoundsOf, selectedCollidersO
 import type {SelectionHierarchy} from "../../model/sceneSelectionShapes";
 import type {OthersSelection} from "../../model/othersSelections";
 import {uiUnitsOfOverlay} from "../../model/sceneViewArea";
+import type {OutlinedTiles} from "../../model/sceneViewGestures";
 import type {SceneOverlayState} from "../../model/sceneViewController";
 import {isInFront, overlayPointOf, overlayRectOf, projectedBoundsRect, projectedBoxEdges, projectPoint, projectSegment} from "../../model/viewProjection";
 import type {OverlayScale, ScreenPoint} from "../../model/viewProjection";
@@ -105,6 +106,13 @@ function drawHandle(pen: OverlayPen, handle: SceneGizmoHandle, highlighted: bool
     pen.loop([{x: to.x + ux * HANDLE_END_SIZE, y: to.y + uy * HANDLE_END_SIZE}, {x: to.x - uy * side, y: to.y + ux * side}, {x: to.x + uy * side, y: to.y - ux * side}], color, HANDLE_THICKNESS);
 }
 
+function drawOutlinedTiles(pen: OverlayPen, {info, scale}: SceneOverlayState, {map, corner, opposite}: OutlinedTiles): void {
+    const left = map.left + Math.min(corner.column, opposite.column) * map.tileWidth, right = map.left + (Math.max(corner.column, opposite.column) + 1) * map.tileWidth;
+    const top = map.top + Math.min(corner.row, opposite.row) * map.tileHeight, bottom = map.top + (Math.max(corner.row, opposite.row) + 1) * map.tileHeight;
+    const corners = ([[left, top, 0], [right, top, 0], [right, bottom, 0], [left, bottom, 0]] as const).map(at => overlayPointOf(scale, projectPoint(info.worldToScreen, at)));
+    pen.loop(corners, HOVER_COLOR, HANDLE_THICKNESS);
+}
+
 export interface DrawnSelections extends SelectionHierarchy {
     readonly others: readonly OthersSelection[];
 }
@@ -116,6 +124,7 @@ export function drawSceneOverlay(lines: UiLines, overlay: SceneOverlayState | un
     drawOthersSelections(pen, overlay, selections.others);
     for (const bounds of selectedBoundsOf(overlay.info, selections.selection)) drawOutline(pen, overlay, bounds, SELECTION_COLOR);
     drawColliders(pen, overlay.info, overlay.scale, selections);
+    if (overlay.outlinedTiles !== undefined) drawOutlinedTiles(pen, overlay, overlay.outlinedTiles);
     const highlighted = overlay.highlighted;
     for (const handle of overlay.handles) drawHandle(pen, handle, highlighted !== undefined && sameGizmoHandle(handle, highlighted));
 }

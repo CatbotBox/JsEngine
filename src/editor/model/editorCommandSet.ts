@@ -9,6 +9,7 @@ import type {ParticleCommands} from "./particleCommands";
 import type {PlayCommands} from "./playCommands";
 import type {PrefabCommands} from "./prefabCommands";
 import type {SceneCommands} from "./sceneCommands";
+import type {TileCommands} from "./tileCommands";
 import type {ToolCommands} from "./toolCommands";
 import type {ViewCommands} from "./viewCommands";
 import type {WindowCommands} from "./windowCommands";
@@ -22,6 +23,7 @@ export interface EditorCommands {
     readonly entity: EntityCommands;
     readonly play: PlayCommands;
     readonly particles: ParticleCommands;
+    readonly tiles: TileCommands;
     readonly tools: ToolCommands;
     readonly view: ViewCommands;
     readonly window: WindowCommands;

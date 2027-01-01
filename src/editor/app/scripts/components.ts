@@ -42,6 +42,15 @@ export class EditorAppSceneProblem extends EditorAppComponent {
 export class EditorAppEmitterButtons extends EditorAppComponent {
 }
 
+export class EditorAppTilePalette extends EditorAppComponent {
+}
+
+export class EditorAppTileList extends EditorAppComponent {
+}
+
+export class EditorAppTileName extends EditorAppComponent {
+}
+
 export class EditorAppUiView extends EditorAppComponent {
 }
 

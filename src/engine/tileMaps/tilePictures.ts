@@ -7,6 +7,7 @@ import type {TileKind, TileSet} from "./tileSet";
 const RGBA_BYTES = 4;
 const ONE_FRAME = 1;
 const NO_EDGE = 0;
+const EVERY_EDGE = 15;
 const NEIGHBOURS = [{x: 0, y: -1, edge: 1}, {x: 1, y: 0, edge: 2}, {x: 0, y: 1, edge: 4}, {x: -1, y: 0, edge: 8}] as const;
 
 export interface AnimatedTile {
@@ -32,6 +33,10 @@ function pictureCellOf(map: TileMap, kind: TileKind, column: number, row: number
     return kind.cell + NEIGHBOURS.reduce((edges, {x, y, edge}) => edges + (continues(map, kind, column + x, row + y) ? edge : NO_EDGE), NO_EDGE);
 }
 
+export function sampleCellOf({cell, edges}: TileKind): number {
+    return edges ? cell + EVERY_EDGE : cell;
+}
+
 export class TilePictures {
     private readonly _byCell = new Map<number, SpriteImage>();
     private readonly _sheetColumns: number;
@@ -50,8 +55,8 @@ export class TilePictures {
     }
 
     public chunkOf(map: TileMap, chunkColumn: number, chunkRow: number): ChunkPicture {
-        const {tileWidthPx, tileHeightPx} = this.tileSet, firstColumn = chunkColumn * CHUNK_TILES, firstRow = chunkRow * CHUNK_TILES;
-        const columns = Math.min(CHUNK_TILES, map.columns - firstColumn), rows = Math.min(CHUNK_TILES, map.rowCount - firstRow);
+        const {tileWidthPx, tileHeightPx} = this.tileSet, left = chunkColumn * CHUNK_TILES, top = chunkRow * CHUNK_TILES, firstColumn = map.firstColumn + left, firstRow = map.firstRow + top;
+        const columns = Math.min(CHUNK_TILES, map.columns - left), rows = Math.min(CHUNK_TILES, map.rowCount - top);
         const rowBytes = columns * tileWidthPx * RGBA_BYTES, rgba = new Uint8Array(rowBytes * rows * tileHeightPx), animated: AnimatedTile[] = [];
         let isEmpty = true;
         for (let row = 0; row < rows; row++) {
@@ -60,7 +65,7 @@ export class TilePictures {
                 if (kind === undefined) continue;
                 const cell = pictureCellOf(map, kind, firstColumn + column, firstRow + row);
                 if (kind.frames > ONE_FRAME) {
-                    animated.push({column: firstColumn + column, row: firstRow + row, kind, firstCell: cell});
+                    animated.push({column: left + column, row: top + row, kind, firstCell: cell});
                     continue;
                 }
                 isEmpty = false;

@@ -1,4 +1,5 @@
 import type {CollabOperation, CollabRecordId, CollabTransformValues} from "../project/collabProtocol";
+import {PAINTED_FIELDS} from "./collabPaints";
 import {CHILDREN_FIELD, componentField, ENABLED_FIELD, EXISTS_FIELD, NAME_FIELD, PARENT_FIELD} from "./writtenFields";
 
 export interface CollabWrite {
@@ -33,6 +34,8 @@ export function writesOf(path: string, op: CollabOperation): CollabWrite[] {
     switch (op.kind) {
         case "setFields":
             return op.edits.map(edit => ({path, record: edit.target, field: componentField(edit.typeName, edit.key)}));
+        case "paintTiles":
+            return PAINTED_FIELDS.map(field => ({path, record: op.target, field}));
         case "rename":
             return [{path, record: op.target, field: NAME_FIELD}];
         case "setEnabled":

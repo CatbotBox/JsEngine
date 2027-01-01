@@ -5,6 +5,7 @@ import {handleRotationProblem, withHandlePositionToggled, withHandleRotationTogg
 import {recordOf} from "./recordOf";
 import {SNAP_KIND_LABELS, snapStepChoices, snapStepText} from "./snapSteps";
 import type {SnapStepChoice} from "./snapSteps";
+import {paintProblem} from "./tilePaint";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
 export interface ToolCommands {
@@ -23,9 +24,9 @@ export interface ToolCommandHooks {
 
 export const TOOLS_CATEGORY = "Tools";
 export const SNAP_CATEGORY = "Snap";
-export const TOOL_LABELS: Readonly<Record<EditorTool, string>> = {hand: "Hand", move: "Move", rotate: "Rotate", scale: "Scale"};
+export const TOOL_LABELS: Readonly<Record<EditorTool, string>> = {hand: "Hand", move: "Move", rotate: "Rotate", scale: "Scale", paint: "Paint"};
 
-const TOOL_SHORTCUTS: Readonly<Record<EditorTool, string>> = {hand: "Q", move: "W", rotate: "E", scale: "R"};
+const TOOL_SHORTCUTS: Readonly<Record<EditorTool, string>> = {hand: "Q", move: "W", rotate: "E", scale: "R", paint: "B"};
 
 export function registerToolCommands(scope: WorkspaceCommandScope, hooks: ToolCommandHooks): ToolCommands {
     const registry = scope.registry;
@@ -34,6 +35,7 @@ export function registerToolCommands(scope: WorkspaceCommandScope, hooks: ToolCo
             shortcuts: [TOOL_SHORTCUTS[tool]],
             checked: () => scope.workspaceOrNone()?.tool === tool,
             yieldsKey: () => hooks.capturesKeys(),
+            ...tool === "paint" ? {disabledReason: scope.writing(paintProblem)} : {},
         })),
         handlePosition: scope.action("tools.togglePivotCenter", TOOLS_CATEGORY, "Toggle Pivot/Center", workspace => workspace.setHandleModes(withHandlePositionToggled(workspace.handleModes))),
         handleRotation: scope.action("tools.toggleLocalGlobal", TOOLS_CATEGORY, "Toggle Local/Global Handles", workspace => workspace.setHandleModes(withHandleRotationToggled(workspace.handleModes)), {

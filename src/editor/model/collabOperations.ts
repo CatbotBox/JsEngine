@@ -10,6 +10,7 @@ import type {
     CollabInstantiate,
     CollabMoveToScene,
     CollabOperation,
+    CollabPaintTiles,
     CollabRecordId,
     CollabRemoveComponent,
     CollabRemoveResource,
@@ -19,6 +20,10 @@ import type {
     CollabSetResource,
     CollabUpdatePrefab,
 } from "../project/collabProtocol";
+import {tilesPutBack} from "../../engine/tileMaps/tilePainting";
+import type {ReplacedRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
+import {isTileField, TILE_FIELDS, TILE_MAP_TYPE_NAME} from "./collabPaints";
 import {EditorClientClosedError} from "./editorClient";
 import type {CollabRecords} from "./collabRecords";
 import {isInlineAssetSummary} from "./fieldValueText";
@@ -180,7 +185,33 @@ export function instantiateInverseOf(path: string, roots: readonly Entity[], ent
     }));
 }
 
-async function applySetFields(world: CollabWorld, path: string, op: CollabSetFields): Promise<AppliedOperation> {
+export function paintInverseOf(path: string, target: CollabRecordId, {replaced, sizeBefore}: {readonly replaced: readonly ReplacedRun[], readonly sizeBefore?: TileRectangle}): readonly CollabPathedOperation[] {
+    const size = sizeBefore === undefined ? {} : {size: sizeBefore};
+    return replaced.length === 0 && sizeBefore === undefined ? NO_INVERSE : onPath(path, [{kind: "paintTiles", target, runs: tilesPutBack(replaced), ...size}]);
+}
+
+async function applyPaintTiles(world: CollabWorld, path: string, {target, runs, size}: CollabPaintTiles, capture: InverseCapture): Promise<AppliedOperation> {
+    const entity = world.records.entityOf(path, target);
+    if (entity === undefined) return DROPPED;
+    try {
+        const painted = await world.raw.request({op: "paintTiles", entity, runs, ...size === undefined ? {} : {size}});
+        return capture === InverseCapture.Captured ? {inverse: paintInverseOf(path, target, painted), droppedEdits: 0} : APPLIED;
+    } catch (error) {
+        return droppedUnlessClosed(error);
+    }
+}
+
+export async function tileFieldsInverseOf(world: CollabWorld, path: string, edits: readonly EditorFieldEdit[]): Promise<readonly CollabPathedOperation[]> {
+    const restored: CollabFieldEdit[] = [];
+    for (const entity of new Set(edits.flatMap(({entity, typeName, key}) => isTileField(typeName, key) ? [entity] : []))) {
+        const target = world.records.recordIdIn(path, entity);
+        if (target === null) continue;
+        for (const key of TILE_FIELDS) restored.push({target, typeName: TILE_MAP_TYPE_NAME, key, value: (await world.raw.request({op: "getField", entity, typeName: TILE_MAP_TYPE_NAME, key})).value});
+    }
+    return restored.length === 0 ? NO_INVERSE : onPath(path, [{kind: "setFields", edits: restored}]);
+}
+
+async function applySetFields(world: CollabWorld, path: string, op: CollabSetFields, capture: InverseCapture): Promise<AppliedOperation> {
     const {records} = world;
     const edits: EditorFieldEdit[] = [];
     let dropped = 0;
@@ -194,7 +225,9 @@ async function applySetFields(world: CollabWorld, path: string, op: CollabSetFie
         edits.push({entity, typeName: edit.typeName, key: edit.key, value: mappedEntityRefs(edit.value, shape, toHandles(records, path))});
     }
     if (edits.length === 0) return {inverse: NO_INVERSE, droppedEdits: dropped};
+    let inverse = NO_INVERSE;
     try {
+        if (capture === InverseCapture.Captured) inverse = await tileFieldsInverseOf(world, path, edits);
         await world.raw.request({op: "setFields", edits});
     } catch (error) {
         rethrowIfClosed(error);
@@ -207,7 +240,7 @@ async function applySetFields(world: CollabWorld, path: string, op: CollabSetFie
             }
         }
     }
-    return {inverse: NO_INVERSE, droppedEdits: dropped};
+    return {inverse, droppedEdits: dropped};
 }
 
 async function applyRequest(work: () => Promise<unknown>): Promise<AppliedOperation> {
@@ -408,7 +441,9 @@ export async function applyOperation(world: CollabWorld, path: string, op: Colla
     const {records} = world;
     switch (op.kind) {
         case "setFields":
-            return await applySetFields(world, path, op);
+            return await applySetFields(world, path, op, capture);
+        case "paintTiles":
+            return await applyPaintTiles(world, path, op, capture);
         case "rename": {
             const entity = records.entityOf(path, op.target);
             return entity === undefined ? DROPPED : await applyRequest(() => world.raw.request({op: "renameEntity", entity, name: op.name}));

@@ -57,7 +57,9 @@ export class TileMapPainter implements CrowdSource {
         this._view = view;
         this.maps.stream(MAP_ROWS).forEach(({map: shownMap, localToWorld: {position}}) => {
             const map = shownMap as TileMap, {tileSet} = map;
-            if (tileSet?.image !== undefined) this.paintMap(map, tileSet, tileSet.image, Vec.x(position) - view.xMin, Vec.y(position) - view.yMin, Vec.z(position));
+            if (tileSet?.image === undefined) return;
+            const left = Vec.x(position) + map.firstColumn * tileSet.tileWidthUnits, top = Vec.y(position) + map.firstRow * tileSet.tileHeightUnits;
+            this.paintMap(map, tileSet, tileSet.image, left - view.xMin, top - view.yMin, Vec.z(position));
         });
     }
 

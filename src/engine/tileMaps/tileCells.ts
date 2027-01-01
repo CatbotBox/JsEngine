@@ -23,8 +23,8 @@ export abstract class TileCells {
     public read(map: TileMap, left: number, top: number): void {
         const {tileSet, columns, rowCount: rows} = map, tileWidth = tileSet?.tileWidthUnits ?? 0, tileHeight = tileSet?.tileHeightUnits ?? 0;
         const isResized = columns !== this.columns || rows !== this.rows || tileWidth !== this.tileWidth || tileHeight !== this.tileHeight;
-        this.left = left;
-        this.top = top;
+        this.left = left + map.firstColumn * tileWidth;
+        this.top = top + map.firstRow * tileHeight;
         this.tileWidth = tileWidth;
         this.tileHeight = tileHeight;
         if (isResized || tileSet?.tiles !== this._tiles) this.startAnew(tileSet?.tiles, columns, rows, map.chunkColumns * map.chunkRows);

@@ -111,4 +111,13 @@ describe("TileCollider", () => {
         expect(found.slice(0, 3)).toEqual([[51, -1, 0], [6.5, 0, 1], ["nothing"]]);
         expect([found[3].length, found[4].length]).toEqual([3, 3]);
     });
+
+    test("the floor of a map that begins left of and above its entity holds a body where it is drawn", () => {
+        const {world, map} = levelOf(ROOM, GRAVITY);
+        Object.assign(map, {firstColumn: -20, firstRow: -10});
+        const ball = drop(world, "ball", -15, -8), missing = drop(world, "ball", 2, 0);
+        runTicks(world, TWO_SECONDS);
+        expect(positionOf(world, ball).y).toBeCloseTo(FLOOR_Y - 10 - RADIUS, 1);
+        expect(positionOf(world, missing).y).toBeGreaterThan(FLOOR_Y);
+    });
 });

@@ -29,7 +29,7 @@ export const TILE_SET_SCHEMA_ENTRY: SchemaEntry = {
 
 export const TILE_MAP_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(TileMap, "TileMap").dataAsset("tileSet", TileSet, TILE_SET_TYPE_NAME).textLines("rows").category(ENGINE_COMPONENT_CATEGORIES.rendering2d).build(),
+    build: () => componentSchema(TileMap, "TileMap").dataAsset("tileSet", TileSet, TILE_SET_TYPE_NAME).textLines("rows").integer("firstColumn").integer("firstRow").category(ENGINE_COMPONENT_CATEGORIES.rendering2d).build(),
 };
 
 export const TILE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {

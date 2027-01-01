@@ -265,6 +265,28 @@
       }
     },
     {
+      "id": 187,
+      "name": "toolPaint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Paint"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.paint"
+        }
+      }
+    },
+    {
       "id": 63,
       "name": "handlePosition",
       "enabled": true,
@@ -1956,6 +1978,167 @@
         "EditorAppCommandButton": {
           "command": "particles.step"
         }
+      }
+    },
+    {
+      "id": 168,
+      "name": "sceneViewTiles",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiOffset": {},
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppTilePalette": {}
+      }
+    },
+    {
+      "id": 169,
+      "name": "tileModes",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 168
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
+        }
+      }
+    },
+    {
+      "id": 170,
+      "name": "paintBrush",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 169
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Brush"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tiles.brush"
+        }
+      }
+    },
+    {
+      "id": 171,
+      "name": "paintEraser",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 169
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Eraser"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tiles.eraser"
+        }
+      }
+    },
+    {
+      "id": 172,
+      "name": "paintRectangle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 169
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Rectangle"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tiles.rectangle"
+        }
+      }
+    },
+    {
+      "id": 173,
+      "name": "paintFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 169
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Fill"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tiles.fill"
+        }
+      }
+    },
+    {
+      "id": 174,
+      "name": "tileList",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 168
+        },
+        "UiScroll": {},
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 37,
+          "maxHeight": 15
+        },
+        "EditorAppTileList": {}
+      }
+    },
+    {
+      "id": 175,
+      "name": "tileName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 168
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppTileName": {}
       }
     },
     {

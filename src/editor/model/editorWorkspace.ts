@@ -30,6 +30,8 @@ import type {
     EditorViewInfo,
     InstantiateEntitiesRequest,
     ListEntitiesResult,
+    PaintTilesRequest,
+    PaintTilesResult,
     SetFieldResult,
     SetFieldsResult,
     SetOthersSelectionRequest,
@@ -133,6 +135,9 @@ import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 import {StashRefresh} from "./stashRefresh";
 import type {StashTaken} from "./stashRefresh";
+import {chosenTileSet, CREATE_TILE_MAP_LABEL, newTileMapRequest} from "./tileMapCreation";
+import {TilePaint} from "./tilePaint";
+import {TilesCommand} from "./tileUndo";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type WorkspaceTopic =
@@ -251,6 +256,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly files: ObservedProjectFiles;
     public readonly fileVersions = new LoadedFileVersions();
     public readonly systems: SystemSelection;
+    public readonly tilePaint = new TilePaint(this);
     public readonly collaboration: WorkspaceCollaboration | undefined;
     public readonly othersSelections: OthersSelections;
     public displayName: string | null;
@@ -551,6 +557,7 @@ export class EditorWorkspace implements UndoContext {
         this.subscribeEvents();
         this.tweenPreviewing = false;
         this.emitterPreview = NO_EMITTER_PLAYS;
+        this.tilePaint.forget();
         this.refresh.setTweenPreviewing(false);
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
@@ -695,6 +702,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public worldReplaced(): void {
+        this.tilePaint.forget();
         this.cancelEntityPick();
         this.worldStoppedError = null;
         this.select([]);
@@ -977,6 +985,16 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
+    public async createTileMap(): Promise<void> {
+        const tileSetPath = await chosenTileSet(this).catch(error => this.reportError(error));
+        if (tileSetPath === undefined) return;
+        await this.run(async () => {
+            const created = await this.request(newTileMapRequest(tileSetPath, new Set(this.schemas.keys())));
+            await this.recordCreation(CREATE_TILE_MAP_LABEL, [created.entity]);
+            this.select([created.entity]);
+        });
+    }
+
     public async destroy(entities: readonly Entity[]): Promise<void> {
         if (entities.length === 0) return;
         await this.run(async () => {
@@ -1113,6 +1131,15 @@ export class EditorWorkspace implements UndoContext {
             if (commands.length === 1) this.record(commands[0], coalesceKey);
             else if (commands.length > 1) this.record(new CompositeCommand(label, commands), coalesceKey);
             return result;
+        });
+    }
+
+    public paintTiles({entity, runs}: Pick<PaintTilesRequest, "entity" | "runs">, label: string, coalesceKey?: string): Promise<PaintTilesResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
+        return this.run(async () => {
+            const painted = await this.request({op: "paintTiles", entity, runs}), {replaced, sizeBefore} = painted;
+            if (replaced.length > 0 || sizeBefore !== undefined) this.record(new TilesCommand(label, this.refs.refOf(entity), replaced, sizeBefore), coalesceKey);
+            return painted;
         });
     }
 

@@ -1,5 +1,8 @@
 import type {Entity} from "../engine/core";
 import type {ComponentPersistence, NumberFieldOptions, PlainFieldKind, SceneJsonObject, SceneJsonValue, SceneLoadReport, SceneSaveReport} from "../engine/scene";
+import type {PaintedTiles, TileRun} from "../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../engine/tileMaps/tileRectangle";
+import type {ConnectedTiles, TilePlace} from "../engine/tileMaps/tileSpans";
 import {GAME_VIEW_ID} from "./project/dockPanelIds";
 import type {EditorViewportId, SceneViewId, UiViewId} from "./project/dockPanelIds";
 
@@ -88,6 +91,23 @@ export interface EditorFieldEdit {
 export interface SetFieldsRequest {
     readonly op: "setFields";
     readonly edits: readonly EditorFieldEdit[];
+}
+
+export interface PaintTilesRequest {
+    readonly op: "paintTiles";
+    readonly entity: Entity;
+    readonly runs: readonly TileRun[];
+    readonly size?: TileRectangle;
+}
+
+export interface GetConnectedTilesRequest extends TilePlace {
+    readonly op: "getConnectedTiles";
+    readonly entity: Entity;
+}
+
+export interface GetTilePaletteRequest {
+    readonly op: "getTilePalette";
+    readonly entity: Entity;
 }
 
 export interface AddComponentRequest {
@@ -409,6 +429,9 @@ export type EditorRequest =
     | GetFieldRequest
     | SetFieldRequest
     | SetFieldsRequest
+    | PaintTilesRequest
+    | GetConnectedTilesRequest
+    | GetTilePaletteRequest
     | AddComponentRequest
     | RemoveComponentRequest
     | CreateEntityRequest
@@ -666,6 +689,26 @@ export interface ListSettingsResult {
     readonly resources: readonly EditorResourceSummary[];
 }
 
+export type PaintTilesResult = PaintedTiles;
+
+export type ConnectedTilesResult = ConnectedTiles;
+
+export interface EditorTilePicture {
+    readonly width: number;
+    readonly height: number;
+    readonly rgba: Uint8Array;
+}
+
+export interface EditorPaletteTile {
+    readonly letter: string;
+    readonly name: string;
+    readonly picture?: EditorTilePicture;
+}
+
+export interface TilePaletteResult {
+    readonly tiles: readonly EditorPaletteTile[];
+}
+
 export interface SetFieldsResult {
     readonly values: readonly EditorFieldValue[];
 }
@@ -845,6 +888,16 @@ export type EditorColliderShape =
     | {readonly kind: "box", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axes: readonly [EditorVec3, EditorVec3, EditorVec3], readonly halfExtents: EditorVec3}
     | {readonly kind: "capsule", readonly entity: Entity, readonly trigger: boolean, readonly center: EditorVec3, readonly axis: EditorVec3, readonly halfHeight: number, readonly radius: number};
 
+export interface EditorTileMapInfo {
+    readonly entity: Entity;
+    readonly left: number;
+    readonly top: number;
+    readonly tileWidth: number;
+    readonly tileHeight: number;
+    readonly size: TileRectangle;
+    readonly look: number;
+}
+
 export interface EditorViewInfo {
     readonly view: EditorView;
     readonly projection: EditorProjection;
@@ -854,6 +907,7 @@ export interface EditorViewInfo {
     readonly camera: EditorCameraPose;
     readonly bounds: readonly EditorEntityBounds[];
     readonly colliders: readonly EditorColliderShape[];
+    readonly tileMaps?: readonly EditorTileMapInfo[];
     readonly sceneViews: readonly SceneViewId[];
     readonly presentedFrames?: number;
 }
@@ -1023,6 +1077,9 @@ export interface EditorResultByOp {
     readonly getField: GetFieldResult;
     readonly setField: SetFieldResult;
     readonly setFields: SetFieldsResult;
+    readonly paintTiles: PaintTilesResult;
+    readonly getConnectedTiles: ConnectedTilesResult;
+    readonly getTilePalette: TilePaletteResult;
     readonly addComponent: EditorEntityDetails;
     readonly removeComponent: EditorEntityDetails;
     readonly createEntity: EditorEntityDetails;

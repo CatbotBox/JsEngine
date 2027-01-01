@@ -16,14 +16,17 @@ import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {pointerWorldPositionInto, WorldViewRect, worldViewRectInto} from "../../engine/rendering/screenUnits";
+import {TileMap} from "../../engine/tileMaps/tileMap";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {EditorOnly, untrackedComponentOf} from "../../engine/scene";
 import {GAME_VIEW} from "../editorProtocol";
-import type {EditorCameraPose, EditorEntityBounds, EditorQuaternion, EditorUiViewInfo, EditorVec3, EditorView, EditorViewInfo} from "../editorProtocol";
+import type {EditorCameraPose, EditorEntityBounds, EditorQuaternion, EditorTileMapInfo, EditorUiViewInfo, EditorVec3, EditorView, EditorViewInfo} from "../editorProtocol";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {EditorColliders} from "./editorColliders";
 import type {MatrixSource} from "./editorColliders";
+import {EditorTileMaps, hasTileAt, tileMapBoundsAt, tileMapOn} from "./editorTileMaps";
+import type {EditorMapBounds} from "./editorTileMaps";
 import {EditorUiView} from "./editorUiView";
 import type {UiViewScreen} from "./editorUiView";
 import {isSceneEntityHandle} from "./entityInspection";
@@ -37,6 +40,7 @@ export const UI_VIEW_CAMERA_NAME = "UI View Camera";
 
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 const DISABLED = false;
+const FLAT_EXTENT = 0;
 const DEFAULT_EDITOR_CAMERA_DISTANCE = -10;
 const UNIT_SCALE: ReadonlyVec3 = Vec.alloc3(1, 1, 1);
 const SCENE_VIEW_UI_ENABLED = false;
@@ -127,9 +131,11 @@ export class EditorViews {
     private selection: readonly Entity[] = NOTHING_SELECTED;
     private othersSelection: readonly Entity[] = NOTHING_SELECTED;
     private readonly colliders: EditorColliders;
+    private readonly tileMaps: EditorTileMaps;
 
     public constructor(private readonly world: World) {
         this.colliders = new EditorColliders(world);
+        this.tileMaps = new EditorTileMaps(world);
         this.uiView = new EditorUiView(world);
     }
 
@@ -310,6 +316,7 @@ export class EditorViews {
             camera: pose,
             bounds: this.boundsOf([...entities, ...outlined], matrixOf),
             colliders: this.colliders.shapesOf(entities, matrixOf),
+            tileMaps: this.tileMapsOf(entities, matrixOf),
             sceneViews: this.sceneViews,
             ...(presenter === undefined ? {} : {presentedFrames: presenter.presentedFrames()}),
         };
@@ -331,6 +338,9 @@ export class EditorViews {
                 const depth = localToWorld === undefined ? (bounds.zMin + bounds.zMax) * HALF : Vec.toArray(localToWorld.matrix)[MAT4_TRANSLATION_Z];
                 candidates.push({entity, distance: depth, area: (bounds.xMax - bounds.xMin) * (bounds.yMax - bounds.yMin), creationOrder: getEntityCreationOrder(entity)!});
             });
+            this.forEachTileMap((entity, map, at, {min, max}) => {
+                if (hasTileAt(map, at, worldX, worldY)) candidates.push({entity, distance: at[2], area: (max[0] - min[0]) * (max[1] - min[1]), creationOrder: getEntityCreationOrder(entity)!});
+            });
         } else {
             const ray = screenRay(cameraMatrix, fieldOfView.radians, screen.width, screen.height, x, y);
             this.forEachPickable((entity, bounds) => {
@@ -339,6 +349,10 @@ export class EditorViews {
                 if (distance === undefined) return;
                 const extent = (bounds.xMax - bounds.xMin) * (bounds.yMax - bounds.yMin) * (bounds.zMax - bounds.zMin);
                 candidates.push({entity, distance, area: extent, creationOrder: getEntityCreationOrder(entity)!});
+            });
+            this.forEachTileMap((entity, _map, _at, {min, max}) => {
+                const distance = rayBoxDistance(ray, {min, max});
+                if (distance !== undefined) candidates.push({entity, distance, area: FLAT_EXTENT, creationOrder: getEntityCreationOrder(entity)!});
             });
         }
         candidates.sort((a, b) => (a.distance - b.distance) || (a.area - b.area) || (a.creationOrder - b.creationOrder));
@@ -360,6 +374,27 @@ export class EditorViews {
         }
     }
 
+    private forEachTileMap(visit: (entity: Entity, map: TileMap, at: EditorVec3, bounds: EditorMapBounds) => void): void {
+        const mapType = ComponentType.of(TileMap), editorOnlyType = ComponentType.of(EditorOnly);
+        for (const archetype of this.world.archetypes.values()) {
+            const maps = archetype.getColumn(mapType);
+            if (maps === undefined || archetype.getColumn(editorOnlyType) !== undefined) continue;
+            for (let row = 0; row < archetype.enabledEntityCount; row++) {
+                const entity = archetype.getEntityAtIndex(row), map = maps.get(row) as TileMap, at = translationOf(mat4FromVec16(worldMatrixOf(this.world, entity)));
+                const bounds = tileMapBoundsAt(map, at);
+                if (bounds !== undefined) visit(entity, map, at, bounds);
+            }
+        }
+    }
+
+    private tileMapsOf(entities: readonly Entity[], matrixOf: MatrixSource): EditorTileMapInfo[] {
+        return entities.flatMap(entity => {
+            if (!isSceneEntityHandle(this.world, entity)) return [];
+            const info = this.tileMaps.infoOf(entity, translationOf(mat4FromVec16(matrixOf(this.world, entity))));
+            return info === undefined ? [] : [info];
+        });
+    }
+
     private boundsOf(entities: readonly Entity[], matrixOf: MatrixSource): EditorEntityBounds[] {
         const boundsType = ComponentType.of(WorldSpaceRenderBounds);
         const result: EditorEntityBounds[] = [];
@@ -375,7 +410,8 @@ export class EditorViews {
                 result.push({entity, min: [bounds.xMin, bounds.yMin, bounds.zMin], max: [bounds.xMax, bounds.yMax, bounds.zMax], pivot, rotation});
                 continue;
             }
-            result.push({entity, min: pivot, max: pivot, pivot, rotation});
+            const map = tileMapOn(this.world, entity), {min, max} = (map === undefined ? undefined : tileMapBoundsAt(map, pivot)) ?? {min: pivot, max: pivot};
+            result.push({entity, min, max, pivot, rotation});
         }
         return result;
     }

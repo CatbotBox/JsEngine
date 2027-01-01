@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {Command} from "./commandRegistry";
 import {ENTITY_TEMPLATE_NAMES} from "./entityTemplates";
 import type {EntityTemplate} from "./entityTemplates";
+import {CREATE_TILE_MAP_LABEL} from "./tileMapCreation";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
 export interface EntityCommands {
@@ -9,6 +10,7 @@ export interface EntityCommands {
     readonly createEmptyChild: Command<Entity | undefined>;
     readonly createCamera: Command<void>;
     readonly createSprite: Command<void>;
+    readonly createTileMap: Command<void>;
     readonly createText: Command<void>;
     readonly createMesh: Command<void>;
     readonly createDirectionalLight: Command<void>;
@@ -36,6 +38,7 @@ export function registerEntityCommands(scope: WorkspaceCommandScope): EntityComm
         }),
         createCamera: template("entity.createCamera", "camera"),
         createSprite: template("entity.createSprite", "sprite"),
+        createTileMap: scope.writingAction("entity.createTileMap", ENTITY_CATEGORY, CREATE_TILE_MAP_LABEL, workspace => void workspace.createTileMap()),
         createText: template("entity.createText", "text"),
         createMesh: template("entity.createMesh", "mesh"),
         createDirectionalLight: template("entity.createDirectionalLight", "directionalLight"),
