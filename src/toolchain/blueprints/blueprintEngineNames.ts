@@ -54,6 +54,7 @@ export const ACTION_INPUT = engineName(ENGINE_NETWORK, "ActionInput");
 export const READONLY_ACTION_INPUT_TYPE = engineName(ENGINE_NETWORK, "ReadonlyActionInput");
 export const SPAWN_GHOST_OWNED_LIKE = engineName(ENGINE_NETWORK, "spawnGhostOwnedLike");
 export const RANDOM_RESOURCE = engineName(ENGINE_MATH, "Random");
+export const DISTANCE_BETWEEN = engineName(ENGINE_MATH, "distanceBetween");
 export const MS_PER_SECOND = engineName(ENGINE_MATH, "MS_PER_SECOND");
 export const VEC = engineName(ENGINE_MATH, "Vec");
 export const VEC2 = engineName(ENGINE_MATH, "Vec2");

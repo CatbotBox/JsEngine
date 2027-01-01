@@ -45,6 +45,9 @@ const NODES_BY_LINE_START: Readonly<Record<string, readonly (readonly [lineStart
         ["export function ", "addEntry"], ["if (scorer_2 ", "rankHigh"], ["return globalThis.JSENGINE_BLUEPRINT_TRACE ? returnFromTracedFunction(trace, {passed: ", "passing"],
         ["if (globalThis.", "addEntry"], ["const addPointsResult ", "score"], ["addPoints(world,", "bonus"],
     ],
+    logicAndText: [
+        ["row.judge.both ", "setBoth"], ["row.judge.gap ", "setGap"], ["row.judge.label ", "setLabel"],
+    ],
     math: [
         ['console.log(globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "nested")', "printNested"],
     ],
