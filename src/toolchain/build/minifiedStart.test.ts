@@ -26,12 +26,12 @@ installCellsBackend(world, new AnsiCellPresenter(new MemoryTerminal({columns: 20
 await startProject(world, {directory: process.argv[2], backendSystems: generatedCellsSystems, hostSchemas: generatedCellsSchemas});
 for (let step = 0; step < 3; step++) world.step(10);
 const {map} = new EntityQuery(world, [TileMap]).getSingleton({map: TileMap});
-process.stdout.write(JSON.stringify([map.tileAt(0)?.name, particlesOf(world).aliveCount()]), () => process.exit());
+process.stdout.write(JSON.stringify([map.tileIn(0, 0)?.name, particlesOf(world).aliveCount()]), () => process.exit());
 `;
 
 test("a minified project starts a scene whose components hold data assets, and its tile map and its emitter work", async () => {
     const project = new ProjectFixture({
-        [SCENE_FILE]: sceneText({name: "camera", components: {...AT_THE_ORIGIN, Camera: {}}}, {name: "level", components: {...AT_THE_ORIGIN, TileMap: {tileSet: {path: TILE_SET_FILE}, rows: ["#."]}, TileCollider: {}}},
+        [SCENE_FILE]: sceneText({name: "camera", components: {...AT_THE_ORIGIN, Camera: {}}}, {name: "level", components: {...AT_THE_ORIGIN, TileMap: {tileSet: {path: TILE_SET_FILE}, areas: [{column: 0, row: 0, rows: ["#."]}]}, TileCollider: {}}},
             {name: "dust", components: {...AT_THE_ORIGIN, ParticleEmitter: {effect: {path: EFFECT_FILE}}}}),
         [TILE_SET_FILE]: dataAssetText("TileSet", {image: PICTURE, tileWidthPx: 1, tileHeightPx: 1, tiles: [{letter: "#", name: "rock", solid: true}]}),
         [EFFECT_FILE]: dataAssetText("ParticleEffect", {layers: [{image: PICTURE, burst: 5}]}),

@@ -7,7 +7,9 @@ import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, worldViewRectInto} from "..
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {LocalPosition, LocalToWorld} from "../translation";
-import {CHUNK_TILES, TileMap} from "./tileMap";
+import {TileMap} from "./tileMap";
+import {tileArea} from "./tileArea";
+import {PIECE_TILES} from "./tilePiece";
 import {TILE_MAP_SYSTEMS, TileMapSpriteSystem} from "./tileMapSpriteSystem";
 import {TileMapSystem} from "./tileMapSystem";
 import {TileKind, TileSet} from "./tileSet";
@@ -30,7 +32,7 @@ function numberedSheet(): SpriteImage {
 function worldWith(rows: string[], tiles: Partial<TileKind>[]): {readonly world: World, readonly map: TileMap} {
     const world = new World({platform: new MemoryPlatform()}), tileSet = Object.assign(new TileSet(), {image: numberedSheet(), tileWidthPx: 1, tileHeightPx: 1, tiles: tiles.map(tile => Object.assign(new TileKind(), tile))});
     createSystems(world, [...TILE_MAP_SYSTEMS, ...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS]);
-    const map = Object.assign(new TileMap(), {tileSet, rows}), entity = world.entityManager.createEntity("map", [map, new LocalPosition(), new LocalToWorld()]);
+    const map = Object.assign(new TileMap(), {tileSet, areas: [tileArea(rows)]}), entity = world.entityManager.createEntity("map", [map, new LocalPosition(), new LocalToWorld()]);
     world.step(STEP_MS);
     return {world, map: world.entityManager.getComponent<TileMap>(entity, TileMap)!};
 }
@@ -48,18 +50,18 @@ function cellsShownIn({image: {sizeX, rgba}}: Painted): number[][] {
 
 describe("TileMapPainter", () => {
     test("only the pieces in view are drawn, and only the piece with a changed tile is drawn anew", () => {
-        const side = 4 * CHUNK_TILES, {world, map} = worldWith(Array.from({length: side}, () => "#".repeat(side)), [{letter: "#", name: "rock"}, {letter: "x", name: "hole", cell: 1}]);
-        const corner = paintedIn(world), middle = paintedIn(world, CHUNK_TILES, CHUNK_TILES);
+        const side = 4 * PIECE_TILES, {world, map} = worldWith(Array.from({length: side}, () => "#".repeat(side)), [{letter: "#", name: "rock"}, {letter: "x", name: "hole", cell: 1}]);
+        const corner = paintedIn(world), middle = paintedIn(world, PIECE_TILES, PIECE_TILES);
         expect([corner.map(({x, y}) => [x, y]), middle.map(({x, y}) => [x, y])]).toEqual([[[0, 0]], [[0, 0], [16, 0], [0, 16], [16, 16]]]);
-        map.setTile(map.cellIn(CHUNK_TILES + 3, 5), "hole");
-        const changed = paintedIn(world, CHUNK_TILES, CHUNK_TILES);
+        map.setTile(map.cellIn(PIECE_TILES + 3, 5), "hole");
+        const changed = paintedIn(world, PIECE_TILES, PIECE_TILES);
         expect(changed.map(({image}, index) => image === middle[index].image)).toEqual([true, false, true, true]);
         expect(cellsShownIn(changed[1])[5][3]).toBe(1);
     });
 
-    test("a tile with edges takes its picture from its four neighbours, and the border of the map counts as more of it", () => {
+    test("a tile with edges takes its picture from its four neighbours, and nothing lies beyond the last tile", () => {
         const {world} = worldWith([".....", ".###.", "..#..", "#...."], [{letter: "#", name: "rock", cell: 1, edges: true}]);
-        expect(cellsShownIn(paintedIn(world)[0])).toEqual([[0, 0, 0, 0, 0], [0, 3, 15, 9, 0], [0, 0, 2, 0, 0], [13, 0, 0, 0, 0]]);
+        expect(cellsShownIn(paintedIn(world)[0]).slice(0, 4).map(row => row.slice(0, 5))).toEqual([[0, 0, 0, 0, 0], [0, 3, 15, 9, 0], [0, 0, 2, 0, 0], [1, 0, 0, 0, 0]]);
     });
 
     test("animated tiles play over their map, and particles are drawn beside it", () => {
@@ -76,10 +78,10 @@ describe("TileMapPainter", () => {
         expect(world.resources.tryGet(SpriteCrowd)).toBeUndefined();
     });
 
-    test("a map that begins left of and above its entity is drawn there, its animated tiles too", () => {
+    test("tiles left of and above their entity are drawn there, animated ones too", () => {
         const {world, map} = worldWith(["#~"], [{letter: "#", name: "rock"}, {letter: "~", name: "water", cell: 5, frames: 2, frameMs: STEP_MS}]);
-        Object.assign(map, {firstColumn: -3, firstRow: -2});
-        expect(paintedIn(world).map(({x, y}) => [x, y])).toEqual([[-3, -2], [-2, -2]]);
+        map.areas = [tileArea(["#~"], -3, -2)];
+        expect(paintedIn(world).map(({x, y}) => [x, y])).toEqual([[-PIECE_TILES, -PIECE_TILES], [-2, -2]]);
     });
 
     test("an animated tile moves on once per frame however often its system runs, and rests while the map's gameplay is held", () => {
@@ -93,5 +95,12 @@ describe("TileMapPainter", () => {
         world.getOrCreateSystem(TileMapSystem).enabled = true;
         world.step(STEP_MS);
         expect(shownCell()).toBe(7);
+    });
+
+    test("zoomed out over tiles that are very far apart, only the pieces that hold tiles are looked at", () => {
+        const {world, map} = worldWith(["#"], [{letter: "#", name: "rock"}]), painted: number[] = [], far = 900_000;
+        map.setTile(map.cellIn(far, far), "rock");
+        world.resources.tryGet(SpriteCrowd)?.paintInto({drawObject: (_, x) => painted.push(x)}, worldViewRectInto(new WorldViewRect(), far / 2, far / 2, far * 2, far * 2));
+        expect(painted.length).toBe(2);
     });
 });

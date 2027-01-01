@@ -183,16 +183,15 @@ export function instantiateInverseOf(path: string, roots: readonly Entity[], ent
     }));
 }
 
-export function paintInverseOf(path: string, target: CollabRecordId, {replaced, sizeBefore}: Pick<PaintTilesResult, "replaced" | "sizeBefore">): readonly CollabPathedOperation[] {
-    const size = sizeBefore === undefined ? {} : {size: sizeBefore};
-    return replaced.length === 0 && sizeBefore === undefined ? NO_INVERSE : onPath(path, [{kind: "paintTiles", target, runs: tilesPutBack(replaced), ...size}]);
+export function paintInverseOf(path: string, target: CollabRecordId, {replaced}: Pick<PaintTilesResult, "replaced">): readonly CollabPathedOperation[] {
+    return replaced.length === 0 ? NO_INVERSE : onPath(path, [{kind: "paintTiles", target, runs: tilesPutBack(replaced)}]);
 }
 
-async function applyPaintTiles(world: CollabWorld, path: string, {target, runs, size}: CollabPaintTiles, capture: InverseCapture): Promise<AppliedOperation> {
+async function applyPaintTiles(world: CollabWorld, path: string, {target, runs}: CollabPaintTiles, capture: InverseCapture): Promise<AppliedOperation> {
     const entity = world.records.entityOf(path, target);
     if (entity === undefined) return DROPPED;
     try {
-        const painted = await world.raw.request({op: "paintTiles", entity, runs, ...size === undefined ? {} : {size}});
+        const painted = await world.raw.request({op: "paintTiles", entity, runs});
         return capture === InverseCapture.Captured ? {inverse: paintInverseOf(path, target, painted), droppedEdits: 0} : APPLIED;
     } catch (error) {
         return droppedUnlessClosed(error);

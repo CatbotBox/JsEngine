@@ -1,5 +1,4 @@
 import {tileKindsOfPicture} from "../../engine/tileMaps/tileKindsOfPicture";
-import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
@@ -21,8 +20,6 @@ export const TILE_SIZE_PROBLEM = "Write the size of a tile in pixels, such as 16
 const TILE_MAP = "TileMap";
 const LOCAL_POSITION = "LocalPosition";
 const NEW_MAP_NAME = "Tile Map";
-const NEW_MAP_COLUMNS = 20;
-const NEW_MAP_ROWS = 12;
 const USUAL_TILE_PX = [16, 32, 8];
 const TILE_SIZE = /^\s*(\d+)\s*(?:[x×]\s*(\d+)\s*)?$/i;
 const TILE_SET_STEM = "Tiles";
@@ -48,7 +45,7 @@ export function guessedTileSize({width, height}: Pick<DecodedImage, "width" | "h
 }
 
 export function newTileMapRequest(tileSetPath: string, knownTypeNames: ReadonlySet<string>): CreateEntityRequest {
-    const map = {tileSet: {path: tileSetPath}, rows: Array.from({length: NEW_MAP_ROWS}, () => EMPTY_LETTER.repeat(NEW_MAP_COLUMNS))};
+    const map = {tileSet: {path: tileSetPath}, areas: []};
     return {op: "createEntity", name: NEW_MAP_NAME, components: {...knownTypeNames.has(LOCAL_POSITION) ? {[LOCAL_POSITION]: {xyz: [0, 0, 0]}} : {}, [TILE_MAP]: map}};
 }
 

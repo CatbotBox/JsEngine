@@ -8,10 +8,17 @@ import type {PathGrid} from "./pathGrid";
 
 const NOWHERE = 0;
 const NO_SIZE = 0;
+const OPEN_TILES_AROUND = 16;
+
+function openedBefore(tile: number): number {
+    return (Math.floor(tile / OPEN_TILES_AROUND) - 1) * OPEN_TILES_AROUND;
+}
 
 export class TileWalkCosts extends TileCells implements CellLayer {
     public isLaidOutAnew = true;
     public highestWalkCost = LOWEST_WALK_COST;
+    private _originLeft = NOWHERE;
+    private _originTop = NOWHERE;
     private readonly _changedColumns: number[] = [];
     private readonly _changedRows: number[] = [];
 
@@ -23,12 +30,30 @@ export class TileWalkCosts extends TileCells implements CellLayer {
         return this.tileHeight;
     }
 
+    public get openLeft(): number {
+        return this._originLeft + openedBefore(this.firstColumn) * this.tileWidth;
+    }
+
+    public get openTop(): number {
+        return this._originTop + openedBefore(this.firstRow) * this.tileHeight;
+    }
+
+    public get openRight(): number {
+        return this._originLeft - openedBefore(-this.firstColumn - this.columns) * this.tileWidth;
+    }
+
+    public get openBottom(): number {
+        return this._originTop - openedBefore(-this.firstRow - this.rows) * this.tileHeight;
+    }
+
     public override read(map: TileMap, left: number, top: number): void {
-        const {left: leftBefore, top: topBefore} = this;
+        const {tileWidth, tileHeight, _originLeft, _originTop} = this;
         this.isLaidOutAnew = false;
         this._changedColumns.length = this._changedRows.length = 0;
+        this._originLeft = left;
+        this._originTop = top;
         super.read(map, left, top);
-        if (leftBefore !== this.left || topBefore !== this.top) this.isLaidOutAnew = true;
+        if (left !== _originLeft || top !== _originTop || tileWidth !== this.tileWidth || tileHeight !== this.tileHeight) this.isLaidOutAnew = true;
     }
 
     public stops(column: number, row: number): boolean {
@@ -48,8 +73,8 @@ export class TileWalkCosts extends TileCells implements CellLayer {
         });
     }
 
-    protected override startAnew(tiles: readonly TileKind[] | undefined, columns: number, rows: number, chunks: number): void {
-        super.startAnew(tiles, columns, rows, chunks);
+    protected override startAnew(tiles: readonly TileKind[] | undefined): void {
+        super.startAnew(tiles);
         this.isLaidOutAnew = true;
         this.highestWalkCost = (tiles ?? []).reduce((highest, {walkCost}) => Math.max(highest, walkCost), LOWEST_WALK_COST);
     }
@@ -74,15 +99,17 @@ export class TileGround implements PathGround {
 
     public constructor(public readonly solids: readonly TileWalkCosts[]) {
         const hasTiles = solids.length > 0;
-        this.left = hasTiles ? Math.min(...solids.map(({left}) => left)) : NOWHERE;
-        this.top = hasTiles ? Math.min(...solids.map(({top}) => top)) : NOWHERE;
-        this.width = hasTiles ? Math.max(...solids.map(({left, columns, tileWidth}) => left + columns * tileWidth)) - this.left : NO_SIZE;
-        this.height = hasTiles ? Math.max(...solids.map(({top, rows, tileHeight}) => top + rows * tileHeight)) - this.top : NO_SIZE;
+        this.left = hasTiles ? Math.min(...solids.map(({openLeft}) => openLeft)) : NOWHERE;
+        this.top = hasTiles ? Math.min(...solids.map(({openTop}) => openTop)) : NOWHERE;
+        this.width = hasTiles ? Math.max(...solids.map(({openRight}) => openRight)) - this.left : NO_SIZE;
+        this.height = hasTiles ? Math.max(...solids.map(({openBottom}) => openBottom)) - this.top : NO_SIZE;
         this.highestWalkCost = Math.max(LOWEST_WALK_COST, ...solids.map(({highestWalkCost}) => highestWalkCost));
     }
 
     public isStill(solids: readonly TileWalkCosts[]): boolean {
-        return solids.length === this.solids.length && solids.every((layer, k) => layer === this.solids[k] && !layer.isLaidOutAnew);
+        if (solids.length !== this.solids.length || !solids.every((layer, k) => layer === this.solids[k] && !layer.isLaidOutAnew)) return false;
+        const {left, top, width, height} = new TileGround(solids);
+        return left === this.left && top === this.top && width === this.width && height === this.height;
     }
 
     public walkCostAt(x: number, y: number): number {

@@ -55,7 +55,7 @@ export class TileColliderGatherSystem extends System {
         this._maps.stream({read: {map: TileMap, localToWorld: LocalToWorld}}).consumeSpans(({start, end, stores, cols, entities}) => {
             for (let index = start; index < end; index++) {
                 const map = stores.map!.get(index) as TileMap, matrix = index << MAT4_FLOATS_SHIFT;
-                if (map.tileSet === undefined || map.columns === 0) continue;
+                if (map.tileSet === undefined || map.extent.columns === 0) continue;
                 let solids = this._solidsOf.get(map);
                 if (solids === undefined) this._solidsOf.set(map, solids = new TileSolids());
                 solids.read(map, cols.localToWorld![matrix + MAT4_TRANSLATION_X], cols.localToWorld![matrix + MAT4_TRANSLATION_Y]);

@@ -8,7 +8,9 @@ import {Camera} from "../../../engine/rendering/camera";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
 import {SpriteCrowd} from "../../../engine/rendering/2d/spriteCrowd";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, worldViewRectInto} from "../../../engine/rendering/screenUnits";
-import {TILE_MAP_SYSTEMS} from "../../../engine/tileMaps";
+import {TILE_MAP_SYSTEMS, TileMap} from "../../../engine/tileMaps";
+import type {TileArea} from "../../../engine/tileMaps";
+import {tileRows} from "../../../engine/testing/tileRows";
 import type {TileRun} from "../../../engine/tileMaps";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
@@ -36,7 +38,7 @@ const TILE_SET_TEXT = JSON.stringify({
 });
 const SCREEN_ROWS = 40, SCREEN_COLUMNS = SCREEN_ROWS / SCREEN_UNIT_HEIGHT_PER_WIDTH;
 const QUIET_ROUNDS = 4;
-const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? ".." : ".#").repeat(1024));
+const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? "xx" : "x#").repeat(1024));
 const FEWEST_PIECES = 200_000, HALF_THE_PIECES = 100_000, LARGE_TEST_MS = 30_000;
 const LETTERS = ["#", "o", "."];
 const SEEDS = 5, TURNS = 10;
@@ -56,7 +58,7 @@ interface SharedMap {
 afterEach(disposeEditorWorlds);
 
 function levelText(rows: readonly string[] = ROWS): string {
-    return savedSceneText({name: MAP, components: {LocalPosition: {xyz: [MAP_X, MAP_Y, 0]}, LocalToWorld: {}, TileMap: {tileSet: {path: TILE_SET_PATH}, rows: [...rows]}}});
+    return savedSceneText({name: MAP, components: {LocalPosition: {xyz: [MAP_X, MAP_Y, 0]}, LocalToWorld: {}, TileMap: {tileSet: {path: TILE_SET_PATH}, areas: [{column: 0, row: 0, rows: [...rows]}]}}});
 }
 
 function sharedMap(): SharedMap {
@@ -99,8 +101,9 @@ async function savedMap(painter: Painter): Promise<Record<string, unknown>> {
     return (await ask(painter.harnessed, {op: "getEntity", entity: await mapOf(painter)})).components.find(({typeName}) => typeName === "TileMap")!.fields;
 }
 
-async function rowsOf(painter: Painter): Promise<unknown> {
-    return (await savedMap(painter)).rows;
+async function tilesOf(painter: Painter, columns = ROWS[0].length, rows = ROWS.length, firstColumn = 0, firstRow = 0): Promise<readonly string[]> {
+    const map = Object.assign(new TileMap(), {areas: (await savedMap(painter)).areas as TileArea[]});
+    return tileRows(map, columns, rows, firstColumn, firstRow);
 }
 
 async function paint(painter: Painter, runs: readonly TileRun[], stroke?: string): Promise<void> {
@@ -123,8 +126,8 @@ describe("a tile map while editing", () => {
         harnessed.world.resources.tryGet(SpriteCrowd)?.paintInto({drawObject: (_, x, y) => drawn.push([x + view.xMin, y + view.yMin])}, view);
         expect(drawn).toEqual([[MAP_X, MAP_Y]]);
         const info = await ask(harnessed, {op: "getViewInfo", view: FIRST_SCENE_VIEW, entities: [map]});
-        expect([info.bounds[0].min, info.bounds[0].max]).toEqual([[MAP_X, MAP_Y, 0], [MAP_X + 4, MAP_Y + 3, 0]]);
-        expect(info.tileMaps).toEqual([{entity: map, left: MAP_X, top: MAP_Y, tileWidth: 1, tileHeight: 1, size: {firstColumn: 0, firstRow: 0, columns: 4, rows: 3}, look: 1}]);
+        expect([info.bounds[0].min, info.bounds[0].max]).toEqual([[MAP_X, MAP_Y, 0], [MAP_X + 3, MAP_Y + 2, 0]]);
+        expect(info.tileMaps).toEqual([{entity: map, left: MAP_X, top: MAP_Y, tileWidth: 1, tileHeight: 1, look: 1}]);
         const pickedAt = async (column: number, row: number): Promise<readonly Entity[]> => (await ask(harnessed, {op: "pickEntities", view: FIRST_SCENE_VIEW, x: (column + 0.5 + MAP_X - view.xMin), y: (row + 0.5 + MAP_Y - view.yMin) / SCREEN_UNIT_HEIGHT_PER_WIDTH})).entities;
         expect([await pickedAt(0, 0), await pickedAt(3, 0), await pickedAt(0, 2)]).toEqual([[map], [], []]);
     });
@@ -136,17 +139,17 @@ describe("a tile map while editing", () => {
 });
 
 describe("painting tiles", () => {
-    test("a stroke is one step to undo and redo, with unknown letters and the size of the map", async () => {
+    test("a stroke is one step to undo and redo, with unknown letters", async () => {
         const painter = await opened(sharedMap(), "Ada"), {workspace} = painter;
         await paint(painter, [{column: 2, row: 1, length: 1, letter: "o"}], "stroke");
         await paint(painter, [{column: -1, row: 1, length: 3, letter: "o"}], "stroke");
         workspace.endGesture("stroke");
         const painted = [".##..", "oooo.", "....."];
-        expect([await rowsOf(painter), (await savedMap(painter)).firstColumn, workspace.undo.depth]).toEqual([painted, -1, 1]);
+        expect([await tilesOf(painter, 5, 3, -1), workspace.undo.depth]).toEqual([painted, 1]);
         await workspace.undoLast();
-        expect([await rowsOf(painter), (await savedMap(painter)).firstColumn]).toEqual([ROWS, 0]);
+        expect([await tilesOf(painter), await tilesOf(painter, 5, 3, -1)]).toEqual([ROWS, ROWS.map(row => `.${row}`)]);
         await workspace.redoLast();
-        expect(await rowsOf(painter)).toEqual(painted);
+        expect(await tilesOf(painter, 5, 3, -1)).toEqual(painted);
     });
 
     test("a stroke that changes nothing makes no step and is not shared", async () => {
@@ -158,11 +161,11 @@ describe("painting tiles", () => {
     test("a guest's painting is refused in the window, and by the room when the window lets it through", async () => {
         const shared = sharedMap(), ada = await opened(shared, "Ada"), guest = await opened(shared, "Gil", {role: CollabRole.Guest}), run = {column: 0, row: 0, length: 1, letter: "o"};
         await paint(guest, [run]);
-        expect([await rowsOf(guest), guest.workspace.status.text]).toEqual([ROWS, GUEST_EDIT_REFUSED]);
+        expect([await tilesOf(guest), guest.workspace.status.text]).toEqual([ROWS, GUEST_EDIT_REFUSED]);
         const sly = await opened(shared, "Sly", {grantedRole: CollabRole.Guest});
         await paint(sly, [run]);
         await quiet(ada, guest);
-        expect([await rowsOf(ada), await rowsOf(guest), shared.room.loggedOperationCount(LEVEL_PATH)]).toEqual([ROWS, ROWS, 0]);
+        expect([await tilesOf(ada), await tilesOf(guest), shared.room.loggedOperationCount(LEVEL_PATH)]).toEqual([ROWS, ROWS, 0]);
         expect(sly.workspace.consoleLog.entries.some(({text}) => text.includes(GUEST_EDITS_REFUSED))).toBe(true);
     });
 });
@@ -174,10 +177,10 @@ describe("two people painting one map", () => {
         await quiet(ada, ben);
         await paint(ben, [{column: 1, row: 2, length: 1, letter: "o"}, {column: 4, row: 2, length: 1, letter: "o"}]);
         await quiet(ada, ben);
-        expect(await rowsOf(ada)).toEqual(["##....", "#.?...", "#o##o#"]);
+        expect(await tilesOf(ada, 6)).toEqual(["##....", "#.?...", "#o##o#"]);
         await ada.workspace.undoLast();
         await quiet(ada, ben);
-        expect([await rowsOf(ada), await rowsOf(ben)]).toEqual([["##...", "#.?..", ".o..o"], ["##...", "#.?..", ".o..o"]]);
+        expect([await tilesOf(ada, 5), await tilesOf(ben, 5)]).toEqual([["##...", "#.?..", ".o..o"], ["##...", "#.?..", ".o..o"]]);
     });
 
     test("whoever joins later gets every unsaved tile", async () => {
@@ -190,7 +193,7 @@ describe("two people painting one map", () => {
 
     test("a fill of very many pieces reaches the others and whoever joins later in messages of bounded size, is one step to undo, and is taken back whole when it is too scattered", async () => {
         const shared = sharedMap(), ada = await opened(shared, "Ada"), ben = await opened(shared, "Ben"), entity = await mapOf(ada);
-        await ada.workspace.setFields([{entity, typeName: "TileMap", key: "rows", before: ROWS, after: PILLARS, entityShape: false}], "Edit rows");
+        await ada.workspace.setFields([{entity, typeName: "TileMap", key: "areas", before: [], after: [{column: 0, row: 0, rows: PILLARS}], entityShape: false}], "Edit rows");
         await quiet(ada, ben);
         const fill = async (mostReplaced: number) => {
             const {spans} = await ada.workspace.request({op: "getConnectedTiles", entity, column: 0, row: 0});
@@ -199,16 +202,16 @@ describe("two people painting one map", () => {
         const logged = shared.room.loggedOperationCount(LEVEL_PATH), refused = await fill(HALF_THE_PIECES);
         await quiet(ada, ben);
         expect([refused.painted?.isRefused, shared.room.loggedOperationCount(LEVEL_PATH) - logged, ada.workspace.undo.undoLabel]).toEqual([true, 0, "Edit rows"]);
-        expect(await rowsOf(ada)).toEqual(PILLARS);
-        const {pieces, painted} = await fill(MOST_RUNS_PER_STROKE), filled = PILLARS.map(row => row.replaceAll(".", "o"));
+        expect(await tilesOf(ada, 2048, 272)).toEqual(PILLARS);
+        const {pieces, painted} = await fill(MOST_RUNS_PER_STROKE), filled = PILLARS.map(row => row.replaceAll("x", "o"));
         expect([pieces >= FEWEST_PIECES, painted?.replaced.length]).toEqual([true, pieces]);
         const late = await opened(shared, "Cleo");
         await quiet(ada, ben, late);
-        for (const painter of [ada, ben, late]) expect((await rowsOf(painter) as string[]).join() === filled.join()).toBe(true);
+        for (const painter of [ada, ben, late]) expect((await tilesOf(painter, 2048, 272)).join() === filled.join()).toBe(true);
         expect(shared.room.loggedOperationCount(LEVEL_PATH) - logged).toBe(Math.ceil(pieces / MOST_RUNS_PER_OPERATION));
         await ada.workspace.undoLast();
         await quiet(ada, ben, late);
-        for (const painter of [ada, ben, late]) expect((await rowsOf(painter) as string[]).join() === PILLARS.join()).toBe(true);
+        for (const painter of [ada, ben, late]) expect((await tilesOf(painter, 2048, 272)).join() === PILLARS.join()).toBe(true);
         for (const {workspace} of [ada, ben, late]) expect(workspace.consoleLog.entries.filter(({text}) => text.startsWith(LOST_SESSION) || text.startsWith(LEFT_SESSION))).toEqual([]);
     }, LARGE_TEST_MS);
 
@@ -230,7 +233,7 @@ describe("two people painting one map", () => {
         await waitUntil(() => room.memberCount === 2);
         await quiet(ada, ben);
         const all = ["##...o", "#.?...", "o#.#.."];
-        expect([await rowsOf(ada), await rowsOf(ben)]).toEqual([all, all]);
+        expect([await tilesOf(ada, 6), await tilesOf(ben, 6)]).toEqual([all, all]);
     });
 
     test("they end up with the same map whatever crosses on the way: strokes, undo, growing and a new text of the whole map", async () => {
@@ -244,7 +247,7 @@ describe("two people painting one map", () => {
                         if (chosen < 6) await paint(painter, [{column: below(9) - 3, row: below(6) - 2, length: 1 + below(4), letter: LETTERS[below(LETTERS.length)]}]);
                         else if (chosen < 8) await painter.workspace.undoLast();
                         else if (chosen < 9) await painter.workspace.redoLast();
-                        else await painter.workspace.setFields([{entity, typeName: "TileMap", key: "rows", before: [], after: ["#".repeat(1 + below(5)), "oo"], entityShape: false}], "Edit rows");
+                        else await painter.workspace.setFields([{entity, typeName: "TileMap", key: "areas", before: [], after: [{column: below(5) - 2, row: below(3), rows: ["#".repeat(1 + below(5)), "oo"]}], entityShape: false}], "Edit rows");
                     }
                 }
                 for (const {link} of painters) link.releaseWhatTheRoomSent();
@@ -276,8 +279,8 @@ describe("making tile sets and maps", () => {
     test("a new map takes the only tile set, is empty and selected, and can be undone", async () => {
         const painter = await opened(sharedMap(), "Ada"), {workspace, harnessed} = painter;
         await workspace.createTileMap();
-        const {components} = await ask(harnessed, {op: "getEntity", entity: workspace.primary!}), {tileSet, rows} = components.find(({typeName}) => typeName === "TileMap")!.fields, lines = rows as readonly string[];
-        expect([tileSet, lines.length, new Set(lines)]).toEqual([{path: TILE_SET_PATH}, 12, new Set([".".repeat(20)])]);
+        const {components} = await ask(harnessed, {op: "getEntity", entity: workspace.primary!}), {tileSet, areas} = components.find(({typeName}) => typeName === "TileMap")!.fields;
+        expect([tileSet, areas]).toEqual([{path: TILE_SET_PATH}, []]);
         await workspace.undoLast();
         expect((await ask(harnessed, {op: "listEntities"})).entities.map(({name}) => name)).toEqual([MAP]);
     });

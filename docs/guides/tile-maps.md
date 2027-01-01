@@ -31,11 +31,11 @@ appear in the corner of the Scene view.
 
 Everything between pressing and letting go is one step for undo.
 
-When you paint past the edge, the map grows. It stays where it is, and so do its other tiles. A stroke can enlarge a map to
-4,194,304 tiles at most, for example 2048 by 2048 or 8192 by 512. The eraser never makes a map larger.
+A map has no edge: paint wherever you like, also far away from the other tiles. Empty places cost nothing. Filling an empty place stops
+at the outermost tiles of the map.
 
-One stroke can change at most 400,000 separate pieces, where tiles of one kind beside each other in a row are one piece. Only a fill
-or a rectangle over a very large, very busy map comes near that. It then changes nothing and the editor says so; do it in parts.
+One stroke can paint 4,194,304 tiles, for example 2048 by 2048, and change 400,000 separate pieces, where tiles of one kind beside each
+other in a row are one piece. When a fill or a rectangle would go over that, it changes nothing and the editor says so; do it in parts.
 
 You can paint only one map at a time. To paint another one, select it in the Hierarchy. Painting works in 2D scenes.
 
@@ -51,18 +51,23 @@ The map is text in the scene file, one letter per tile and a dot where nothing i
     "tileSet": {
       "path": "assets/cave.asset.json"
     },
-    "rows": [
-      "####",
-      "#..#",
-      "####"
-    ],
-    "firstColumn": 0,
-    "firstRow": 0
+    "areas": [
+      {
+        "column": 0,
+        "row": 0,
+        "rows": [
+          "####",
+          "#..#",
+          "####"
+        ]
+      }
+    ]
   }
 }
 ```
 
-`firstColumn` and `firstRow` are the numbers of the first column and row. They go below 0 when a map grows to the left or up.
+Each area says in which column and row its first letter lies. These numbers are below 0 left of and above the entity. The editor saves
+a large map as several areas of up to 512 by 512 tiles and leaves out the empty ones.
 
 ## Change it from code
 
@@ -71,7 +76,13 @@ const cell = map.cellAt(position.x, position.y);
 if (map.tileAt(cell)?.name === "crate") map.setTile(cell, undefined);
 ```
 
-`cellAt` finds the cell at a place in the world, and `cellIn` the one in a column and row. Ask for a cell again after the size of the
-map has changed, for example with `resizeTileMap`: the cells then have other numbers, while columns and rows keep theirs.
+`cellAt` finds the cell at a place in the world, and `cellIn` the one in a column and row. A cell keeps its number however the map
+changes, so you can remember it.
 
 To change many tiles at once, pass them all to `change`. It returns what was there before, in the form `change` takes.
+
+## Find a way over tiles
+
+Entities that find their own way can also walk over the empty ground around the tiles, up to 16 tiles and more from the outermost one.
+Put a wall of solid tiles around a level that nobody should leave. A path grid covers the whole area between the outermost tiles, so
+keep maps with paths together: above about 16 million cells of the grid nothing finds a way, and the Console says so.

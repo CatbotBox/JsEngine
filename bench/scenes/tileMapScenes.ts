@@ -1,7 +1,7 @@
 import {EntityQuery} from "../../src/engine/core";
 import {Random} from "../../src/engine/math";
 import {Key} from "../../src/engine/input";
-import {TileMap} from "../../src/engine/tileMaps";
+import {tileArea, TileMap} from "../../src/engine/tileMaps";
 import {LocalPosition} from "../../src/engine/translation";
 import {CaveGround, CaveRock, CaveWalker} from "../../demo/2d/scripts/components";
 import {ALL_BACKENDS} from "./benchOutput";
@@ -24,8 +24,8 @@ async function startTileMap(backend: BenchBackend): Promise<BenchRun> {
     await game.runUntil(() => walkers.hasEntity(), "the cave");
     const mapOf = (marker: typeof CaveRock | typeof CaveGround): TileMap => new EntityQuery(world, [marker, TileMap]).getSingleton({map: TileMap}).map as TileMap;
     const rock = mapOf(CaveRock), columns = Array.from({length: SIDE_TILES});
-    mapOf(CaveGround).rows = columns.map(() => "_".repeat(SIDE_TILES));
-    rock.rows = columns.map(() => columns.map(() => random.next() < ROCK_FRACTION ? "#" : ".").join(""));
+    mapOf(CaveGround).areas = [tileArea(columns.map(() => "_".repeat(SIDE_TILES)))];
+    rock.areas = [tileArea(columns.map(() => columns.map(() => random.next() < ROCK_FRACTION ? "#" : ".").join("")))];
     const position = walkers.getSingleton({position: LocalPosition}).position as LocalPosition;
     position.x = position.y = START_UNITS;
     return {

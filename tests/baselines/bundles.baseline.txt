@@ -1,36 +1,36 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 478 modules, 499938 bytes minified
+demo/2d terminal cells main: 481 modules, 503281 bytes minified
 demo/2d web all bootstrap: 9 modules, 2951 bytes minified
 demo/2d web cells page: 56 modules, 52489 bytes minified
-demo/2d web cells worker: 477 modules, 507032 bytes minified
+demo/2d web cells worker: 480 modules, 510375 bytes minified
 demo/2d web pixels page: 56 modules, 46375 bytes minified
-demo/2d web pixels worker: 499 modules, 529010 bytes minified
+demo/2d web pixels worker: 502 modules, 532353 bytes minified
 demo/2d web gpu page: 57 modules, 46864 bytes minified
-demo/2d web gpu worker: 556 modules, 622548 bytes minified
-demo/3d terminal cells main: 464 modules, 534076 bytes minified
+demo/2d web gpu worker: 559 modules, 625921 bytes minified
+demo/3d terminal cells main: 465 modules, 534100 bytes minified
 demo/3d web all bootstrap: 9 modules, 2951 bytes minified
 demo/3d web cells page: 46 modules, 44891 bytes minified
-demo/3d web cells worker: 462 modules, 540882 bytes minified
+demo/3d web cells worker: 463 modules, 540904 bytes minified
 demo/3d web pixels page: 46 modules, 38773 bytes minified
-demo/3d web pixels worker: 481 modules, 561022 bytes minified
+demo/3d web pixels worker: 482 modules, 561046 bytes minified
 demo/3d web gpu page: 47 modules, 39265 bytes minified
-demo/3d web gpu worker: 541 modules, 658557 bytes minified
-demo/swarm terminal cells main: 932 modules, 1035284 bytes minified
+demo/3d web gpu worker: 542 modules, 658579 bytes minified
+demo/swarm terminal cells main: 933 modules, 1035307 bytes minified
 demo/swarm web all bootstrap: 9 modules, 2872 bytes minified
 demo/swarm web cells page: 88 modules, 101050 bytes minified
-demo/swarm web cells worker: 927 modules, 1033433 bytes minified
+demo/swarm web cells worker: 928 modules, 1033456 bytes minified
 demo/swarm web pixels page: 90 modules, 95285 bytes minified
-demo/swarm web pixels worker: 961 modules, 1064004 bytes minified
+demo/swarm web pixels worker: 962 modules, 1064027 bytes minified
 demo/swarm web gpu page: 92 modules, 95935 bytes minified
-demo/swarm web gpu worker: 1013 modules, 1154123 bytes minified
-demo/widgets terminal cells main: 661 modules, 693579 bytes minified
+demo/swarm web gpu worker: 1014 modules, 1154146 bytes minified
+demo/widgets terminal cells main: 662 modules, 693601 bytes minified
 demo/widgets web all bootstrap: 9 modules, 2966 bytes minified
 demo/widgets web cells page: 57 modules, 57946 bytes minified
-demo/widgets web cells worker: 660 modules, 700639 bytes minified
+demo/widgets web cells worker: 661 modules, 700661 bytes minified
 demo/widgets web pixels page: 57 modules, 51832 bytes minified
-demo/widgets web pixels worker: 691 modules, 727748 bytes minified
+demo/widgets web pixels worker: 692 modules, 727772 bytes minified
 demo/widgets web gpu page: 58 modules, 52326 bytes minified
-demo/widgets web gpu worker: 738 modules, 807760 bytes minified
+demo/widgets web gpu worker: 739 modules, 807783 bytes minified
 demo/audio terminal cells main: 321 modules, 344577 bytes minified
 demo/audio web all bootstrap: 9 modules, 2960 bytes minified
 demo/audio web cells page: 57 modules, 57942 bytes minified
@@ -39,38 +39,38 @@ demo/audio web pixels page: 57 modules, 51828 bytes minified
 demo/audio web pixels worker: 344 modules, 374582 bytes minified
 demo/audio web gpu page: 58 modules, 52320 bytes minified
 demo/audio web gpu worker: 402 modules, 467578 bytes minified
-demo/marble terminal cells main: 814 modules, 947169 bytes minified
+demo/marble terminal cells main: 815 modules, 947192 bytes minified
 demo/marble web all bootstrap: 9 modules, 2875 bytes minified
 demo/marble web cells page: 88 modules, 101057 bytes minified
-demo/marble web cells worker: 816 modules, 956504 bytes minified
+demo/marble web cells worker: 817 modules, 956527 bytes minified
 demo/marble web pixels page: 90 modules, 95292 bytes minified
-demo/marble web pixels worker: 843 modules, 983665 bytes minified
+demo/marble web pixels worker: 844 modules, 983688 bytes minified
 demo/marble web gpu page: 92 modules, 95943 bytes minified
-demo/marble web gpu worker: 897 modules, 1078266 bytes minified
-demo/shopkeeper terminal cells main: 660 modules, 746221 bytes minified
+demo/marble web gpu worker: 898 modules, 1078289 bytes minified
+demo/shopkeeper terminal cells main: 661 modules, 746244 bytes minified
 demo/shopkeeper web all bootstrap: 9 modules, 2887 bytes minified
 demo/shopkeeper web cells page: 88 modules, 101060 bytes minified
-demo/shopkeeper web cells worker: 661 modules, 755395 bytes minified
+demo/shopkeeper web cells worker: 662 modules, 755418 bytes minified
 demo/shopkeeper web pixels page: 88 modules, 94972 bytes minified
-demo/shopkeeper web pixels worker: 684 modules, 777931 bytes minified
+demo/shopkeeper web pixels worker: 685 modules, 777954 bytes minified
 demo/shopkeeper web gpu page: 89 modules, 95506 bytes minified
-demo/shopkeeper web gpu worker: 737 modules, 868441 bytes minified
-demo/tanks terminal cells main: 923 modules, 1096147 bytes minified
+demo/shopkeeper web gpu worker: 738 modules, 868464 bytes minified
+demo/tanks terminal cells main: 924 modules, 1096219 bytes minified
 demo/tanks web all bootstrap: 9 modules, 2872 bytes minified
 demo/tanks web cells page: 88 modules, 101050 bytes minified
-demo/tanks web cells worker: 916 modules, 1093932 bytes minified
+demo/tanks web cells worker: 917 modules, 1094004 bytes minified
 demo/tanks web pixels page: 88 modules, 94962 bytes minified
-demo/tanks web pixels worker: 952 modules, 1123896 bytes minified
+demo/tanks web pixels worker: 953 modules, 1123968 bytes minified
 demo/tanks web gpu page: 89 modules, 95491 bytes minified
-demo/tanks web gpu worker: 1009 modules, 1217980 bytes minified
-src/editor/app terminal cells main: 1793 modules, 2115525 bytes minified
+demo/tanks web gpu worker: 1010 modules, 1218052 bytes minified
+src/editor/app terminal cells main: 1795 modules, 2118545 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
-src/editor/app web cells worker: 1795 modules, 2114791 bytes minified
+src/editor/app web cells worker: 1797 modules, 2117808 bytes minified
 src/editor/app web pixels page: 72 modules, 61055 bytes minified
-src/editor/app web pixels worker: 1812 modules, 2133634 bytes minified
+src/editor/app web pixels worker: 1814 modules, 2136656 bytes minified
 src/editor/app web gpu page: 74 modules, 61707 bytes minified
-src/editor/app web gpu worker: 1911 modules, 2272775 bytes minified
+src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -2562,6 +2562,7 @@ src/editor/app web gpu worker: 1911 modules, 2272775 bytes minified
   src/engine/tasks/taskLimits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/tasks/taskSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/tasks/taskSystems.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/tileMaps/tileArea.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileCasts.ts: 1,4,6,8
   src/engine/tileMaps/tileCells.ts: 1,4,6,8
   src/engine/tileMaps/tileCollider.ts: 1,4,6,8,65,68,70,72
@@ -2574,7 +2575,8 @@ src/editor/app web gpu worker: 1911 modules, 2272775 bytes minified
   src/engine/tileMaps/tileMapSystem.ts: 1,4,6,8
   src/engine/tileMaps/tilePainting.ts: 65,68,70,72
   src/engine/tileMaps/tilePictures.ts: 1,4,6,8
-  src/engine/tileMaps/tileRectangle.ts: 65,68,70,72
+  src/engine/tileMaps/tilePiece.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/tileMaps/tileRectangle.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileSchemas.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileSet.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileSolids.ts: 1,4,6,8

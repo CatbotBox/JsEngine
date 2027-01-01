@@ -120,7 +120,7 @@ describe("the editor app's Scene view", () => {
         const crate = scene.entityNamed("sceneViewTiles.[o]"), backgroundOf = (name: string) => scene.component(scene.entityNamed(name), UiBox).background;
         expect([shown(), workspace.tilePaint.letter, scene.component(scene.entity("tileName"), UiText).text]).toEqual([true, "#", "rock"]);
         await scene.click(crate);
-        expect([workspace.tilePaint.letter, map.rows, workspace.selection]).toEqual(["o", rows, [entity]]);
+        expect([workspace.tilePaint.letter, map.areas[0].rows, workspace.selection]).toEqual(["o", rows, [entity]]);
         expect(backgroundOf("sceneViewTiles.[o]")).not.toBe(backgroundOf("sceneViewTiles.[#]"));
         await scene.click(scene.entity("paintEraser"));
         expect(workspace.tilePaint.mode).toBe("eraser");
