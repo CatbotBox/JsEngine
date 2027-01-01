@@ -27,18 +27,21 @@ export function isLeftOutOfProjectZips(path: string): boolean {
     return names[0] === GENERATED_FOLDER || names.some(name => FOLDERS_LEFT_OUT.has(name)) || FILES_LEFT_OUT.has(file);
 }
 
-async function deflated(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
-    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream(DEFLATE_RAW))).arrayBuffer());
+export async function compressedBytes(bytes: Uint8Array<ArrayBuffer>, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream(format))).arrayBuffer());
+}
+
+export async function zipOf(files: readonly ZippedFile[]): Promise<Uint8Array<ArrayBuffer>> {
+    const packed = new Map<Uint8Array, Uint8Array>(), chunks: Uint8Array[] = [];
+    for (const {bytes} of files) if (bytes.length > 0) packed.set(bytes, await compressedBytes(bytes, DEFLATE_RAW));
+    const writer = new ZipWriter(chunk => chunks.push(chunk), bytes => packed.get(bytes)!);
+    for (const {path, bytes, modifiedMs} of files) writer.add({path, bytes, modified: new Date(modifiedMs), unixMode: READABLE_FILE});
+    writer.finish();
+    return new Uint8Array(await new Blob(chunks as Uint8Array<ArrayBuffer>[]).arrayBuffer());
 }
 
 export async function projectZipOf(folderName: string, files: readonly ZippedFile[]): Promise<Uint8Array<ArrayBuffer>> {
-    const kept = files.filter(({path}) => !isLeftOutOfProjectZips(path)), chunks: Uint8Array[] = [];
-    const packed = new Map<Uint8Array, Uint8Array>();
-    for (const {bytes} of kept) if (bytes.length > 0) packed.set(bytes, await deflated(bytes));
-    const writer = new ZipWriter(chunk => chunks.push(chunk), bytes => packed.get(bytes)!);
-    for (const {path, bytes, modifiedMs} of kept) writer.add({path: `${folderName}${SEPARATOR}${path}`, bytes, modified: new Date(modifiedMs), unixMode: READABLE_FILE});
-    writer.finish();
-    return new Uint8Array(await new Blob(chunks as Uint8Array<ArrayBuffer>[]).arrayBuffer());
+    return await zipOf(files.filter(({path}) => !isLeftOutOfProjectZips(path)).map(file => ({...file, path: `${folderName}${SEPARATOR}${file.path}`})));
 }
 
 function safePath(path: string): string {

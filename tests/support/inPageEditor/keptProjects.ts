@@ -98,8 +98,8 @@ export async function checkTwoTabs({browser, editor, sites, picture}: KeptProjec
     await tab.call("Page.close");
 }
 
-async function downloadedFile(folder: string): Promise<string | undefined> {
-    const deadline = performance.now() + DOWNLOAD_DEADLINE_MS;
+export async function downloadedFile(folder: string, deadlineMs: number = DOWNLOAD_DEADLINE_MS): Promise<string | undefined> {
+    const deadline = performance.now() + deadlineMs;
     while (performance.now() < deadline) {
         const name = readdirSync(folder).find(each => each.endsWith(".zip"));
         if (name !== undefined) return join(folder, name);
@@ -108,10 +108,14 @@ async function downloadedFile(folder: string): Promise<string | undefined> {
     return undefined;
 }
 
-function unzipped(zip: string, folder: string): string {
+export function unpack(zip: string, folder: string): void {
     mkdirSync(folder, {recursive: true});
     if (existsSync("/usr/bin/unzip")) execFileSync("/usr/bin/unzip", ["-q", zip, "-d", folder]);
     else execFileSync("tar", ["-xf", zip, "-C", folder]);
+}
+
+function unzipped(zip: string, folder: string): string {
+    unpack(zip, folder);
     return join(folder, readdirSync(folder)[0]);
 }
 

@@ -15,6 +15,8 @@ import {exampleFilesDocument} from "./exampleFiles";
 import {IN_PAGE_ENGINE_FILE} from "./inPageProjectFileNames";
 import {projectFilePaths} from "./memoryProject";
 import {prebuiltEngineCode} from "./prebuiltEngine";
+import {websiteEngineParts} from "./websiteEngine";
+import {websitePartsWith} from "./websiteParts";
 
 interface ExampleSource extends ExampleProject {
     readonly folder: string;
@@ -29,6 +31,7 @@ const EXAMPLES: readonly ExampleSource[] = [
 const SERVER_ENTRY = join(__dirname, "projectServer.worker.ts");
 const SERVER_FILE = "projectServer.worker.js";
 const ENGINE_SOURCES_FILE = "engineSources.json";
+const WEBSITE_PARTS_FILE = "websiteParts.json";
 const PAGE_REPO_ROOT = "/jsengine";
 const PAGE_TOOLCHAIN_FOLDER = `${PAGE_REPO_ROOT}/src/toolchain`;
 const ENGINE_PACKAGES_MODULE = /[\\/]toolchain[\\/]enginePackages\.ts$/;
@@ -85,6 +88,7 @@ export async function writeInPageProjects(siteFolder: string): Promise<readonly 
         serverUrl: files.write(SERVER_FILE, await projectServerCode()),
         engineUrl: files.write(IN_PAGE_ENGINE_FILE, await prebuiltEngineCode()),
         engineSourcesUrl: files.write(ENGINE_SOURCES_FILE, JSON.stringify(readEngineSources())),
+        websitePartsUrl: files.write(WEBSITE_PARTS_FILE, JSON.stringify(websitePartsWith(await websiteEngineParts()))),
         examples: EXAMPLES.map(example => exampleFile(example, files)),
     };
     files.write(IN_PAGE_PROJECTS_MANIFEST_FILE, JSON.stringify(manifest));

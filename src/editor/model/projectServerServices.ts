@@ -3,6 +3,7 @@ import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/b
 import type {EditorSettings} from "../project/editorSettings";
 import type {GenerateProjectReport, PackageResult, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectServerClient} from "../project/projectServerClient";
+import type {ExportedWebsite, WebsiteStep} from "../project/websiteExportApi";
 import type {ProjectSharingAccess} from "./projectSharingAccess";
 
 export interface ProjectServerServices {
@@ -12,6 +13,8 @@ export interface ProjectServerServices {
     readonly sharing: ProjectSharingAccess;
 
     exportZip(): Promise<Uint8Array>;
+
+    exportWebsite?(onStep: (step: WebsiteStep) => void): Promise<ExportedWebsite>;
 
     generate(): Promise<GenerateProjectReport>;
 
@@ -40,6 +43,7 @@ export function projectServerServicesOf(server: ProjectServerClient, project: Se
         sharing,
         buildUnavailableReason: server.capabilities.buildUnavailableReason,
         exportZip: () => server.exportProject(projectId),
+        ...server.capabilities.exportsWebsites === true ? {exportWebsite: onStep => server.exportWebsite(projectId, onStep)} : {},
         generate: () => server.generate(projectId),
         targetReport: target => server.targetReport(projectId, target),
         packageProject: () => server.packageProject(projectId),

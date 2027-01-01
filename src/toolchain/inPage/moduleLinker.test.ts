@@ -5,6 +5,7 @@ import {pathToFileURL} from "url";
 import {inlineSourceMapText, SourceMap} from "../../editor/model/sourceMaps";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryFileSystem} from "../files/memoryFileSystem";
+import {engineAt} from "./linkedEngine";
 import {ModuleLinker, TOP_LEVEL_AWAIT_ERROR} from "./moduleLinker";
 import type {LinkResult} from "./moduleLinker";
 
@@ -18,7 +19,7 @@ type Files = Readonly<Record<string, string>>;
 function projectOf(files: Files): {readonly fileSystem: MemoryFileSystem; link(): LinkResult} {
     const fileSystem = new MemoryFileSystem(), linker = new ModuleLinker(fileSystem);
     for (const [path, text] of Object.entries(files)) fileSystem.writeText(join(PROJECT, path), text);
-    return {fileSystem, link: () => linker.link({projectFolder: PROJECT, entry: ENTRY, engineUrl: "./engine.js", engineEntryPoints: new Set(["engine/core"]), constants: {JSENGINE_HAS_DOM: "true", "globalThis.JSENGINE_BLUEPRINT_TRACE": "true"}})};
+    return {fileSystem, link: () => linker.link({projectFolder: PROJECT, entry: ENTRY, engine: engineAt("./engine.js", ["engine/core"]), constants: {JSENGINE_HAS_DOM: "true", "globalThis.JSENGINE_BLUEPRINT_TRACE": "true"}})};
 }
 
 function codeOf(result: LinkResult): string {

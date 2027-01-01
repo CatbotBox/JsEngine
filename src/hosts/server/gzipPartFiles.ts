@@ -1,13 +1,8 @@
 import {gunzipSync} from "zlib";
 import type {FileSource, FileStat} from "../../engine/platform";
-
-const GZIP_PART_SUFFIX = ".gz.part";
+import {gzipPartPath} from "./gzipPartPath";
 
 const FIRST_PART = 0;
-
-export function gzipPartPath(path: string, part: number): string {
-    return `${path}${GZIP_PART_SUFFIX}${part}`;
-}
 
 export class GzipPartFiles implements FileSource {
     public constructor(private readonly files: FileSource) {

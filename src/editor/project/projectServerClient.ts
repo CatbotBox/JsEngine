@@ -8,6 +8,8 @@ import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {exportedProject} from "./projectLibraryClient";
+import type {ExportedWebsite, WebsiteStep} from "./websiteExportApi";
+import {exportedWebsite} from "./websiteExportClient";
 import {NO_OWNER_RIGHTS, ownerHeaders} from "./ownerRights";
 import type {OwnerRights} from "./ownerRights";
 import {ServerEventStream} from "./serverEvents";
@@ -157,6 +159,10 @@ export class ProjectServerClient {
 
     public async exportProject(projectId: string): Promise<Uint8Array> {
         return await exportedProject(this.fetch, projectId);
+    }
+
+    public async exportWebsite(projectId: string, onStep: (step: WebsiteStep) => void): Promise<ExportedWebsite> {
+        return await exportedWebsite(this.fetch, projectId, onStep);
     }
 
     public async packageProject(projectId: string): Promise<PackageResult> {

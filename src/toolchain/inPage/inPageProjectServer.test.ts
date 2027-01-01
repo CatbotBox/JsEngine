@@ -10,6 +10,7 @@ import {InPageProjectServer, LOOKED_AT_ONLY, NOT_IN_A_BROWSER} from "./inPagePro
 import {projectZipOf} from "../../editor/project/projectZip";
 import {ProjectLibraryClient} from "../../editor/project/projectLibraryClient";
 import {OPEN_ELSEWHERE, STORAGE_FULL} from "./projectLibraryKeeper";
+import type {EngineParts} from "./engineParts";
 import {MemoryProjectLocks} from "./projectLocks";
 import {MemoryProjectStore, StorageFullError} from "./projectStore";
 import type {StorageRoom} from "./storageRoom";
@@ -24,6 +25,7 @@ const FILES: Readonly<Record<string, string>> = {
     [SCRIPT]: "export const a = 1;",
     [SCENE]: JSON.stringify({format: "jsengine.scene", version: 1, entities: []}),
 };
+const NO_ENGINE: EngineParts = {parts: [], alwaysRun: [], exportsByEntryPoint: {}};
 const WEB_PIXELS = {target: "web", backend: "pixels"} as const;
 
 class CountingToolchain {
@@ -73,6 +75,8 @@ class Tab {
             examples: [{name: GAME, title: "First game", description: ""}],
             readExample: async () => bytesOf(FILES),
             toolchain: async () => this.toolchain as unknown as InPageToolchain,
+            websiteEngine: async () => NO_ENGINE,
+            listAssets: async () => ({error: "nothing is listed here"}),
             nowMs: () => browser.nowMs ?? 1_000,
         });
         this.fetch = ((url: string, init?: RequestInit) => server.handle(new Request(new URL(url, "http://in-page.invalid"), init))) as unknown as HttpFetch & StreamingFetch;
@@ -286,6 +290,7 @@ describe("the projects kept in a browser", () => {
         expect([tab.toolchain.builds, tab.toolchain.builtWithoutCode.length]).toEqual([0, 1]);
         const files = client.files(imported.id, "", client.events(imported.id));
         for (const change of [files.write(SCRIPT, "x"), files.remove(SCRIPT), files.makeDirectory("new"), files.move({moves: [{from: "scripts", to: "code"}]})]) expect((await problemOf(change)).endsWith(LOOKED_AT_ONLY)).toBe(true);
+        expect((await problemOf(client.exportWebsite(imported.id, () => undefined))).endsWith(LOOKED_AT_ONLY)).toBe(true);
         expect((await tab.library.allowCode(imported.id)).mayRun).toBe(true);
         expect((await client.open(imported.id)).withoutCode).toBe(undefined);
         await client.build(imported.id, WEB_PIXELS);

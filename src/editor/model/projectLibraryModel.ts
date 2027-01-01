@@ -33,6 +33,10 @@ export function projectZipName(name: string): string {
     return newProjectFolderName(name) + PROJECT_ZIP_ENDING;
 }
 
+export function websiteZipName(name: string): string {
+    return `${newProjectFolderName(name)}-website${PROJECT_ZIP_ENDING}`;
+}
+
 export async function agreedToCode(prompts: EditorPrompts): Promise<"run" | "look" | undefined> {
     return await prompts.askForChoice<"run" | "look">({title: RUN_CODE_TITLE, message: RUN_CODE_QUESTION, choices: [{label: RUN_CODE_TEXT, value: RUN}, {label: LOOK_ONLY_TEXT, value: LOOK, primary: true}]});
 }

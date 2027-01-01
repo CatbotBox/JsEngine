@@ -1,7 +1,8 @@
 import {gzipSync} from "zlib";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
-import {GzipPartFiles, gzipPartPath} from "./gzipPartFiles";
+import {GzipPartFiles} from "./gzipPartFiles";
+import {gzipPartPath} from "./gzipPartPath";
 
 const PATH = "sounds/fire.wav";
 const PLAIN_PATH = "assets/config.asset.json";

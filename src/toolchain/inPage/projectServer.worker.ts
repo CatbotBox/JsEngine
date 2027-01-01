@@ -15,6 +15,10 @@ import {exampleFilesOf} from "./exampleFiles";
 import type {ExampleFilesDocument} from "./exampleFiles";
 import {InPageProjectServer} from "./inPageProjectServer";
 import {InPageToolchain} from "./inPageToolchain";
+import type {EngineParts} from "./engineParts";
+import {listAssetsIsolated} from "./isolatedAssetLister";
+import {mountWebsiteFiles} from "./websiteParts";
+import type {WebsiteParts} from "./websiteParts";
 
 const PROJECT_ADDRESS_BASE = "http://in-page.invalid";
 const scope = globalThis as unknown as FetchRelayServedPort & {readonly location: {readonly href: string}};
@@ -47,6 +51,12 @@ async function startServer(): Promise<InPageProjectServer> {
         return new InPageToolchain(fileSystem, absolute(manifest.engineUrl));
     });
     toolchain.catch(() => undefined);
+    let websiteEngine: Promise<EngineParts> | undefined;
+    const loadWebsiteEngine = async (): Promise<EngineParts> => {
+        const parts = await jsonAt(manifest.websitePartsUrl) as WebsiteParts;
+        mountWebsiteFiles(fileSystem, parts);
+        return parts.engine;
+    };
     const {storage, locks} = navigator, store = await browserStoreOrNone();
     return new InPageProjectServer({
         fileSystem,
@@ -56,6 +66,11 @@ async function startServer(): Promise<InPageProjectServer> {
         room: browserStorageRoom(storage),
         examples: manifest.examples,
         toolchain: () => toolchain,
+        websiteEngine: () => websiteEngine ??= loadWebsiteEngine().catch((error: unknown): never => {
+            websiteEngine = undefined;
+            throw error;
+        }),
+        listAssets: listAssetsIsolated,
         readExample: async name => exampleFilesOf(await jsonAt(manifest.examples.find(example => example.name === name)!.filesUrl) as ExampleFilesDocument),
     });
 }

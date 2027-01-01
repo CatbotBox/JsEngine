@@ -22,6 +22,7 @@ export const GAME_VIEW: ScreenArea = {x: 650, y: 84, width: 436, height: 456};
 export const SCENE_VIEW: ScreenArea = {x: 222, y: 108, width: 420, height: 432};
 export const PLAY_BUTTON = {x: 737, y: 41};
 export const STOP_BUTTON = {x: 706, y: 41};
+const FILE_MENU = {x: 20, y: 12}, EXPORT_WEBSITE_ENTRY = {x: 90, y: 284};
 export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete";
 const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
 const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, PAGE_BUTTONS_HEIGHT = 41, IMPORT_X = 600;
@@ -191,6 +192,12 @@ export class EditorPage {
     public async play(): Promise<void> {
         await this.browser.click(PLAY_BUTTON.x, PLAY_BUTTON.y);
         await sleep(SETTLE_MS);
+    }
+
+    public async exportWebsite(): Promise<void> {
+        await this.browser.click(FILE_MENU.x, FILE_MENU.y);
+        await sleep(SETTLE_MS);
+        await this.browser.click(EXPORT_WEBSITE_ENTRY.x, EXPORT_WEBSITE_ENTRY.y);
     }
 
     public async stop(): Promise<void> {

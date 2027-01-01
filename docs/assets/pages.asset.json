@@ -47,6 +47,7 @@
           {"address": "guides/tile-maps", "title": "Tile maps", "text": {"path": "guides/tile-maps.md"}},
           {"address": "guides/pathfinding", "title": "Pathfinding", "text": null},
           {"address": "guides/menus-and-settings", "title": "Menus, settings and saves", "text": null},
+          {"address": "guides/put-your-game-online", "title": "Put your game online", "text": {"path": "guides/put-your-game-online.md"}},
           {"address": "guides/phones", "title": "Games on a phone", "text": {"path": "guides/phones.md"}},
           {"address": "guides/edit-together", "title": "Edit a project together", "text": {"path": "guides/edit-together.md"}},
           {"address": "guides/serve-to-friends", "title": "Serve games to friends", "text": {"path": "guides/serve-to-friends.md"}}

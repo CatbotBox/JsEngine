@@ -27,6 +27,8 @@ import {
     PROJECT_WORKER_FILE,
 } from "../../editor/project/projectServerApi";
 import type {BuildProjectResult, BuiltProject, FilesChangedEvent, OpenProjectResult, PackageResult, ProjectCapabilities} from "../../editor/project/projectServerApi";
+import {isWebsiteStep, PROJECT_WEBSITE_ROUTE, WebsiteStep} from "../../editor/project/websiteExportApi";
+import type {WebsiteStepResult} from "../../editor/project/websiteExportApi";
 import {LibraryAction, PROJECT_EXPORT_ROUTE, PROJECT_LIBRARY_ROUTE} from "../../editor/project/projectLibraryApi";
 import type {LibraryProject} from "../../editor/project/projectLibraryApi";
 import {isNewProjectTemplate} from "../../editor/project/newProjectTemplates";
@@ -36,8 +38,12 @@ import {isProjectDataDocument, PROJECT_MANIFEST_FILE, validateProjectManifest} f
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {ServerSentEventChannel} from "../../hosts/desktop/serverSentEvents";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
+import {CliError} from "../cliArguments";
+import type {EngineParts} from "./engineParts";
 import {InPageProjectFiles} from "./inPageProjectFiles";
+import {websiteErrorLines} from "./inPageToolchain";
 import type {InPageToolchain} from "./inPageToolchain";
+import type {AssetLister, WebsiteExport} from "./websiteExport";
 import {MEMORY_PROJECTS_FOLDER} from "./memoryProjectsFolder";
 import {ProjectLibraryKeeper} from "./projectLibraryKeeper";
 import type {ProjectLibraryOptions} from "./projectLibraryKeeper";
@@ -45,6 +51,8 @@ import type {ProjectLibraryOptions} from "./projectLibraryKeeper";
 export interface InPageProjectServerOptions extends Omit<ProjectLibraryOptions, "nowMs"> {
     readonly fileSystem: MemoryFileSystem;
     readonly toolchain: () => Promise<InPageToolchain>;
+    readonly websiteEngine: () => Promise<EngineParts>;
+    readonly listAssets: AssetLister;
     readonly nowMs?: () => number;
 }
 
@@ -57,6 +65,7 @@ interface InPageProject {
     latestCode: string;
     rebuildWaits: boolean;
     lastBuildFailed: boolean;
+    website: WebsiteExport | undefined;
 }
 
 type JsonBody = Readonly<Record<string, unknown>>;
@@ -72,12 +81,16 @@ const SETTINGS_INDENT = 2;
 const CLOSED_AFTER_SILENCE_MS = 5000;
 const ZIP_CONTENT_TYPE = "application/zip";
 const SCRIPT_CONTENT_TYPE = "text/javascript";
-const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
+const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false, exportsWebsites: true};
 const NOTHING_HELD: AllowControlsResult = {heldOrNull: null};
 
 export const NOT_IN_A_BROWSER = "The editor on a website cannot do this yet; the editor you run on your own computer can.";
 
 export const LOOKED_AT_ONLY = "This project is shown without running its code, so it cannot be changed. Run its code first: File > Run This Project's Code.";
+
+function letOthersWork(): Promise<void> {
+    return new Promise(done => setTimeout(done));
+}
 
 function json(body: unknown, status = HTTP_OK, headers = NO_HEADERS): Response {
     return new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json", ...headers}});
@@ -144,6 +157,7 @@ export class InPageProjectServer {
         if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, `no open project ${head}`);
         if (action === "events" && method === "GET") return project.events.respond(request, NO_HEADERS);
         if (action === "file") return await this.inTurn(() => this.fileRoute(project, request, rest.map(decodeURIComponent).join("/")));
+        if (action === PROJECT_WEBSITE_ROUTE) return await this.websiteRoute(project, request);
         return await this.inTurn(() => this.projectRoute(project, `${method} ${action}`, request));
     }
 
@@ -260,6 +274,45 @@ export class InPageProjectServer {
         }
     }
 
+    private async websiteRoute(project: InPageProject, request: Request): Promise<Response> {
+        this.requireChangeable(project);
+        if (request.method === "GET") {
+            const website = this.startedWebsite(project);
+            project.website = undefined;
+            return zipAnswer(await website.zip());
+        }
+        const {step} = await jsonBody(request);
+        if (!isWebsiteStep(step)) throw new HttpError(HTTP_BAD_REQUEST, "the request names no step of making a website");
+        return json(await this.websiteStep(project, step));
+    }
+
+    private async websiteStep(project: InPageProject, step: WebsiteStep): Promise<WebsiteStepResult> {
+        try {
+            if (step === WebsiteStep.Code) {
+                const website = project.website = await this.newWebsite(project);
+                await website.addCode();
+            } else await this.startedWebsite(project).addFiles();
+            return {errors: [], warnings: project.website?.warnings ?? []};
+        } catch (error) {
+            project.website = undefined;
+            return {errors: websiteErrorLines(error, project.files.folder), warnings: []};
+        }
+    }
+
+    private async newWebsite(project: InPageProject): Promise<WebsiteExport> {
+        const {toolchain, websiteEngine, listAssets} = this.options, [builder, engine] = await Promise.all([toolchain(), websiteEngine()]);
+        return await this.inTurn(async () => {
+            const validation = this.validation(project);
+            if (!validation.ok) throw new CliError(`${PROJECT_MANIFEST_FILE} has problems:`, validation.problems);
+            return builder.websiteOf(project.files.folder, {engine, listAssets, nowMs: this.nowMs, letOthersWork});
+        });
+    }
+
+    private startedWebsite({website}: InPageProject): WebsiteExport {
+        if (website === undefined) throw new HttpError(HTTP_CONFLICT, "no website is being made of this project");
+        return website;
+    }
+
     private async fileRoute(project: InPageProject, request: Request, path: string): Promise<Response> {
         const {files} = project;
         switch (request.method) {
@@ -297,7 +350,7 @@ export class InPageProjectServer {
         const events = new ServerSentEventChannel({onLastUnsubscribed: () => setTimeout(() => {
             if (events.subscriberCount === 0 && this.projects.get(id) === project) this.close(id);
         }, CLOSED_AFTER_SILENCE_MS)});
-        const project: InPageProject = {stored, files, events, gameTarget: undefined, latestBuild: undefined, latestCode: "", rebuildWaits: false, lastBuildFailed: false};
+        const project: InPageProject = {stored, files, events, gameTarget: undefined, latestBuild: undefined, latestCode: "", rebuildWaits: false, lastBuildFailed: false, website: undefined};
         files.mount(await this.library.entries(id));
         this.projects.set(id, project);
         return project;

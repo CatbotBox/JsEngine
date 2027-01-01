@@ -12,14 +12,18 @@ import type {MemoryFileSystem} from "../files/memoryFileSystem";
 import type {GeneratedFiles} from "../generate/generatedFiles";
 import {IncrementalGenerator} from "../generate/incrementalGenerator";
 import {ProjectTypeChecks} from "../generate/projectTypeDiagnostics";
-import {readProjectManifest} from "../project";
+import {displayPath, readProjectManifest} from "../project";
 import {documentPathsUnder, isSceneOrPrefab} from "../projectDocuments";
-import {editorWorkerMainFile} from "../projectLayout";
+import {editorWorkerMainFile, projectSlug} from "../projectLayout";
 import {slashed} from "../repoPaths";
 import {editorWorkerDefines} from "../targets";
 import {browserEntryPoints} from "./browserEntryPoints";
-import {PROJECTS_WITHOUT_CODE_FOLDER} from "./memoryProjectsFolder";
+import {engineAt} from "./linkedEngine";
+import type {LinkedEngine} from "./linkedEngine";
+import {EXPORTED_PROJECTS_FOLDER, PROJECTS_WITHOUT_CODE_FOLDER} from "./memoryProjectsFolder";
 import {ModuleLinker} from "./moduleLinker";
+import {requireNoHostedProjects, WebsiteExport} from "./websiteExport";
+import type {WebsiteExportOptions} from "./websiteExport";
 
 export type InPageBuild =
     | {readonly ok: true; readonly code: string; readonly warnings: readonly string[]; readonly typeDiagnostics: readonly string[]}
@@ -29,9 +33,15 @@ export const TERMINAL_TARGET_UNAVAILABLE = "The terminal cannot be simulated in 
 export const EDITOR_EXTENSIONS_UNAVAILABLE = "The editor extensions of this project are left out: they do not run in the editor on a website.";
 
 const TERMINAL_TARGET = "terminal";
+const PATH_SEPARATOR = "/";
 
 function errorLines(error: unknown): readonly string[] {
     return error instanceof CliError && error.details.length > 0 ? [error.message, ...error.details] : [errorText(error)];
+}
+
+export function websiteErrorLines(error: unknown, projectFolder: string): readonly string[] {
+    const exported = join(EXPORTED_PROJECTS_FOLDER, basename(projectFolder));
+    return errorLines(error).map(line => [displayPath(exported), exported].reduce((text, folder) => text.replaceAll(folder + PATH_SEPARATOR, ""), line));
 }
 
 export class InPageToolchain {
@@ -39,9 +49,10 @@ export class InPageToolchain {
     private readonly typeChecks = new ProjectTypeChecks();
     private readonly linker: ModuleLinker;
     private readonly blueprintCatalogs: BlueprintCatalogCache;
-    private readonly engineEntryPoints: ReadonlySet<string> = new Set(browserEntryPoints());
+    private readonly engine: LinkedEngine;
 
-    public constructor(private readonly fileSystem: MemoryFileSystem, private readonly engineUrl: string) {
+    public constructor(private readonly fileSystem: MemoryFileSystem, engineUrl: string) {
+        this.engine = engineAt(engineUrl, browserEntryPoints());
         this.generator = new IncrementalGenerator(fileSystem);
         this.linker = new ModuleLinker(fileSystem);
         this.blueprintCatalogs = new BlueprintCatalogCache(fileSystem);
@@ -54,8 +65,7 @@ export class InPageToolchain {
             const linked = this.linker.link({
                 projectFolder,
                 entry: join(projectFolder, editorWorkerMainFile(backend)),
-                engineUrl: this.engineUrl,
-                engineEntryPoints: this.engineEntryPoints,
+                engine: this.engine,
                 constants: editorWorkerDefines(target),
             });
             if (!linked.ok) return linked;
@@ -77,6 +87,18 @@ export class InPageToolchain {
         } catch (error) {
             return {ok: false, errors: errorLines(error)};
         }
+    }
+
+    public websiteOf(projectFolder: string, options: Omit<WebsiteExportOptions, "fileSystem">): WebsiteExport {
+        const {fileSystem} = this, folder = join(EXPORTED_PROJECTS_FOLDER, basename(projectFolder));
+        requireNoHostedProjects(readProjectManifest(projectFolder, fileSystem));
+        if (fileSystem.exists(folder)) fileSystem.remove(folder);
+        for (const path of documentPathsUnder(projectFolder, () => true, fileSystem)) {
+            const place = join(projectFolder, path);
+            fileSystem.write(join(folder, path), fileSystem.readBytes(place), fileSystem.writtenAtMs(place));
+        }
+        this.generator.writeGeneratedFiles([folder]);
+        return new WebsiteExport({folder, slug: projectSlug(folder)}, {...options, fileSystem});
     }
 
     public generate(projectFolder: string): GenerateProjectReport {

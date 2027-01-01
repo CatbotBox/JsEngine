@@ -55,7 +55,7 @@ const ENTITY_KEYS_FOCUSED = true;
 const HISTORY_PANEL: DockPanelKind = "history";
 const ASSETS_PANEL: DockPanelKind = "assets";
 
-export type ProjectExporting = Pick<FileCommandHooks, "exportZip" | "exportZipProblem" | "runProjectCode" | "offersProjectCode">;
+export type ProjectExporting = Pick<FileCommandHooks, "exportZip" | "exportZipProblem" | "exportWebsite" | "exportWebsiteProblem" | "offersWebsite" | "runProjectCode" | "offersProjectCode">;
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
@@ -117,6 +117,9 @@ export class EditorAppCommands implements EditorCommands {
             closeProject: () => sources.closeProject(),
             exportZip: () => sources.exporting.exportZip(),
             exportZipProblem: () => sources.exporting.exportZipProblem(),
+            exportWebsite: () => sources.exporting.exportWebsite(),
+            exportWebsiteProblem: () => sources.exporting.exportWebsiteProblem(),
+            offersWebsite: () => sources.exporting.offersWebsite(),
             runProjectCode: () => sources.exporting.runProjectCode(),
             offersProjectCode: () => sources.exporting.offersProjectCode(),
             closeProjectProblem: () => sources.closeProjectProblem(),

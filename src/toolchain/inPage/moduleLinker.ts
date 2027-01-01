@@ -9,13 +9,21 @@ import {slashed} from "../repoPaths";
 import {base64Of} from "../../editor/project/base64";
 import {joinedSourceMap} from "./joinedSourceMap";
 import type {ModuleMap} from "./joinedSourceMap";
+import type {EngineNames} from "./engineParts";
+import type {LinkedEngine} from "./linkedEngine";
 import {prebuiltEngineExport} from "./prebuiltEngineExports";
+
+export const LinkedFor = {
+    Editor: "editor",
+    Website: "website",
+} as const;
+
+export type LinkedFor = typeof LinkedFor[keyof typeof LinkedFor];
 
 export interface LinkRequest {
     readonly projectFolder: string;
     readonly entry: string;
-    readonly engineUrl: string;
-    readonly engineEntryPoints: ReadonlySet<string>;
+    readonly engine: LinkedEngine;
     readonly constants: Readonly<Record<string, string>>;
 }
 
@@ -28,6 +36,7 @@ interface CompiledModule {
     readonly code: string;
     readonly mappings: string;
     readonly specifiers: readonly string[];
+    readonly engineNames: ReadonlyMap<string, EngineNames>;
     readonly errors: readonly string[];
 }
 
@@ -38,6 +47,8 @@ interface LinkedModule {
 }
 
 const LINE_BREAK = "\n";
+const NO_ENGINE_NAMES: ReadonlyMap<string, EngineNames> = new Map();
+const EVERY_NAME: EngineNames = "every";
 const JSON_SUFFIX = ".json";
 const DECLARATION_SUFFIX = ".d.ts";
 const SOURCE_MAP_COMMENT = /\n?\/\/# sourceMappingURL=.*$/;
@@ -82,6 +93,26 @@ function awaitsOutsideFunctions(node: ts.Node): boolean {
     return !isFunctionScope(node) && ts.forEachChild(node, awaitsOutsideFunctions) === true;
 }
 
+function engineNamesImportedBy(statement: ts.Statement): EngineNames {
+    const named = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : ts.isExportDeclaration(statement) ? statement.exportClause : undefined;
+    if (named === undefined || !(ts.isNamedImports(named) || ts.isNamedExports(named))) return EVERY_NAME;
+    return new Set([...named.elements].map(({propertyName, name}) => (propertyName ?? name).text));
+}
+
+function engineNamesIn(file: ts.SourceFile): ReadonlyMap<string, EngineNames> {
+    const names = new Map<string, EngineNames>();
+    for (const statement of file.statements) {
+        if (!(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) || statement.moduleSpecifier === undefined || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+        const {text} = statement.moduleSpecifier;
+        if (text.startsWith(ENGINE_IMPORT_PREFIX)) names.set(text, bothNames(names.get(text), engineNamesImportedBy(statement)));
+    }
+    return names;
+}
+
+function bothNames(knownOrNone: EngineNames | undefined, more: EngineNames): EngineNames {
+    return knownOrNone === undefined ? more : knownOrNone === EVERY_NAME || more === EVERY_NAME ? EVERY_NAME : new Set([...knownOrNone, ...more]);
+}
+
 function requiredSpecifiers(found: Set<string>): ts.TransformerFactory<ts.SourceFile> {
     return context => root => {
         const visit = (node: ts.Node): ts.Node => {
@@ -100,21 +131,22 @@ function syntaxErrorText(source: string, {start, messageText}: ts.Diagnostic): s
 }
 
 function compiledJson(source: string): CompiledModule {
-    return {source, code: `const value = ${source.trim()};${LINE_BREAK}module.exports = {...(Array.isArray(value) ? {} : value), default: value, __esModule: true};`, mappings: "", specifiers: [], errors: []};
+    return {source, code: `const value = ${source.trim()};${LINE_BREAK}module.exports = {...(Array.isArray(value) ? {} : value), default: value, __esModule: true};`, mappings: "", specifiers: [], engineNames: NO_ENGINE_NAMES, errors: []};
 }
 
-function compiledScript(file: string, source: string): CompiledModule {
+function compiledScript(file: string, source: string, linkedFor: LinkedFor): CompiledModule {
     const specifiers = new Set<string>();
     const {outputText, sourceMapText, diagnostics = []} = ts.transpileModule(source, {
         fileName: file,
-        compilerOptions: COMPILER_OPTIONS,
+        compilerOptions: {...COMPILER_OPTIONS, removeComments: linkedFor === LinkedFor.Website},
         reportDiagnostics: true,
         transformers: {after: [requiredSpecifiers(specifiers)]},
     });
     const errors = diagnostics.map(diagnostic => syntaxErrorText(source, diagnostic));
-    if (awaitsOutsideFunctions(ts.createSourceFile(file, source, ts.ScriptTarget.Latest))) errors.push(` ${TOP_LEVEL_AWAIT_ERROR}`);
+    const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+    if (awaitsOutsideFunctions(parsed)) errors.push(` ${TOP_LEVEL_AWAIT_ERROR}`);
     const {mappings} = JSON.parse(sourceMapText!) as {readonly mappings: string};
-    return {source, code: outputText.replace(SOURCE_MAP_COMMENT, ""), mappings, specifiers: [...specifiers], errors};
+    return {source, code: outputText.replace(SOURCE_MAP_COMMENT, ""), mappings, specifiers: [...specifiers], engineNames: engineNamesIn(parsed), errors};
 }
 
 function constantLine(name: string, value: string): string {
@@ -123,13 +155,13 @@ function constantLine(name: string, value: string): string {
 
 class Link {
     private readonly modules = new Map<string, LinkedModule>();
-    private readonly engineNames = new Map<string, string>();
+    private readonly engineNames = new Map<string, EngineNames>();
     private readonly errors: string[] = [];
     private readonly host: ts.CompilerHost;
     private readonly resolutions: ts.ModuleResolutionCache;
     private readonly options = projectCompilerOptions();
 
-    public constructor(private readonly request: LinkRequest, fileSystem: ToolchainFileSystem, private readonly compiledOf: (file: string) => CompiledModule) {
+    public constructor(private readonly request: LinkRequest, fileSystem: ToolchainFileSystem, private readonly linkedFor: LinkedFor, private readonly compiledOf: (file: string) => CompiledModule) {
         this.host = compilerHostOf(fileSystem);
         this.resolutions = ts.createModuleResolutionCache(request.projectFolder, file => this.host.getCanonicalFileName(file), this.options);
     }
@@ -145,7 +177,7 @@ class Link {
         this.modules.set(file, {file, compiled, imports});
         this.errors.push(...compiled.errors.map(error => this.projectPath(file) + error));
         for (const specifier of compiled.specifiers) {
-            const loading = specifier.startsWith(ENGINE_IMPORT_PREFIX) ? this.engineModule(file, specifier) : this.projectModule(file, specifier);
+            const loading = specifier.startsWith(ENGINE_IMPORT_PREFIX) ? this.engineModule(file, specifier, compiled.engineNames.get(specifier) ?? EVERY_NAME) : this.projectModule(file, specifier);
             if (loading !== undefined) imports.set(specifier, loading);
         }
     }
@@ -154,15 +186,14 @@ class Link {
         return slashed(relative(this.request.projectFolder, file));
     }
 
-    private engineModule(importer: string, specifier: string): string | undefined {
+    private engineModule(importer: string, specifier: string, names: EngineNames): string | undefined {
         const entryPoint = specifier.slice(ENGINE_IMPORT_PREFIX.length);
-        if (!this.request.engineEntryPoints.has(entryPoint)) {
+        if (!this.request.engine.entryPoints.has(entryPoint)) {
             this.errors.push(`${this.projectPath(importer)}: ${engineImportError(specifier) ?? `${specifier} does not run in a browser`}`);
             return undefined;
         }
-        const name = prebuiltEngineExport(entryPoint);
-        this.engineNames.set(entryPoint, name);
-        return name;
+        this.engineNames.set(entryPoint, bothNames(this.engineNames.get(entryPoint), names));
+        return prebuiltEngineExport(entryPoint);
     }
 
     private projectModule(importer: string, specifier: string): string | undefined {
@@ -176,23 +207,25 @@ class Link {
             return undefined;
         }
         this.add(resolved);
-        return `$load(${JSON.stringify(resolved)})`;
+        return `$load(${JSON.stringify(this.projectPath(resolved))})`;
     }
 
     private code(): string {
         const lines = [
-            `import {${[...this.engineNames.values()].join(", ")}} from ${JSON.stringify(this.request.engineUrl)};`,
+            ...this.request.engine.codeWith(this.engineNames).split(LINE_BREAK),
             Object.entries(this.request.constants).map(([name, value]) => constantLine(name, value)).join(" "),
             LOADER,
             "const $modules = {",
         ];
         const maps: ModuleMap[] = [];
         for (const {file, compiled, imports} of this.modules.values()) {
-            lines.push(`${JSON.stringify(file)}: [function (exports, require, module) {`);
+            lines.push(`${JSON.stringify(this.projectPath(file))}: [function (exports, require, module) {`);
             maps.push({source: file, text: compiled.source, mappings: compiled.mappings, firstLine: lines.length});
             lines.push(...compiled.code.split(LINE_BREAK), `}, {${[...imports].map(([specifier, loading]) => `${JSON.stringify(specifier)}: () => ${loading}`).join(", ")}}],`);
         }
-        lines.push("};", `$load(${JSON.stringify(slashed(this.request.entry))});`, SOURCE_MAP_PREFIX + base64Of(joinedSourceMap(maps)), "");
+        lines.push("};", `$load(${JSON.stringify(this.projectPath(slashed(this.request.entry)))});`);
+        if (this.linkedFor === LinkedFor.Editor) lines.push(SOURCE_MAP_PREFIX + base64Of(joinedSourceMap(maps)));
+        lines.push("");
         return lines.join(LINE_BREAK);
     }
 }
@@ -200,11 +233,11 @@ class Link {
 export class ModuleLinker {
     private readonly compiled = new Map<string, CompiledModule>();
 
-    public constructor(private readonly fileSystem: ToolchainFileSystem) {
+    public constructor(private readonly fileSystem: ToolchainFileSystem, private readonly linkedFor: LinkedFor = LinkedFor.Editor) {
     }
 
     public link(request: LinkRequest): LinkResult {
-        const result = new Link(request, this.fileSystem, file => this.compiledOf(file)).run();
+        const result = new Link(request, this.fileSystem, this.linkedFor, file => this.compiledOf(file)).run();
         if (result.ok) this.forgetAllBut(new Set(result.inputs));
         return result;
     }
@@ -212,7 +245,7 @@ export class ModuleLinker {
     private compiledOf(file: string): CompiledModule {
         const source = this.fileSystem.readText(file), known = this.compiled.get(file);
         if (known !== undefined && known.source === source) return known;
-        const compiled = file.endsWith(JSON_SUFFIX) ? compiledJson(source) : compiledScript(file, source);
+        const compiled = file.endsWith(JSON_SUFFIX) ? compiledJson(source) : compiledScript(file, source, this.linkedFor);
         this.compiled.set(file, compiled);
         return compiled;
     }

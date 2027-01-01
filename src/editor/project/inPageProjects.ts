@@ -12,6 +12,7 @@ export interface InPageProjectsManifest {
     readonly serverUrl: string;
     readonly engineUrl: string;
     readonly engineSourcesUrl: string;
+    readonly websitePartsUrl: string;
     readonly examples: readonly ExampleProjectFile[];
 }
 
@@ -28,6 +29,6 @@ export function isExampleProject(value: unknown): value is ExampleProject {
 }
 
 export function isInPageProjectsManifest(value: unknown): value is InPageProjectsManifest {
-    return isRecord(value) && typeof value.serverUrl === "string" && typeof value.engineUrl === "string" && typeof value.engineSourcesUrl === "string"
+    return isRecord(value) && typeof value.serverUrl === "string" && typeof value.engineUrl === "string" && typeof value.engineSourcesUrl === "string" && typeof value.websitePartsUrl === "string"
         && Array.isArray(value.examples) && value.examples.every(example => isExampleProject(example) && typeof (example as Partial<ExampleProjectFile>).filesUrl === "string");
 }

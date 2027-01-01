@@ -20,13 +20,15 @@ import {browserEntryPoints} from "../../src/toolchain/inPage/browserEntryPoints"
 import {readEngineSources} from "../../src/toolchain/inPage/engineSources";
 import {projectHeldInMemory} from "../../src/toolchain/inPage/memoryProject";
 import type {MemoryProject} from "../../src/toolchain/inPage/memoryProject";
-import {ModuleLinker} from "../../src/toolchain/inPage/moduleLinker";
+import {engineAt, engineInParts} from "../../src/toolchain/inPage/linkedEngine";
+import {LinkedFor, ModuleLinker} from "../../src/toolchain/inPage/moduleLinker";
 import {prebuiltEngineCode} from "../../src/toolchain/inPage/prebuiltEngine";
 import {prebuiltEngineExport} from "../../src/toolchain/inPage/prebuiltEngineExports";
+import {websiteEngineParts} from "../../src/toolchain/inPage/websiteEngine";
 import {editorWorkerMainFile, generatedBackendPassesExport, generatedBackendSchemasExport, generatedBackendSchemasFile, generatedBackendSystemsExport, generatedBackendSystemsFile, GENERATED_FOLDER} from "../../src/toolchain/projectLayout";
 import {checkedProjectPaths, editorAppFolder} from "../../src/toolchain/projectSites";
 import {repoRelative} from "../../src/toolchain/repoPaths";
-import {editorWorkerDefines} from "../../src/toolchain/targets";
+import {editorWorkerDefines, featureDefines} from "../../src/toolchain/targets";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {DeterministicRuntime} from "../support/deterministicRuntime";
 import {expect, finishTest, log, skippedWithoutProjectBuilds} from "../support/integrationReport";
@@ -68,6 +70,7 @@ process.chdir(ROOT);
 
 const engineSources = readEngineSources();
 const outputFolder = (mkdirSync(join(ROOT, "dist"), {recursive: true}), mkdtempSync(join(ROOT, "dist", "inPageBuild-")));
+const websiteParts = await websiteEngineParts(), websiteEngine = engineInParts(websiteParts);
 const engineFile = join(outputFolder, "engine.js");
 
 function projectsToCheck(): string[] {
@@ -123,7 +126,7 @@ async function builtByBundler(projectFolder: string): Promise<string> {
 }
 
 function linked({fileSystem, folder}: MemoryProject, entryFile: string): string {
-    const result = new ModuleLinker(fileSystem).link({projectFolder: folder, entry: join(folder, entryFile), engineUrl: pathToFileURL(engineFile).href, engineEntryPoints: new Set(browserEntryPoints()), constants: editorWorkerDefines("web")});
+    const result = new ModuleLinker(fileSystem).link({projectFolder: folder, entry: join(folder, entryFile), engine: engineAt(pathToFileURL(engineFile).href, browserEntryPoints()), constants: editorWorkerDefines("web")});
     if (!result.ok) throw new Error(result.errors.join("\n"));
     return result.code;
 }
@@ -131,6 +134,12 @@ function linked({fileSystem, folder}: MemoryProject, entryFile: string): string 
 function builtInPage(project: MemoryProject): string {
     project.fileSystem.writeText(join(project.folder, ENTRY_FILE), entrySource());
     return linked(project, ENTRY_FILE);
+}
+
+function builtAsWebsite({fileSystem, folder}: MemoryProject): string {
+    const result = new ModuleLinker(fileSystem, LinkedFor.Website).link({projectFolder: folder, entry: join(folder, ENTRY_FILE), engine: websiteEngine, constants: featureDefines("web")});
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    return result.code;
 }
 
 function expectEditorWorkersLink(name: string, project: MemoryProject): void {
@@ -215,17 +224,20 @@ async function check(projectFolder: string): Promise<void> {
     expectEditorWorkersLink(name, inMemory);
     const bundled = await runBuiltGame(`${slug}.bundled.js`, await builtByBundler(projectFolder));
     const inPage = await runBuiltGame(`${slug}.linked.js`, builtInPage(inMemory));
-    expect(bundled.App !== inPage.App, `${name}: each way runs its own engine`);
+    const website = await runBuiltGame(`${slug}.website.js`, builtAsWebsite(inMemory));
+    expect(bundled.App !== inPage.App && bundled.App !== website.App, `${name}: each way runs its own engine`);
     for (const backend of BACKENDS) {
-        const expected = await drawnFrames(bundled, projectFolder, backend), drawn = await drawnFrames(inPage, projectFolder, backend);
+        const expected = await drawnFrames(bundled, projectFolder, backend), drawn = await drawnFrames(inPage, projectFolder, backend), exported = await drawnFrames(website, projectFolder, backend);
         expect(expected.differing > 1, `${name}: the game draws ${expected.differing} different frames on ${backend}`);
         expect(expected.sha1 === drawn.sha1 && expected.frames === drawn.frames, `${name}: all ${drawn.frames} frames on ${backend} are the same both ways`);
+        expect(expected.sha1 === exported.sha1 && expected.frames === exported.frames, `${name}: and so are those of its website`);
     }
 }
 
 async function main(): Promise<void> {
     try {
         writeFileSync(engineFile, await prebuiltEngineCode());
+        expect(websiteParts.alwaysRun.length === 0, `no part of the engine runs in a website that does not use it${websiteParts.alwaysRun.map(part => `: ${websiteParts.parts[part].code}`).join("")}`);
         for (const folder of projectsToCheck()) await check(folder).catch(error => expect(false, `${repoRelative(folder)}: ${errorText(error)}`));
     } finally {
         if (existsSync(outputFolder)) rmSync(outputFolder, {recursive: true, force: true});

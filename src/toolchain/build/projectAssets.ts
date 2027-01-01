@@ -6,13 +6,9 @@ import type {ComponentSchemaRegistry, SchemaEntry} from "../../engine/scene";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
 import type {ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
-import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
-import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
-import {documentPathsUnder, isProjectDocument} from "../projectDocuments";
 import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
-import {hasProjectManifest, readProjectManifest} from "../project";
-import {isFontFile, ON_DEMAND_PREFAB_BYTES, ProjectAssetRecorder} from "./projectAssetRecorder";
-import type {ProjectAssetSources} from "./projectAssetRecorder";
+import {ON_DEMAND_PREFAB_BYTES, ProjectAssetRecorder} from "./projectAssetRecorder";
+import {projectAssetSourcesOf} from "./projectAssetSources";
 
 export {ON_DEMAND_PREFAB_BYTES};
 
@@ -20,14 +16,6 @@ const NO_SCHEMAS: readonly SchemaEntry[] = [];
 
 interface GeneratedSchemasModule {
     readonly generatedSchemas?: readonly SchemaEntry[];
-}
-
-export function projectAssetSourcesOf(folder: string, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): ProjectAssetSources {
-    return {
-        documents: documentPathsUnder(folder, isProjectDocument, fileSystem),
-        fontFiles: documentPathsUnder(folder, isFontFile, fileSystem),
-        splashImageOrNone: hasProjectManifest(folder, fileSystem) ? readProjectManifest(folder, fileSystem).splash?.image : undefined,
-    };
 }
 
 export function buildProjectAssetManifest(

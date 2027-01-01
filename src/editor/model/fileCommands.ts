@@ -15,8 +15,11 @@ export interface FileCommands {
     readonly projectSettings: Command<void>;
     readonly build: Command<void>;
     readonly exportZip: Command<void>;
+    readonly exportWebsite: Command<void>;
     readonly runProjectCode: Command<void>;
     readonly closeProject: Command<void>;
+
+    offersWebsite(): boolean;
 
     offersProjectCode(): boolean;
 }
@@ -47,6 +50,12 @@ export interface FileCommandHooks {
     exportZip(): void;
 
     exportZipProblem(): string | undefined;
+
+    exportWebsite(): void;
+
+    exportWebsiteProblem(): string | undefined;
+
+    offersWebsite(): boolean;
 
     runProjectCode(): void;
 
@@ -99,7 +108,9 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             run: () => hooks.openBuildWindow(),
         }),
         exportZip: registry.add({id: "file.exportZip", category: FILE_CATEGORY, label: "Export Project as Zip…", disabledReason: () => hooks.exportZipProblem(), run: () => hooks.exportZip()}),
+        exportWebsite: registry.add({id: "file.exportWebsite", category: FILE_CATEGORY, label: "Export Game as a Website…", disabledReason: () => hooks.exportWebsiteProblem(), run: () => hooks.exportWebsite()}),
         runProjectCode: registry.add({id: "file.runProjectCode", category: FILE_CATEGORY, label: "Run This Project's Code…", disabledReason: () => hooks.offersProjectCode() ? undefined : CODE_RUNS_REASON, run: () => hooks.runProjectCode()}),
+        offersWebsite: () => hooks.offersWebsite(),
         offersProjectCode: () => hooks.offersProjectCode(),
         closeProject: registry.add({id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.(), run: () => hooks.closeProject()}),
     };
