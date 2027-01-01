@@ -258,6 +258,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "step":
             return isAbsentOr(value.count, isStepCount);
         case "getResource":
+        case "defaultComponentFields":
         case "defaultResourceFields":
         case "removeResource":
             return isString(value.typeName);

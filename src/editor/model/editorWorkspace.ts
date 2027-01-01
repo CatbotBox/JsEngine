@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
-import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
+import {parseSceneDocument, sceneDocumentText, sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
@@ -43,7 +43,7 @@ import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
 import {askForResource, createResource, manifestResourceTypes} from "./resourceCreation";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {EditorClientClosedError} from "./editorClient";
+import {EditorClientClosedError, EditorRequestError} from "./editorClient";
 import {isSceneEditOp} from "./requestKinds";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
 import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
@@ -1115,24 +1115,7 @@ export class EditorWorkspace implements UndoContext {
 
     public setFields(changes: readonly FieldChange[], label: string, coalesceKey?: string): Promise<SetFieldsResult | undefined> {
         if (this.refusedForGuest()) return Promise.resolve(undefined);
-        return this.run(async () => {
-            const companions = curveCompanionChangesOf(changes, this.knownTypeNames());
-            const added = await this.applyCurveCompanionChanges(companions.filter(companion => companion.present));
-            let result: SetFieldsResult;
-            try {
-                result = await this.applyFieldChanges(changes);
-            } catch (error) {
-                for (const command of [...added].reverse()) await command.undo(this);
-                throw error;
-            }
-            const removed = await this.applyCurveCompanionChanges(companions.filter(companion => !companion.present));
-            const recordable = changes.filter(change => !isInlineAssetSummary(change.before as EditorFieldValue));
-            const fields: UndoCommand[] = recordable.length > 0 ? [FieldsCommand.record(this.refs, label, recordable)] : [];
-            const commands = [...added, ...fields, ...removed];
-            if (commands.length === 1) this.record(commands[0], coalesceKey);
-            else if (commands.length > 1) this.record(new CompositeCommand(label, commands), coalesceKey);
-            return result;
-        });
+        return this.run(() => this.changeFields(changes, label, coalesceKey));
     }
 
     public paintTiles(tiles: Omit<PaintTilesRequest, "op">, label: string, coalesceKey?: string): Promise<PaintTilesResult | undefined> {
@@ -1176,23 +1159,14 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async resetComponent(entities: readonly Entity[], typeName: string): Promise<void> {
+        if (this.refusedForGuest()) return;
         await this.run(async () => {
-            const companion = curveCompanionOf(typeName, this.knownTypeNames());
-            const label = `Reset ${typeName}`;
-            const commands: UndoCommand[] = [];
-            for (const entity of entities) {
-                const details = await this.request({op: "getEntity", entity});
-                const component = details.components.find(candidate => candidate.typeName === typeName);
-                if (component === undefined) continue;
-                await this.request({op: "removeComponent", entity, typeName});
-                const added = await this.request({op: "addComponent", entity, typeName, values: NO_VALUES});
-                const reset = added.components.find(candidate => candidate.typeName === typeName);
-                const ref = this.refs.refOf(entity);
-                commands.push(new ComponentPresenceCommand(label, ref, typeName, this.storedComponentValues(component), false));
-                commands.push(new ComponentPresenceCommand(label, ref, typeName, this.storedComponentValues(reset), true));
-                commands.push(...await this.removeCurveCompanion(details, companion, label));
+            try {
+                const changes = await this.resetChangesOf(entities, typeName);
+                if (changes.length > 0) await this.changeFields(changes, `Reset ${typeName}`);
+            } catch (error) {
+                throw error instanceof EditorRequestError ? error.explaining(`Could not reset ${typeName}`) : error;
             }
-            if (commands.length > 0) this.record(new CompositeCommand(label, commands));
         });
     }
 
@@ -1449,6 +1423,41 @@ export class EditorWorkspace implements UndoContext {
         const local = details.components.find(component => component.typeName === LOCAL_POSITION_TYPE_NAME)?.fields[LOCAL_POSITION_KEY];
         if (local === undefined || samePosition(local as SceneJsonValue, position)) return;
         await this.request({op: "setFields", edits: [{entity, typeName: LOCAL_POSITION_TYPE_NAME, key: LOCAL_POSITION_KEY, value: [...position]}]});
+    }
+
+    private async changeFields(changes: readonly FieldChange[], label: string, coalesceKey?: string): Promise<SetFieldsResult> {
+        const companions = curveCompanionChangesOf(changes, this.knownTypeNames());
+        const added = await this.applyCurveCompanionChanges(companions.filter(companion => companion.present));
+        let result: SetFieldsResult;
+        try {
+            result = await this.applyFieldChanges(changes);
+        } catch (error) {
+            for (const command of [...added].reverse()) await command.undo(this);
+            throw error;
+        }
+        const removed = await this.applyCurveCompanionChanges(companions.filter(companion => !companion.present));
+        const recordable = changes.filter(change => !isInlineAssetSummary(change.before as EditorFieldValue));
+        const fields: UndoCommand[] = recordable.length > 0 ? [FieldsCommand.record(this.refs, label, recordable)] : [];
+        const commands = [...added, ...fields, ...removed];
+        if (commands.length === 1) this.record(commands[0], coalesceKey);
+        else if (commands.length > 1) this.record(new CompositeCommand(label, commands), coalesceKey);
+        return result;
+    }
+
+    private async resetChangesOf(entities: readonly Entity[], typeName: string): Promise<FieldChange[]> {
+        const {fields: defaults} = await this.request({op: "defaultComponentFields", typeName});
+        const shapes = this.entityValueShapes(typeName), changes: FieldChange[] = [];
+        for (const entity of entities) {
+            const component = (await this.request({op: "getEntity", entity})).components.find(candidate => candidate.typeName === typeName);
+            if (component === undefined) continue;
+            for (const [key, after] of Object.entries(defaults)) {
+                const shown = component.fields[key];
+                if (shown === undefined) continue;
+                const before = isInlineAssetSummary(shown) ? (await this.request({op: "getField", entity, typeName, key})).value : shown;
+                if (!sceneJsonEquals(before, after)) changes.push({entity, typeName, key, before, after, entityShape: shapes.get(key) ?? HOLDS_NO_ENTITIES});
+            }
+        }
+        return changes;
     }
 
     private async applyFieldChanges(changes: readonly FieldChange[]): Promise<SetFieldsResult> {

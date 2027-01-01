@@ -103,6 +103,7 @@ import {SceneRecordIds} from "./sceneRecordIds";
 import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
+    defaultComponentFields,
     createEditorEntity,
     destroyAllEntities,
     destroyWithDescendants,
@@ -646,6 +647,9 @@ export class EditorWorldService {
                 return this.reloadDataAsset(request.path);
             case "reloadPrefab":
                 return this.reloadPrefab(request.path);
+            case "defaultComponentFields":
+                await this.preloadForEdit(assetReferencesOf(registry, request.typeName, NO_VALUES));
+                return {fields: defaultComponentFields(world, registry, this.assets, request.typeName)};
             case "defaultResourceFields":
                 return {fields: defaultResourceFields(registry, request.typeName)};
             case "startTweenPreview":

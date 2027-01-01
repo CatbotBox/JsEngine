@@ -157,7 +157,7 @@ describe("editor menu bar", () => {
         const writing = [file.newScene, file.save, file.saveAs, file.saveAll, file.projectSettings, file.build, file.setStartScene, edit.undo, edit.redo, edit.cut, edit.paste, edit.duplicate, edit.rename, edit.remove,
             entity.createEmpty, entity.createEmptyChild, entity.createCamera, assets.duplicate, assets.remove, assets.importAseprite];
         expect(writing.map(command => [command.id, command.stateAlone().reason])).toEqual(writing.map(command => [command.id, READ_ONLY_GUEST_REASON]));
-        const componentTarget = {entities: [FIRST], typeName: "Sprite", first: undefined, resettable: true};
+        const componentTarget = {entities: [FIRST], typeName: "Sprite", first: undefined};
         const prefabTarget = {root: FIRST, sourcePath: ENEMY_PREFAB, overrideCount: 1};
         const targetedReasons = [
             assets.createFolder.stateOf("assets").reason, assets.rename.stateOf(ENEMY_PREFAB).reason, assets.addToScene.stateOf(ENEMY_PREFAB).reason,

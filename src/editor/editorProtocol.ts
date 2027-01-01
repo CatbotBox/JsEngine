@@ -379,6 +379,11 @@ export interface ReloadPrefabRequest {
     readonly path: string;
 }
 
+export interface DefaultComponentFieldsRequest {
+    readonly op: "defaultComponentFields";
+    readonly typeName: string;
+}
+
 export interface DefaultResourceFieldsRequest {
     readonly op: "defaultResourceFields";
     readonly typeName: string;
@@ -475,6 +480,7 @@ export type EditorRequest =
     | ListSettingsRequest
     | ReloadDataAssetRequest
     | ReloadPrefabRequest
+    | DefaultComponentFieldsRequest
     | DefaultResourceFieldsRequest
     | StartTweenPreviewRequest
     | StopTweenPreviewRequest
@@ -678,6 +684,10 @@ export interface ReloadDataAssetResult {
 
 export interface ReloadPrefabResult {
     readonly reloaded: boolean;
+}
+
+export interface DefaultComponentFieldsResult {
+    readonly fields: SceneJsonObject;
 }
 
 export interface DefaultResourceFieldsResult {
@@ -1123,6 +1133,7 @@ export interface EditorResultByOp {
     readonly listSettings: ListSettingsResult;
     readonly reloadDataAsset: ReloadDataAssetResult;
     readonly reloadPrefab: ReloadPrefabResult;
+    readonly defaultComponentFields: DefaultComponentFieldsResult;
     readonly defaultResourceFields: DefaultResourceFieldsResult;
     readonly startTweenPreview: TweenPreviewState;
     readonly stopTweenPreview: TweenPreviewState;

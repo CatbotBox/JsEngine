@@ -34,9 +34,13 @@ export class EditorRequestTimeoutError extends Error {
 export class EditorRequestError extends Error {
     public override readonly name = "EditorRequestError";
 
-    public constructor(public readonly op: EditorOp, reason: string, worldStack?: string) {
+    public constructor(public readonly op: EditorOp, private readonly reason: string, private readonly worldStack?: string) {
         super(`Editor request "${op}" failed: ${reason}`);
         adoptStackFrames(this, worldStack);
+    }
+
+    public explaining(failedAction: string): Error {
+        return adoptStackFrames(new Error(`${failedAction}: ${this.reason}`), this.worldStack);
     }
 }
 
