@@ -72,6 +72,9 @@ const NODES_BY_LINE_START: Readonly<Record<string, readonly (readonly [lineStart
         ['commandBufferOf(this.world).addComponent((globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "spawnShot", "spawned", spawned.root) : spawned.root), added)', "copySpawner"],
         ["commandBufferOf(this.world).setEnabledState(", "hide"], ["commandBufferOf(this.world).destroyEntity(", "remove"],
     ],
+    tickValues: [
+        ["this._rightAxis ", "startAxis"], ["this._tickSeconds ", "seconds"], ["const rightAxis ", "travelAxis"], ["const tickSeconds ", "travelSeconds"],
+    ],
     tick: [
         ["Vec.addInto(", "nudge"], ["console.log(", "report"],
     ],

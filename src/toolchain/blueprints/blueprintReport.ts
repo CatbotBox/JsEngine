@@ -43,7 +43,8 @@ function chainedNodeOf(node: BlueprintNode, scope: BlueprintScope, body: Bluepri
 function reportNodeOf(resolved: ResolvedReportNode, scope: BlueprintScope, beginOnly: ReadonlySet<string>): BlueprintReportNode {
     const {node, definition, pins, settings} = resolved;
     if (definition === undefined || settings === undefined) return {id: node.id, title: node.type, category: UNKNOWN_NODE_CATEGORY, pins: []};
-    const shown: BlueprintReportNode = {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
+    const labelled: BlueprintReportNode = {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
+    const shown = definition.description === undefined ? labelled : {...labelled, description: definition.description};
     const replay = pins === undefined ? undefined : replayNoteOf(definition, settings, scope, beginOnly.has(node.id));
     return replay === undefined ? shown : {...shown, replay};
 }

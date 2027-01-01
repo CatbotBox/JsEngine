@@ -64,6 +64,7 @@ const FRAME_ONLY_ADVICE: Readonly<Record<string, RegExp>> = {
     "physics.contactStayed": /handle contacts in a separate graph that is not predicted/,
     "physics.contactExited": /handle contacts in a separate graph that is not predicted/,
 };
+const SECOND_ACTION_NODES: readonly string[] = ["input.actionInputAxis", "input.actionAxis"];
 const KEYS_ADVICE = /Action Input Held, Action Input Value or Action Input Axis/;
 const RAYCAST_WARNING = "Raycast reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted";
 const RAYCAST_NODES: readonly GraphNode[] = [["tick", "event.tick"], ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}], ["say", "debug.print", {value: "hit"}]];
@@ -364,6 +365,34 @@ describe("predicted blueprint graphs", () => {
         expect(paths("input.actionInputAxis")).toEqual(INPUT_ACTIONS.map(action => ["Input", "Action Input Axis", action]).sort());
         const axis = palette.find(entry => entry.type === "input.actionInputAxis")!;
         expect([axis.values, axis.choices, axis.pins.map(pin => pin.name)]).toEqual([{positive: "fire"}, {negative: INPUT_ACTIONS}, ["entity", "axis"]]);
-        expect(palette.filter(entry => entry.type !== "input.actionInputAxis" && entry.choices !== undefined)).toEqual([]);
+        expect(palette.filter(entry => !SECOND_ACTION_NODES.includes(entry.type) && entry.choices !== undefined)).toEqual([]);
+    });
+
+    test("the palette lists Tick Seconds under Time, and Action Axis under Input like Action Input Axis but with no entity to read", () => {
+        const palette = blueprintPaletteOf(new BlueprintScope(graphDocument([], [], {}), catalog(), PATH));
+        expect(palette.filter(entry => entry.type === "time.tickSeconds").map(entry => entry.path)).toEqual([["Time", "Tick Seconds"]]);
+        const axes = palette.filter(entry => entry.type === "input.actionAxis");
+        expect(axes.map(entry => entry.path)).toEqual(INPUT_ACTIONS.map(action => ["Input", "Action Axis", action]).sort());
+        expect([axes[0].values, axes[0].choices, axes[0].pins.map(pin => pin.name)]).toEqual([{positive: "fire"}, {negative: INPUT_ACTIONS}, ["axis"]]);
+    });
+
+    test("Action Axis needs both of its actions, is an error in a predicted graph, and its node says whose input it reads", () => {
+        const links: GraphLink[] = [["tick.then", "say.in"], ["axis.axis", "say.value"]];
+        const nodesWith = (actions: Readonly<Record<string, string>>): GraphNode[] => [["tick", "event.tick"], ["axis", "input.actionAxis", actions], ["say", "debug.print"]];
+        const whole = nodesWith({positive: "right", negative: "left"});
+        expect(graph(nodesWith({positive: "right"}), links, {predicted: NOT_PREDICTED}).problems.map(({nodeId, subject}) => [nodeId, subject])).toEqual([["axis", "values.negative"]]);
+        expect(graph(whole, links, {predicted: NOT_PREDICTED}).problems).toEqual([]);
+        const [problem, ...others] = graph(whole, links).problems;
+        expect([problem.nodeId, problem.severity, others]).toEqual(["axis", "error", []]);
+        expectMatches(problem.message, KEYS_ADVICE);
+        const reported = blueprintReportOf(blueprintFileText(graphDocument(whole, links, {})), PATH, catalog(), NO_KNOWN_PALETTE_KEY);
+        expectMatches(reported.nodes.find(node => node.id === "axis")!.description ?? "", /of this computer\. Action Input Axis reads/);
+        expect(reported.nodes.filter(node => node.id !== "axis" && node.description !== undefined)).toEqual([]);
+    });
+
+    test("Tick Seconds works in a predicted graph, which computes it again for every replayed tick", () => {
+        const source = compiled([["tick", "event.tick"], ["seconds", "time.tickSeconds"], ["say", "debug.print"]], [["tick.then", "say.in"], ["seconds.seconds", "say.value"]]);
+        expectIncludes(source, "return PredictedSimulationGroup;");
+        expectMatches(source, /onUpdate\(\): void \{[^}]*this\._tickSeconds = this\.world\.time\.deltaTimeMs \/ MS_PER_SECOND;/);
     });
 });

@@ -31,6 +31,7 @@ export interface BlueprintReportNode {
     readonly category: string;
     readonly pins: readonly BlueprintReportPin[];
     readonly replay?: BlueprintReplayNote;
+    readonly description?: string;
 }
 
 export interface BlueprintPaletteEntry {
@@ -83,7 +84,7 @@ function isPin(value: unknown): boolean {
 
 function isNode(value: unknown): boolean {
     return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin)
-        && (value.replay === undefined || REPLAY_NOTES.includes(value.replay));
+        && (value.replay === undefined || REPLAY_NOTES.includes(value.replay)) && (value.description === undefined || isText(value.description));
 }
 
 function isText(value: unknown): boolean {

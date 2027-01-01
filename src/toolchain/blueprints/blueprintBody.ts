@@ -66,6 +66,8 @@ export abstract class BodyEmitter {
 
     protected abstract systemMember(nodeId: string, nameHint: string, initializer: string): string;
 
+    protected abstract perTick(nodeId: string, nameHint: string, type: string, initializer: string): string;
+
     protected abstract readField(pass: PassEmitter, field: BlueprintFieldReference): BlueprintExpression;
 
     protected abstract selfEntity(pass: PassEmitter): string;
@@ -108,6 +110,7 @@ export abstract class BodyEmitter {
             world: this.world(),
             predicted: this.predicted,
             systemMember: (nameHint, initializer) => this.systemMember(nodeId, nameHint, initializer),
+            perTick: (nameHint, type, initializer) => this.perTick(nodeId, nameHint, type, initializer),
             ownComponent: () => module.componentName,
             actionReference: action => this.actionReference(action),
             predictionTick: () => this.predictionTick(),
