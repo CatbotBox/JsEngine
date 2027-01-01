@@ -243,6 +243,7 @@ export class SystemEmitter extends BodyEmitter {
                 this.inputUsed = true;
                 return INPUT_LOCAL;
             },
+            readResource: field => this.access.readField(pass, field),
             frameState: (nameHint, kind, initializer) => {
                 const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
                 this.frameStates.push({member, kind, initializer, nodeId: event.node.id});

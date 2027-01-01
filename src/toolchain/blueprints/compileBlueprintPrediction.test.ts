@@ -57,11 +57,13 @@ const FRAME_ONLY_NODES: readonly GraphNode[] = [
     ["entered", "physics.contactEntered"],
     ["stayed", "physics.contactStayed"],
     ["exited", "physics.contactExited"],
+    ["changed", "resource.changed", {field: "PhysicsSettings.contactHertz"}],
 ];
 const FRAME_ONLY_ADVICE: Readonly<Record<string, RegExp>> = {
     "ui.click": /UI events on this computer/,
     "physics.contactEntered": /handle contacts in a separate graph that is not predicted/,
     "physics.contactStayed": /handle contacts in a separate graph that is not predicted/,
+    "resource.changed": /compares a value with the one it saw a tick before.*react to the change in a graph that is not predicted/,
     "physics.contactExited": /handle contacts in a separate graph that is not predicted/,
 };
 const SECOND_ACTION_NODES: readonly string[] = ["input.actionInputAxis", "input.actionAxis"];
@@ -237,7 +239,7 @@ describe("predicted blueprint graphs", () => {
         expect(compileBlueprint(graphDocument(nodes, [["tick.then", "spawn.in"]], {}), {...catalog(), prefabRootComponents: undefined}, PATH).problems).toEqual([]);
     });
 
-    test("nodes that read this computer's keys, UI events or physics contacts are errors in a predicted graph, each pointing at what to use instead", () => {
+    test("nodes that read this computer's keys, UI events, physics contacts or changed values are errors in a predicted graph, each pointing at what to use instead", () => {
         for (const node of FRAME_ONLY_NODES) {
             const result = graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]]);
             expect(result.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: node[0], subject: "settings.predicted", severity: "error"}]);

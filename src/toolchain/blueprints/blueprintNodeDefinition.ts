@@ -8,7 +8,7 @@ import type {BlueprintPin} from "./blueprintPins";
 export type BlueprintPass = "begin" | "update";
 export type FieldUse = "read" | "write" | "add" | "resource" | "resourceWrite" | "resourceAdd" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
-export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts" | "sharedValues";
+export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts" | "sharedValues" | "valueChanges";
 
 export interface BlueprintFieldOwner {
     readonly name: string;
@@ -158,6 +158,7 @@ export interface StatementContext extends DataContext {
 export interface EventContext extends SystemContext {
     readonly settings: NodeSettings;
     input(): string;
+    readResource(field: BlueprintFieldReference): BlueprintExpression;
     frameState(nameHint: string, kind: FrameStateKind, initializer: string): string;
     frameValue(nameHint: string, type: string, initializer: string): string;
     rowEntity(): string;

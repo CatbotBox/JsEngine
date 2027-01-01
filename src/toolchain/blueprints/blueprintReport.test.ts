@@ -107,6 +107,8 @@ describe("blueprint report", () => {
         expect(entryTitled(reported, "Set Resource Field LocalPosition.xyz")).toBe(undefined);
         expect(entryTitled(reported, "Add To Resource Field PhysicsSettings.sleepingEnabled")).toBe(undefined);
         expect(entryTitled(reported, "Set Resource Field PhysicsSettings.sleepingEnabled")?.path).toEqual(["Fields", "Set Resource Field", "PhysicsSettings", "sleepingEnabled"]);
+        expect(entryTitled(reported, "Resource Changed LocalPosition.xyz")).toBe(undefined);
+        expect(entryTitled(reported, "Resource Changed PhysicsSettings.sleepingEnabled")?.path).toEqual(["Events", "Resource Changed", "PhysicsSettings", "sleepingEnabled"]);
         const sorted = [...reported.palette].sort((a, b) => compareText(a.category, b.category) || compareText(a.title, b.title));
         expect(reported.palette).toEqual(sorted);
     });

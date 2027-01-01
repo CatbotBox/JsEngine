@@ -27,6 +27,7 @@ const TALLY_SCRIPT = "scripts/tally.ts";
 const MAIN_SCENE = "scenes/main.scene.json";
 const OTHER_SCENE = "scenes/other.scene.json";
 const COLLECTOR = "Collector";
+const DISPLAY = "Display";
 const ARRIVED = "Arrived";
 const SCORE = "Score";
 const TALLY = "Tally";
@@ -37,6 +38,7 @@ const SECOND_START_POINTS = 5;
 const THIRD_START_POINTS = 6;
 const START_LIVES = 4;
 const LEAVE = true;
+const NO_DISPLAY = "no display";
 const OPEN_TIMEOUT_MS = 120_000;
 const RELOAD_TIMEOUT_MS = 120_000;
 const PLAY_TIMEOUT_MS = 20_000;
@@ -90,14 +92,32 @@ const COLLECTOR_GRAPH = graphText({
     ],
 });
 
+const DISPLAY_GRAPH = graphText({
+    name: DISPLAY,
+    after: ["CollectorSystem"],
+    variables: [{name: "shown", type: "number", default: 0}, {name: "changes", type: "number", default: 0}],
+    nodes: [
+        ["changed", "resource.changed", {field: `${SCORE}.points`}],
+        ["points", "resource.get", {field: `${SCORE}.points`}],
+        ["show", "variable.set", {variable: "shown"}],
+        ["count", "field.add", {field: `${DISPLAY}.changes`, value: 1}],
+    ],
+    links: [["changed.then", "show.in"], ["points.value", "show.value"], ["show.then", "count.in"]],
+});
+
 const FILES: Readonly<Record<string, string>> = {
     [MANIFEST]: JSON.stringify({name: "Resources", startScene: MAIN_SCENE, resources: [{type: SCORE, path: SCORE_ASSET}]}),
     [SCORE_ASSET]: scoreText(START_POINTS),
     [TALLY_SCRIPT]: tallySource(0),
     "blueprints/collector.blueprint.json": COLLECTOR_GRAPH,
-    [MAIN_SCENE]: sceneText({name: COLLECTOR, components: {Collector: {}}}),
+    "blueprints/display.blueprint.json": DISPLAY_GRAPH,
+    [MAIN_SCENE]: sceneText({id: 1, name: COLLECTOR, components: {Collector: {}}}, {id: 2, name: DISPLAY, components: {Display: {}}}),
     [OTHER_SCENE]: sceneText({name: ARRIVED, components: {LocalPosition: {xyz: [0, 0, 0]}}}),
 };
+
+function displayText(shown: unknown, changes: unknown): string {
+    return `${shown} after ${changes}`;
+}
 
 class ResourcePlay {
     private codeVersion = 0;
@@ -140,6 +160,13 @@ class ResourcePlay {
         return (await this.session.request({op: "listEntities"})).entities.find(entity => entity.name === name)?.entity;
     }
 
+    public async display(): Promise<string> {
+        const entity = await this.entityNamed(DISPLAY);
+        if (entity === undefined) return NO_DISPLAY;
+        const shown = (await this.session.request({op: "getEntity", entity})).components.find(component => component.typeName === DISPLAY)?.fields;
+        return displayText(shown?.shown, shown?.changes);
+    }
+
     public async leaveScene(): Promise<boolean> {
         const entity = await this.entityNamed(COLLECTOR);
         if (entity === undefined) return false;
@@ -155,13 +182,17 @@ async function verifyPlayReloadAndStop(play: ResourcePlay): Promise<void> {
     const tally = await play.fields(TALLY);
     expect(await play.points() === collected && tally.count === TALLIED, `a blueprint adds to a resource of an asset file, and to one a script declares and creates (${await play.points()}, ${tally.count})`);
     expect(tally.seenPoints === collected, `a script reads what the blueprint wrote (${tally.seenPoints})`);
+    expect(await play.display() === displayText(collected, 1), `Resource Changed ran once, with the value the other blueprint wrote in that tick (${await play.display()})`);
     expect(await play.reload(play.withChangedCode()), "changed code is loaded during Play");
+    expect(await play.display() === displayText(collected, 2), `it runs once more in the new code's first tick (${await play.display()})`);
     const reloaded = await play.fields(TALLY);
     expect(await play.points() === collected && reloaded.count === TALLIED && reloaded.version === 1, `both values are still there in the new code (${await play.points()}, ${JSON.stringify(reloaded)})`);
     await play.setMode("edit");
     expect(await play.points() === START_POINTS, `Stop gives the start value again (${await play.points()})`);
     expect(await messageOf(play.fields(TALLY)) !== "", "Stop removes the resource that the game created");
+    expect(await play.display() === displayText(0, 0), `and the display is as the scene has it (${await play.display()})`);
     await play.setMode("play");
+    expect(await play.display() === displayText(collected, 1), `in a second Play, Resource Changed runs again (${await play.display()})`);
     expect(await play.points() === collected && (await play.fields(TALLY)).count === TALLIED, `a second Play starts from the start values (${await play.points()})`);
 }
 
@@ -172,6 +203,7 @@ async function verifyChangedStartValues(play: ResourcePlay): Promise<void> {
     await play.setMode("play");
     expect(await play.reload({files: {[SCORE_ASSET]: scoreText(THIRD_START_POINTS)}, codeChanges: false}), "a new start value alone is loaded during Play");
     expect(await play.points() === THIRD_START_POINTS, `it replaces the running value (${await play.points()})`);
+    expect(await play.display() === displayText(THIRD_START_POINTS, 2), `and Resource Changed shows it (${await play.display()})`);
     expect(await play.reload({files: {[SCORE_ASSET]: scoreText(THIRD_START_POINTS, START_LIVES)}, codeChanges: true}), "a new field is loaded during Play");
     await play.setMode("edit");
     const {points, lives} = await play.fields(SCORE);

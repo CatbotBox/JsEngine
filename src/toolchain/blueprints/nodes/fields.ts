@@ -1,12 +1,17 @@
 import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
-import {VEC} from "../blueprintEngineNames";
+import {VALUE_CHANGE, VEC, VEC_CHANGE} from "../blueprintEngineNames";
+import {identifierFrom, lowerFirst, upperFirst} from "../blueprintNames";
 import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../blueprintPins";
 import type {BlueprintPin} from "../blueprintPins";
-import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, ModuleContext, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
+import type {BlueprintFieldReference, EventNodeDefinition, ExpressionNodeDefinition, FieldUse, ModuleContext, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 
 export type FieldChange = (context: ModuleContext, type: BlueprintValueType, target: string, value: string) => string;
 
 const FIELDS_CATEGORY = "Fields";
+const EVENTS_CATEGORY = "Events";
+const CHANGE_SUFFIX = "Change";
+const CHANGED_SUFFIX = "Changed";
+const RESOURCE_CHANGED_DESCRIPTION = "Runs in a tick that finds another value than the tick before, and in the first tick the graph runs. An entity that comes later reads the value in Begin.";
 const FIELD_SETTING = "field";
 const FIELD_SETTINGS: readonly string[] = [FIELD_SETTING];
 export const VALUE_PIN = "value";
@@ -96,4 +101,21 @@ function changeResourceNode(type: string, title: string, use: FieldUse, changeTe
 export const RESOURCE_SET_NODE = changeResourceNode("resource.set", "Set Resource Field", "resourceWrite", assignmentText);
 export const RESOURCE_ADD_NODE = changeResourceNode("resource.add", "Add To Resource Field", "resourceAdd", additionText);
 
-export const FIELD_NODES: readonly (ExpressionNodeDefinition | StatementNodeDefinition)[] = [FIELD_GET_NODE, FIELD_SET_NODE, FIELD_ADD_NODE, RESOURCE_GET_NODE, RESOURCE_SET_NODE, RESOURCE_ADD_NODE];
+export const RESOURCE_CHANGED_NODE: EventNodeDefinition = {
+    type: "resource.changed",
+    title: "Resource Changed",
+    category: EVENTS_CATEGORY,
+    description: RESOURCE_CHANGED_DESCRIPTION,
+    kind: "event",
+    pass: "update",
+    settings: FIELD_SETTINGS,
+    frameOnly: "valueChanges",
+    pins: setup => setup.field(FIELD_SETTING, "resource") === undefined ? undefined : [execOutput()],
+    emit: context => {
+        const field = context.settings.field(FIELD_SETTING), name = identifierFrom(`${lowerFirst(field.owner.name)}${upperFirst(field.key)}`);
+        const change = context.systemMember(`${name}${CHANGE_SUFFIX}`, `new ${context.value(isVector(field.type) ? VEC_CHANGE : VALUE_CHANGE)}()`);
+        return {kind: "flag", state: context.frameValue(`${name}${CHANGED_SUFFIX}`, "boolean", `${change}.sees(${context.readResource(field).text})`)};
+    },
+};
+
+export const FIELD_NODES: readonly (EventNodeDefinition | ExpressionNodeDefinition | StatementNodeDefinition)[] = [FIELD_GET_NODE, FIELD_SET_NODE, FIELD_ADD_NODE, RESOURCE_GET_NODE, RESOURCE_SET_NODE, RESOURCE_ADD_NODE, RESOURCE_CHANGED_NODE];
