@@ -7,6 +7,7 @@ import type {TileKind, TileSet} from "./tileSet";
 const RGBA_BYTES = 4;
 const ONE_FRAME = 1;
 const NO_EDGE = 0;
+const EVERY_EDGE = 15;
 const NEIGHBOURS = [{x: 0, y: -1, edge: 1}, {x: 1, y: 0, edge: 2}, {x: 0, y: 1, edge: 4}, {x: -1, y: 0, edge: 8}] as const;
 
 export interface AnimatedTile {
@@ -30,6 +31,10 @@ function continues(map: TileMap, kind: TileKind, column: number, row: number): b
 function pictureCellOf(map: TileMap, kind: TileKind, column: number, row: number): number {
     if (!kind.edges) return kind.cell;
     return kind.cell + NEIGHBOURS.reduce((edges, {x, y, edge}) => edges + (continues(map, kind, column + x, row + y) ? edge : NO_EDGE), NO_EDGE);
+}
+
+export function sampleCellOf({cell, edges}: TileKind): number {
+    return edges ? cell + EVERY_EDGE : cell;
 }
 
 export class TilePictures {

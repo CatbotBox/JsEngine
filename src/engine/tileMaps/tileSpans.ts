@@ -10,6 +10,11 @@ export interface TileSpan extends TilePlace {
     readonly length: number;
 }
 
+export interface ConnectedTiles {
+    readonly letter: string;
+    readonly spans: readonly TileSpan[];
+}
+
 const ONE_TILE = 1;
 
 export function tilesOnLine(from: TilePlace, to: TilePlace): TileSpan[] {

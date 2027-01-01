@@ -30,6 +30,8 @@ import type {
     EditorViewInfo,
     InstantiateEntitiesRequest,
     ListEntitiesResult,
+    PaintTilesRequest,
+    PaintTilesResult,
     SetFieldResult,
     SetFieldsResult,
     SetOthersSelectionRequest,
@@ -133,6 +135,7 @@ import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 import {StashRefresh} from "./stashRefresh";
 import type {StashTaken} from "./stashRefresh";
+import {TilesCommand} from "./tileUndo";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type WorkspaceTopic =
@@ -1113,6 +1116,15 @@ export class EditorWorkspace implements UndoContext {
             if (commands.length === 1) this.record(commands[0], coalesceKey);
             else if (commands.length > 1) this.record(new CompositeCommand(label, commands), coalesceKey);
             return result;
+        });
+    }
+
+    public paintTiles({entity, runs}: Pick<PaintTilesRequest, "entity" | "runs">, label: string, coalesceKey?: string): Promise<PaintTilesResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
+        return this.run(async () => {
+            const painted = await this.request({op: "paintTiles", entity, runs}), {replaced, sizeBefore} = painted;
+            if (replaced.length > 0 || sizeBefore !== undefined) this.record(new TilesCommand(label, this.refs.refOf(entity), replaced, sizeBefore), coalesceKey);
+            return painted;
         });
     }
 

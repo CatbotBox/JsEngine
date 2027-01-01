@@ -28,8 +28,8 @@ export function isSameRectangle(a: TileRectangle, b: TileRectangle): boolean {
 }
 
 export function rectangleAround(a: TileRectangle, b: TileRectangle): TileRectangle {
-    if (tileCountOf(a) === 0) return b;
     if (tileCountOf(b) === 0) return a;
+    if (tileCountOf(a) === 0) return b;
     const firstColumn = Math.min(a.firstColumn, b.firstColumn), firstRow = Math.min(a.firstRow, b.firstRow);
     return {
         firstColumn, firstRow,

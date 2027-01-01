@@ -7,7 +7,7 @@ export const GUEST_EDIT_REFUSED = `${READ_ONLY_GUEST_REASON}: you follow this se
 export const GUEST_JOINED_NOTICE = "You joined as a read-only guest: you see every edit as it happens, can chat and play the game locally, but cannot change the project";
 
 const GUEST_WRITING_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
-    "setField", "setFields", "addComponent", "removeComponent", "createEntity", "destroyEntity", "setEnabled", "renameEntity", "setParent", "renumberSubtree",
+    "setField", "setFields", "paintTiles", "addComponent", "removeComponent", "createEntity", "destroyEntity", "setEnabled", "renameEntity", "setParent", "renumberSubtree",
     "instantiateEntities", "revertPrefabInstance", "applyPrefabInstance", "updatePrefabInstances", "setResourceField", "addResource", "removeResource",
 ]);
 

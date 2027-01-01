@@ -128,6 +128,7 @@ import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter} from "./editorErrorReporter";
 import {editorWorldSnapshot, exportWorldSnapshot, importedEditSnapshot, requireOneRecordIdPerRecord, snapInterpolatedTransforms} from "./editorSnapshots";
 import type {EditorWorldSnapshot} from "./editorSnapshots";
+import {connectedTilesIn, paintTileMap, tilePaletteOf} from "./editorTileMaps";
 import {EmitterPreview} from "./emitterPreview";
 import {TweenPreview} from "./tweenPreview";
 import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS} from "./tweenPreviewEffects";
@@ -490,6 +491,12 @@ export class EditorWorldService {
             case "setFields":
                 await this.preloadForEdit(assetReferencesOfEdits(registry, request.edits));
                 return this.edit(request.edits.map(edit => edit.entity), () => ({values: assignFields(world, registry, this.assets, request.edits)}));
+            case "paintTiles":
+                return this.edit([request.entity], () => paintTileMap(world, request));
+            case "getConnectedTiles":
+                return connectedTilesIn(world, request);
+            case "getTilePalette":
+                return tilePaletteOf(world, request.entity);
             case "addComponent": {
                 const values = request.values ?? NO_VALUES;
                 await this.preloadForEdit(assetReferencesOf(registry, request.typeName, values));
