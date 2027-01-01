@@ -64,6 +64,9 @@ const NODES_BY_LINE_START: Readonly<Record<string, readonly (readonly [lineStart
     raycast: [
         ["if (this._probeCasts.", "probe"], ["const hit = ", "probe"], ["Vec.copy(row.", "stick"],
     ],
+    resources: [
+        ["Vec.addInto(this._physicsSettingsResource.", "lighten"], ["this._physicsSettingsResource.solverSubsteps ", "refine"], ["world.resources.get(PhysicsSettings).contactHertz ", "faster"],
+    ],
     scene: [
         ["loadScene(this.", "next"], ["this.world.", "leave"],
     ],

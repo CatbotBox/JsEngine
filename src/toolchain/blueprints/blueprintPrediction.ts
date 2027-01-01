@@ -26,8 +26,9 @@ const FRAME_ONLY_ADVICE: Readonly<Record<FrameOnlySource, string>> = {
     ui: "reacts to UI events on this computer, which neither the server nor a replayed tick can see; handle UI in a graph that is not predicted",
     contacts: "reacts to physics contacts, which the physics step reports once per frame and not once per predicted tick, so a replayed tick would see them again; handle contacts in a separate graph that is not predicted",
     casts: "reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted",
+    sharedValues: "changes a value the whole game shares, which is not set back when a tick is replayed, so a replayed tick would change it again; raise an event into a graph that is not predicted and change the value there",
 };
-const FRAME_ONLY_SEVERITIES: Readonly<Record<FrameOnlySource, BlueprintProblemSeverity>> = {keys: "error", ui: "error", contacts: "error", casts: "warning"};
+const FRAME_ONLY_SEVERITIES: Readonly<Record<FrameOnlySource, BlueprintProblemSeverity>> = {keys: "error", ui: "error", contacts: "error", casts: "warning", sharedValues: "error"};
 
 export function graphSystemGroupOf(settings: Pick<BlueprintSettings, "predicted">): BlueprintImport {
     return settings.predicted ? PREDICTED_SIMULATION_GROUP : BEFORE_TRANSLATION_GROUP;

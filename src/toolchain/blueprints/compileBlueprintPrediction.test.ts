@@ -248,6 +248,18 @@ describe("predicted blueprint graphs", () => {
         }
     });
 
+    test("changing a resource is an error in a predicted graph, also in its Begin, pointing at an event into another graph, while reading one is fine", () => {
+        const field = "PhysicsSettings.contactHertz";
+        for (const [type, event] of [["resource.set", "event.tick"], ["resource.add", "event.begin"]]) {
+            const nodes: GraphNode[] = [["when", event], ["change", type, {field, value: 1}]], links: GraphLink[] = [["when.then", "change.in"]];
+            const result = graph(nodes, links);
+            expect(result.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: "change", subject: "settings.predicted", severity: "error"}]);
+            expectMatches(result.problems[0].message, /a replayed tick would change it again; raise an event into a graph that is not predicted/);
+            expect(graph(nodes, links, {predicted: NOT_PREDICTED}).problems).toEqual([]);
+        }
+        expect(graph([["tick", "event.tick"], ["hertz", "resource.get", {field}], ["say", "debug.print"]], [["tick.then", "say.in"], ["hertz.value", "say.value"]]).problems).toEqual([]);
+    });
+
     test("a Raycast in a predicted graph is a warning that physics is read once per frame, and the graph still compiles; in any other graph it is no problem", () => {
         const result = graph(RAYCAST_NODES, RAYCAST_LINKS);
         expect(result.problems.map(({nodeId, subject, message, severity}) => ({nodeId, subject, message, severity}))).toEqual([

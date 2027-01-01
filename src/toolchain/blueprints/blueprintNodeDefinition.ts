@@ -6,9 +6,9 @@ import type {CustomEvent} from "./blueprintCustomEvents";
 import type {BlueprintPin} from "./blueprintPins";
 
 export type BlueprintPass = "begin" | "update";
-export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
+export type FieldUse = "read" | "write" | "add" | "resource" | "resourceWrite" | "resourceAdd" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
-export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts";
+export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts" | "sharedValues";
 
 export interface BlueprintFieldOwner {
     readonly name: string;

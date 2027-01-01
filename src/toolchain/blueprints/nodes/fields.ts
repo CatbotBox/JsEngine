@@ -4,6 +4,8 @@ import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../bluepr
 import type {BlueprintPin} from "../blueprintPins";
 import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, ModuleContext, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 
+export type FieldChange = (context: ModuleContext, type: BlueprintValueType, target: string, value: string) => string;
+
 const FIELDS_CATEGORY = "Fields";
 const FIELD_SETTING = "field";
 const FIELD_SETTINGS: readonly string[] = [FIELD_SETTING];
@@ -74,4 +76,24 @@ export const FIELD_ADD_NODE: StatementNodeDefinition = {
     emit: context => emitAdd(context, context.settings.field(FIELD_SETTING)),
 };
 
-export const FIELD_NODES: readonly (ExpressionNodeDefinition | StatementNodeDefinition)[] = [FIELD_GET_NODE, FIELD_SET_NODE, FIELD_ADD_NODE, RESOURCE_GET_NODE];
+function changeResourceNode(type: string, title: string, use: FieldUse, changeText: FieldChange): StatementNodeDefinition {
+    return {
+        type,
+        title,
+        category: FIELDS_CATEGORY,
+        kind: "statement",
+        settings: FIELD_SETTINGS,
+        frameOnly: "sharedValues",
+        pins: setup => writePins(setup.field(FIELD_SETTING, use)),
+        emit: context => {
+            const field = context.settings.field(FIELD_SETTING);
+            context.line(changeText(context, field.type, context.readField(field).text, context.input(VALUE_PIN).text));
+            context.exec(EXEC_THEN);
+        },
+    };
+}
+
+export const RESOURCE_SET_NODE = changeResourceNode("resource.set", "Set Resource Field", "resourceWrite", assignmentText);
+export const RESOURCE_ADD_NODE = changeResourceNode("resource.add", "Add To Resource Field", "resourceAdd", additionText);
+
+export const FIELD_NODES: readonly (ExpressionNodeDefinition | StatementNodeDefinition)[] = [FIELD_GET_NODE, FIELD_SET_NODE, FIELD_ADD_NODE, RESOURCE_GET_NODE, RESOURCE_SET_NODE, RESOURCE_ADD_NODE];

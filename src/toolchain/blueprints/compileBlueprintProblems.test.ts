@@ -93,6 +93,16 @@ const CASES: readonly ProblemCase[] = [
         expected: [{nodeId: "hertz", subject: "PhysicsSettings.contactHertz", message: /PhysicsSettings is a resource; read it with resource\.get/}],
     },
     {
+        problem: "a resource changed through field.set and a component through resource.set each point at the right nodes, and only numbers and vectors can be added to",
+        nodes: [["tick", "event.tick"], ["hertz", "field.set", {field: "PhysicsSettings.contactHertz", value: 1}], ["move", "resource.set", {field: "LocalPosition.xyz", value: [1, 0, 0]}], ["sleep", "resource.add", {field: "PhysicsSettings.sleepingEnabled"}]],
+        links: [["tick.then", "hertz.in"], ["hertz.then", "move.in"], ["move.then", "sleep.in"]],
+        expected: [
+            {nodeId: "hertz", subject: "PhysicsSettings.contactHertz", message: /PhysicsSettings is a resource; change it with resource\.set or resource\.add/},
+            {nodeId: "move", subject: "LocalPosition.xyz", message: /LocalPosition is a component; resource\.set changes resources, and field\.set and field\.add change the owner's components/},
+            {nodeId: "sleep", subject: "PhysicsSettings.sleepingEnabled", message: /resource\.add adds to number, integer, vec2, vec3 fields/},
+        ],
+    },
+    {
         problem: "a pending entity linked to anything but a structural node names the reading node",
         nodes: [["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab: SHOT_PATH}], ["nudge", "entity.setField", {field: "LocalPosition.xyz", value: [1, 0, 0]}], ["say", "debug.print"]],
         links: [["tick.then", "spawn.in"], ["spawn.then", "nudge.in"], ["spawn.spawned", "nudge.entity"], ["nudge.then", "say.in"], ["spawn.spawned", "say.value"]],

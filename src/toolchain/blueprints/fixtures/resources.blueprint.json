@@ -1,0 +1,114 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Tuner",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "seenHertz",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "lighten",
+      "type": "resource.add",
+      "at": [280, 0],
+      "values": {
+        "field": "PhysicsSettings.gravityUnitsPerSecondSquared",
+        "value": [0, 1, 0]
+      }
+    },
+    {
+      "id": "refine",
+      "type": "resource.set",
+      "at": [560, 0],
+      "values": {
+        "field": "PhysicsSettings.solverSubsteps",
+        "value": 6
+      }
+    },
+    {
+      "id": "call",
+      "type": "function.call",
+      "at": [840, 0],
+      "values": {
+        "function": "speedUp",
+        "by": 5
+      }
+    },
+    {
+      "id": "hertz",
+      "type": "resource.get",
+      "at": [1120, 0],
+      "values": {
+        "field": "PhysicsSettings.contactHertz"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "variable.set",
+      "at": [1400, 0],
+      "values": {
+        "variable": "seenHertz"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "lighten.in"],
+    ["lighten.then", "refine.in"],
+    ["refine.then", "call.in"],
+    ["call.then", "keep.in"],
+    ["hertz.value", "keep.value"]
+  ],
+  "functions": [
+    {
+      "name": "speedUp",
+      "exported": true,
+      "inputs": [
+        {
+          "name": "by",
+          "type": "number"
+        }
+      ],
+      "outputs": [],
+      "nodes": [
+        {
+          "id": "speedUpEntry",
+          "type": "function.entry",
+          "at": [0, 0],
+          "values": {}
+        },
+        {
+          "id": "faster",
+          "type": "resource.add",
+          "at": [280, 0],
+          "values": {
+            "field": "PhysicsSettings.contactHertz"
+          }
+        }
+      ],
+      "links": [
+        ["speedUpEntry.then", "faster.in"],
+        ["speedUpEntry.by", "faster.value"]
+      ]
+    }
+  ]
+}
