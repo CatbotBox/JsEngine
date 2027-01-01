@@ -1,6 +1,6 @@
 import {Resource} from "../core/resource";
 import {GamepadButton} from "./gamepadButton";
-import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection} from "./touchControlsGyro";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroMode} from "./touchControlsGyro";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
@@ -21,7 +21,7 @@ export class TouchControls extends Resource {
     public rightStickLabel = "";
     public buttons: TouchControlsButton[] = [];
     public opacity = DEFAULT_TOUCH_CONTROLS_OPACITY;
-    public gyroEnabled = false;
+    public gyroMode = TouchGyroMode.Off;
     public gyroFullTiltDegrees = DEFAULT_GYRO_FULL_TILT_DEGREES;
     public gyroDeadzoneDegrees = DEFAULT_GYRO_DEADZONE_DEGREES;
     public gyroXDirection = TouchGyroDirection.Normal;
@@ -29,6 +29,19 @@ export class TouchControls extends Resource {
     public placement = TouchControlsPlacement.Overlay;
     public reservedCssPx = FIT_RESERVED_TO_CONTROLS;
     private _tiltRecalibrations = 0;
+    private _concealed = false;
+
+    public get concealed(): boolean {
+        return this._concealed;
+    }
+
+    public conceal(): void {
+        this._concealed = true;
+    }
+
+    public reveal(): void {
+        this._concealed = false;
+    }
 
     public get tiltRecalibrations(): number {
         return this._tiltRecalibrations;

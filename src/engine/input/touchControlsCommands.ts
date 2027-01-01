@@ -7,6 +7,8 @@ export const TOUCH_CONTROLS_OPCODES = {
     remove: 2,
     switchedFromTouch: 3,
     recalibrateTilt: 4,
+    conceal: 5,
+    reveal: 6,
 } as const;
 
 export const SHOW_LAYOUT_FIELDS = {
@@ -14,7 +16,7 @@ export const SHOW_LAYOUT_FIELDS = {
     leftStick: 1,
     rightStick: 2,
     opacity: 3,
-    gyroEnabled: 4,
+    gyroMode: 4,
     gyroFullTiltDegrees: 5,
     gyroDeadzoneDegrees: 6,
     gyroXDirection: 7,

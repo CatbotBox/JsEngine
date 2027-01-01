@@ -42,6 +42,8 @@ export const TOUCH_CONTROLS_CLASSES = {
     tiltAboveStick: "jsengine-touch-tilt-above-stick",
     tiltOn: "jsengine-touch-tilt-on",
     tiltUnavailable: "jsengine-touch-tilt-unavailable",
+    tiltSteering: "jsengine-touch-tilt-steering",
+    concealed: "jsengine-touch-concealed",
     ...PAGE_NOTICE_CLASSES,
 } as const;
 
@@ -171,6 +173,13 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.45);
     pointer-events: none;
+}
+.${TOUCH_CONTROLS_CLASSES.root}.${TOUCH_CONTROLS_CLASSES.concealed},
+.${TOUCH_CONTROLS_CLASSES.tiltSteering} .${TOUCH_CONTROLS_CLASSES.leftStick},
+.${TOUCH_CONTROLS_CLASSES.tiltSteering} .${TOUCH_CONTROLS_CLASSES.leftStickZone},
+.${TOUCH_CONTROLS_CLASSES.tiltSteering} .${TOUCH_CONTROLS_CLASSES.lever},
+.${TOUCH_CONTROLS_CLASSES.tiltSteering} .${TOUCH_CONTROLS_CLASSES.leverZone} {
+    display: none;
 }
 ${PAGE_NOTICE_STYLE_SHEET}.${TOUCH_CONTROLS_CLASSES.stickLabel} {
     position: absolute;

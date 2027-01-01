@@ -23,9 +23,10 @@ const SETTINGS_FIELDS = ["musicVolumePercent", "effectsVolumePercent", "tiltSens
 interface Phone {
     lean(reading: {readonly beta: number, readonly gamma: number}, frames?: number): void;
     readonly tiltEvents: GamepadAxis[];
+    hasClass(className: string): boolean;
 }
 
-function phoneWithTiltOn(session: MarbleSession): Phone {
+function phoneSteering(session: MarbleSession): Phone {
     const {driver} = session, page = new FakePage(COARSE), tiltEvents: GamepadAxis[] = [];
     page.sensor = {};
     const overlay = installTouchControlsOverlay(page, {
@@ -35,9 +36,7 @@ function phoneWithTiltOn(session: MarbleSession): Phone {
         },
     });
     overlay.applyLayout(session.hostCommands.touchLayouts[session.hostCommands.touchLayouts.length - 1]);
-    let played = session.hostCommands.touchCommands.length;
-    const toggle = page.shownWithClass(TOUCH_CONTROLS_CLASSES.tilt)[0];
-    (toggle as FakeDomTarget).dispatch("click", {preventDefault: () => {}, stopPropagation: () => {}});
+    let played = session.hostCommands.touchCommands.findLastIndex(command => command.kind === "showLayout") + 1;
     const lean = (reading: {readonly beta: number, readonly gamma: number}, frames = FRAMES_PER_LEAN) => {
         for (const command of session.hostCommands.touchCommands.slice(played)) overlay.play(command);
         played = session.hostCommands.touchCommands.length;
@@ -45,7 +44,7 @@ function phoneWithTiltOn(session: MarbleSession): Phone {
         driver.step(frames);
     };
     lean(LEVEL_PHONE);
-    return {lean, tiltEvents};
+    return {lean, tiltEvents, hasClass: className => page.shownWithClass(TOUCH_CONTROLS_CLASSES.root)[0].classes.has(className)};
 }
 
 function focusedAndSettings(session: MarbleSession): string {
@@ -69,9 +68,10 @@ async function main(): Promise<void> {
     expect(await driver.titleLoaded(), "the game opens on the title");
     driver.connectTouchControls();
     driver.step(COMMAND_FRAMES);
-    const phone = phoneWithTiltOn(session);
+    const phone = phoneSteering(session);
 
-    log("--- the title menu and its settings with TILT on");
+    expect(phone.hasClass(TOUCH_CONTROLS_CLASSES.concealed), "the title menu shows no touch controls");
+    log("--- the title menu and its settings while the phone steers");
     leanEveryWay(session, phone, "the title menu");
     expect(phone.tiltEvents.includes(GamepadAxis.TiltY) && !phone.tiltEvents.includes(GamepadAxis.LeftY), "the phone reports tilt, not the stick");
     expect(lastInputDeviceOf(session.world) === InputDevice.Touch, "leaning counts as touch, so hints keep their touch texts");
@@ -87,12 +87,14 @@ async function main(): Promise<void> {
     driver.step(FRAMES_PER_LEAN);
     phone.lean(LEVEL_PHONE);
     phone.lean(LEANED_FORWARD);
+    expect(!phone.hasClass(TOUCH_CONTROLS_CLASSES.concealed) && phone.hasClass(TOUCH_CONTROLS_CLASSES.tiltSteering), "a level shows the pause button and no stick");
     expect(Math.abs(driver.state.tiltForwardRad) > STEADY_BOARD_RAD, `leaning the phone tilts the board (${driver.state.tiltForwardRad.toFixed(3)} rad)`);
     phone.lean(LEVEL_PHONE);
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();
     expect(driver.state.paused, "Start pauses");
     leanEveryWay(session, phone, "the pause menu");
+    expect(phone.hasClass(TOUCH_CONTROLS_CLASSES.concealed), "the pause menu shows no touch controls");
     phone.lean(LEANED_FORWARD);
     expect(driver.click(driver.button(MarbleMenuAction.Resume), PointerKind.Touch) && !driver.state.paused, "tapping Resume resumes");
     driver.step(COMMAND_FRAMES);

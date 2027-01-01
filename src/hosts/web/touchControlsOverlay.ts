@@ -3,6 +3,7 @@ import type {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
+import {TouchGyroMode} from "../../engine/input/touchControlsGyro";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
@@ -47,6 +48,7 @@ const CAPTURE: DomListenerOptions = {capture: true};
 const CAPTURE_PASSIVE: DomListenerOptions = {capture: true, passive: true};
 const CANCELABLE: DomListenerOptions = {passive: false};
 const SHOWN = true;
+const HIDDEN = false;
 const PRESSED = true;
 const RELEASED = false;
 const PREVENT_SCROLL = {preventScroll: true} as const;
@@ -56,11 +58,19 @@ const NO_LABEL = "";
 export const TILT_DENIED_TITLE = "Your browser is blocking tilt";
 export const TILT_NOT_ASKED_TITLE = "Your browser did not ask to allow tilt";
 export const TILT_HELP_APPLE = "Close the browser app completely, open the game again, press TILT and choose Allow.";
+export const TILT_HELP_APPLE_AUTOMATIC = "Close the browser app completely, open the game again, tap the screen and choose Allow.";
 export const TILT_HELP_ANDROID = "Tap the icon left of the address, then Permissions, Motion sensors, Allow. If it isn't there: browser menu, Settings, Site settings, Motion sensors. Then reload the page.";
 export const TILT_HELP_APPLE_PREFIX = "iPhone or iPad: ";
 export const TILT_HELP_ANDROID_PREFIX = "Android: ";
 export const TILT_BROWSER_ANSWER_PREFIX = "Browser answer: ";
 export const TILT_HELP_DISMISS = "OK";
+
+enum TiltPermission {
+    Unasked,
+    Asking,
+    Granted,
+    Denied,
+}
 
 enum AutoTouchState {
     NotTouched,
@@ -68,14 +78,14 @@ enum AutoTouchState {
     OtherInputSinceTouch,
 }
 
-function tiltHelpDetails(device: TouchDeviceKind): readonly string[] {
+function tiltHelpDetails(device: TouchDeviceKind, appleHelp: string): readonly string[] {
     switch (device) {
         case TouchDeviceKind.Apple:
-            return [TILT_HELP_APPLE];
+            return [appleHelp];
         case TouchDeviceKind.Android:
             return [TILT_HELP_ANDROID];
         case TouchDeviceKind.Unknown:
-            return [TILT_HELP_APPLE_PREFIX + TILT_HELP_APPLE, TILT_HELP_ANDROID_PREFIX + TILT_HELP_ANDROID];
+            return [TILT_HELP_APPLE_PREFIX + appleHelp, TILT_HELP_ANDROID_PREFIX + TILT_HELP_ANDROID];
     }
 }
 
@@ -164,6 +174,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tilt: TouchTiltToggle<E> | undefined = undefined;
     private readonly tiltOutput = new StickOutput(GamepadAxis.TiltX, GamepadAxis.TiltY);
     private tiltSending = false;
+    private tiltPermission = TiltPermission.Unasked;
+    private tiltUnusable = false;
+    private tiltHelpShown = false;
+    private concealed = false;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
     private tiltHelp: E | undefined = undefined;
@@ -175,6 +189,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     public install(): void {
         const {view, container} = this.page;
         view.addEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
+        view.addEventListener("touchend", this.onPagePress, CAPTURE_PASSIVE);
+        view.addEventListener("click", this.onPagePress, CAPTURE_PASSIVE);
         view.addEventListener("resize", this.onViewResize);
         view.addEventListener("orientationchange", this.onOrientationChange);
         container.addEventListener("focusout", this.onContainerFocusOut, CAPTURE);
@@ -185,6 +201,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.refresh();
         const {view, container} = this.page;
         view.removeEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
+        view.removeEventListener("touchend", this.onPagePress, CAPTURE_PASSIVE);
+        view.removeEventListener("click", this.onPagePress, CAPTURE_PASSIVE);
         view.removeEventListener("resize", this.onViewResize);
         view.removeEventListener("orientationchange", this.onOrientationChange);
         container.removeEventListener("focusout", this.onContainerFocusOut, CAPTURE);
@@ -206,6 +224,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case "recalibrateTilt":
                 this.recalibrateTilt();
                 return;
+            case "conceal":
+                this.conceal();
+                return;
+            case "reveal":
+                this.reveal();
+                return;
         }
     }
 
@@ -218,7 +242,19 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
 
     public removeLayout(): void {
         this.layout = undefined;
+        this.concealed = false;
         this.refresh();
+    }
+
+    public conceal(): void {
+        this.concealed = true;
+        this.releaseAll();
+        this.root?.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, SHOWN);
+    }
+
+    public reveal(): void {
+        this.concealed = false;
+        this.root?.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, HIDDEN);
     }
 
     public hideUntilTouch(): void {
@@ -290,6 +326,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             page.append(root, group);
         }
         this.root = root;
+        this.showSteering();
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, this.concealed);
         this.positionRoot(root, layout);
         page.mountOverlay(root);
     }
@@ -300,11 +338,35 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     private buildTilt(layout: TouchControlsLayout, root: E): void {
-        const sensor = this.page.orientationSensor();
-        if (!layout.gyro.enabled || sensor === undefined) return;
+        const {mode} = layout.gyro, sensor = this.page.orientationSensor();
+        this.tiltUnusable = mode === TouchGyroMode.Automatic && sensor === undefined;
+        if (mode === TouchGyroMode.Off || sensor === undefined) return;
         this.tilt = new TouchTiltToggle(this.page, sensor, layout.gyro, this);
-        this.page.append(root, this.tilt.element);
+        if (mode === TouchGyroMode.Button) this.page.append(root, this.tilt.element);
+        else this.startAutomaticTilt(this.tilt);
     }
+
+    private startAutomaticTilt(tilt: TouchTiltToggle<E>): void {
+        this.tiltUnusable = this.tiltPermission === TiltPermission.Denied;
+        if (this.tiltUnusable) return;
+        if (!tilt.needsAsking || this.tiltPermission === TiltPermission.Granted) tilt.steerByItself();
+        else this.tiltPermission = TiltPermission.Unasked;
+    }
+
+    private steersByItself(): boolean {
+        return this.layout?.gyro.mode === TouchGyroMode.Automatic;
+    }
+
+    private showSteering(): void {
+        this.root?.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltSteering, this.steersByItself() && !this.tiltUnusable);
+    }
+
+    private readonly onPagePress = (): void => {
+        const tilt = this.tilt;
+        if (tilt === undefined || !this.steersByItself() || !tilt.needsAsking || this.tiltPermission !== TiltPermission.Unasked) return;
+        this.tiltPermission = TiltPermission.Asking;
+        tilt.askThenSteer();
+    };
 
     private mountedNotice(content: PageNoticeContent, dismissText: string, onDismiss: () => void): E {
         const page = this.page;
@@ -535,7 +597,24 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.restoreFocus();
     }
 
+    public tiltGranted(): void {
+        this.tiltPermission = TiltPermission.Granted;
+    }
+
+    public tiltUnreadable(): void {
+        this.tiltUnusable = true;
+        this.showSteering();
+    }
+
+    private takeTiltBack(): void {
+        this.tiltUnusable = false;
+        this.closeTiltHelp();
+        for (const stick of this.sticks) if (stick.output === this.leftOutput) this.releaseStick(stick);
+        this.showSteering();
+    }
+
     public tilted(deflection: StickDeflection): void {
+        if (this.tiltUnusable) this.takeTiltBack();
         this.tiltSending = true;
         this.lastTilt.x = deflection.x;
         this.lastTilt.y = deflection.y;
@@ -550,10 +629,16 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     public tiltRefused(refusal: TiltRefusal, browserAnswer: string): void {
+        if (this.steersByItself()) {
+            this.tiltPermission = refusal === TiltRefusal.Denied ? TiltPermission.Denied : TiltPermission.Unasked;
+            this.tiltUnreadable();
+            if (this.tiltHelpShown) return;
+            this.tiltHelpShown = true;
+        }
         this.closeTiltHelp();
         this.tiltHelp = this.mountedNotice({
             title: refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE,
-            details: tiltHelpDetails(this.page.deviceKind()),
+            details: tiltHelpDetails(this.page.deviceKind(), this.steersByItself() ? TILT_HELP_APPLE_AUTOMATIC : TILT_HELP_APPLE),
             smallPrint: TILT_BROWSER_ANSWER_PREFIX + browserAnswer,
         }, TILT_HELP_DISMISS, () => this.closeTiltHelp());
         this.tiltHelp.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, SHOWN);

@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection, TouchGyroMode} from "../../../src/engine/input";
 import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
@@ -18,18 +18,19 @@ const TILT_TOLERANCE_RAD = 1e-6;
 const TERMINAL_MAIN = join(__dirname, "..", "..", "..", "demo", "marble", "generated", "main.terminal.ts");
 const TOUCH_WORD = /touch/i;
 const BESIDE_BUTTONS = 1;
+const ONLY_PAUSE = 1;
 
 function checkLayout(session: MarbleSession): void {
     log("--- the touch controls layout: a tilt stick, the phone's tilt, pause and restart");
     const controls = session.world.resources.tryGet(TouchControls);
     const buttons = controls?.buttons.map(button => button.button) ?? [];
-    expect(controls !== undefined && controls.leftStick && !controls.rightStick && controls.gyroEnabled,
+    expect(controls !== undefined && controls.leftStick && !controls.rightStick && controls.gyroMode === TouchGyroMode.Automatic,
         "the world has touch controls with a left stick and the phone's tilt turned on");
     expect(controls !== undefined && controls.gyroXDirection === TouchGyroDirection.Normal && controls.gyroYDirection === TouchGyroDirection.Normal && controls.gyroFullTiltDegrees > controls.gyroDeadzoneDegrees,
         `the tilt maps phone tilt onto board tilt the same way round (${controls?.gyroDeadzoneDegrees} to ${controls?.gyroFullTiltDegrees} degrees)`);
-    expect(buttons.includes(GamepadButton.Start) && buttons.includes(GamepadButton.North), "the touch buttons are pause (Start) and restart (North)");
+    expect(buttons.length === ONLY_PAUSE && buttons.includes(GamepadButton.Start), "the one touch button is pause (Start)");
     const layout = session.hostCommands.touchLayouts[session.hostCommands.touchLayouts.length - 1];
-    expect(layout !== undefined && layout.leftStick && layout.gyro.enabled && layout.buttons.length === buttons.length,
+    expect(layout !== undefined && layout.leftStick && layout.gyro.mode === TouchGyroMode.Automatic && layout.buttons.length === buttons.length,
         `the layout reaches the page host with the phone's tilt (${session.hostCommands.touchLayouts.length} layouts sent)`);
     expect(!TOUCH_WORD.test(readFileSync(TERMINAL_MAIN, "utf8")), "the terminal build has no touch controls");
 }
@@ -49,7 +50,7 @@ async function checkTouchPlay(session: MarbleSession): Promise<void> {
     expect(Math.abs(driver.state.tiltForwardRad - config.maxTiltRad) < TILT_TOLERANCE_RAD, `the touch stick pushed forward tilts the board fully forward (${driver.state.tiltForwardRad.toFixed(3)} rad)`);
     driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST, TOUCH_CONTROLS_PAD);
     driver.tapPad(GamepadButton.North, TOUCH_CONTROLS_PAD);
-    expect(driver.state.phase === MarblePhase.Loading && await driver.levelLoaded() && driver.state.elapsedMs === NO_TIME_MS, "the RESTART button restarts the level");
+    expect(driver.state.phase === MarblePhase.Loading && await driver.levelLoaded() && driver.state.elapsedMs === NO_TIME_MS, "a pad restart button restarts the level");
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();
     expect(driver.state.paused, "the PAUSE button pauses");

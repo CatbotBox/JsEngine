@@ -58,7 +58,7 @@ export {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT
 export {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls, TouchControlsButton} from "./touchControls"
 export {TouchControlsVisibility, touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility"
 export {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement, touchControlsPlacementSchemaMembers} from "./touchControlsPlacement"
-export {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, touchGyroDirectionSchemaMembers} from "./touchControlsGyro"
+export {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroMode, touchGyroModeSchemaMembers, touchGyroDirectionSchemaMembers} from "./touchControlsGyro"
 export {TouchStickStyle, touchStickStyleSchemaMembers} from "./touchControlsStickStyle"
 export {TouchControlsSystem} from "./touchControlsSystem"
 export {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems"

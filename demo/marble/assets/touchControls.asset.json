@@ -13,14 +13,10 @@
       {
         "button": "Start",
         "label": "PAUSE"
-      },
-      {
-        "button": "North",
-        "label": "RETRY"
       }
     ],
     "opacity": 0.5,
-    "gyroEnabled": true,
+    "gyroMode": "Automatic",
     "gyroFullTiltDegrees": 20,
     "gyroDeadzoneDegrees": 2,
     "gyroXDirection": "Normal",

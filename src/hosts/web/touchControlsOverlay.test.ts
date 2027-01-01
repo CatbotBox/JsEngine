@@ -5,7 +5,7 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
-import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES} from "../../engine/input/touchControlsGyro";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroMode} from "../../engine/input/touchControlsGyro";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
@@ -440,7 +440,7 @@ describe("TouchControlsOverlay focus", () => {
     });
 });
 
-const LEFT_GYRO = {gyro: gyroLayout({enabled: true})};
+const LEFT_GYRO = {gyro: gyroLayout({mode: TouchGyroMode.Button})};
 const NEUTRAL_BETA = 0;
 const NEUTRAL_GAMMA = 0;
 const PAST_FULL_DEGREES = 30;
@@ -452,10 +452,13 @@ async function settled(): Promise<void> {
 }
 
 class FakeSensor implements TouchOrientationSensor {
+    public asked = 0;
+
     public constructor(private readonly answer: string) {
     }
 
     public requestPermission(): Promise<string> {
+        this.asked++;
         return Promise.resolve(this.answer);
     }
 }
@@ -481,7 +484,7 @@ function tiltInstalled(sensor: TouchOrientationSensor = {}): TiltInstalled {
 }
 
 describe("TouchControlsOverlay tilt", () => {
-    test("the TILT toggle shows only when tilt is enabled and the page has orientation events", () => {
+    test("the TILT toggle shows only when tilt is by button and the page has orientation events", () => {
         const labels = [installed(LEFT_GYRO), installed({}, COARSE, {}), tiltInstalled()].map(({page}) => page.shownWithClass(CLASSES.tilt).map(({textContent}) => textContent));
         expect(labels).toEqual([[], [], [TILT_LABEL]]);
     });
@@ -538,9 +541,6 @@ describe("TouchControlsOverlay tilt", () => {
         ["a throw", () => { throw new TypeError("not available"); }, TILT_NOT_ASKED_TITLE, "TypeError"],
     ];
 
-    function noticeTexts(page: FakePage, className: string): (string | null)[] {
-        return page.shownWithClass(className).map(({textContent}) => textContent);
-    }
 
     for (const [name, requestPermission, title, browserAnswer] of UNGRANTED) {
         test(`after ${name}, readings turn tilt on and no help shows`, async () => {
@@ -747,5 +747,100 @@ describe("TouchControlsOverlay track levers", () => {
         overlay.applyLayout(touchLayout());
         expect(padEvents().slice(-2).map(event => event.type === "gamepadAxis" ? event.value : event)).toEqual([0, 0]);
         expect(page.shownWithClass(CLASSES.lever)).toEqual([]);
+    });
+});
+
+function noticeTexts(page: FakePage, className: string): (string | null)[] {
+    return page.shownWithClass(className).map(({textContent}) => textContent);
+}
+
+const AUTOMATIC = {gyro: gyroLayout({mode: TouchGyroMode.Automatic}), buttons: BUTTONS};
+
+interface AutomaticInstalled extends TiltInstalled {
+    press(): Promise<void>;
+    steering(): boolean;
+    noReadingsInTime(): void;
+    helpShown(): (string | null)[];
+}
+
+function automaticInstalled(sensor: TouchOrientationSensor = {}): AutomaticInstalled {
+    const result = installed(AUTOMATIC, COARSE, sensor), {page} = result;
+    return {
+        ...result,
+        tap: () => {},
+        tiltTo: (betaOffset, gammaOffset) => void page.view.dispatch("deviceorientation", {beta: NEUTRAL_BETA + betaOffset, gamma: NEUTRAL_GAMMA + gammaOffset}),
+        listening: () => page.view.listenersOf("deviceorientation").length > 0,
+        toggleHas: () => false,
+        press: async () => {
+            page.view.dispatch("touchend", {});
+            page.view.dispatch("click", {});
+            await settled();
+        },
+        steering: () => page.overlay!.classes.has(CLASSES.tiltSteering),
+        noReadingsInTime: () => page.runTimers(),
+        helpShown: () => noticeTexts(page, CLASSES.noticeTitle),
+    };
+}
+
+describe("TouchControlsOverlay automatic tilt", () => {
+    test("where no permission is needed it listens at once, with no stick and no TILT button, and steers", () => {
+        const {page, padEvents, tiltTo, listening, steering} = automaticInstalled();
+        expect([listening(), steering(), page.shownWithClass(CLASSES.tilt), page.pendingDelays()]).toEqual([true, true, [], [UNGRANTED_READING_WAIT_MS]]);
+        tiltTo(0, 0);
+        tiltTo(0, PAST_FULL_DEGREES);
+        expect([padEvents(), page.pendingDelays()]).toEqual([[axis(TiltX, 1)], []]);
+    });
+
+    test("where permission is needed it asks once, on the first press", async () => {
+        const sensor = new FakeSensor("granted"), {page, listening, steering, press} = automaticInstalled(sensor);
+        expect([sensor.asked, listening(), steering(), page.pendingDelays()]).toEqual([0, false, true, []]);
+        await press();
+        await press();
+        expect([sensor.asked, listening()]).toEqual([1, true]);
+    });
+
+    test("a refusal brings the stick back with the help, once", async () => {
+        const sensor = new FakeSensor("denied"), {steering, press, noReadingsInTime, helpShown, listening} = automaticInstalled(sensor);
+        await press();
+        noReadingsInTime();
+        expect([steering(), helpShown(), listening()]).toEqual([false, [TILT_DENIED_TITLE], false]);
+        await press();
+        expect(sensor.asked).toBe(1);
+    });
+
+    test("no readings in time brings the stick back without help, and late readings take it away again", () => {
+        const {page, padEvents, tiltTo, steering, noReadingsInTime, helpShown} = automaticInstalled();
+        noReadingsInTime();
+        expect([steering(), helpShown()]).toEqual([false, []]);
+        push(page.stick, FAR_PX);
+        tiltTo(0, 0);
+        expect([steering(), padEvents()]).toEqual([true, [axis(LeftX, 1), axis(LeftX, 0)]]);
+    });
+
+    test("a page without orientation events keeps the stick", () => {
+        const {page} = installed(AUTOMATIC);
+        expect([page.overlay!.classes.has(CLASSES.tiltSteering), page.stick !== undefined]).toEqual([false, true]);
+    });
+
+    test("concealing hides every control and keeps listening; the game's recalibration takes a new neutral", () => {
+        const {page, overlay, padEvents, tiltTo, listening} = automaticInstalled();
+        tiltTo(0, 0);
+        overlay.play({kind: "conceal"});
+        expect([page.overlay!.classes.has(CLASSES.concealed), listening()]).toEqual([true, true]);
+        overlay.play({kind: "reveal"});
+        overlay.play({kind: "recalibrateTilt"});
+        tiltTo(0, PAST_FULL_DEGREES);
+        expect([page.overlay!.classes.has(CLASSES.concealed), padEvents()]).toEqual([false, []]);
+        tiltTo(0, PAST_FULL_DEGREES + HALF_TILT_DEGREES);
+        expect(padEvents()).toEqual([axis(TiltX, HALF)]);
+    });
+
+    test("after another device took over, a touch starts tilt again without asking again", async () => {
+        const sensor = new FakeSensor("granted"), {page, overlay, listening, press} = automaticInstalled(sensor);
+        await press();
+        overlay.hideUntilTouch();
+        expect(listening()).toBe(false);
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect([listening(), sensor.asked]).toEqual([true, 1]);
     });
 });
