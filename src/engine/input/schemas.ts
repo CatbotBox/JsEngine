@@ -8,7 +8,7 @@ import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} f
 import {GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 import {TouchControls, TouchControlsButton} from "./touchControls";
-import {touchGyroDirectionSchemaMembers, touchGyroStickSchemaMembers} from "./touchControlsGyro";
+import {touchGyroDirectionSchemaMembers} from "./touchControlsGyro";
 import {touchControlsPlacementSchemaMembers} from "./touchControlsPlacement";
 import {touchStickStyleSchemaMembers} from "./touchControlsStickStyle";
 import {touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility";
@@ -77,7 +77,7 @@ function touchControlsSchema(): ResourceSchema<TouchControls> {
     };
     return resourceSchema(TouchControls, TOUCH_CONTROLS_RESOURCE_NAME).enum("visibility", touchControlsVisibilitySchemaMembers())
         .boolean("leftStick").enum("leftStickStyle", touchStickStyleSchemaMembers()).boolean("rightStick").string("leftStickLabel").string("rightStickLabel").list("buttons", button).number("opacity", FRACTION)
-        .enum("gyroStick", touchGyroStickSchemaMembers()).number("gyroFullTiltDegrees", NON_NEGATIVE_DEGREES).number("gyroDeadzoneDegrees", NON_NEGATIVE_DEGREES)
+        .boolean("gyroEnabled").number("gyroFullTiltDegrees", NON_NEGATIVE_DEGREES).number("gyroDeadzoneDegrees", NON_NEGATIVE_DEGREES)
         .enum("gyroXDirection", touchGyroDirectionSchemaMembers()).enum("gyroYDirection", touchGyroDirectionSchemaMembers())
         .enum("placement", touchControlsPlacementSchemaMembers()).number("reservedCssPx", NON_NEGATIVE_CSS_PX)
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build();

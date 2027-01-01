@@ -8,7 +8,7 @@ import {TOUCH_CONTROLS_CHANNEL_NAME} from "../../../src/engine/input";
 import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 import {readTouchControlsCommand} from "../../../src/engine/input/touchControlsCommandDecoding";
-import type {TouchControlsLayout} from "../../../src/engine/input/touchControlsCommandDecoding";
+import type {TouchControlsCommand, TouchControlsLayout} from "../../../src/engine/input/touchControlsCommandDecoding";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
@@ -43,6 +43,7 @@ export class MarbleHostCommandLog {
     public readonly busGains: BusGain[] = [];
     public readonly fullscreenRequests: boolean[] = [];
     public readonly touchLayouts: TouchControlsLayout[] = [];
+    public readonly touchCommands: TouchControlsCommand[] = [];
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly clipFiles = new Map<number, string>();
@@ -129,6 +130,7 @@ export class MarbleHostCommandLog {
 
     private readTouchControls(): void {
         const command = readTouchControlsCommand(this.reader);
+        this.touchCommands.push(command);
         if (command.kind === "showLayout") this.touchLayouts.push(command.layout);
     }
 

@@ -378,7 +378,7 @@ describe("editor snapshots", () => {
         expect(resources.find(resource => resource.typeName === "TouchControls")?.fields.map(field => [field.key, field.kind])).toEqual([
             ["visibility", "enum"], ["leftStick", "boolean"], ["leftStickStyle", "enum"], ["rightStick", "boolean"], ["leftStickLabel", "string"], ["rightStickLabel", "string"],
             ["buttons", "list"], ["opacity", "number"],
-            ["gyroStick", "enum"], ["gyroFullTiltDegrees", "number"], ["gyroDeadzoneDegrees", "number"], ["gyroXDirection", "enum"], ["gyroYDirection", "enum"],
+            ["gyroEnabled", "boolean"], ["gyroFullTiltDegrees", "number"], ["gyroDeadzoneDegrees", "number"], ["gyroXDirection", "enum"], ["gyroYDirection", "enum"],
             ["placement", "enum"], ["reservedCssPx", "number"]
         ]);
         expect(resources.find(resource => resource.typeName === "AudioMixer")?.fields.map(field => [field.key, field.kind])).toEqual([["volume", "number"], ["muted", "boolean"], ["buses", "list"]]);

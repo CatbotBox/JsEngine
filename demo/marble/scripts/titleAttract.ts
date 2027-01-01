@@ -1,4 +1,5 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {isTiltAxis} from "@jsengine/engine/input";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {UiFocus, UiOffset} from "@jsengine/engine/ui";
@@ -47,7 +48,7 @@ function wakesTitle(event: InputEvent, stickDeadzone: number): boolean {
         case "gamepadButton":
             return event.pressed;
         case "gamepadAxis":
-            return Math.abs(event.value) >= stickDeadzone;
+            return !isTiltAxis(event.axis) && Math.abs(event.value) >= stickDeadzone;
         default:
             return false;
     }

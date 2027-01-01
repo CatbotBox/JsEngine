@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection, TouchGyroStick} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection} from "../../../src/engine/input";
 import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
@@ -23,14 +23,14 @@ function checkLayout(session: MarbleSession): void {
     log("--- the touch controls layout: a tilt stick, the phone's tilt, pause and restart");
     const controls = session.world.resources.tryGet(TouchControls);
     const buttons = controls?.buttons.map(button => button.button) ?? [];
-    expect(controls !== undefined && controls.leftStick && !controls.rightStick && controls.gyroStick === TouchGyroStick.Left,
-        "the world has touch controls with a left stick and the phone's tilt driving that stick");
+    expect(controls !== undefined && controls.leftStick && !controls.rightStick && controls.gyroEnabled,
+        "the world has touch controls with a left stick and the phone's tilt turned on");
     expect(controls !== undefined && controls.gyroXDirection === TouchGyroDirection.Normal && controls.gyroYDirection === TouchGyroDirection.Normal && controls.gyroFullTiltDegrees > controls.gyroDeadzoneDegrees,
         `the tilt maps phone tilt onto board tilt the same way round (${controls?.gyroDeadzoneDegrees} to ${controls?.gyroFullTiltDegrees} degrees)`);
     expect(buttons.includes(GamepadButton.Start) && buttons.includes(GamepadButton.North), "the touch buttons are pause (Start) and restart (North)");
     const layout = session.hostCommands.touchLayouts[session.hostCommands.touchLayouts.length - 1];
-    expect(layout !== undefined && layout.leftStick && layout.gyro.stick === TouchGyroStick.Left && layout.buttons.length === buttons.length,
-        `the layout reaches the page host with the gyro stick (${session.hostCommands.touchLayouts.length} layouts sent)`);
+    expect(layout !== undefined && layout.leftStick && layout.gyro.enabled && layout.buttons.length === buttons.length,
+        `the layout reaches the page host with the phone's tilt (${session.hostCommands.touchLayouts.length} layouts sent)`);
     expect(!TOUCH_WORD.test(readFileSync(TERMINAL_MAIN, "utf8")), "the terminal build has no touch controls");
 }
 

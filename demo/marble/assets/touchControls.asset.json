@@ -20,7 +20,7 @@
       }
     ],
     "opacity": 0.5,
-    "gyroStick": "Left",
+    "gyroEnabled": true,
     "gyroFullTiltDegrees": 20,
     "gyroDeadzoneDegrees": 2,
     "gyroXDirection": "Normal",

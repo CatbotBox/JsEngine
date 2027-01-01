@@ -11,7 +11,7 @@
     "rightStickLabel": "",
     "buttons": [],
     "opacity": 0.5,
-    "gyroStick": "None",
+    "gyroEnabled": false,
     "gyroFullTiltDegrees": 25,
     "gyroDeadzoneDegrees": 3,
     "gyroXDirection": "Normal",

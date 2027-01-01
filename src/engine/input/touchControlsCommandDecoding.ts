@@ -2,8 +2,8 @@ import type {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 import type {GamepadButton} from "./gamepadButton";
 import {SHOW_LAYOUT_BUTTON_FIELDS, SHOW_LAYOUT_FIELDS, shownOfField, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
-import {isTouchGyroDirection, isTouchGyroStick} from "./touchControlsGyro";
-import type {TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {isTouchGyroDirection} from "./touchControlsGyro";
+import type {TouchGyroDirection} from "./touchControlsGyro";
 import {isTouchControlsPlacement} from "./touchControlsPlacement";
 import type {TouchControlsPlacement} from "./touchControlsPlacement";
 import {isTouchStickStyle} from "./touchControlsStickStyle";
@@ -17,7 +17,7 @@ export interface TouchControlsLayoutButton {
 }
 
 export interface TouchControlsGyroLayout {
-    readonly stick: TouchGyroStick;
+    readonly enabled: boolean;
     readonly fullTiltDegrees: number;
     readonly deadzoneDegrees: number;
     readonly xDirection: TouchGyroDirection;
@@ -41,7 +41,8 @@ export interface TouchControlsLayout {
 export type TouchControlsCommand =
     | {readonly kind: "showLayout"; readonly layout: TouchControlsLayout}
     | {readonly kind: "remove"}
-    | {readonly kind: "switchedFromTouch"};
+    | {readonly kind: "switchedFromTouch"}
+    | {readonly kind: "recalibrateTilt"};
 
 const FIRST_BUTTON = 0;
 
@@ -58,10 +59,8 @@ function readGyroDirection(reader: HostCommandReader, field: number): TouchGyroD
 }
 
 function readGyro(reader: HostCommandReader): TouchControlsGyroLayout {
-    const stick = reader.field(SHOW_LAYOUT_FIELDS.gyroStick);
-    if (!isTouchGyroStick(stick)) throw new Error(`readTouchControlsCommand: ${stick} is not a gyro stick`);
     return {
-        stick,
+        enabled: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.gyroEnabled)),
         fullTiltDegrees: reader.field(SHOW_LAYOUT_FIELDS.gyroFullTiltDegrees),
         deadzoneDegrees: reader.field(SHOW_LAYOUT_FIELDS.gyroDeadzoneDegrees),
         xDirection: readGyroDirection(reader, SHOW_LAYOUT_FIELDS.gyroXDirection),
@@ -104,6 +103,8 @@ export function readTouchControlsCommand(reader: HostCommandReader): TouchContro
             return {kind: "remove"};
         case TOUCH_CONTROLS_OPCODES.switchedFromTouch:
             return {kind: "switchedFromTouch"};
+        case TOUCH_CONTROLS_OPCODES.recalibrateTilt:
+            return {kind: "recalibrateTilt"};
         default:
             throw new Error(`readTouchControlsCommand: ${reader.opcode} is not a touch controls opcode`);
     }

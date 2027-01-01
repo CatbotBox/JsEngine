@@ -5,7 +5,7 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
-import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES} from "../../engine/input/touchControlsGyro";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchStickStyle} from "../../engine/input/touchControlsStickStyle";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
@@ -24,13 +24,11 @@ import {touchControlSizesOf} from "./touchControlsSizes";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import {LEVER_TRAVEL_FRACTION} from "./touchTrackLevers";
+import {CONTAINER_RECT, FakeElement, FakePage, LANDSCAPE, STICK_RECT} from "./testing/fakeTouchPage";
 import {NO_TILT_READINGS_LABEL, TILT_BLOCKED_LABEL, TILT_LABEL, TILT_ON_LABEL, UNGRANTED_READING_WAIT_MS} from "./touchTiltToggle";
 
 const STICK_RADIUS_PX = 50;
-const STICK_RECT: TouchOverlayRect = {left: 20, top: 300, width: 2 * STICK_RADIUS_PX, height: 2 * STICK_RADIUS_PX};
-const CONTAINER_RECT: TouchOverlayRect = {left: 0, top: 10, width: 640, height: 400};
 const LANDSCAPE_RECT: TouchOverlayRect = {left: 0, top: 0, width: 800, height: 400};
-const LANDSCAPE: TouchOverlaySize = {widthPx: 800, heightPx: 400};
 const PORTRAIT: TouchOverlaySize = {widthPx: 400, heightPx: 800};
 const RESERVED_PX = 140;
 const COLUMNS: ReservedTouchArea = {leftPx: RESERVED_PX, rightPx: RESERVED_PX, bottomPx: 0};
@@ -49,137 +47,11 @@ const COARSE = true;
 const FINE = false;
 const TOUCH = "touch";
 const MOUSE = "mouse";
-const {LeftX, LeftY, RightX, RightY} = GamepadAxis;
+const {LeftX, LeftY, RightX, RightY, TiltX, TiltY} = GamepadAxis;
 const {South, Start} = GamepadButton;
 const CLASSES = TOUCH_CONTROLS_CLASSES;
 const BUTTONS = [{button: South, label: "SOUTH"}, {button: Start, label: "START"}];
 const BESIDE: Partial<TouchControlsLayout> = {placement: TouchControlsPlacement.Beside, buttons: BUTTONS};
-
-class FakeElement extends FakeDomTarget implements TouchOverlayElement {
-    public readonly properties = new Map<string, string>();
-    public readonly classes = new Set<string>();
-    public readonly style = {setProperty: (name: string, value: string) => void this.properties.set(name, value)};
-    public readonly classList = {
-        toggle: (token: string, force = !this.classes.has(token)): boolean => {
-            if (force) this.classes.add(token);
-            else this.classes.delete(token);
-            return force;
-        },
-    };
-    public readonly children: FakeElement[] = [];
-    public readonly captures: number[] = [];
-    public className = "";
-    public textContent: string | null = null;
-    public removed = false;
-    public rect = STICK_RECT;
-
-    public remove(): void {
-        this.removed = true;
-    }
-
-    public setPointerCapture(pointerId: number): void {
-        this.captures.push(pointerId);
-    }
-
-    public getBoundingClientRect(): TouchOverlayRect {
-        return this.rect;
-    }
-
-    public withDescendants(): FakeElement[] {
-        return [this, ...this.children.flatMap(child => child.withDescendants())];
-    }
-}
-
-class FakeContainer extends FakeDomTarget {
-    public rect = CONTAINER_RECT;
-
-    public getBoundingClientRect(): TouchOverlayRect {
-        return this.rect;
-    }
-}
-
-class FakePage implements TouchOverlayPage<FakeElement> {
-    public readonly reservations: ReservedTouchArea[] = [];
-    public viewport: TouchOverlaySize = LANDSCAPE;
-    public insets: SafeAreaInsets = NO_SAFE_AREA_INSETS;
-    public readonly container = new FakeContainer();
-    public readonly view = new FakeDomTarget();
-    public readonly focuses: (TouchOverlayFocusOptions | undefined)[] = [];
-    public readonly canvas = {focus: (options?: TouchOverlayFocusOptions) => void this.focuses.push(options)};
-    public readonly mounted: FakeElement[] = [];
-    public readonly styleSheets: FakeElement[] = [];
-    public active: unknown = this.canvas;
-    public sensor: TouchOrientationSensor | undefined = undefined;
-    public device = TouchDeviceKind.Unknown;
-    public readonly timers = new Set<{readonly run: () => void; readonly delayMs: number}>();
-
-    public constructor(private readonly coarse: boolean) {
-        this.container.descendants.add(this.canvas);
-    }
-
-    public readonly createElement = (): FakeElement => new FakeElement();
-    public readonly createStyleSheet = (cssText: string): FakeElement => Object.assign(new FakeElement(), {textContent: cssText});
-    public readonly append = (parent: FakeElement, child: FakeElement): void => void parent.children.push(child);
-    public readonly mountOverlay = (root: FakeElement): void => void this.mounted.push(root);
-    public readonly mountStyleSheet = (sheet: FakeElement): void => void this.styleSheets.push(sheet);
-    public readonly activeElement = (): unknown => this.active;
-    public readonly primaryPointerIsCoarse = (): boolean => this.coarse;
-    public readonly orientationSensor = (): TouchOrientationSensor | undefined => this.sensor;
-    public readonly screenAngleDegrees = (): number => 0;
-    public readonly deviceKind = (): TouchDeviceKind => this.device;
-    public readonly startTimer = (run: () => void, delayMs: number): (() => void) => {
-        const timer = {run, delayMs};
-        this.timers.add(timer);
-        return () => void this.timers.delete(timer);
-    };
-
-    public pendingDelays(): number[] {
-        return [...this.timers].map(({delayMs}) => delayMs);
-    }
-
-    public runTimers(): void {
-        for (const timer of [...this.timers]) {
-            this.timers.delete(timer);
-            timer.run();
-        }
-    }
-    public readonly viewportSize = (): TouchOverlaySize => this.viewport;
-    public readonly safeAreaInsets = (): SafeAreaInsets => this.insets;
-
-    public reserveAroundContainer(area: ReservedTouchArea): void {
-        this.turnTo(this.viewport, area);
-        this.reservations.push(area);
-    }
-
-    public turnTo(viewport: TouchOverlaySize, reserved: ReservedTouchArea = this.reservations.at(-1) ?? NO_RESERVED_AREA): void {
-        this.viewport = viewport;
-        this.container.rect = {left: reserved.leftPx, top: 0, width: viewport.widthPx - reserved.leftPx - reserved.rightPx, height: viewport.heightPx - reserved.bottomPx};
-    }
-
-    public shownWithClass(className: string): FakeElement[] {
-        return this.mounted.filter(root => !root.removed).flatMap(root => root.withDescendants()).filter(element => element.className.split(" ").includes(className));
-    }
-
-    public get overlay(): FakeElement | undefined {
-        return this.shownWithClass(CLASSES.root)[0];
-    }
-
-    public get stick(): FakeElement {
-        return this.shownWithClass(CLASSES.stickZone)[0];
-    }
-
-    public get ring(): FakeElement {
-        return this.shownWithClass(CLASSES.stick)[0];
-    }
-
-    public get tilt(): FakeElement {
-        return this.shownWithClass(CLASSES.tilt)[0];
-    }
-
-    public button(label: string): FakeElement {
-        return this.shownWithClass(CLASSES.button).find(element => element.textContent === label)!;
-    }
-}
 
 class FakePointerEvent {
     public prevented = false;
@@ -568,7 +440,7 @@ describe("TouchControlsOverlay focus", () => {
     });
 });
 
-const LEFT_GYRO = {gyro: gyroLayout({stick: TouchGyroStick.Left})};
+const LEFT_GYRO = {gyro: gyroLayout({enabled: true})};
 const NEUTRAL_BETA = 0;
 const NEUTRAL_GAMMA = 0;
 const PAST_FULL_DEGREES = 30;
@@ -609,7 +481,7 @@ function tiltInstalled(sensor: TouchOrientationSensor = {}): TiltInstalled {
 }
 
 describe("TouchControlsOverlay tilt", () => {
-    test("the TILT toggle shows only when a stick is chosen for tilt and the page has orientation events", () => {
+    test("the TILT toggle shows only when tilt is enabled and the page has orientation events", () => {
         const labels = [installed(LEFT_GYRO), installed({}, COARSE, {}), tiltInstalled()].map(({page}) => page.shownWithClass(CLASSES.tilt).map(({textContent}) => textContent));
         expect(labels).toEqual([[], [], [TILT_LABEL]]);
     });
@@ -623,7 +495,7 @@ describe("TouchControlsOverlay tilt", () => {
         tiltTo(PAST_FULL_DEGREES, 0);
         tiltTo(HALF_TILT_DEGREES, 0);
         tap();
-        expect(padEvents()).toEqual([axis(LeftY, 1), axis(LeftY, HALF), axis(LeftY, 0)]);
+        expect(padEvents()).toEqual([axis(TiltY, 1), axis(TiltY, HALF), axis(TiltY, 0)]);
         expect([listening(), toggleHas(CLASSES.tiltOn)]).toEqual([false, false]);
     });
 
@@ -679,7 +551,7 @@ describe("TouchControlsOverlay tilt", () => {
             tiltTo(0, 0);
             expect([toggleHas(CLASSES.tiltOn), page.tilt.textContent, page.pendingDelays(), padEvents()]).toEqual([true, TILT_ON_LABEL, [], []]);
             tiltTo(PAST_FULL_DEGREES, 0);
-            expect([padEvents(), noticeTexts(page, CLASSES.noticeTitle)]).toEqual([[axis(LeftY, 1)], []]);
+            expect([padEvents(), noticeTexts(page, CLASSES.noticeTitle)]).toEqual([[axis(TiltY, 1)], []]);
         });
 
         test(`after ${name} and no readings, tilt stops listening and shows the help with the browser's answer; another tap asks again`, async () => {
@@ -770,9 +642,9 @@ describe("TouchControlsOverlay tilt", () => {
         tiltTo(0, PAST_FULL_DEGREES);
         push(page.stick, 0, -FAR_PX);
         tiltTo(PAST_FULL_DEGREES, 0);
-        expect(padEvents()).toEqual([axis(LeftX, 1), axis(LeftX, 0), axis(LeftY, -1)]);
+        expect(padEvents()).toEqual([axis(TiltX, 1), axis(TiltX, 0), axis(LeftY, -1)]);
         point(page.stick, "pointerup");
-        expect(padEvents().slice(3)).toEqual([axis(LeftY, 1)]);
+        expect(padEvents().slice(3)).toEqual([axis(LeftY, 0), axis(TiltY, 1)]);
     });
 
     test("turning tilt off while a finger holds the stick leaves the finger's value; lifting then centres", () => {
@@ -782,7 +654,7 @@ describe("TouchControlsOverlay tilt", () => {
         tiltTo(0, PAST_FULL_DEGREES);
         push(page.stick, FAR_PX);
         tap();
-        expect(padEvents()).toEqual([axis(LeftX, 1), axis(LeftX, 0), axis(LeftX, 1)]);
+        expect(padEvents()).toEqual([axis(TiltX, 1), axis(TiltX, 0), axis(LeftX, 1)]);
         point(page.stick, "pointerup");
         expect(padEvents().slice(-2)).toEqual([axis(LeftX, 1), axis(LeftX, 0)]);
     });
@@ -794,7 +666,17 @@ describe("TouchControlsOverlay tilt", () => {
         page.view.dispatch("orientationchange");
         tiltTo(PAST_FULL_DEGREES, 0);
         tiltTo(PAST_FULL_DEGREES + HALF_TILT_DEGREES, 0);
-        expect(padEvents()).toEqual([axis(LeftY, HALF)]);
+        expect(padEvents()).toEqual([axis(TiltY, HALF)]);
+    });
+
+    test("a recalibration asked by the game centres tilt at once and takes the next reading as neutral", () => {
+        const {overlay, padEvents, tap, tiltTo} = tiltInstalled();
+        tap();
+        tiltTo(0, 0);
+        tiltTo(0, PAST_FULL_DEGREES);
+        overlay.play({kind: "recalibrateTilt"});
+        tiltTo(0, PAST_FULL_DEGREES);
+        expect(padEvents()).toEqual([axis(TiltX, 1), axis(TiltX, 0)]);
     });
 
     test("removing the layout while tilting centres the stick and removes the orientation listener", () => {
@@ -803,7 +685,7 @@ describe("TouchControlsOverlay tilt", () => {
         tiltTo(0, 0);
         tiltTo(0, PAST_FULL_DEGREES);
         overlay.removeLayout();
-        expect([listening(), padEvents()]).toEqual([false, [axis(LeftX, 1), axis(LeftX, 0)]]);
+        expect([listening(), padEvents()]).toEqual([false, [axis(TiltX, 1), axis(TiltX, 0)]]);
     });
 
     test("tapping the toggle keeps the game's focus", () => {
