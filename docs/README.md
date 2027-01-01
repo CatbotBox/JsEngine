@@ -5,6 +5,7 @@ JsEngine is a TypeScript game engine. Its games run in a terminal, a browser or 
 ## Start here
 
 - [Your first game](start/first-game.md): make a small game step by step, and run it.
+- [Your first game with blueprints](start/first-game-blueprints.md): the same game without a script.
 
 ## Ideas
 

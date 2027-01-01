@@ -1,12 +1,20 @@
-import {Component, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, Component, System} from "@jsengine/engine/core";
 import {UiText} from "@jsengine/engine/ui";
-import {Score} from "./coins";
+import {CoinCollectingSystem, Score} from "./coins";
 
 export class ScoreText extends Component {
 }
 
 export class ScoreTextSystem extends System {
     private readonly _texts = this.createEntityQuery([ScoreText, UiText]);
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter() {
+        return [CoinCollectingSystem];
+    }
 
     onUpdate(): void {
         const score = this.world.resources.getOrCreate(Score);

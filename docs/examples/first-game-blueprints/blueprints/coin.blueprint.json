@@ -1,0 +1,146 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Coin",
+    "category": "First Game",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "value",
+      "type": "number",
+      "default": 1
+    }
+  ],
+  "settings": {
+    "after": ["PlayerMovementSystem"],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "touched",
+      "type": "flow.branch",
+      "at": [1680, 0],
+      "values": {}
+    },
+    {
+      "id": "score",
+      "type": "resource.add",
+      "at": [2040, 0],
+      "values": {
+        "field": "Score.points"
+      }
+    },
+    {
+      "id": "jump",
+      "type": "field.set",
+      "at": [2440, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "player",
+      "type": "query.first",
+      "at": [0, 160],
+      "values": {
+        "with": ["PlayerMovement", "LocalPosition"]
+      }
+    },
+    {
+      "id": "playerPlace",
+      "type": "entity.getField",
+      "at": [440, 260],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "ownPlace",
+      "type": "field.get",
+      "at": [440, 380],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "distance",
+      "type": "vec3.distance",
+      "at": [820, 280],
+      "values": {}
+    },
+    {
+      "id": "isNear",
+      "type": "math.lessOrEqual",
+      "at": [1100, 260],
+      "values": {
+        "b": 4
+      }
+    },
+    {
+      "id": "isTouched",
+      "type": "logic.and",
+      "at": [1380, 120],
+      "values": {}
+    },
+    {
+      "id": "value",
+      "type": "variable.get",
+      "at": [1680, 140],
+      "values": {
+        "variable": "value"
+      }
+    },
+    {
+      "id": "randomX",
+      "type": "math.randomNumber",
+      "at": [1680, 280],
+      "values": {
+        "min": -30,
+        "max": 30
+      }
+    },
+    {
+      "id": "randomY",
+      "type": "math.randomNumber",
+      "at": [1680, 420],
+      "values": {
+        "min": -18,
+        "max": 18
+      }
+    },
+    {
+      "id": "place",
+      "type": "vec3.make",
+      "at": [2040, 280],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["tick.then", "touched.in"],
+    ["player.entity", "playerPlace.entity"],
+    ["playerPlace.value", "distance.a"],
+    ["ownPlace.value", "distance.b"],
+    ["distance.distance", "isNear.a"],
+    ["player.found", "isTouched.a"],
+    ["isNear.result", "isTouched.b"],
+    ["isTouched.result", "touched.condition"],
+    ["touched.true", "score.in"],
+    ["value.value", "score.value"],
+    ["score.then", "jump.in"],
+    ["randomX.value", "place.x"],
+    ["randomY.value", "place.y"],
+    ["place.value", "jump.value"]
+  ],
+  "functions": []
+}

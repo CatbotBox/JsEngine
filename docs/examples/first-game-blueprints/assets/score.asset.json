@@ -1,0 +1,11 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "Score",
+  "schema": {
+    "points": "number"
+  },
+  "fields": {
+    "points": 0
+  }
+}
