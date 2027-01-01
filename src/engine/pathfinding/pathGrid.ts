@@ -56,6 +56,11 @@ export class PathGrid extends Component {
         this._sizes = [];
     }
 
+    public leaveGround(): void {
+        this._ground = undefined;
+        this._sizes = [];
+    }
+
     public groundChanged(minX: number, minY: number, maxX: number, maxY: number): void {
         for (const size of this._sizes) size.groundChanged(minX, minY, maxX, maxY);
     }

@@ -1,7 +1,8 @@
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {spriteImageRegion} from "../rendering/2d/spriteImageTransforms";
-import {CHUNK_TILES} from "./tileMap";
 import type {TileMap} from "./tileMap";
+import {PIECE_TILES} from "./tilePiece";
+import type {TilePiece} from "./tilePiece";
 import type {TileKind, TileSet} from "./tileSet";
 
 const RGBA_BYTES = 4;
@@ -17,20 +18,15 @@ export interface AnimatedTile {
     readonly firstCell: number;
 }
 
-export interface ChunkPicture {
+export interface PiecePicture {
     readonly version: number;
     readonly image: SpriteImage | undefined;
     readonly animated: readonly AnimatedTile[];
 }
 
-function continues(map: TileMap, kind: TileKind, column: number, row: number): boolean {
-    const cell = map.cellIn(column, row);
-    return cell < 0 || map.tileAt(cell) === kind;
-}
-
 function pictureCellOf(map: TileMap, kind: TileKind, column: number, row: number): number {
     if (!kind.edges) return kind.cell;
-    return kind.cell + NEIGHBOURS.reduce((edges, {x, y, edge}) => edges + (continues(map, kind, column + x, row + y) ? edge : NO_EDGE), NO_EDGE);
+    return kind.cell + NEIGHBOURS.reduce((edges, {x, y, edge}) => edges + (map.tileIn(column + x, row + y) === kind ? edge : NO_EDGE), NO_EDGE);
 }
 
 export function sampleCellOf({cell, edges}: TileKind): number {
@@ -54,26 +50,25 @@ export class TilePictures {
         return picture;
     }
 
-    public chunkOf(map: TileMap, chunkColumn: number, chunkRow: number): ChunkPicture {
-        const {tileWidthPx, tileHeightPx} = this.tileSet, left = chunkColumn * CHUNK_TILES, top = chunkRow * CHUNK_TILES, firstColumn = map.firstColumn + left, firstRow = map.firstRow + top;
-        const columns = Math.min(CHUNK_TILES, map.columns - left), rows = Math.min(CHUNK_TILES, map.rowCount - top);
-        const rowBytes = columns * tileWidthPx * RGBA_BYTES, rgba = new Uint8Array(rowBytes * rows * tileHeightPx), animated: AnimatedTile[] = [];
+    public pieceOf(map: TileMap, {column: pieceColumn, row: pieceRow, version}: TilePiece): PiecePicture {
+        const {tileWidthPx, tileHeightPx} = this.tileSet, firstColumn = pieceColumn * PIECE_TILES, firstRow = pieceRow * PIECE_TILES;
+        const rowBytes = PIECE_TILES * tileWidthPx * RGBA_BYTES, rgba = new Uint8Array(rowBytes * PIECE_TILES * tileHeightPx), animated: AnimatedTile[] = [];
         let isEmpty = true;
-        for (let row = 0; row < rows; row++) {
-            for (let column = 0; column < columns; column++) {
-                const kind = map.tileAt(map.cellIn(firstColumn + column, firstRow + row));
+        for (let row = 0; row < PIECE_TILES; row++) {
+            for (let column = 0; column < PIECE_TILES; column++) {
+                const kind = map.tileIn(firstColumn + column, firstRow + row);
                 if (kind === undefined) continue;
                 const cell = pictureCellOf(map, kind, firstColumn + column, firstRow + row);
                 if (kind.frames > ONE_FRAME) {
-                    animated.push({column: left + column, row: top + row, kind, firstCell: cell});
+                    animated.push({column: firstColumn + column, row: firstRow + row, kind, firstCell: cell});
                     continue;
                 }
                 isEmpty = false;
                 this.copyCell(cell, rgba, row * tileHeightPx * rowBytes + column * tileWidthPx * RGBA_BYTES, rowBytes);
             }
         }
-        const image = isEmpty ? undefined : SpriteImage.fromPixels(columns * tileWidthPx, rows * tileHeightPx, rgba, this.sheet.pixelsPerUnit);
-        return {version: map.chunkVersion(chunkRow * map.chunkColumns + chunkColumn), image, animated};
+        const image = isEmpty ? undefined : SpriteImage.fromPixels(PIECE_TILES * tileWidthPx, PIECE_TILES * tileHeightPx, rgba, this.sheet.pixelsPerUnit);
+        return {version, image, animated};
     }
 
     private copyCell(cell: number, rgba: Uint8Array, to: number, rowBytes: number): void {

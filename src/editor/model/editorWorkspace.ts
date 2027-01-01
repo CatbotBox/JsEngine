@@ -1134,11 +1134,11 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
-    public paintTiles(tiles: Omit<PaintTilesRequest, "op" | "size">, label: string, coalesceKey?: string): Promise<PaintTilesResult | undefined> {
+    public paintTiles(tiles: Omit<PaintTilesRequest, "op">, label: string, coalesceKey?: string): Promise<PaintTilesResult | undefined> {
         if (this.refusedForGuest()) return Promise.resolve(undefined);
         return this.run(async () => {
-            const painted = await this.request({op: "paintTiles", ...tiles}), {replaced, sizeBefore} = painted;
-            if (replaced.length > 0 || sizeBefore !== undefined) this.record(new TilesCommand(label, this.refs.refOf(tiles.entity), replaced, sizeBefore), coalesceKey);
+            const painted = await this.request({op: "paintTiles", ...tiles}), {replaced} = painted;
+            if (replaced.length > 0) this.record(new TilesCommand(label, this.refs.refOf(tiles.entity), replaced), coalesceKey);
             return painted;
         });
     }

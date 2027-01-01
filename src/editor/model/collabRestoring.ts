@@ -74,7 +74,7 @@ export function splitByWritten(path: string, diffed: readonly DiffedOperation[],
         }
         const split = splitPaint(op, inverse, others.flatMap(other => other.kind === "paintTiles" && other.target === op.target ? other.runs : []));
         if (split.known.op.runs.length > 0) known.push(split.known);
-        if (split.unknown.op.runs.length > 0 || split.unknown.op.size !== undefined) unknown.push(split.unknown);
+        if (split.unknown.op.runs.length > 0) unknown.push(split.unknown);
     }
     return {known, unknown};
 }

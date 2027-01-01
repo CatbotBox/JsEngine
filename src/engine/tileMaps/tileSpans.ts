@@ -1,5 +1,5 @@
-import {NO_CELL} from "./tileMap";
 import type {TileMap} from "./tileMap";
+import {cellOf, columnOfCell, PIECE_TILES, pieceAlong, rowOfCell} from "./tilePiece";
 
 export interface TilePlace {
     readonly column: number;
@@ -13,9 +13,11 @@ export interface TileSpan extends TilePlace {
 export interface ConnectedTiles {
     readonly letter: string;
     readonly spans: readonly TileSpan[];
+    readonly isTooLarge: boolean;
 }
 
 const ONE_TILE = 1;
+const NO_PIECE = -1;
 
 export function tilesOnLine(from: TilePlace, to: TilePlace): TileSpan[] {
     const spans: {column: number, readonly row: number, length: number}[] = [];
@@ -38,22 +40,55 @@ export function tilesInRectangle(corner: TilePlace, opposite: TilePlace): TileSp
     return Array.from({length: Math.abs(corner.row - opposite.row) + ONE_TILE}, (_, index) => ({column, row: top + index, length}));
 }
 
-export function connectedTiles(map: TileMap, {column, row}: TilePlace): TileSpan[] {
-    const start = map.cellIn(column, row);
-    if (start === NO_CELL) return [];
-    const {columns, rowCount} = map, letter = map.letterAt(start), reached = new Uint8Array(columns * rowCount), spans: TileSpan[] = [], open = [start];
-    const isOpen = (cell: number): boolean => reached[cell] === 0 && map.letterAt(cell) === letter;
+class ReachedTiles {
+    private readonly _pieces = new Map<number, Uint8Array>();
+    private _key = NO_PIECE;
+    private _latest: Uint8Array | undefined;
+
+    public has(column: number, row: number): boolean {
+        return this.pieceWith(column, row)?.[this.indexOf(column, row)] === 1;
+    }
+
+    public add(column: number, row: number): void {
+        let piece = this.pieceWith(column, row);
+        if (piece === undefined) this._pieces.set(this._key, piece = this._latest = new Uint8Array(PIECE_TILES * PIECE_TILES));
+        piece[this.indexOf(column, row)] = 1;
+    }
+
+    private pieceWith(column: number, row: number): Uint8Array | undefined {
+        const key = cellOf(pieceAlong(column), pieceAlong(row));
+        if (key !== this._key) this._latest = this._pieces.get(this._key = key);
+        return this._latest;
+    }
+
+    private indexOf(column: number, row: number): number {
+        return (row - pieceAlong(row) * PIECE_TILES) * PIECE_TILES + column - pieceAlong(column) * PIECE_TILES;
+    }
+}
+
+export function connectedTiles(map: TileMap, {column, row}: TilePlace, mostTiles = Infinity): ConnectedTiles {
+    const {firstColumn, firstRow, columns, rows} = map.extent, endColumn = firstColumn + columns, endRow = firstRow + rows, letter = map.letterIn(column, row);
+    const spans: TileSpan[] = [], reached = new ReachedTiles(), open = [cellOf(column, row)];
+    const isOpen = (x: number, y: number): boolean => x >= firstColumn && x < endColumn && y >= firstRow && y < endRow && !reached.has(x, y) && map.letterIn(x, y) === letter;
+    let tiles = 0;
     for (let cell = open.pop(); cell !== undefined; cell = open.pop()) {
-        if (!isOpen(cell)) continue;
-        const y = Math.floor(cell / columns), rowStart = y * columns, rowEnd = rowStart + columns;
-        let first = cell, end = cell + 1;
-        while (first > rowStart && isOpen(first - 1)) first--;
-        while (end < rowEnd && isOpen(end)) end++;
-        reached.fill(1, first, end);
-        spans.push({column: map.firstColumn + first - rowStart, row: map.firstRow + y, length: end - first});
-        for (const beside of [-columns, columns]) {
-            for (let next = first + beside; next < end + beside; next++) if (next >= 0 && next < reached.length && isOpen(next) && (next === first + beside || !isOpen(next - 1))) open.push(next);
+        const x = columnOfCell(cell), y = rowOfCell(cell);
+        if (!isOpen(x, y)) continue;
+        let first = x, end = x + 1;
+        while (isOpen(first - 1, y)) first--;
+        while (isOpen(end, y)) end++;
+        tiles += end - first;
+        if (tiles > mostTiles) return {letter, spans: [], isTooLarge: true};
+        for (let at = first; at < end; at++) reached.add(at, y);
+        spans.push({column: first, row: y, length: end - first});
+        for (const beside of [y - 1, y + 1]) {
+            let isJoined = false;
+            for (let at = first; at < end; at++) {
+                const isNext = isOpen(at, beside);
+                if (isNext && !isJoined) open.push(cellOf(at, beside));
+                isJoined = isNext;
+            }
         }
     }
-    return spans;
+    return {letter, spans, isTooLarge: false};
 }

@@ -27,8 +27,7 @@ const PIXELS_PER_UNIT_Y = 16;
 const BACKEND = "pixels";
 
 interface RockMap {
-    readonly rows: readonly string[];
-    readonly firstColumn: number;
+    readonly areas: readonly {readonly column: number, readonly row: number, readonly rows: readonly string[]}[];
 }
 
 class CavePainter {
@@ -80,20 +79,21 @@ async function verifyPainting(server: ProjectServer, folder: string): Promise<vo
     workspace.tilePaint.choose(CRATE);
     await painter.drag([3, 4], [6, 4]);
     const painted = await painter.map();
-    expect(painted.rows[4].slice(3, 7) === CRATE.repeat(4) && workspace.undo.undoLabel === "Paint Tiles", `a stroke over four tiles paints them (${painted.rows[4]}, undo: ${workspace.undo.undoLabel})`);
+    expect(painted.areas[0].rows[4].slice(3, 7) === CRATE.repeat(4) && workspace.undo.undoLabel === "Paint Tiles", `a stroke over four tiles paints them (${painted.areas[0].rows[4]}, undo: ${workspace.undo.undoLabel})`);
     project.commands.tiles.rectangle.runAlone();
     await painter.drag([1, 2], [-2, 3]);
     const grown = await painter.map();
-    expect(grown.firstColumn === -2 && grown.rows[2].startsWith(CRATE.repeat(4)), `a rectangle past the left edge enlarges the map there (first column ${grown.firstColumn}, ${grown.rows[2]})`);
+    const left = grown.areas.find(({column}) => column === -2);
+    expect(grown.areas.length === 2 && left?.row === 2 && left.rows.join() === "cc,cc" && grown.areas.at(-1)!.rows[2].startsWith("cc"), `a rectangle past the left edge adds its tiles there and moves none (${JSON.stringify(left)})`);
     await workspace.undoLast();
     await workspace.undoLast();
     const undone = await painter.map();
-    expect(JSON.stringify(undone) === JSON.stringify(before), "two undos give back the cave as it was, its size too");
+    expect(JSON.stringify(undone) === JSON.stringify(before), "two undos give back the cave as it was");
     await workspace.redoLast();
     await workspace.scenes.save();
     const saved = JSON.parse(readFileSync(join(folder, CAVE_SCENE), "utf8")) as {readonly entities: readonly {readonly name: string, readonly components: Record<string, RockMap>}[]};
-    const savedRows = saved.entities.find(({name}) => name === ROCK)!.components[TILE_MAP].rows;
-    expect(JSON.stringify(savedRows) === JSON.stringify(painted.rows), "redoing the stroke and saving writes its tiles to the scene file");
+    const savedRows = saved.entities.find(({name}) => name === ROCK)!.components[TILE_MAP].areas;
+    expect(JSON.stringify(savedRows) === JSON.stringify(painted.areas), "redoing the stroke and saving writes its tiles to the scene file");
     expect(served.problems().length === 0, `no errors (${JSON.stringify(served.problems())})`);
 }
 

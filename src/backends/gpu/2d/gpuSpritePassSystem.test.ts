@@ -11,8 +11,8 @@ import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
-import {TILE_MAP_SYSTEMS, TileKind, TileMap, TileSet} from "../../../engine/tileMaps";
-import {CHUNK_TILES} from "../../../engine/tileMaps/tileMap";
+import {TILE_MAP_SYSTEMS, tileArea, TileKind, TileMap, TileSet} from "../../../engine/tileMaps";
+import {PIECE_TILES} from "../../../engine/tileMaps/tilePiece";
 import {LocalPosition, LocalToWorld} from "../../../engine/translation";
 import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
@@ -267,13 +267,13 @@ describe("GpuSpritePassSystem", () => {
 
     test("a tile map has no gap where its pieces meet, at any zoom and between two pixels, and matches the CPU sprite pass", async () => {
         const image = SpriteImage.fromPatternSource({rows: ["RGBR", "GBRW", "WRGB", "BWRG"], palette: Object.entries({R: RED, G: GREEN, B: BLUE, W: WHITE}).map(([char, rgb]) => ({char, rgb})), pixelsPerUnit: 3});
-        const tileSet = Object.assign(new TileSet(), {image, tileWidthPx: 4, tileHeightPx: 4, tiles: [new TileKind()]}), pieceUnits = CHUNK_TILES * tileSet.tileWidthUnits, side = 2 * CHUNK_TILES;
+        const tileSet = Object.assign(new TileSet(), {image, tileWidthPx: 4, tileHeightPx: 4, tiles: [new TileKind()]}), pieceUnits = PIECE_TILES * tileSet.tileWidthUnits, side = 2 * PIECE_TILES;
         for (const [offset, unitPx] of [[0, 8], [0.06, 8], [0.17, 5], [0.31, 7], [0.5, 8], [0.5, 7], [0.94, 9]]) {
             const addTileMaps = (world: World): void => {
                 createSystems(world, TILE_MAP_SYSTEMS);
                 world.resources.get(PixelRenderSettings).pixelsPerScreenUnitX = unitPx;
             };
-            const map = Object.assign(new TileMap(), {tileSet, rows: Array.from({length: side}, () => "#".repeat(side))}), scene = [[map, new LocalToWorld(), new LocalPosition(offset - pieceUnits, offset - pieceUnits)]];
+            const map = Object.assign(new TileMap(), {tileSet, areas: [tileArea(Array.from({length: side}, () => "#".repeat(side)))]}), scene = [[map, new LocalToWorld(), new LocalPosition(offset - pieceUnits, offset - pieceUnits)]];
             const {device} = await drawnRig(scene, addTileMaps), gpu = emulateSpritePass(device);
             expect(instancesOf(lastInstances(device)).length).toBe(4);
             expect(largestDifference(gpu, rgbChannelsOf(cpuFrame(scene, addTileMaps))) <= COLOR_TOLERANCE).toBe(true);

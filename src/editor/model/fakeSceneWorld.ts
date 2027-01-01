@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {TileMap} from "../../engine/tileMaps/tileMap";
-import {paintTiles} from "../../engine/tileMaps/tilePainting";
+import {tileArea} from "../../engine/tileMaps/tileArea";
+import {MOST_TILES_PER_STROKE, paintTiles} from "../../engine/tileMaps/tilePainting";
 import {connectedTiles} from "../../engine/tileMaps/tileSpans";
 import type {EditorEntityBounds, EditorPaletteTile, EditorProjection, EditorRequest, EditorResult, EditorVec3, EditorViewInfo, EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import type {SceneViewId} from "../project/dockPanelIds";
@@ -36,7 +37,7 @@ export class FakeSceneWorld extends FakeInspectedWorld {
     private readonly tileMaps = new Map<Entity, TileMap>();
 
     public addTileMap(name: string, rows: string[]): {readonly entity: Entity, readonly map: TileMap} {
-        const map = Object.assign(new TileMap(), {rows}), entity = this.addInspected(name, [{typeName: TILE_MAP, fields: {tileSet: {path: "assets/tiles.asset.json"}}}]);
+        const map = Object.assign(new TileMap(), {areas: [tileArea(rows)]}), entity = this.addInspected(name, [{typeName: TILE_MAP, fields: {tileSet: {path: "assets/tiles.asset.json"}}}]);
         this.tileMaps.set(entity, map);
         return {entity, map};
     }
@@ -53,7 +54,7 @@ export class FakeSceneWorld extends FakeInspectedWorld {
             colliders: [],
             tileMaps: entities.flatMap(entity => {
                 const map = this.tileMaps.get(entity);
-                return map === undefined ? [] : [{entity, left: 0, top: 0, tileWidth: 1, tileHeight: 1, size: {firstColumn: map.firstColumn, firstRow: map.firstRow, columns: map.columns, rows: map.rowCount}, look: FIRST_LOOK}];
+                return map === undefined ? [] : [{entity, left: 0, top: 0, tileWidth: 1, tileHeight: 1, look: FIRST_LOOK}];
             }),
             sceneViews: [FAKE_SCENE_VIEW],
         };
@@ -69,11 +70,11 @@ export class FakeSceneWorld extends FakeInspectedWorld {
             case "pickEntities":
                 return {entities: this.hits};
             case "paintTiles":
-                return paintTiles(this.tileMaps.get(request.entity)!, request.runs, request);
+                return paintTiles(this.tileMaps.get(request.entity)!, request.runs, request.mostReplaced);
             case "getConnectedTiles": {
                 if (this.failsToConnectTiles) throw new Error("the world does not answer");
                 const map = this.tileMaps.get(request.entity)!;
-                return {letter: map.letterAt(map.cellIn(request.column, request.row)), spans: connectedTiles(map, request)};
+                return connectedTiles(map, request, MOST_TILES_PER_STROKE);
             }
             case "getTilePalette":
                 return {tiles: this.paletteTiles};

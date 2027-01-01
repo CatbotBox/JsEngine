@@ -2,6 +2,7 @@ import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
 import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {FieldSchema, StructFieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
+import {TileArea} from "./tileArea";
 import {TileCollider} from "./tileCollider";
 import {TileMap} from "./tileMap";
 import {TileKind, TileNumber, TileSet} from "./tileSet";
@@ -29,7 +30,7 @@ export const TILE_SET_SCHEMA_ENTRY: SchemaEntry = {
 
 export const TILE_MAP_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(TileMap, "TileMap").dataAsset("tileSet", TileSet, TILE_SET_TYPE_NAME).textLines("rows").integer("firstColumn").integer("firstRow").category(ENGINE_COMPONENT_CATEGORIES.rendering2d).build(),
+    build: () => componentSchema(TileMap, "TileMap").dataAsset("tileSet", TileSet, TILE_SET_TYPE_NAME).list("areas", {kind: "struct", typeName: "TileArea", fields: structFields<TileArea>().integer("column").integer("row").textLines("rows").build(), create: () => new TileArea()}).category(ENGINE_COMPONENT_CATEGORIES.rendering2d).build(),
 };
 
 export const TILE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
