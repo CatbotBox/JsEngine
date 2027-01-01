@@ -1,6 +1,7 @@
 import {isCollabFieldOperation} from "../project/collabProtocol";
-import type {CollabFieldEdit, CollabOperation} from "../project/collabProtocol";
+import type {CollabFieldEdit, CollabOperation, CollabPaintTiles} from "../project/collabProtocol";
 import type {DiffedOperation} from "./collabSceneDiff";
+import {isTileField, splitPaint, TILE_MAP_TYPE_NAME} from "./collabPaints";
 import {RESOURCES_RECORD, writeKey, writesOf} from "./collabWrites";
 import type {CollabWrite} from "./collabWrites";
 import {componentField, EXISTS_FIELD, PARENT_FIELD} from "./writtenFields";
@@ -9,6 +10,8 @@ export interface SplitOperations {
     readonly known: readonly DiffedOperation[];
     readonly unknown: readonly DiffedOperation[];
 }
+
+const NO_OPERATIONS: readonly CollabOperation[] = [];
 
 function fieldWrites(path: string, {target, typeName, key}: CollabFieldEdit): CollabWrite[] {
     return [{path, record: target, field: componentField(typeName, key)}, {path, record: target, field: typeName}];
@@ -52,9 +55,27 @@ function writesAnyOf(path: string, op: CollabOperation, keys: ReadonlySet<string
     return decidingWrites(path, op).some(write => keys.has(writeKey(write)));
 }
 
-export function splitByWritten(path: string, diffed: readonly DiffedOperation[], writtenKeys: ReadonlySet<string>): SplitOperations {
+function isReplaced(op: CollabPaintTiles, others: readonly CollabOperation[]): boolean {
+    return others.some(other => other.kind === "setFields" && other.edits.some(({target, typeName, key}) => target === op.target && isTileField(typeName, key))
+        || (other.kind === "addComponent" || other.kind === "removeComponent") && other.target === op.target && other.typeName === TILE_MAP_TYPE_NAME);
+}
+
+export function splitByWritten(path: string, diffed: readonly DiffedOperation[], writtenKeys: ReadonlySet<string>, others: readonly CollabOperation[] = NO_OPERATIONS): SplitOperations {
     const known: DiffedOperation[] = [], unknown: DiffedOperation[] = [];
-    for (const single of diffed.flatMap(singleDiffs)) (writesAnyOf(path, single.op, writtenKeys) ? known : unknown).push(single);
+    for (const single of diffed.flatMap(singleDiffs)) {
+        const {op, inverse} = single;
+        if (op.kind !== "paintTiles") {
+            (writesAnyOf(path, op, writtenKeys) ? known : unknown).push(single);
+            continue;
+        }
+        if (isReplaced(op, others)) {
+            known.push(single);
+            continue;
+        }
+        const split = splitPaint(op, inverse, others.flatMap(other => other.kind === "paintTiles" && other.target === op.target ? other.runs : []));
+        if (split.known.op.runs.length > 0) known.push(split.known);
+        unknown.push(split.unknown);
+    }
     return {known, unknown};
 }
 

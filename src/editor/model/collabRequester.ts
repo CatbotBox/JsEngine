@@ -6,12 +6,15 @@ import type {
     CreateEntityRequest,
     DestroyEntityRequest,
     EditorEntityDetails,
+    EditorFieldEdit,
     EditorRequest,
     EditorResourceDetails,
     EditorResult,
     EditorResultOf,
     InstantiateEntitiesRequest,
     InstantiateEntitiesResult,
+    PaintTilesRequest,
+    PaintTilesResult,
     PrefabOverridesResult,
     RemoveComponentRequest,
     RemoveResourceRequest,
@@ -33,11 +36,14 @@ import {
     mappedFieldValues,
     NO_INVERSE,
     onPath,
+    paintInverseOf,
     reparentInverseOf,
     sendableFields,
+    tileFieldsInverseOf,
     toRecordIds,
 } from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
+import {isTileField} from "./collabPaints";
 import {transformOf} from "./entityTransforms";
 import {isReadOnlyOp} from "./requestKinds";
 import {HOLDS_NO_ENTITIES, PARENT_TYPE_NAME} from "./undoStack";
@@ -95,6 +101,8 @@ export class CollabRequester implements EditorRequester {
         switch (request.op) {
             case "setFields":
                 return await this.setFields(request);
+            case "paintTiles":
+                return await this.paintTiles(request);
             case "setField":
                 return request.typeName === PARENT_TYPE_NAME
                     ? await this.reparented(request.entity, typeof request.value === "number" ? request.value as Entity : null, () => this.world.raw.request(request))
@@ -141,6 +149,7 @@ export class CollabRequester implements EditorRequester {
     private async setFields(request: SetFieldsRequest): Promise<SetFieldsResult> {
         const {records} = this.world;
         await records.ensure();
+        const inverses = await this.tileInverses(request.edits);
         const result = await this.world.raw.request(request);
         const byPath = new Map<string, CollabFieldEdit[]>();
         for (const edit of request.edits) {
@@ -151,12 +160,31 @@ export class CollabRequester implements EditorRequester {
             if (edits === undefined) byPath.set(ref.path, edits = []);
             edits.push({target: ref.recordId, typeName: edit.typeName, key: edit.key, value: mappedEntityRefs(edit.value, shape, toRecordIds(records, ref.path))});
         }
-        for (const [path, edits] of byPath) this.sink.sent(path, {kind: "setFields", edits}, NO_INVERSE);
+        for (const [path, edits] of byPath) this.sink.sent(path, {kind: "setFields", edits}, inverses.get(path) ?? NO_INVERSE);
         return result;
+    }
+
+    private async tileInverses(edits: readonly EditorFieldEdit[]): Promise<ReadonlyMap<string, readonly CollabPathedOperation[]>> {
+        const inverses = new Map<string, readonly CollabPathedOperation[]>(), tileEdits = edits.filter(({typeName, key}) => isTileField(typeName, key));
+        for (const path of new Set(tileEdits.flatMap(({entity}) => this.world.records.refOf(entity)?.path ?? []))) {
+            inverses.set(path, await tileFieldsInverseOf(this.world, path, tileEdits.filter(({entity}) => this.world.records.refOf(entity)?.path === path)));
+        }
+        return inverses;
+    }
+
+    private async paintTiles(request: PaintTilesRequest): Promise<PaintTilesResult> {
+        const {records, raw} = this.world, {entity, runs, size} = request;
+        await records.ensure();
+        const ref = records.refOf(entity), painted = await raw.request(request);
+        if (ref !== undefined && (painted.replaced.length > 0 || painted.sizeBefore !== undefined)) {
+            this.sink.sent(ref.path, {kind: "paintTiles", target: ref.recordId, runs, ...size === undefined ? {} : {size}}, paintInverseOf(ref.path, ref.recordId, painted));
+        }
+        return painted;
     }
 
     private async setField(request: SetFieldRequest): Promise<EditorResult> {
         const {records} = this.world;
+        if (isTileField(request.typeName, request.key)) return {value: (await this.setFields({op: "setFields", edits: [request]})).values[FIRST]};
         return await this.withTarget(request.entity, () => this.world.raw.request(request), target => {
             const path = records.pathOf(request.entity)!;
             const shape = this.world.entityShapes(request.typeName).get(request.key) ?? HOLDS_NO_ENTITIES;
