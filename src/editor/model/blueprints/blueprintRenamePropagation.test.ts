@@ -27,14 +27,36 @@ async function renameFixture() {
 }
 
 describe("renames reaching other blueprints on save", () => {
-    test("saving a renamed event edits the open blueprint that raises it as one undo step and rewrites the closed one on disk", async () => {
-        const {files, notices, editors, open, graph} = await renameFixture();
+    test("saving a renamed event edits the open blueprint that raises it as one undo step and saves it, and rewrites the closed one on disk", async () => {
+        const {files, notices, prompts, editors, open, graph} = await renameFixture();
         renameEvent(graph, "scored", "hit");
         expect([raised(open.fileState), files.text(SECOND_USER_PATH)?.includes("Mover.scored")]).toEqual(["Mover.scored", true]);
         expect(await graph.save()).toBe(true);
-        expect([raised(open.fileState), open.dirty, open.undo.depth, open.undo.undoLabel, files.text(USER_PATH)]).toEqual(["Mover.hit", true, 1, UPDATE_REFERENCES_LABEL, moverUserText()]);
-        expect(files.text(SECOND_USER_PATH)).toBe(moverUserText().replaceAll("Mover.scored", "Mover.hit"));
-        expect(notices.at(-1)).toBe(`info: Updated the names ${GRAPH_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}. Still to be saved: ${USER_PATH}`);
+        expect([raised(open.fileState), open.dirty, open.undo.depth, open.undo.undoLabel]).toEqual(["Mover.hit", false, 1, UPDATE_REFERENCES_LABEL]);
+        for (const path of [USER_PATH, SECOND_USER_PATH]) expect(files.text(path)).toBe(moverUserText().replaceAll("Mover.scored", "Mover.hit"));
+        expect([notices.at(-1), prompts.askedTitles]).toEqual([`info: Updated the names ${GRAPH_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}`, []]);
+        editors.dispose();
+    });
+
+    test("an open blueprint with unsaved edits takes the new name and stays unsaved, and the notice names it", async () => {
+        const {files, notices, editors, open, graph} = await renameFixture();
+        setLiteral(open, "add", "b", 3);
+        renameEvent(graph, "scored", "hit");
+        await graph.save();
+        expect([raised(open.fileState), open.dirty, files.text(USER_PATH)]).toEqual(["Mover.hit", true, moverUserText()]);
+        expect(notices.at(-1)?.endsWith(`. Still to be saved: ${USER_PATH}`)).toBe(true);
+        editors.dispose();
+    });
+
+    test("an open blueprint that changed on disk is not overwritten: it stays unsaved without a question, and the notices say so", async () => {
+        const {files, notices, prompts, editors, open, graph} = await renameFixture();
+        const theirs = `${moverUserText()}\n`;
+        files.files.set(USER_PATH, new TextEncoder().encode(theirs));
+        renameEvent(graph, "scored", "hit");
+        await graph.save();
+        expect([raised(open.fileState), open.dirty, files.text(USER_PATH), prompts.askedTitles]).toEqual(["Mover.hit", true, theirs, []]);
+        expect(notices.includes(`error: ${USER_PATH} was not saved: ${USER_PATH} changed on disk since it was loaded`)).toBe(true);
+        expect(notices.at(-1)?.endsWith(`. Still to be saved: ${USER_PATH}`)).toBe(true);
         editors.dispose();
     });
 
@@ -44,7 +66,7 @@ describe("renames reaching other blueprints on save", () => {
         await graph.save();
         await graph.undo.undo();
         await graph.save();
-        expect([raised(open.fileState), open.undo.depth, files.text(SECOND_USER_PATH)]).toEqual(["Mover.scored", 2, moverUserText()]);
+        expect([raised(open.fileState), open.undo.depth, open.dirty, files.text(USER_PATH), files.text(SECOND_USER_PATH)]).toEqual(["Mover.scored", 2, false, moverUserText(), moverUserText()]);
         editors.dispose();
     });
 
@@ -81,9 +103,10 @@ describe("renames reaching other blueprints on save", () => {
     test("Save All saves again a blueprint that a save made dirty after its turn had passed", async () => {
         const {files, editors, open, graph} = await renameFixture();
         expect(editors.paths).toEqual([USER_PATH, GRAPH_PATH]);
+        setLiteral(open, "add", "b", 3);
         renameEvent(graph, "scored", "hit");
         await editors.saveAll();
-        expect([editors.anyDirty, open.undo.depth, files.text(USER_PATH)]).toEqual([false, 1, open.text]);
+        expect([editors.anyDirty, open.undo.depth, files.text(USER_PATH)]).toEqual([false, 2, open.text]);
         expect(files.text(USER_PATH)?.includes("Mover.hit")).toBe(true);
         editors.dispose();
     });

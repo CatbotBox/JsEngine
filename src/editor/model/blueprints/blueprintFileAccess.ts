@@ -56,6 +56,13 @@ export async function readBlueprint(files: ProjectFileSystem, path: string): Pro
     return {state, text: blueprintJsonText(state), version};
 }
 
+export type BlueprintWrite = (host: BlueprintEditorHost, path: string, text: string) => Promise<BlueprintWriteOutcome>;
+
+export async function writeUnchangedBlueprint(host: BlueprintEditorHost, path: string, text: string): Promise<BlueprintWriteOutcome> {
+    await writeExpectingVersion(host.files(), host.fileVersions, path, text, host.fileVersions.of(path));
+    return "saved";
+}
+
 export async function writeBlueprint(host: BlueprintEditorHost, path: string, text: string): Promise<BlueprintWriteOutcome> {
     const files = host.files(), versions = host.fileVersions;
     try {
