@@ -1988,6 +1988,7 @@
         "Parent": {
           "entity": 76
         },
+        "UiOffset": {},
         "UiLayout": {
           "direction": "column",
           "paddingLeft": 1,

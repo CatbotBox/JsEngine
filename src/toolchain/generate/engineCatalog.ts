@@ -444,7 +444,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByCode: [particles.ParticleLayer],
         broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsMeshes}],
     },
-    {systems: tileMaps.TILE_MAP_SYSTEMS, broughtBy: [tileMaps.TILE_MAP_SCHEMA_ENTRY]},
+    {systems: tileMaps.TILE_MAP_SYSTEMS, broughtBy: [tileMaps.TILE_MAP_SCHEMA_ENTRY, tileMaps.TILE_SET_SCHEMA_ENTRY]},
     {systems: tileMaps.TILE_COLLIDER_SYSTEMS, broughtBy: [tileMaps.TILE_COLLIDER_SCHEMA_ENTRY]},
     {systems: pathfinding.TILE_PATH_SYSTEMS, broughtBy: [pathfinding.PATH_TILES_SCHEMA_ENTRY]},
     {systems: pathfinding.COLLIDER_PATH_SYSTEMS, broughtBy: [pathfinding.PATH_COLLIDERS_SCHEMA_ENTRY]},

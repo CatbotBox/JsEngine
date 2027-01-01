@@ -159,6 +159,7 @@
         "Parent": {
           "entity": 1
         },
+        "UiOffset": {},
         "UiLayout": {
           "direction": "column",
           "paddingLeft": 1,
