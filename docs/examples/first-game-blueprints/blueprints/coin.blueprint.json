@@ -24,19 +24,19 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [0, 0],
+      "at": [1118, -20],
       "values": {}
     },
     {
       "id": "touched",
       "type": "flow.branch",
-      "at": [1680, 0],
+      "at": [1380, -20],
       "values": {}
     },
     {
       "id": "score",
       "type": "resource.add",
-      "at": [2040, 0],
+      "at": [1610, -20],
       "values": {
         "field": "Score.points"
       }
@@ -44,7 +44,7 @@
     {
       "id": "jump",
       "type": "field.set",
-      "at": [2440, 0],
+      "at": [2458, -20],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -52,15 +52,15 @@
     {
       "id": "player",
       "type": "query.first",
-      "at": [0, 160],
+      "at": [0, 0],
       "values": {
-        "with": ["PlayerMovement", "LocalPosition"]
+        "with": ["PlayerMovement"]
       }
     },
     {
       "id": "playerPlace",
       "type": "entity.getField",
-      "at": [440, 260],
+      "at": [275, 90],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -68,7 +68,7 @@
     {
       "id": "ownPlace",
       "type": "field.get",
-      "at": [440, 380],
+      "at": [275, 200],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -76,13 +76,13 @@
     {
       "id": "distance",
       "type": "vec3.distance",
-      "at": [820, 280],
+      "at": [670, 130],
       "values": {}
     },
     {
       "id": "isNear",
-      "type": "math.lessOrEqual",
-      "at": [1100, 260],
+      "type": "math.less",
+      "at": [894, 130],
       "values": {
         "b": 4
       }
@@ -90,13 +90,13 @@
     {
       "id": "isTouched",
       "type": "logic.and",
-      "at": [1380, 120],
+      "at": [1118, 60],
       "values": {}
     },
     {
       "id": "value",
       "type": "variable.get",
-      "at": [1680, 140],
+      "at": [1380, 110],
       "values": {
         "variable": "value"
       }
@@ -104,7 +104,7 @@
     {
       "id": "randomX",
       "type": "math.randomNumber",
-      "at": [1680, 280],
+      "at": [2010, 60],
       "values": {
         "min": -30,
         "max": 30
@@ -113,7 +113,7 @@
     {
       "id": "randomY",
       "type": "math.randomNumber",
-      "at": [1680, 420],
+      "at": [2010, 170],
       "values": {
         "min": -18,
         "max": 18
@@ -122,7 +122,7 @@
     {
       "id": "place",
       "type": "vec3.make",
-      "at": [2040, 280],
+      "at": [2234, 80],
       "values": {}
     }
   ],

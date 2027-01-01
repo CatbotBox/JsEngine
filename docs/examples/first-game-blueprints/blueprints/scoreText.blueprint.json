@@ -18,7 +18,7 @@
     {
       "id": "changed",
       "type": "resource.changed",
-      "at": [0, 0],
+      "at": [596, 0],
       "values": {
         "field": "Score.points"
       }
@@ -26,7 +26,7 @@
     {
       "id": "points",
       "type": "resource.get",
-      "at": [0, 120],
+      "at": [0, 80],
       "values": {
         "field": "Score.points"
       }
@@ -34,7 +34,7 @@
     {
       "id": "text",
       "type": "text.join",
-      "at": [380, 120],
+      "at": [330, 80],
       "values": {
         "part0": "Score: "
       }
@@ -42,7 +42,7 @@
     {
       "id": "show",
       "type": "field.set",
-      "at": [740, 0],
+      "at": [914, 0],
       "values": {
         "field": "UiText.text"
       }
