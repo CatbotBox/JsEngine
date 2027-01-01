@@ -181,7 +181,7 @@ async function verifyCrashes(server: ProjectServer, folder: string): Promise<voi
         await verifyRestart(editor, CrashMode.EndsWorker, "Root 2", WORKER_ENDED_TEXT);
         await sleep(REPEATED_FAILURE_MS);
         await verifyRestart(editor, CrashMode.LoopsForever, "Root 3", HANG_TEXT);
-        await sleep(LONG_REQUEST_AFTERMATH_MS);
+        await sleep(Math.max(LONG_REQUEST_AFTERMATH_MS, REPEATED_FAILURE_MS));
         await verifyNewCodeWhileHanging(editor, {when: "as a game begins to hang", unsavedName: "Root 4", addedComponent: "AddedAtOnce", hangs: () => true});
         await sleep(REPEATED_FAILURE_MS);
         await verifyNewCodeWhileHanging(editor, {when: "after the hang is noticed", unsavedName: "Root 5", addedComponent: "AddedLater", hangs: () => session.trouble?.kind === "hangs"});
