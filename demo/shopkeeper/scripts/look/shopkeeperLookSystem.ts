@@ -5,7 +5,7 @@ import {Customer, CustomerMood, Shopkeeper, ShopSalePopup} from "../components";
 import {ShopCustomerSystem} from "../customerSystem";
 import {ShopActionSystem} from "../shopActionSystem";
 import {ShopSystem} from "../shopSystem";
-import {ShopConfig, ShopPhase, ShopState} from "../../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../../generated/resources";
 
 const SHOPKEEPERS = {write: {animator: SpriteAnimator}};
 const CUSTOMERS = {read: {customer: Customer}};

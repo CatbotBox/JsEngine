@@ -7,7 +7,7 @@ import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {TanksConfig} from "../generated/config";
+import {TanksConfig} from "../generated/resources";
 import {ArenaBlocks, NO_BLOCK} from "./arenaBlocks";
 import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, NO_PLAYER, POWER_UP_OVER, READY_TO_FIRE, Tank} from "./components";
 import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./directions";

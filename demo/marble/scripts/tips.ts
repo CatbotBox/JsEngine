@@ -11,8 +11,8 @@ import {MarbleFlowSystem} from "./marbleFlow";
 import {ConveyorBelt, FloorSurface, FloorSwitch, JumpPad, LATCHING_SWITCH_MS, Ramp, SurfaceKind, SweeperArm, SwitchGate} from "./pieceComponents";
 import {markTipSeen, tipSeen} from "./progress";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
-import type {MarbleTips, TipTexts} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
+import type {MarbleTips, TipTexts} from "../generated/resources";
 
 export const MarbleTip = {
     MovingPlatform: "movingPlatform",

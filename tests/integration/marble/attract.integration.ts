@@ -5,7 +5,7 @@ import {Vec} from "../../../src/engine/math";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
 import {formatHudText} from "../../../src/engine/ui";
-import {MarbleAttractRuns, MarblePhase} from "../../../demo/marble/generated/config";
+import {MarbleAttractRuns, MarblePhase} from "../../../demo/marble/generated/resources";
 import {attractPlaybackOf} from "../../../demo/marble/scripts/attractPlayback";
 import {AttractMarble} from "../../../demo/marble/scripts/components";
 import {GHOST_TRACK, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";

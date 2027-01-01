@@ -5,7 +5,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {UI_LOOKS, UI_TOGGLE_LOOKS, UiButtonTheme, uiLookOf, UiToggleTheme} from "@jsengine/engine/ui";
 import type {UiLook} from "@jsengine/engine/ui";
 import {UiCheckboxTheme} from "@jsengine/engine/ui/checkbox";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {MarbleLookPartSystem} from "./lookParts";
 
 const BUTTON_PADDING_COLUMNS = 1;

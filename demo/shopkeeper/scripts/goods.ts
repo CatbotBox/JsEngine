@@ -1,6 +1,6 @@
 import {CONFIG_FILE} from "./configFile";
-import {GoodsCount} from "../generated/config";
-import type {ShopConfig, ShopState} from "../generated/config";
+import {GoodsCount} from "../generated/resources";
+import type {ShopConfig, ShopState} from "../generated/resources";
 
 export const NO_ITEM = -1;
 

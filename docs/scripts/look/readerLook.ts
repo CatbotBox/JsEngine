@@ -3,8 +3,8 @@ import type {World} from "@jsengine/engine/core";
 import {LaunchParameters} from "@jsengine/engine/project";
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SideMenu} from "../shell/shellLayout";
-import {DocsColours} from "../../generated/config";
-import type {DocsPalette} from "../../generated/config";
+import {DocsColours} from "../../generated/resources";
+import type {DocsPalette} from "../../generated/resources";
 
 export type ReaderTheme = "dark" | "light";
 export type InkName = keyof DocsPalette;

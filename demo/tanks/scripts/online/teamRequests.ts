@@ -1,7 +1,7 @@
 import {choosesCoopMode, CoopRole, coopSessionOf} from "@jsengine/engine/coop";
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {TanksRun, TanksRunOptions} from "../../generated/config";
+import {TanksRun, TanksRunOptions} from "../../generated/resources";
 import {ModeChoice} from "./onlineComponents";
 
 export const HostedMode = {

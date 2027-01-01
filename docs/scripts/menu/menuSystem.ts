@@ -16,8 +16,8 @@ import {ReaderSystem} from "../shell/readerSystem";
 import {setShown} from "../shell/shellSize";
 import type {ShellKind} from "../shell/shellLayout";
 import type {ReaderPage} from "../text/pageTexts";
-import {DocsMenu} from "../../generated/config";
-import type {DocsPalette} from "../../generated/config";
+import {DocsMenu} from "../../generated/resources";
+import type {DocsPalette} from "../../generated/resources";
 
 const THEME_LABELS: Readonly<Record<ReaderTheme, string>> = {dark: "Dark colours", light: "Light colours"};
 const LISTED_HEADING_LEVEL = 2;

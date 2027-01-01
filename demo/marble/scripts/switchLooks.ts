@@ -8,7 +8,7 @@ import {channelMeshOr, switchChannelOf} from "./gates";
 import {FloorSwitch, LATCHING_SWITCH_MS, SwitchButton} from "./pieceComponents";
 import {richLooksShown} from "./looks/visuals";
 import {FloorSwitchSystem} from "./switches";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
 
 const EVEN = 2;
 const ODD = 1;

@@ -8,8 +8,8 @@ import {Ripple} from "./lookComponents";
 import type {Point} from "./partAssembler";
 import {PieceLookSystem} from "./pieceLookSystem";
 import {floorColorOf, richLooksShown, spawnVisual} from "./visuals";
-import {MarbleConfig} from "../../generated/config";
-import type {PieceLooks, RippleLook} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
+import type {PieceLooks, RippleLook} from "../../generated/resources";
 
 const EXPIRED_MS = 0;
 const WHOLE = 1;

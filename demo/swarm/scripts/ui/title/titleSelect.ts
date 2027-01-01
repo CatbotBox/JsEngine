@@ -13,7 +13,7 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmHighScoresSystem} from "../highScores/highScoresMenu";
 import {isHighScoresOpen} from "../highScores/highScoresState";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/resources";
 import {isConnectedClient} from "../../session";
 import {cycledOption} from "../../flow/runOptions";
 import {SwarmRunRequests} from "../../flow/runTransitions";

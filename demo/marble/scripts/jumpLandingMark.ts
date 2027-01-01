@@ -10,7 +10,7 @@ import {Marble} from "./components";
 import {JumpPadSystem} from "./jumpPads";
 import {JumpLandingMark} from "./pieceComponents";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {MarbleConfig, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
 
 const MARK_PREFAB_FIELD = "MarbleConfig.jumpPads.landingMarkPrefab";
 const HIDDEN = false;

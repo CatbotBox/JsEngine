@@ -6,7 +6,7 @@ import {json, NOT_FOUND, pageOf, row, ScriptedSite, text, unreachable} from "../
 import {isNameMenuOpen} from "../../../src/engine/leaderboards/menu";
 import type {PlatformSite} from "../../../src/engine/platform/platform";
 import {UiBox} from "../../../src/engine/ui";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore} from "../../../demo/swarm/scripts/progress/progress";
 import {PLAYER_NAME, shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";

@@ -1,6 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 
 export const NO_TIME_LEFT_MS = 0;
 

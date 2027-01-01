@@ -3,8 +3,8 @@ import {formatHudText} from "@jsengine/engine/ui";
 import {raceGhostRunOf} from "./ghostRun";
 import {secondsText} from "./levels";
 import {loadedSettingsOf} from "./loadedSettings";
-import {BannerTone} from "../generated/config";
-import type {MarbleConfig, MarbleState} from "../generated/config";
+import {BannerTone} from "../generated/resources";
+import type {MarbleConfig, MarbleState} from "../generated/resources";
 
 const NO_GHOST_MS = 0;
 

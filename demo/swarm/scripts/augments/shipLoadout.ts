@@ -3,7 +3,7 @@ import {Lifetime} from "@jsengine/engine/motion";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {Bullet} from "../combat/combatComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 
 const RAD_PER_DEGREE = Math.PI / 180;

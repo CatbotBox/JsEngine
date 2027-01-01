@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {PixelRenderSettings} from "@jsengine/backends/pixels";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 import {BoardPaletteSystem} from "../../scripts/boardPalette";
 import {Backdrop} from "../../scripts/components";
 

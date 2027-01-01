@@ -11,7 +11,7 @@ import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memory
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../terminalScreen";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
-import {TanksConfig, TanksState} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksState} from "../../../demo/tanks/generated/resources";
 import {DESTROYED, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import type {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";

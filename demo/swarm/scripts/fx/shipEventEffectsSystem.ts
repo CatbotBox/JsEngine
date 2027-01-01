@@ -7,7 +7,7 @@ import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {UNSEEN_COUNT} from "../componentConventions";
 import {Ship} from "../player/shipComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 import {isConnectedClient} from "../session";
 import {playBombSound} from "../audio/sounds";

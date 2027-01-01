@@ -2,7 +2,7 @@ import {AudioSystem} from "@jsengine/engine/audio";
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {particlesOf, ParticleSystem} from "@jsengine/engine/particles";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {fineArtOf} from "../art/tanksArt";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {burstEffect, shownEffectOf} from "./effects";

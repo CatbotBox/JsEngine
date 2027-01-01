@@ -12,7 +12,7 @@ import {startPixelsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/resources";
 import {generatedGpuPasses, generatedGpuSystems} from "../../../demo/tanks/generated/systems.gpu";
 import {generatedGpuSchemas} from "../../../demo/tanks/generated/schemas.gpu";
 import {tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";

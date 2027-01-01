@@ -1,6 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiLayout} from "@jsengine/engine/ui";
-import type {SwarmHudConfig} from "../../../generated/config";
+import type {SwarmHudConfig} from "../../../generated/resources";
 import {rowCount} from "../hud/hudTable";
 import {SwarmUiFit} from "../look/lookComponents";
 import {arrangedLayout, Arrangement} from "../look/panelLayout";

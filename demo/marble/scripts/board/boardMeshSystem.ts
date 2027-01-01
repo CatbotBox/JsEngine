@@ -7,7 +7,7 @@ import type {Material, Mesh} from "@jsengine/engine/rendering/3d";
 import {LocalToWorld, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Backdrop, PlainFloor, UNPAINTED_LEVEL_SET, Wall} from "../components";
 import {ConveyorBelt, FloorSurface, Ramp, SurfaceKind, SwitchGate} from "../pieceComponents";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 import {boardMeshesOf} from "./boardMeshes";
 import {FLOOR_KINDS, FloorKind} from "./boardPlan";
 import type {BoardBox, BoardHosts, FloorBox} from "./boardPlan";

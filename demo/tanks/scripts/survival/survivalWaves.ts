@@ -1,4 +1,4 @@
-import type {BotScaling, SurvivalArena, SurvivalConfig, WaveCurve} from "../../generated/config";
+import type {BotScaling, SurvivalArena, SurvivalConfig, WaveCurve} from "../../generated/resources";
 import {TANKS_CONFIG_FILE} from "../session";
 
 export const FIRST_WAVE = 0;

@@ -1,5 +1,5 @@
 import type {GoldRange} from "../../../../demo/shopkeeper/scripts/townFair";
-import type {GoodsCount} from "../../../../demo/shopkeeper/generated/config";
+import type {GoodsCount} from "../../../../demo/shopkeeper/generated/resources";
 import type {ItemView, ShopView, UpgradeView} from "../shopView";
 import {goldEarnedPerDay} from "./investment";
 import type {SalesLog} from "./salesLog";

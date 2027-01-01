@@ -4,7 +4,7 @@ import {ClientGhosts, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictionT
 import {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {Crate, isAlive, isExpired, isProtectedAt, Shell, Tank} from "../components";
 import {directionIndexOf} from "../directions";
 import {CrateEventsSystem} from "../fx/crateEventsSystem";

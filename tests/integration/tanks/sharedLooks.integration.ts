@@ -11,7 +11,7 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {MAX_WAIT_FRAMES, startTanks} from "../../support/tanks/onlineTanks";
 import type {TanksGame} from "../../support/tanks/onlineTanks";
 import {startTanksServer} from "../../support/tanks/tanksServer";
-import {ServerMode, TanksRun} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksRun} from "../../../demo/tanks/generated/resources";
 import {Crate} from "../../../demo/tanks/scripts/components";
 import {ArenaFloor} from "../../../demo/tanks/scripts/look/lookComponents";
 

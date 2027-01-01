@@ -7,7 +7,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {splitText} from "./ghostSplits";

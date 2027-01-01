@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, InterpolatedGhost, LagCompensatedPosition, lagCompensatedPositionOf, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../generated/config";
+import {TanksConfig} from "../generated/resources";
 import {ArenaBlocks, NO_BLOCK} from "./arenaBlocks";
 import {Crate, EXPIRED, isAlive, isExpired, isProtectedAt, Shell, Tank} from "./components";
 import {isConnectedClient} from "./session";

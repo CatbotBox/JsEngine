@@ -6,7 +6,7 @@ import {NO_WORD, NO_WORLD} from "../flow/inlineText";
 import type {LiveName} from "../text/exampleMarker";
 import {linkTargetOf, writtenTarget} from "../text/linkTarget";
 import {liveSpansOf} from "../text/liveSentence";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {isClassName, nameTarget} from "./classNames";
 
 export interface SentencePlan {

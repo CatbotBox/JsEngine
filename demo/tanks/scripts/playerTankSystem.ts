@@ -2,8 +2,8 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} fro
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
-import {TanksConfig, TanksState} from "../generated/config";
-import type {TankSpawnPoint} from "../generated/config";
+import {TanksConfig, TanksState} from "../generated/resources";
+import type {TankSpawnPoint} from "../generated/resources";
 import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, STANDARD_KIND, Tank} from "./components";
 import {isCoop, isServerHost, isVersus, playsCampaign, playsSurvival} from "./session";
 import {runsArena} from "./flow/runPhases";

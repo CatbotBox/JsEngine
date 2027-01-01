@@ -13,7 +13,7 @@ import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
 import {quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";
 import {EXTRA_FRAME, FRAME_MS, HELD_INTERMISSION_MS, LAST_LIFE, NO_KEYS, OCTANTS, RESTART_FRAMES, SAFE_LIVES, SETTLE_FRAMES, STICK_AT_REST, TERMINAL_SIZE, UNIT_DECIMALS} from "../../support/swarm/testConstants";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {AimMarker} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmAttractShip} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {SwarmArena} from "../../../demo/swarm/scripts/arena/arena";

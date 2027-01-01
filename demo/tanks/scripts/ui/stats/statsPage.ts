@@ -1,5 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {tanksProgressOf} from "../../progress/progress";
 import {TanksMenuAction} from "../menu/menuComponents";
 import type {MenuPageContent} from "../menu/menuPage";

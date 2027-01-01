@@ -12,7 +12,7 @@ import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {clickedComponent} from "./stepArrows";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

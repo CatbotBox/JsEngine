@@ -8,8 +8,8 @@ import {ShopSalePopup} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {flySprite, puffAt, Puff} from "./effects";
 import {listPriceOf} from "./goods";
-import {ShopConfig} from "../generated/config";
-import type {GoodsCount} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
+import type {GoodsCount} from "../generated/resources";
 
 const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
 const PLAIN_SALE = false;

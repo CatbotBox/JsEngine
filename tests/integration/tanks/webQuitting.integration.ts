@@ -6,7 +6,7 @@ import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCom
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import type {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {TanksPhase} from "../../../demo/tanks/generated/config";
+import {TanksPhase} from "../../../demo/tanks/generated/resources";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {menuButtonOf} from "../../support/tanks/menuPointer";

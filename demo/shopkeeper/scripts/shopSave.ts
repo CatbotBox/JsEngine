@@ -11,8 +11,8 @@ import type {ShopRecordBook} from "./shopRecords";
 import {NO_SPECIAL} from "./specialDays";
 import {isFairKnown} from "./townFair";
 import {wantsGoods} from "./visitForms";
-import {ShopConfig, ShopPeople, ShopPhase, ShopRunOptions, ShopState, VisitForm, Wince} from "../generated/config";
-import type {GoodsCount, Visit} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopRunOptions, ShopState, VisitForm, Wince} from "../generated/resources";
+import type {GoodsCount, Visit} from "../generated/resources";
 
 const FAIR_VERSION = 10;
 const PEOPLE_COACHING_VERSION = 2;

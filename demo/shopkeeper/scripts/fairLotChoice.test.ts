@@ -1,7 +1,7 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {LotRow} from "./components";
 import {changedChoice, openingChoiceOf, reachOf} from "./fairLotChoice";
-import {FairCrowd, FairLot, LastYearPrices, PaidRange, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState} from "../generated/config";
+import {FairCrowd, FairLot, LastYearPrices, PaidRange, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
 
 const FAIR_DAY = 11;
 const POTION = 0;

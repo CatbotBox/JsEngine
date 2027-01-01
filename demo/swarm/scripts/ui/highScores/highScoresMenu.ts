@@ -8,7 +8,7 @@ import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {UiEvents, UiFocus, UiRect, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue, MenuStep} from "@jsengine/engine/ui/gameMenu";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/resources";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {playUiConfirmSound} from "../../audio/cueSounds";

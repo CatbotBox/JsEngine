@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {wrappedIndex} from "@jsengine/engine/math";
-import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
+import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/resources";
 import {difficultyAt} from "../../campaign";
 import {reachedStagesOn} from "../../progress/campaignProgress";
 import {tanksProgressOf} from "../../progress/progress";

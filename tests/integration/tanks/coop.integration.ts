@@ -20,7 +20,7 @@ import {startTanksServer} from "../../support/tanks/tanksServer";
 import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
 import type {TanksServer} from "../../support/tanks/tanksServer";
 import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
-import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/resources";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import {BOT_OWNER, isAlive, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";

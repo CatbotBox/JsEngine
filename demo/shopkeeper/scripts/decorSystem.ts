@@ -3,7 +3,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {ShopDecorPiece} from "./components";
 import {chosenDecorOf} from "./shopDecor";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 
 const PIECES = {write: {piece: ShopDecorPiece, sprite: Sprite}};
 const SHOWN = 1;

@@ -1,5 +1,5 @@
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import type {ScoringConfig, StageConfig} from "../../generated/config";
+import type {ScoringConfig, StageConfig} from "../../generated/resources";
 
 const NO_POINTS = 0;
 

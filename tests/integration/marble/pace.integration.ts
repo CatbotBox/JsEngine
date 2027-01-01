@@ -2,7 +2,7 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld} from "../../../src/engine/core";
 import {NO_COVERED_SCREEN_EDGES, ScreenSafeArea, TextColor} from "../../../src/engine/rendering";
 import {formatHudText, UiText} from "../../../src/engine/ui";
-import {MarbleMarathon, MarbleMedal} from "../../../demo/marble/generated/config";
+import {MarbleMarathon, MarbleMedal} from "../../../demo/marble/generated/resources";
 import {GemCountText, MedalPaceText} from "../../../demo/marble/scripts/components";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {medalTimeMs} from "../../../demo/marble/scripts/progress";

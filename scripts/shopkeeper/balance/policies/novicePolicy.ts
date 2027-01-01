@@ -1,6 +1,6 @@
 import type {RandomSource} from "../../../../src/engine/math";
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
-import {VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {VisitForm} from "../../../../demo/shopkeeper/generated/resources";
 import {favouriteLot} from "./fairLots";
 import type {LotPlan} from "./fairLots";
 import {ACCEPT, askFor, REFUSE, suggest} from "./shopPolicy";

@@ -1,6 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import type {RenderMesh} from "@jsengine/engine/rendering/3d";
-import type {MarbleConfig, PieceLookMeshes, PieceLooks} from "../../generated/config";
+import type {MarbleConfig, PieceLookMeshes, PieceLooks} from "../../generated/resources";
 import {PartAssembler} from "./partAssembler";
 import type {Point} from "./partAssembler";
 import type {SizedMeshes} from "./partLayouts";

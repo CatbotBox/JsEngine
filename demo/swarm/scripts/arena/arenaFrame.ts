@@ -8,7 +8,7 @@ import {SwarmArenaFrame} from "./arenaComponents";
 import {ShipContactSystem} from "../combat/shipContactSystem";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {isScreenUpright} from "../ui/look/uprightFit";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {FULL_ARENA_SCALE, fullExtentOf, SwarmArena, swarmUiScaleOf} from "./arena";
 
 const BORDER_UNITS = 1;

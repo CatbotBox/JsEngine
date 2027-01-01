@@ -4,7 +4,7 @@ import type {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {Enemy} from "../enemies/enemyComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {killPointsOf} from "../flow/runOptions";
 
 const NO_OFFSET = 0;

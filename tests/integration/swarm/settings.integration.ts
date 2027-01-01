@@ -54,7 +54,7 @@ import {titleButtonOf} from "../../support/swarm/titleChecks";
 import {expect, expectNoErrorsLogged, finishTest, log, stopRecordingConsole, TestEnd} from "../../support/integrationReport";
 import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 import {SettingRow, SETTINGS_DOCUMENT, SettingValue} from "../../../src/engine/gameSettings";
 import {SaveData} from "../../../src/engine/saveData";
 import {HALF, MS_PER_SECOND} from "../../../src/engine/math/units";

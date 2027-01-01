@@ -5,7 +5,7 @@ import {Input} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiButton, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarblePhase, MarbleState, TitleLanding, TitlePanel} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState, TitleLanding, TitlePanel} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, levelNumberText, secondsText} from "./levels";

@@ -1,7 +1,7 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UI_LOOKS} from "@jsengine/engine/ui";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {buttonThemeFor} from "./uiTheme";
 
 const FILL = TextColor.rgb(24, 35, 63);

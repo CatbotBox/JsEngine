@@ -1,6 +1,6 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {Customer, CustomerMood} from "../components";
-import {ShopStance, StormOutConfig} from "../../generated/config";
+import {ShopStance, StormOutConfig} from "../../generated/resources";
 import {CustomerClip, customerClipOf} from "./customerClips";
 import type {WaitingLook} from "./customerClips";
 

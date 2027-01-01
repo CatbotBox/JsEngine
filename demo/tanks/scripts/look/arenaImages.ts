@@ -1,7 +1,7 @@
 import {Random} from "@jsengine/engine/math";
 import type {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import type {LookConfig} from "../../generated/config";
+import type {LookConfig} from "../../generated/resources";
 import {NO_BLOCK} from "../arenaBlocks";
 import type {ArenaBlocks} from "../arenaBlocks";
 import {PixelCanvas, scaledRgb} from "./pixelCanvas";

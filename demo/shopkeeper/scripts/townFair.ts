@@ -3,8 +3,8 @@ import {formatHudText} from "@jsengine/engine/ui";
 import {PEOPLE_FILE} from "./configFile";
 import {goodsCountOf, goodsTally, listPriceOf, requireItemNamed, stockChangedBy, stockOf, wantedList} from "./goods";
 import {amountIn, countIn, happens, pickedOf} from "./picking";
-import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/config";
-import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {FairLot, LastYearPrices, PaidRange, ShopPhase} from "../generated/resources";
+import type {FairCrowd, FairNotes, GoodsCount, ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 const NONE = 0;
 const ONE = 1;

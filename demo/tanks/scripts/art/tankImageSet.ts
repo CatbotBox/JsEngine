@@ -1,6 +1,6 @@
 import type {Color} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import type {TankModel} from "../../generated/config";
+import type {TankModel} from "../../generated/resources";
 import {DIRECTIONS} from "../directions";
 import type {ArtCanvas} from "./artCanvas";
 import {drawnFlash, drawnTank, drawnTankBody, drawnWreck, FINE_TREAD_PHASES, RECOIL_STEPS} from "./tankArt";

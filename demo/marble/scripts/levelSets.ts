@@ -1,5 +1,5 @@
 import {wrappedIndex} from "@jsengine/engine/math";
-import type {MarbleConfig} from "../generated/config";
+import type {MarbleConfig} from "../generated/resources";
 import {FIRST_LEVEL_INDEX} from "./levels";
 
 export const NO_LEVEL = -1;

@@ -32,7 +32,7 @@ const HTTP_INTERNAL_ERROR = 500;
 const CONTROLS = "editor/controls.ts";
 const COLORS = "scripts/colors.ts";
 const GAME = "scripts/game.ts";
-const GENERATED_CONFIG = "generated/config.ts";
+const GENERATED_RESOURCES = "generated/resources.ts";
 const TUNING = "data/tuning.asset.json";
 const FIRST_BUNDLE = "first controls";
 const SECOND_BUNDLE = "second controls";
@@ -66,7 +66,7 @@ function buildReport(): unknown {
     fs.writeFileSync(worker, "game");
     fs.writeFileSync(controls, bundleText);
     const editorExtensions = inputs === undefined ? {} : {editorExtensions: {bundlePath: controls, inputs: inputs.map(input => path.join(folder, input))}};
-    return {ok: true, bundlePath: worker, inputs: [], warnings: [], generatedFiles: [GENERATED_CONFIG], ...editorExtensions};
+    return {ok: true, bundlePath: worker, inputs: [], warnings: [], generatedFiles: [GENERATED_RESOURCES], ...editorExtensions};
 }
 
 function visitorAccess(visitorId: string = "visitor-1"): ProjectAccess {
@@ -191,7 +191,7 @@ describe("a project's own inspector controls", () => {
         await visitorWrites(TUNING);
         await visitorWrites("notes.txt");
         expect(await changesHeld()).toEqual([]);
-        inputs = [CONTROLS, GENERATED_CONFIG];
+        inputs = [CONTROLS, GENERATED_RESOURCES];
         expect(await changesHeld()).toEqual([`${UNNAMED_VISITOR}: ${TUNING}`]);
     });
 

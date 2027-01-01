@@ -1,7 +1,7 @@
 import type {Int} from "@jsengine/engine/scene";
 import {NO_AUGMENT_CHOICE} from "../player/shipComponents";
-import {SwarmConfig} from "../../generated/config";
-import type {ShipModel} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {ShipModel} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 
 const NOT_PICKED = 0;

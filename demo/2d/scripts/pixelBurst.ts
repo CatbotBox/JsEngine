@@ -4,7 +4,7 @@ import {particlesOf} from "@jsengine/engine/particles";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {Vec} from "@jsengine/engine/math";
 import {Player} from "./components";
-import {Demo2dConfig} from "../generated/config";
+import {Demo2dConfig} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {RandomizeTintSystem} from "./tint";

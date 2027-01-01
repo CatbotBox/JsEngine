@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UI_LOOKS, UiDisplaySettings, uiLookOf} from "@jsengine/engine/ui";
 import {fractionOfPercent} from "./fractions";
 import {loadedSettingsOf} from "./loadedSettings";
-import {MarbleConfig, MarbleSettings} from "../generated/config";
+import {MarbleConfig, MarbleSettings} from "../generated/resources";
 
 export function uiSizeWorksOn(world: World): boolean {
     return uiLookOf(world) === UI_LOOKS.window;

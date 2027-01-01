@@ -30,7 +30,7 @@ import {controlHintOf} from "../../support/controlHintLabels";
 import {coopSessionOf, CoopStage, JOIN_ADDRESSES_DOCUMENT} from "../../../src/engine/coop";
 import type {CoopSession} from "../../../src/engine/coop";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
-import {SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");

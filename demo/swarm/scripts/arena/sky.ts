@@ -5,8 +5,8 @@ import {InterpolatedGhost, PredictedSimulationGroup} from "@jsengine/engine/netw
 import {activeRenderBackend, RenderBounds} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
-import {SwarmConfig, SwarmState} from "../../generated/config";
-import type {SkyConfig} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
+import type {SkyConfig} from "../../generated/resources";
 import {Ship} from "../player/shipComponents";
 import {SwarmArena, SwarmArenaSystem} from "./arena";
 import {SkyPiece} from "./skyPiece";

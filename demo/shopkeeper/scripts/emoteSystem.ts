@@ -8,8 +8,8 @@ import {ShopCustomerSystem} from "./customerSystem";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {isLastChance} from "./visitView";
-import {ShopConfig, ShopState} from "../generated/config";
-import type {ReactionConfig, Visit} from "../generated/config";
+import {ShopConfig, ShopState} from "../generated/resources";
+import type {ReactionConfig, Visit} from "../generated/resources";
 
 const EMOTES = {write: {position: LocalPosition, sprite: Sprite, animator: SpriteAnimator}};
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}};

@@ -17,8 +17,8 @@ import {specialKindOf} from "./specialDays";
 import {awaitsAdvice, canHaggle, canLook, sellsGoods} from "./visitForms";
 import {adviceFactorOf, answerAdvice, hasRoomFor} from "./visitRolling";
 import {freshTemplate, wordsFor} from "./visitWords";
-import {ShopConfig, ShopOrder, ShopPeople, ShopState, SpecialKind, VisitForm, Wince} from "../generated/config";
-import type {DayNotes, Manner, RunTotals, Visit} from "../generated/config";
+import {ShopConfig, ShopOrder, ShopPeople, ShopState, SpecialKind, VisitForm, Wince} from "../generated/resources";
+import type {DayNotes, Manner, RunTotals, Visit} from "../generated/resources";
 
 const NONE = 0;
 const ONE = 1;

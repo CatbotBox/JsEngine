@@ -1,7 +1,7 @@
 import {World} from "@jsengine/engine/core";
 import {NetworkServer, NetworkSettings} from "@jsengine/engine/network";
 import {describe, expect, MemoryNetwork, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {TanksPhase, TanksState} from "../../generated/config";
+import {TanksPhase, TanksState} from "../../generated/resources";
 import {SoloRunWatch} from "./onlineScores";
 
 const ANY_FREE_PORT = 0;

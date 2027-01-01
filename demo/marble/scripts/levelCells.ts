@@ -1,7 +1,7 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText} from "@jsengine/engine/ui";
-import {MarbleMedal} from "../generated/config";
-import type {MarbleConfig} from "../generated/config";
+import {MarbleMedal} from "../generated/resources";
+import type {MarbleConfig} from "../generated/resources";
 import {gemTotalOf} from "./gems";
 import {secondsText} from "./levels";
 import {LevelColumn} from "./menuComponents";

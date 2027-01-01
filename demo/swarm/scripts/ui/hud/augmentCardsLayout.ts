@@ -1,5 +1,5 @@
 import type {World} from "@jsengine/engine/core";
-import type {AugmentChoiceBanner} from "../../../generated/config";
+import type {AugmentChoiceBanner} from "../../../generated/resources";
 import {arrangedLayout, Arrangement} from "../look/panelLayout";
 import type {ArrangedLayout} from "../look/panelLayout";
 import {drawsInCells} from "../look/uiSpace";

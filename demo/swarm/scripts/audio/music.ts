@@ -6,8 +6,8 @@ import {HostCommands} from "@jsengine/engine/hostCommands";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Boss} from "../bosses/bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
-import type {MusicConfig} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
+import type {MusicConfig} from "../../generated/resources";
 import {ShipContactSystem} from "../combat/shipContactSystem";
 
 export const MUSIC_BUS = "music";

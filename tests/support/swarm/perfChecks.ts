@@ -2,7 +2,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {expect, log} from "./report";
 import {EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {BossKind, SwarmConfig} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {pinSwarmPerfLoad} from "./perfLoad";
 import {bossHitPointsAt} from "../../../demo/swarm/scripts/bosses/bossWaves";
 import {HALF} from "../../../src/engine/math/units";

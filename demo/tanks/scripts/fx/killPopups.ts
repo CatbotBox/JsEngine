@@ -6,7 +6,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {formatHudText} from "@jsengine/engine/ui";
-import type {KillPopupConfig} from "../../generated/config";
+import type {KillPopupConfig} from "../../generated/resources";
 import {fineArtOf} from "../art/tanksArt";
 import {TANKS_CATEGORY} from "../components";
 import {TANKS_CONFIG_FILE} from "../session";

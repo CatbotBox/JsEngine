@@ -12,8 +12,8 @@ import type {DaySummary, SummaryRow} from "./shopSummary";
 import {shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
 import {specialToday} from "./specialDays";
 import {crowdLineOf, fairCrowdOn, lotOnShelfOf} from "./townFair";
-import {ShopConfig, ShopPeople, ShopState} from "../generated/config";
-import type {ShopOrder} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopState} from "../generated/resources";
+import type {ShopOrder} from "../generated/resources";
 
 const LINE_BREAK = "\n";
 const TODAY = "Today ";

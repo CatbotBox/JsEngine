@@ -2,7 +2,7 @@ import {useGameSettings} from "@jsengine/engine/gameSettings";
 import type {World} from "@jsengine/engine/core";
 import {saveDataOf} from "@jsengine/engine/saveData";
 import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/config";
+import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/resources";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {noCampaignProgress} from "./campaignProgress";
 import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";

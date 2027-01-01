@@ -16,7 +16,7 @@ import {ShopPage} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
 import {clickedArrowStep, clickedComponent, sideStepsOf} from "./stepArrows";
 import {crowdLineOf, fairCrowdOn, lastYearGoldOf} from "./townFair";
-import {ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 const PREFAB_FIELD = "ShopConfig.fairLotPrefab";
 const PANELS = {panel: ShopFairLotPage};

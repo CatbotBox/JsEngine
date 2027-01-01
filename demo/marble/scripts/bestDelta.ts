@@ -1,7 +1,7 @@
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText} from "@jsengine/engine/ui";
-import type {MarbleConfig, MarbleState} from "../generated/config";
+import type {MarbleConfig, MarbleState} from "../generated/resources";
 import {secondsText} from "./levels";
 
 const NO_BEST_MS = 0;

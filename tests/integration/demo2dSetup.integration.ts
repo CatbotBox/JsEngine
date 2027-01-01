@@ -10,7 +10,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {DEMO_2D_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {expect, expectNoErrorsLogged, expectNoForbiddenWarningsLogged, finishTest, GAMEPAD_CHANNEL_WARNINGS, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {Player} from "../../demo/2d/scripts/components";
-import {Demo2dConfig} from "../../demo/2d/generated/config";
+import {Demo2dConfig} from "../../demo/2d/generated/resources";
 
 const FRAMES = 60;
 const FRAME_MS = 1000 / 60;

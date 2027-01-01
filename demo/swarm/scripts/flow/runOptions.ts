@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {wrappedIndex} from "@jsengine/engine/math";
-import {SwarmConfig, SwarmState} from "../../generated/config";
-import type {DifficultyConfig, ShipModel} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
+import type {DifficultyConfig, ShipModel} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 
 const MIN_HIT_POINTS = 1;

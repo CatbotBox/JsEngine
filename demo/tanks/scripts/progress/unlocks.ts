@@ -1,5 +1,5 @@
-import {UnlockKind} from "../../generated/config";
-import type {TanksConfig, UnlockCondition} from "../../generated/config";
+import {UnlockKind} from "../../generated/resources";
+import type {TanksConfig, UnlockCondition} from "../../generated/resources";
 import {TANKS_CONFIG_FILE} from "../session";
 import type {TanksUnlocks} from "./saveDocuments";
 

@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../../generated/resources";
 import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {isSolo, TANKS_CONFIG_FILE} from "../../session";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";

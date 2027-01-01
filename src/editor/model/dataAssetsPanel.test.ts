@@ -9,6 +9,7 @@ import type {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {FakeSettingsWorld} from "./fakeSettingsWorld";
 import {FILE_CONFLICT_TITLE} from "./fileConflicts";
 import {MemoryProjectTree} from "./memoryProjectTree";
+import type {ResourceFieldReferences} from "./resourceFieldRename";
 
 const PROJECT = {name: "Data asset fixture", startScene: null};
 const NO_EVENTS = {onEvent: () => () => undefined};
@@ -18,6 +19,8 @@ const STRAY_PATH = "assets/stray.asset.json";
 const SPEED = "speed";
 const NOT_EDITING = false;
 const SHOWN = true;
+
+const NO_REFERENCES: ResourceFieldReferences = {renameField: () => Promise.resolve()};
 
 const panels: DataAssetsPanel[] = [];
 const workspaces: EditorWorkspace[] = [];
@@ -52,7 +55,7 @@ async function opened() {
     const workspace = new EditorWorkspace(editorSessionOf({client: world.client, events: NO_EVENTS}, {files, project: PROJECT}), memoryWorkspaceServices());
     workspaces.push(workspace);
     await workspace.loadSchemas();
-    const panel = new DataAssetsPanel(workspace, {editing: () => NOT_EDITING});
+    const panel = new DataAssetsPanel(workspace, {editing: () => NOT_EDITING, references: NO_REFERENCES});
     panels.push(panel);
     panel.setVisible(SHOWN);
     await panel.whenSettled();

@@ -11,7 +11,7 @@ import {decorUnlockedBy} from "./shopDecor";
 import {shopGoalsOf} from "./shopGoals";
 import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/resources";
 
 const TOAST_PREFAB_FIELD = "ShopConfig.goalToast.prefab";
 const OPEN_PHASES: readonly ShopPhase[] = [ShopPhase.Waiting, ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving];

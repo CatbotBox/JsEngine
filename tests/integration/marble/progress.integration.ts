@@ -1,6 +1,6 @@
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT, saveDocumentText} from "../../../src/engine/saveData";
-import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../../../demo/marble/generated/config";
+import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";

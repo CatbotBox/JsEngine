@@ -8,8 +8,8 @@ import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {GoalPad} from "./components";
 import {fullEffectsShown} from "./effectsLevel";
 import {MarbleFlowSystem} from "./marbleFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
-import type {GoalCelebration} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
+import type {GoalCelebration} from "../generated/resources";
 import {MarbleShadowSystem} from "./marbleShadow";
 
 const CELEBRATION_OVER_MS = 0;

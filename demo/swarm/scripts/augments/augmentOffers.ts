@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
 import {seededRandomOf} from "@jsengine/engine/math";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 
 const NO_CHOICES = 0;

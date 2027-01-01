@@ -1,6 +1,6 @@
 import {GamepadAxis, GamepadButton, Key, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
-import type {HintText, MarbleConfig} from "../../../demo/marble/generated/config";
+import type {HintText, MarbleConfig} from "../../../demo/marble/generated/resources";
 import {TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import type {MarbleDriver} from "../../support/marble/driver";

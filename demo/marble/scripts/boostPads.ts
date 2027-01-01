@@ -7,7 +7,7 @@ import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {playEffect} from "./effectSounds";
 import {BoostPad, Marble} from "./components";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 
 const NO_PUSH = 0;
 const NO_PADS = 0;

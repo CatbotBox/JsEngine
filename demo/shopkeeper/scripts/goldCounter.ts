@@ -1,5 +1,5 @@
 import {Ease, ease} from "@jsengine/engine/animation";
-import type {GoldCounterConfig} from "../generated/config";
+import type {GoldCounterConfig} from "../generated/resources";
 
 const NONE = 0;
 const COMPLETE = 1;

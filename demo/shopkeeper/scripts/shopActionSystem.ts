@@ -18,7 +18,7 @@ import {buyStock, buyUpgrade, openNextDay, openShop, startNewShop, UpgradeOutcom
 import {ShopSystem} from "./shopSystem";
 import {availableUpgradesOf, soldItemsOf, unlockedItemsOf} from "./shopUpgrades";
 import {awaitsAdvice} from "./visitForms";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

@@ -1,7 +1,7 @@
 import type {System} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {resetTanksProgress} from "../../progress/progressLoading";
 import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";

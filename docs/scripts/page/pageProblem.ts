@@ -4,7 +4,7 @@ import type {FontWidths} from "../look/textWidth";
 import type {UiNodes} from "../look/uiNodes";
 import {ReaderAction, ReaderButton} from "../shell/components";
 import type {TextArea} from "../shell/shellLayout";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 
 const TITLE = "This page could not be loaded";
 const TRY_AGAIN = "Try again";

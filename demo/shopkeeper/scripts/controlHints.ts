@@ -3,8 +3,8 @@ import {hintTextFor, InputDevice, lastInputDeviceOf} from "@jsengine/engine/inpu
 import {UiText, UiTooltip} from "@jsengine/engine/ui";
 import {ShopHintKind, ShopHintText, ShopHintTooltip} from "./components";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig} from "../generated/config";
-import type {ShopHints} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
+import type {ShopHints} from "../generated/resources";
 
 const HINT_TEXTS = {read: {hint: ShopHintText}, write: {label: UiText}};
 const HINT_TOOLTIPS = {read: {hint: ShopHintTooltip}, write: {tooltip: UiTooltip}};

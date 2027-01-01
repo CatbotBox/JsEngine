@@ -1,7 +1,7 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection, TouchGyroStick} from "../../../src/engine/input";
-import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";

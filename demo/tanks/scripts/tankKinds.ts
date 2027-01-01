@@ -1,4 +1,4 @@
-import type {TankKind, TanksConfig} from "../generated/config";
+import type {TankKind, TanksConfig} from "../generated/resources";
 import type {Tank} from "./components";
 import {TANKS_CONFIG_FILE} from "./session";
 

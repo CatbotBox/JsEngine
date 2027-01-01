@@ -6,7 +6,7 @@ import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {TANKS_PROJECT} from "../demoProjects";
-import {ServerMode, TanksConfig} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig} from "../../../demo/tanks/generated/resources";
 import {projectPlatform} from "./tanksDriver";
 
 const ANY_FREE_PORT = 0;

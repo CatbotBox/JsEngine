@@ -2,7 +2,7 @@ import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UI_SIZE_MODES, UiScale, UiSize} from "@jsengine/engine/ui";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {SwarmHudSystem} from "../hud/hud";
 import {SwarmUiFit} from "./lookComponents";
 import {drawsInCells, enclosingScaleOf, fittedScale, scaleWithin, uiRootOf, uiSpaceOf} from "./uiSpace";

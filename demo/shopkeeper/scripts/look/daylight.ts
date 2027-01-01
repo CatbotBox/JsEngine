@@ -1,7 +1,7 @@
 import {lerpPackedRgb} from "@jsengine/engine/animation";
 import {DaylightSurface} from "../components";
 import {Color} from "@jsengine/engine/rendering";
-import type {DaylightHour} from "../../generated/config";
+import type {DaylightHour} from "../../generated/resources";
 
 const LIT = 1;
 const LAMP_RGB = Color.hex("#ffffff");

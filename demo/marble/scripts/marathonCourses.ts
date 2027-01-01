@@ -1,5 +1,5 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import type {MarbleConfig, MarbleLevel, MedalTimes} from "../generated/config";
+import type {MarbleConfig, MarbleLevel, MedalTimes} from "../generated/resources";
 import {FIRST_LEVEL_INDEX} from "./levels";
 import {firstLevelOfSet, levelSetCount} from "./levelSets";
 import type {MarathonRun} from "./rankedRuns";

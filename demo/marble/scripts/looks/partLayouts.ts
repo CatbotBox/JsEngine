@@ -1,7 +1,7 @@
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {PartAssembler} from "./partAssembler";
 import type {Placement, Point} from "./partAssembler";
-import type {PieceLookMeshes} from "../../generated/config";
+import type {PieceLookMeshes} from "../../generated/resources";
 
 export const QUARTER_TURN_RAD = Math.PI / 2;
 export const CORNER_PLATE_UNITS = 0.16;

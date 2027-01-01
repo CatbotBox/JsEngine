@@ -1,5 +1,5 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
-import {SmallScreenConfig} from "../../generated/config";
+import {SmallScreenConfig} from "../../generated/resources";
 import type {Int} from "@jsengine/engine/scene";
 import {FULL_ARENA_SCALE, pixelsPerUnitFittingArena, SwarmArena} from "./arena";
 

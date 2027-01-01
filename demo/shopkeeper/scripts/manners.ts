@@ -1,6 +1,6 @@
 import {PEOPLE_FILE} from "./configFile";
-import {ShopStance} from "../generated/config";
-import type {Manner, ShopPeople, Visit} from "../generated/config";
+import {ShopStance} from "../generated/resources";
+import type {Manner, ShopPeople, Visit} from "../generated/resources";
 
 export const PLAIN_MANNER = "plain";
 export const SHIFTY_MANNER = "bluffing";

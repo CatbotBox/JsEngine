@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@js
 import type {SystemCtor} from "@jsengine/engine/core";
 import {ClientGhosts, GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {PICKUP_FRAMES} from "../art/propArt";
 import {fineArtOf} from "../art/tanksArt";
 import {powerUpKindAt} from "../powerUps/powerUps";

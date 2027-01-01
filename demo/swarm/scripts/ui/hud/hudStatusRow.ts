@@ -4,7 +4,7 @@ import {FrameRate} from "@jsengine/engine/datatypes";
 import {UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Enemy} from "../../enemies/enemyComponents";
-import {SwarmPhase} from "../../../generated/config";
+import {SwarmPhase} from "../../../generated/resources";
 import {augmentsOwned} from "../../augments/augmentPicks";
 import {shipLoadoutOf} from "../../augments/shipLoadouts";
 import {comboMultiplierOf} from "../../fx/killScoring";

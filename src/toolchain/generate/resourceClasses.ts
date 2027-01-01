@@ -1,19 +1,19 @@
-import {GENERATED_CONFIG_FILE} from "../projectLayout";
+import {GENERATED_RESOURCES_FILE} from "../projectLayout";
 import {projectResourceAssets} from "./resourceAssets";
-import {ConfigDeclarations} from "./configDeclarations";
-import type {ConfigClass, ConfigEnum} from "./configDeclarations";
-import {ConfigImports, RESERVED_CONFIG_NAMES, RESOURCE_CLASS} from "./configImports";
-import {ConfigTypes, propertyKey} from "./configTypes";
+import {ResourceDeclarations} from "./resourceDeclarations";
+import type {ResourceClass, ResourceEnum} from "./resourceDeclarations";
+import {ResourceImports, RESERVED_RESOURCE_NAMES, RESOURCE_CLASS} from "./resourceImports";
+import {ResourceTypes, propertyKey} from "./resourceTypes";
 import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {GENERATED_INDENT, generatedText, importLines} from "./generatedModule";
 import type {ProjectSources} from "./projectSources";
 
-export const CONFIG_GENERATOR_NAME = "config";
-export const CONFIG_GENERATOR_VERSION = 1;
-export const CONFIG_GENERATED_HEADER = generatedFileHeader(CONFIG_GENERATOR_NAME, CONFIG_GENERATOR_VERSION);
+export const RESOURCES_GENERATOR_NAME = "resources";
+export const RESOURCES_GENERATOR_VERSION = 1;
+export const RESOURCES_GENERATED_HEADER = generatedFileHeader(RESOURCES_GENERATOR_NAME, RESOURCES_GENERATOR_VERSION);
 
-function enumLines(declaration: ConfigEnum): string[] {
+function enumLines(declaration: ResourceEnum): string[] {
     return [
         `export const ${declaration.name} = {`,
         ...declaration.members.map(member => `${GENERATED_INDENT}${propertyKey(member.name)}: ${JSON.stringify(member.value)},`),
@@ -24,39 +24,39 @@ function enumLines(declaration: ConfigEnum): string[] {
     ];
 }
 
-function classLines(declaration: ConfigClass, heritage: string, types: ConfigTypes): string[] {
+function classLines(declaration: ResourceClass, heritage: string, types: ResourceTypes): string[] {
     const fields = declaration.fields.map(field => `${GENERATED_INDENT}public ${propertyKey(field.key)}: ${types.typeText(field)} = ${types.defaultValue(field)};`);
     return [`export class ${declaration.name}${heritage} {`, ...fields, "}", ""];
 }
 
-function configSource(sources: ProjectSources, declarations: ConfigDeclarations): string {
-    const imports = new ConfigImports(sources.repoRoot);
-    const types = new ConfigTypes(declarations, imports);
+function resourcesSource(sources: ProjectSources, declarations: ResourceDeclarations): string {
+    const imports = new ResourceImports(sources.repoRoot);
+    const types = new ResourceTypes(declarations, imports);
     const body = [
         ...declarations.enums.flatMap(enumLines),
         ...declarations.structs.flatMap(declaration => classLines(declaration, "", types)),
         ...declarations.resources.flatMap(declaration => classLines(declaration, ` extends ${imports.use(RESOURCE_CLASS)}`, types)),
     ];
     return generatedText([
-        CONFIG_GENERATED_HEADER,
-        ...importLines(sources, GENERATED_CONFIG_FILE, imports.moduleImports(sources)),
+        RESOURCES_GENERATED_HEADER,
+        ...importLines(sources, GENERATED_RESOURCES_FILE, imports.moduleImports(sources)),
         "",
         ...body.slice(0, -1),
     ]);
 }
 
-function configOf(sources: ProjectSources): GeneratorOutput {
+function resourcesOf(sources: ProjectSources): GeneratorOutput {
     const {assets, warnings} = projectResourceAssets(sources);
     if (assets.length === 0) return {sources: [], warnings};
-    const declarations = new ConfigDeclarations(RESERVED_CONFIG_NAMES);
+    const declarations = new ResourceDeclarations(RESERVED_RESOURCE_NAMES);
     for (const asset of assets) declarations.declareAsset(asset);
-    return {sources: [{file: GENERATED_CONFIG_FILE, source: configSource(sources, declarations)}], warnings};
+    return {sources: [{file: GENERATED_RESOURCES_FILE, source: resourcesSource(sources, declarations)}], warnings};
 }
 
-export const CONFIG_GENERATOR: ProjectGenerator = {
-    name: CONFIG_GENERATOR_NAME,
-    version: CONFIG_GENERATOR_VERSION,
-    files: [GENERATED_CONFIG_FILE],
+export const RESOURCES_GENERATOR: ProjectGenerator = {
+    name: RESOURCES_GENERATOR_NAME,
+    version: RESOURCES_GENERATOR_VERSION,
+    files: [GENERATED_RESOURCES_FILE],
     emitsProjectSources: true,
-    generate: configOf,
+    generate: resourcesOf,
 };

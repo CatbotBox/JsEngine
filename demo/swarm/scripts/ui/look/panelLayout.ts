@@ -1,5 +1,5 @@
 import type {World} from "@jsengine/engine/core";
-import type {PanelLayout} from "../../../generated/config";
+import type {PanelLayout} from "../../../generated/resources";
 import {drawsInCells} from "./uiSpace";
 import type {UiSpace} from "./uiSpace";
 

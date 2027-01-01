@@ -11,8 +11,8 @@ import {Boss, BossPhase, ExplosionChain, Juggernaut, JuggernautAction} from "../
 import {EnemyShot, Scatter} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmArenaFrame} from "../../../demo/swarm/scripts/arena/arenaComponents";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
-import {BossKind, SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
-import type {BossStats} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
+import type {BossStats} from "../../../demo/swarm/generated/resources";
 import {arenaLimitOf} from "../../../demo/swarm/scripts/bosses/bossActions";
 import {bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../../demo/swarm/scripts/bosses/bossWaves";
 import {showsBossBar} from "./hudNodes";

@@ -15,7 +15,7 @@ import {downloadOf, modelDownloadsIn, startModelDownload} from "./modelDownloads
 import type {ModelDownloadQuery} from "./modelDownloads";
 import {MAX_MODEL_DOWNLOADS, ModelDownloadTask} from "./modelDownloadTask";
 import {Demo3dSession, sessionOf} from "./session";
-import {Demo3dConfig} from "../generated/config";
+import {Demo3dConfig} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 
 const NO_TURN_RAD = 0;

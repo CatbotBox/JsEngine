@@ -5,7 +5,7 @@ import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup}
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {isAlive, NO_PLAYER, Tank} from "../components";
 import {killScoreMultiplierOf} from "../campaign";
 import {killPointsOf} from "../flow/runScoring";

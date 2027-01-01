@@ -17,7 +17,7 @@ import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {particleSpots} from "../../support/particleSpots";
-import {EffectLook, ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
+import {EffectLook, ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/resources";
 import {DESTROYED, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {HitStop} from "../../../demo/tanks/scripts/fx/hitStop";

@@ -1,4 +1,4 @@
-import {TankShapeKind} from "../../generated/config";
+import {TankShapeKind} from "../../generated/resources";
 import {DIRECTIONS} from "../directions";
 
 export const NO_BARREL_ORDER = 0;

@@ -12,8 +12,8 @@ import {countOf, stockOf} from "./goods";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {isUpgradeInUse} from "./shopUpgrades";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
-import type {UnitsOffset} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/resources";
+import type {UnitsOffset} from "../generated/resources";
 
 const SHOP_UI = {shopUi: ShopUi};
 const SHELF_ITEMS = {read: {shelfItem: ShelfItem, position: LocalPosition}, write: {sprite: Sprite}};

@@ -64,8 +64,8 @@ import {isGreatSale} from "../../demo/shopkeeper/scripts/salePopup";
 import {NO_NEED, rollVisit} from "../../demo/shopkeeper/scripts/visitRolling";
 import {requestOf} from "../../demo/shopkeeper/scripts/visitView";
 import {wordsFor} from "../../demo/shopkeeper/scripts/visitWords";
-import {FairLot, ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, Visit, VisitForm, Wince} from "../../demo/shopkeeper/generated/config";
-import type {DailyEvent, Difficulty, GoodsCount, HintText, Manner, Upgrade} from "../../demo/shopkeeper/generated/config";
+import {FairLot, ShopConfig, ShopPeople, ShopPhase, ShopState, SpecialKind, Visit, VisitForm, Wince} from "../../demo/shopkeeper/generated/resources";
+import type {DailyEvent, Difficulty, GoodsCount, HintText, Manner, Upgrade} from "../../demo/shopkeeper/generated/resources";
 
 const FIRST_ARGUMENT = 2;
 const SEED = 20261209;

@@ -32,7 +32,7 @@ import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship, ShipCommand} from "../../.
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
 import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/resources";
 import {seededSwarmPlatform, startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {checkDasherHitTints} from "../../support/swarm/dasherChecks";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";

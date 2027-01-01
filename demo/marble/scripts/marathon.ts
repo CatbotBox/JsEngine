@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {reloadDataAsset} from "@jsengine/engine/scene";
-import {MarbleConfig, MarbleMarathon} from "../generated/config";
-import type {MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleMarathon} from "../generated/resources";
+import type {MarbleState} from "../generated/resources";
 import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
 import {sendMarathonResult} from "./onlineRecords";
 import {recordMarathonResult} from "./progress";

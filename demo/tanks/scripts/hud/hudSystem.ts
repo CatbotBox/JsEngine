@@ -4,8 +4,8 @@ import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/ne
 import type {Color} from "@jsengine/engine/rendering";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
-import {TanksConfig, TanksState} from "../../generated/config";
-import type {TanksHudConfig} from "../../generated/config";
+import {TanksConfig, TanksState} from "../../generated/resources";
+import type {TanksHudConfig} from "../../generated/resources";
 import {PlateStyle} from "../art/plateArt";
 import {NO_PLAYER, Tank} from "../components";
 import {LookSystem} from "../look/lookSystem";

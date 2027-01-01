@@ -3,8 +3,8 @@ import type {World} from "@jsengine/engine/core";
 import {Camera, DevicePixelRatio, ONE_DEVICE_PIXEL_PER_CSS_PIXEL, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
-import {SwarmConfig} from "../../generated/config";
-import type {ArenaConfig, BossStats, SmallScreenConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {ArenaConfig, BossStats, SmallScreenConfig} from "../../generated/resources";
 import {isNetworked} from "../session";
 
 const ORIGIN = 0;

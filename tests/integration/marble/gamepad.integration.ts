@@ -1,5 +1,5 @@
 import {GamepadAxis, GamepadButton, GamepadSettings, InputDevice, lastInputDeviceOf} from "../../../src/engine/input";
-import {MarbleMedal} from "../../../demo/marble/generated/config";
+import {MarbleMedal} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SteerInput} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";

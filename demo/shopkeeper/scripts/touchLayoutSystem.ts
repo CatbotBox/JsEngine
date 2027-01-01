@@ -10,7 +10,7 @@ import {slideEndOrPlace, swapPlaces} from "./touchPlace";
 import {ShopSystem} from "./shopSystem";
 import {ShopViewSystem} from "./shopViewSystem";
 import {ShopSummaryViewSystem} from "./summaryView";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 
 const BUTTONS = {write: {touch: ShopTouchButton, button: UiButton}};
 const GAPS = {write: {touch: ShopTouchGap, layout: UiLayout}};

@@ -5,7 +5,7 @@ import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {UiDropdownState, UiFocus, UiRect, UiScroll, UiTextField} from "../../../src/engine/ui";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {SwarmConfig} from "../../../demo/swarm/generated/config";
+import {SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {SETTINGS_DOCUMENT} from "../../../src/engine/gameSettings";
 import {focusedSettingField} from "../../support/settingRows";
 import {SwarmSettingAction, SwarmSettingButton} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";

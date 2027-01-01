@@ -3,8 +3,8 @@ import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/cor
 import {GhostOwner, NetworkServer} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig} from "../../generated/config";
-import type {FreeForAllConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {FreeForAllConfig} from "../../generated/resources";
 import {Crate, isAlive, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
 import {isServerHost, isVersus, TANKS_CONFIG_FILE, ticksOf} from "../session";
 import {runsArena} from "../flow/runPhases";

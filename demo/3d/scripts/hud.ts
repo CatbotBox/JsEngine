@@ -13,8 +13,8 @@ import {modelDownloadsIn} from "./modelDownloads";
 import type {ModelDownloadQuery} from "./modelDownloads";
 import {ModelDownloadTask} from "./modelDownloadTask";
 import {Demo3dSession, sessionOf, stateOf} from "./session";
-import {Demo3dConfig, Demo3dState} from "../generated/config";
-import type {Demo3dHudConfig, RenderPacingPreset} from "../generated/config";
+import {Demo3dConfig, Demo3dState} from "../generated/resources";
+import type {Demo3dHudConfig, RenderPacingPreset} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

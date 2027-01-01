@@ -1,8 +1,8 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {todayText} from "@jsengine/engine/saveData";
-import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
-import type {UnlockCondition} from "../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../generated/resources";
+import type {UnlockCondition} from "../../generated/resources";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {difficultyAt, stageAt} from "../campaign";
 import {isCoop, isSolo, playsCampaign} from "../session";

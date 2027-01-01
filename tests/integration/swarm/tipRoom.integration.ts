@@ -3,7 +3,7 @@ import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {NOT_IN_TREE, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
-import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {swarmProgressOf} from "../../../demo/swarm/scripts/progress/progress";
 import {SwarmTip} from "../../../demo/swarm/scripts/ui/hud/tipDisplay";
 import {pixelsPerColumnIn} from "../../../demo/swarm/scripts/ui/look/uiSpace";

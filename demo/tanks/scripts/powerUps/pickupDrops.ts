@@ -1,7 +1,7 @@
 import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig} from "../../generated/config";
-import type {PowerUpKind, PowerUpsConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {PowerUpKind, PowerUpsConfig} from "../../generated/resources";
 import {Pickup} from "../components";
 import {spawnArenaPrefab} from "../arenaSpawns";
 import {seededNoiseOf} from "../seededNoise";

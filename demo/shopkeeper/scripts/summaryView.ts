@@ -11,7 +11,7 @@ import {fitSummaryBetweenCoveredEdges} from "./summaryFit";
 import {shopTouchLayoutOf} from "./touchLayout";
 import {ShopSystem} from "./shopSystem";
 import {sendsToFair} from "./townFair";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
 
 const SHOP_UI = {shopUi: ShopUi};
 const DAY_SUMMARY = {summary: ShopDaySummary};

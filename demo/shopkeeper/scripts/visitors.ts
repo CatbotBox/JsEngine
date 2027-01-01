@@ -1,6 +1,6 @@
 import {NO_REGULAR} from "./regulars";
 import {NO_SPECIAL} from "./specialDays";
-import type {CustomerKind, Regular, ShopConfig, ShopPeople, Visit} from "../generated/config";
+import type {CustomerKind, Regular, ShopConfig, ShopPeople, Visit} from "../generated/resources";
 
 interface Visitor {
     readonly name: string;

@@ -10,13 +10,13 @@ import {pinSwarmPerfLoad, SWARM_PERF_WAVE, SWARM_PERF_WAVE_ENEMIES} from "../../
 import {markSwarmTipsSeen} from "../../tests/support/swarm/progress";
 import {ModelGrid} from "../../demo/3d/scripts/components";
 import {sessionOf} from "../../demo/3d/scripts/session";
-import {MarblePhase, MarbleState} from "../../demo/marble/generated/config";
+import {MarblePhase, MarbleState} from "../../demo/marble/generated/resources";
 import {Marble} from "../../demo/marble/scripts/components";
 import {loadMarbleLevel} from "../../demo/marble/scripts/sceneFlow";
 import {markEveryTipSeen} from "../../demo/marble/scripts/tips";
-import {ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {TanksPhase, TanksState} from "../../demo/tanks/generated/config";
+import {ShopPhase, ShopState} from "../../demo/shopkeeper/generated/resources";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/resources";
+import {TanksPhase, TanksState} from "../../demo/tanks/generated/resources";
 import {runRequestsOf} from "../../demo/tanks/scripts/flow/runTransitions";
 import type {BeforeFrame, PlayedGame} from "./playedGame";
 

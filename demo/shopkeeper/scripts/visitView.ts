@@ -5,8 +5,8 @@ import {specialAnswersOf} from "./specialDeals";
 import {visitorOf} from "./visitors";
 import {awaitsAdvice, canHaggle, canLook, sellsGoods} from "./visitForms";
 import {ShopHintKind} from "./components";
-import {VisitForm} from "../generated/config";
-import type {ShopConfig, ShopPeople, ShopState, Visit} from "../generated/config";
+import {VisitForm} from "../generated/resources";
+import type {ShopConfig, ShopPeople, ShopState, Visit} from "../generated/resources";
 
 const PATIENCE_LEFT = "♥";
 const PATIENCE_LOST = "♡";

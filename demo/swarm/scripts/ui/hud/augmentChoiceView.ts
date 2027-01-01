@@ -4,7 +4,7 @@ import {InputDevice} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, formatHudText, UiBox, UiLayout, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {AugmentChoiceBanner, ControlHints} from "../../../generated/config";
+import type {AugmentChoiceBanner, ControlHints} from "../../../generated/resources";
 import {picksOf} from "../../augments/augmentPicks";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
 import {SwarmUiFit} from "../look/lookComponents";

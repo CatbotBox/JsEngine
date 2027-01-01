@@ -8,7 +8,7 @@ import {FloorSwitch, SwitchGate} from "../pieceComponents";
 import {switchLitColor} from "../switchLooks";
 import {GateSlotPart} from "./lookComponents";
 import {PieceLookSystem} from "./pieceLookSystem";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 import {FloorSwitchSystem} from "../switches";
 
 const COVERED_UNITS = 0.01;

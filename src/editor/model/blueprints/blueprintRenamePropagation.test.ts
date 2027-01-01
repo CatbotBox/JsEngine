@@ -34,7 +34,7 @@ describe("renames reaching other blueprints on save", () => {
         expect(await graph.save()).toBe(true);
         expect([raised(open.fileState), open.dirty, open.undo.depth, open.undo.undoLabel, files.text(USER_PATH)]).toEqual(["Mover.hit", true, 1, UPDATE_REFERENCES_LABEL, moverUserText()]);
         expect(files.text(SECOND_USER_PATH)).toBe(moverUserText().replaceAll("Mover.scored", "Mover.hit"));
-        expect(notices.at(-1)).toBe(`info: Updated the names ${GRAPH_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}`);
+        expect(notices.at(-1)).toBe(`info: Updated the names ${GRAPH_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}. Still to be saved: ${USER_PATH}`);
         editors.dispose();
     });
 

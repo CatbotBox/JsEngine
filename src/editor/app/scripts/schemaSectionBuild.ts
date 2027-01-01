@@ -18,7 +18,7 @@ const FOLDOUT_GAP = 0;
 const SECTION_NAME_PREFIX = "dataAssets.";
 const INDENT_COLUMNS_PER_DEPTH = 2;
 const NO_PADDING_Y = 0;
-const KEY_COLUMNS = 24;
+const NAME_COLUMNS = 24;
 const TYPE_COLUMNS = 24;
 const ELLIPSIS: Partial<UiText> = {overflow: "ellipsis"};
 
@@ -57,9 +57,9 @@ export class SchemaSectionBuilder {
 
     private line(foldout: Entity, line: SchemaLine): Entity {
         const {builder, look, state, world} = this;
-        const name = SECTION_NAME_PREFIX + line.keyPath, indent = line.depth * INDENT_COLUMNS_PER_DEPTH;
+        const name = SECTION_NAME_PREFIX + line.fieldPath, indent = line.depth * INDENT_COLUMNS_PER_DEPTH;
         const row = builder.child(foldout, name, [Object.assign(rowLayout(look), {paddingLeft: look.inspector.rowPaddingX + indent}), new UiInteractable()]);
-        const key = builder.child(row, `${name}.key`, [...fieldLabelParts(line.name, KEY_COLUMNS - indent), Object.assign(new UiTooltip(), {text: line.keyPath})]);
+        const key = builder.child(row, `${name}.key`, [...fieldLabelParts(line.name, NAME_COLUMNS - indent), Object.assign(new UiTooltip(), {text: line.fieldPath})]);
         const type = builder.child(row, `${name}.type`, this.typeParts(line));
         const menu = builder.child(row, `${name}.menu`, this.disabled ? disabledMenuButtonParts(world) : menuButtonParts(world));
         if (line.retypeOrNone !== undefined && !this.disabled) state.schemaButtons.set(type, {action: line.retypeOrNone});

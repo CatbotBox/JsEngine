@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {EFFECTS_BUS, MUSIC_BUS} from "./audioBuses";
 import {fractionOfPercent} from "./fractions";
 import {loadedSettingsOf} from "./loadedSettings";
-import {MarbleConfig, MarbleSettings} from "../generated/config";
+import {MarbleConfig, MarbleSettings} from "../generated/resources";
 
 function busVolumeOrUndefined(settings: MarbleSettings, busName: string): number | undefined {
     switch (busName) {

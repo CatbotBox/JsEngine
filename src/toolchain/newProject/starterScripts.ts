@@ -23,7 +23,7 @@ const PLAYER_MOVEMENT_BODY: ScriptBody = {
         `import {actionAxis, Input} from "@jsengine/engine/input";`,
         `import {MS_PER_SECOND} from "@jsengine/engine/math";`,
         `import {LocalPosition} from "@jsengine/engine/translation";`,
-        `import {GameConfig} from "../generated/config";`,
+        `import {GameConfig} from "../generated/resources";`,
         ...INPUT_ACTION_IMPORTS,
     ],
     constants: [`const DEFAULT_SPEED_UNITS_PER_SECOND = ${DEFAULT_PLAYER_SPEED_UNITS_PER_SECOND};`, NO_MOVEMENT_CONSTANT],

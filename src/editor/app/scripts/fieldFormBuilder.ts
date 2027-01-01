@@ -15,6 +15,7 @@ import type {InspectorServices} from "./inspectorServices";
 export interface FieldRowsSource {
     readonly typeName: string;
     readonly fields: readonly EditorFieldDescription[];
+    readonly emptyText?: string;
 
     valuesOf(key: string): readonly EditorFieldValue[];
 
@@ -40,7 +41,7 @@ export class FieldFormBuilder {
     }
 
     public rows(parent: Entity, name: string, source: FieldRowsSource): Entity[] {
-        if (source.fields.length === 0) return [this.child(parent, `${name}.empty`, fieldLabelParts(NO_FIELDS_TEXT, this.labelColumns))];
+        if (source.fields.length === 0) return [this.child(parent, `${name}.empty`, fieldLabelParts(source.emptyText ?? NO_FIELDS_TEXT, this.labelColumns))];
         return source.fields.map(field => this.row(parent, `${name}.${field.key}`, source, field));
     }
 

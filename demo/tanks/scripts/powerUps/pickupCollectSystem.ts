@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, InterpolatedGhost, LagCompensatedPosition, lagCompensatedPositionOf, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {isAlive, Pickup, Tank} from "../components";
 import {isConnectedClient, ticksOf} from "../session";
 import {TankDriveSystem} from "../tankDriveSystem";

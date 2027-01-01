@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {tanksProgressOf} from "../progress/progress";
 import type {NewRecord} from "../progress/progress";
 import {TanksProgressSystem} from "../progress/progressSystem";

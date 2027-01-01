@@ -1,5 +1,5 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import type {FreeForAllHudConfig, TanksConfig} from "../../generated/config";
+import type {FreeForAllHudConfig, TanksConfig} from "../../generated/resources";
 import {NO_PLAYER} from "../components";
 import {playerTintOf, tankTintOf} from "../look/playerTints";
 import {VersusStanding} from "./versusComponents";

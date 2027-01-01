@@ -5,7 +5,7 @@ import {NameMenuPhase, NameMenuWatch} from "@jsengine/engine/leaderboards/menu";
 import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/resources";
 import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {restartSharesPlayKey} from "../../input/controls/boundActions";
 import {swarmControlsOf} from "../../input/controls/swarmControls";

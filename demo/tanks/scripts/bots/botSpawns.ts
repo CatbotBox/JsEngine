@@ -1,6 +1,6 @@
 import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
-import {TanksConfig} from "../../generated/config";
-import type {BotSpawnPoint} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {BotSpawnPoint} from "../../generated/resources";
 import {NO_PLAYER, Tank} from "../components";
 import {spawnTank} from "../arenaSpawns";
 import {ticksOf} from "../session";

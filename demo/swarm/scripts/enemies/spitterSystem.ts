@@ -4,7 +4,7 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Velocity} from "@jsengine/engine/motion";
 import {Enemy} from "./enemyComponents";
 import {Spitter} from "./enemyKindComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {presentsEffects, SWARM_CONFIG_FILE} from "../session";
 import {playEnemyShotSounds} from "../audio/sounds";
 import {EnemyBehaviourSystem} from "./enemyBehaviourSystem";

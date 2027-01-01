@@ -1,5 +1,5 @@
 import {formatHudText} from "../../../src/engine/ui";
-import type {TanksConfig} from "../../../demo/tanks/generated/config";
+import type {TanksConfig} from "../../../demo/tanks/generated/resources";
 
 const FIRST_PLAYER = 1;
 const NOT_FOUND = -1;

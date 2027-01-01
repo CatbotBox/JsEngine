@@ -26,7 +26,7 @@ import {CoopMenuAction, CoopMenuAddress, CoopMenuButton, isCoopMenuOpen} from ".
 import {coopSessionOf, CoopStage, JOIN_ADDRESSES_DOCUMENT} from "../../../src/engine/coop";
 import type {CoopSession} from "../../../src/engine/coop";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
-import {TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/resources";
 import {TANKS_HINTS} from "../../support/tanks/controlHints";
 
 const ROOT = resolve(__dirname, "..", "..", "..");

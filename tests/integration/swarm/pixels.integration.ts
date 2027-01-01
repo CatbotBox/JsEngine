@@ -5,7 +5,7 @@ import {Color} from "../../../src/engine/rendering";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../../src/backends/pixels";
 import {startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {SwarmConfig} from "../../../demo/swarm/generated/config";
+import {SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";

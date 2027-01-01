@@ -9,7 +9,7 @@ import type {PlatformSite} from "../../../src/engine/platform/platform";
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {buildGameServers} from "../../../src/toolchain/build/gameServerBuild";
 import {matchServersOf} from "../../../src/toolchain/build/gameServerScripts";
-import {SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {SWARM_PROJECT} from "../../support/demoProjects";
 import {skippedWithoutProjectBuilds} from "../../support/integrationReport";
 import {shownEntities, shownTexts, takePlayerName} from "../../support/onlineScores";

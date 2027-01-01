@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import type {BoardResult} from "@jsengine/engine/leaderboards";
 import {COLUMN_METRICS, formatHudLines, formatHudText, lineWidthUnits, wrapTextLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {GameOverLayout, StatRow, SwarmConfig} from "../../../generated/config";
+import type {GameOverLayout, StatRow, SwarmConfig} from "../../../generated/resources";
 import {picksOf} from "../../augments/augmentPicks";
 import {gameOverScoresText} from "./hudScoreTables";
 import type {HighScoreText} from "../../progress/highScoreText";

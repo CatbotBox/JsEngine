@@ -9,7 +9,7 @@ import type {UiNodes} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import {HoldsSideways} from "../page/holdsSideways";
 import {setShown} from "../shell/shellSize";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {colourLook} from "./keyLook";
 import type {KeyLook} from "./keyLook";
 import type {LiveValue} from "./liveValue";

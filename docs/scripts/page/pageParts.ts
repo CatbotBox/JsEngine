@@ -15,7 +15,7 @@ import type {UiNodes} from "../look/uiNodes";
 import type {LiveName} from "../text/exampleMarker";
 import type {ReaderPage} from "../text/pageTexts";
 import type {ValueScope} from "../text/valueScope";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {scopeNear, worldForNames, worldNear} from "./pageWorlds";
 import {sentenceRuns} from "./sentenceRuns";
 

@@ -1,5 +1,5 @@
 import {MS_PER_SECOND} from "../../../src/engine/math/units";
-import type {TanksConfig} from "../../../demo/tanks/generated/config";
+import type {TanksConfig} from "../../../demo/tanks/generated/resources";
 import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "../../../demo/tanks/scripts/directions";
 import type {Obstacles} from "./obstacles";
 

@@ -2,7 +2,7 @@ import type {World} from "../../../src/engine/core";
 import {Input} from "../../../src/engine/input";
 import {Mulberry32Random} from "../../../src/engine/math";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "../../../src/engine/math/units";
-import {TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/resources";
 import {FRAME_MS, nextTask} from "../../balance/frames";
 import {TankPerception} from "./perception";
 import {PlayerInput} from "./playerInput";

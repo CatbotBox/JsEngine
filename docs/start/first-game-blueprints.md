@@ -58,7 +58,7 @@ First the blueprint looks up two positions, the player's and its own:
 
 ![The distance between them is compared with 4](../images/blueprints/coin-near.png)
 
-If there is a player and it is less than 4 units away, the red line carries "true".
+If there is a player and it is 4 units away or less, the red line carries "true".
 
 ![Branch continues at true and adds the coin's value to Score.points](../images/blueprints/coin-score.png)
 
@@ -87,8 +87,10 @@ The score belongs to no entity. It is a resource, which the game has once. This 
 ```
 
 To make one, open a blueprint and choose **New resource…** in the Inspector. Type a name and accept the suggested file. The panel
-Data Assets opens, and **Add Key** gives the resource its first field. From then on, the list of nodes has four for that field: get, set, add
+Data Assets opens, and **Add Field** gives the resource its first field. From then on, the list of nodes has four for that field: get, set, add
 to, and changed.
+
+Renaming the field in Data Assets also renames it in every blueprint that uses it. Scripts keep the old name until you change them.
 
 ## Score text: a reaction
 

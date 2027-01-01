@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
-import {TanksConfig, TanksState} from "../generated/config";
-import type {ArenaConfig, BotScaling, BotSpawnPoint, DifficultyConfig, StageConfig} from "../generated/config";
+import {TanksConfig, TanksState} from "../generated/resources";
+import type {ArenaConfig, BotScaling, BotSpawnPoint, DifficultyConfig, StageConfig} from "../generated/resources";
 import {isVersus, playsSurvival, TANKS_CONFIG_FILE} from "./session";
 import {startingDifficultyOf} from "./progress/unlocks";
 import {FIRST_WAVE, survivalArenaAt, waveBotCountOf, waveBotScalingOf, waveFieldBotsOf, waveKillMultiplierOf} from "./survival/survivalWaves";

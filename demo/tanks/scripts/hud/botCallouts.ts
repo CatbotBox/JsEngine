@@ -1,7 +1,7 @@
 import {EntityQuery} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {formatHudText} from "@jsengine/engine/ui";
-import type {BotStyle, TanksConfig} from "../../generated/config";
+import type {BotStyle, TanksConfig} from "../../generated/resources";
 import {BOT_TEAM, isAlive, Tank} from "../components";
 import {markBotStyleSeen, tanksProgressOf} from "../progress/progress";
 import {tankKindAt} from "../tankKinds";

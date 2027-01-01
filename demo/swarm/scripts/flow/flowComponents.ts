@@ -1,8 +1,8 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {SwarmPhase} from "../../generated/config";
-import type {SwarmState} from "../../generated/config";
+import {SwarmPhase} from "../../generated/resources";
+import type {SwarmState} from "../../generated/resources";
 import {SWARM_CATEGORY} from "../componentConventions";
 
 export class SwarmScoreboard extends Component {

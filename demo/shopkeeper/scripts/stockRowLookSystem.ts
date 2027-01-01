@@ -5,7 +5,7 @@ import {listThemeOf, UiLayoutSystem, UiListLookSystem, UiListRow, UiText} from "
 import {ShopList, ShopListKind} from "./components";
 import {isMissingAtCounter} from "./goods";
 import {soldItemsOf} from "./shopUpgrades";
-import {ShopConfig, ShopState} from "../generated/config";
+import {ShopConfig, ShopState} from "../generated/resources";
 
 const ROWS = {read: {row: UiListRow}, write: {text: UiText}};
 

@@ -9,7 +9,7 @@ import {SETTINGS_PREFAB_FIELD} from "./loadedSettings";
 import {ShopPageSystem} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {resetShopRecords} from "./shopRules";
-import {ShopConfig} from "../generated/config";
+import {ShopConfig} from "../generated/resources";
 
 const RESET_CONFIRM_PREFAB_FIELD = "ShopConfig.resetConfirmPrefab";
 const NO_TEXT = "";

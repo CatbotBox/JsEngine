@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {reportTeamScore} from "@jsengine/engine/leaderboards";
-import {TanksConfig} from "../../generated/config";
-import type {TanksState} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {TanksState} from "../../generated/resources";
 import {difficultyAt} from "../campaign";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {RecordTable} from "./progress";

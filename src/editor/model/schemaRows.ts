@@ -1,13 +1,13 @@
 import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneJsonValue} from "../../engine/scene";
-import {childStructPath, inlineStructOf, SCHEMA_ROOT, schemaKeyPathText, structAt} from "./schemaStructs";
+import {childStructPath, inlineStructOf, SCHEMA_ROOT, schemaFieldPathText, structAt} from "./schemaStructs";
 import type {SchemaDocument, SchemaStructPath} from "./schemaStructs";
 import {spellingLabel} from "./schemaTypeChoices";
 
 export interface SchemaRow {
     readonly at: SchemaStructPath;
     readonly key: string;
-    readonly keyPath: string;
+    readonly fieldPath: string;
     readonly spelling: SceneJsonValue;
     readonly label: string;
     readonly depth: number;
@@ -29,11 +29,11 @@ export function schemaRowsOf(document: SchemaDocument, at: SchemaStructPath = SC
     const struct = structAt(document, at);
     return Object.keys(struct).flatMap(key => {
         const spelling = struct[key];
-        const keyPath = schemaKeyPathText(at, key);
+        const fieldPath = schemaFieldPathText(at, key);
         const label = spellingLabel(spelling);
-        if (inlineStructOf(spelling) === undefined) return [{at, key, keyPath, spelling, label, depth}];
+        if (inlineStructOf(spelling) === undefined) return [{at, key, fieldPath, spelling, label, depth}];
         const members = childStructPath(at, key);
-        return [{at, key, keyPath, spelling, label, depth, members}, ...schemaRowsOf(document, members, depth + NESTED_DEPTH_STEP)];
+        return [{at, key, fieldPath, spelling, label, depth, members}, ...schemaRowsOf(document, members, depth + NESTED_DEPTH_STEP)];
     });
 }
 

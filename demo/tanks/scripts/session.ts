@@ -1,7 +1,7 @@
 import type {Component, World} from "@jsengine/engine/core";
 import {NetworkClient, NetworkClientState, NetworkServer} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {TanksMode, TanksState} from "../generated/config";
+import {TanksMode, TanksState} from "../generated/resources";
 import {OfflineEntity} from "./components";
 
 export const TANKS_CONFIG_FILE = "assets/config.asset.json";

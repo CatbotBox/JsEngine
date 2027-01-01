@@ -7,7 +7,7 @@ import {woundEnemy} from "../../../demo/swarm/scripts/combat/enemyDamage";
 import {Dasher, DasherPhase} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {HitFlashes} from "../../../demo/swarm/scripts/fx/hitFlashes";
-import {SwarmConfig} from "../../../demo/swarm/generated/config";
+import {SwarmConfig} from "../../../demo/swarm/generated/resources";
 import {enemyPrefabEndingWith} from "./entities";
 import {expect} from "../integrationReport";
 

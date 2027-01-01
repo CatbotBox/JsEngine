@@ -2,7 +2,7 @@ import {NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {isNameMenuOpen, openNameMenu} from "@jsengine/engine/leaderboards/menu";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {SwarmConfig} from "../../../generated/config";
+import {SwarmConfig} from "../../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../../session";
 
 const NAME_PREFAB_FIELD = "SwarmConfig.menu.highScores.namePrefab";

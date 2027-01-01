@@ -2,7 +2,7 @@ import {CoopRole, coopSessionOf} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import {boardResultOf, leaderboardsOf} from "@jsengine/engine/leaderboards";
 import type {BoardResult} from "@jsengine/engine/leaderboards";
-import type {SwarmState} from "../../generated/config";
+import type {SwarmState} from "../../generated/resources";
 import {isConnectedClient, isNetworked, isPlayPhase} from "../session";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import {HighScoreMode} from "./highScores";

@@ -3,8 +3,8 @@ import {MusicPlayer} from "@jsengine/engine/audio/music";
 import {System} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MUSIC_BUS} from "./audioBuses";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
-import type {MarbleMusic} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
+import type {MarbleMusic} from "../generated/resources";
 import {levelSetOf} from "./levelSets";
 
 const FULL_VOLUME = 1;

@@ -15,7 +15,7 @@ import {startTanksServer} from "../../support/tanks/tanksServer";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/resources";
 
 const SIZE = {widthPx: 640, heightPx: 384};
 const UNUSED_TERMINAL_SIZE = {columns: 1, rows: 1};

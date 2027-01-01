@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engi
 import type {SystemCtor} from "@jsengine/engine/core";
 import {ClientGhosts, GhostOwner, InterpolatedGhost, localGhostOwnerOf, NO_GHOST_OWNER, PredictionTick} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {hasPowerUpAt, isAlive, NO_PLAYER, POWER_UP_OVER, Tank} from "../components";
 import {TankLook, UNSEEN_STATUS} from "../look/lookComponents";
 import {LookSystem} from "../look/lookSystem";

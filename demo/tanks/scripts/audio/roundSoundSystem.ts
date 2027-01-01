@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {BOT_TEAM, NO_PLAYER, Tank, TankRound} from "../components";
 import {isVersus} from "../session";
 import {TankSoundPlayer} from "./tankSoundPlayer";

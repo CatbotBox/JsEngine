@@ -5,7 +5,7 @@ import type {AudioVoice} from "@jsengine/engine/audio";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {EFFECTS_BUS} from "./audioBuses";
 import {ConveyorSystem} from "./conveyors";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig} from "../generated/resources";
 
 const SILENT = 0;
 const NO_SESSIONS_ENDED = 0;

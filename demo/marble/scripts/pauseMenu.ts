@@ -8,7 +8,7 @@ import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {writeUiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuAxis, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {marathonRunning, restartMarathon} from "./marathon";

@@ -1,6 +1,6 @@
 import type {SchemaAssetType, SchemaType} from "../../engine/scene/dataAssetSchemaTypes";
-import type {ConfigDeclarations} from "./configDeclarations";
-import type {ConfigImports} from "./configImports";
+import type {ResourceDeclarations} from "./resourceDeclarations";
+import type {ResourceImports} from "./resourceImports";
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
 
 const NULLABLE_SUFFIX = " | undefined";
@@ -24,8 +24,8 @@ export function propertyKey(key: string): string {
     return IDENTIFIER.test(key) ? key : JSON.stringify(key);
 }
 
-export class ConfigTypes {
-    public constructor(private readonly declarations: ConfigDeclarations, private readonly imports: ConfigImports) {
+export class ResourceTypes {
+    public constructor(private readonly declarations: ResourceDeclarations, private readonly imports: ResourceImports) {
     }
 
     public typeText(type: SchemaType): string {

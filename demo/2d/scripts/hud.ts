@@ -8,7 +8,7 @@ import {BYTES_PER_KB} from "@jsengine/engine/math";
 import {particlesOf} from "@jsengine/engine/particles";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo2dHud} from "./components";
-import {Demo2dConfig} from "../generated/config";
+import {Demo2dConfig} from "../generated/resources";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 

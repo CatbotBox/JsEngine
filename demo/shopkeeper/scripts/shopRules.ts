@@ -20,8 +20,8 @@ import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "./shopUpgrad
 import {clearLot, isFairEve, rollFair, sendLotOff} from "./townFair";
 import {wantsGoods} from "./visitForms";
 import {rollVisit} from "./visitRolling";
-import {CustomerNotes, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
-import type {DayNotes, Difficulty, Visit} from "../generated/config";
+import {CustomerNotes, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
+import type {DayNotes, Difficulty, Visit} from "../generated/resources";
 
 const STATE_FILE = "assets/state.asset.json";
 const FIRST_DAY = 1;

@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmState} from "../../generated/resources";
 import {shipModelAt} from "../flow/runOptions";
 import {bulletDefaultsOf, finish, resetToBase, ShipLoadout} from "./shipLoadout";
 import {applyPicks, applyShipModel, applyStartingAugments} from "./loadoutModifiers";

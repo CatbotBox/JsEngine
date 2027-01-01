@@ -4,8 +4,8 @@ import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/eng
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
-import type {TankSpawnPoint} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
+import type {TankSpawnPoint} from "../../generated/resources";
 import {BOT_OWNER, FIRST_BOT_STYLE, isAlive, STANDARD_KIND, Tank} from "../components";
 import {isServerHost, isVersus, TANKS_CONFIG_FILE} from "../session";
 import {runsArena} from "../flow/runPhases";

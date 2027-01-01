@@ -7,7 +7,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {ScorePopup} from "./fxComponents";
 import {Ship} from "../player/shipComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {ShipContactSystem} from "../combat/shipContactSystem";
 import {KillEffects, PopupAnchor} from "./popups";

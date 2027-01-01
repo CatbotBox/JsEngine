@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NO_GHOST_OWNER} from "@jsengine/engine/network";
-import {TanksRunOptions} from "../../generated/config";
+import {TanksRunOptions} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {ModeChoice, NO_DIFFICULTY_CHOICE, TanksCrew} from "./onlineComponents";
 import {hostedModeChoiceOf, NO_RETRY_PRESSES, teamRequestsOf} from "./teamRequests";

@@ -1,6 +1,6 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import {MarbleMedal, MarbleRecord} from "../generated/config";
-import type {MarbleConfig, MarbleState} from "../generated/config";
+import {MarbleMedal, MarbleRecord} from "../generated/resources";
+import type {MarbleConfig, MarbleState} from "../generated/resources";
 import {gemTotalTextOf} from "./levelCells";
 import {isLastLevel, secondsText} from "./levels";
 import {EndingLine} from "./menuComponents";

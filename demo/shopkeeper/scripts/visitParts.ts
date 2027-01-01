@@ -5,8 +5,8 @@ import {amountIn, happens, pickedByWeight} from "./picking";
 import {NO_REGULAR} from "./regulars";
 import {highestPriceFactorOf} from "./shopEvents";
 import {shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
-import {Wince} from "../generated/config";
-import type {GoodsCount, ShopConfig, ShopPeople, ShopState, Visit} from "../generated/config";
+import {Wince} from "../generated/resources";
+import type {GoodsCount, ShopConfig, ShopPeople, ShopState, Visit} from "../generated/resources";
 
 const NONE = 0;
 const ONE = 1;

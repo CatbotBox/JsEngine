@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {NetworkClient} from "@jsengine/engine/network";
 import {EnemyShot} from "./enemyComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {isConnectedClient} from "../session";
 import {playEnemyShotSounds} from "../audio/sounds";
 

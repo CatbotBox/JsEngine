@@ -6,7 +6,7 @@ import {Camera, CHANNEL_MASK, CHANNEL_MAX, Color, GREEN_SHIFT, RED_SHIFT, Render
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalRotation, LocalToWorld, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {GpuShaderLibrary, GpuSurfaceShader} from "@jsengine/backends/gpu";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 import {BoardMeshSystem} from "../../scripts/board/boardMeshSystem";
 import {LIGHT_MAPPED_TEXTURE_REPEATS} from "../../scripts/board/floorTexturing";
 import {AttractMarble, Backdrop, Marble, MarbleGhost, PlainFloor, RaceGhost, TiltPivot} from "../../scripts/components";

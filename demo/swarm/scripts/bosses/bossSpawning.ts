@@ -7,7 +7,7 @@ import type {SpawnedPrefab} from "@jsengine/engine/scene";
 import {FULL_TURN_RAD} from "@jsengine/engine/math";
 import {Boss, HiveQueen, Juggernaut, JuggernautAction, TwinLancer} from "./bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
-import {BossKind, SwarmConfig} from "../../generated/config";
+import {BossKind, SwarmConfig} from "../../generated/resources";
 import {bossHitPointsScaleOf, SwarmArena} from "../arena/arena";
 import {teamLoadoutOf} from "../augments/shipLoadouts";
 import {SWARM_CONFIG_FILE} from "../session";

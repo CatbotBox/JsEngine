@@ -8,7 +8,7 @@ import {BACK, FORWARD, NO_HEADING} from "../navigation/readerHistory";
 import {PageLink, ReaderAction, ReaderButton} from "../shell/components";
 import type {TextArea} from "../shell/shellLayout";
 import type {PageTexts, ReaderPage} from "../text/pageTexts";
-import type {DocsPage, DocsPalette} from "../../generated/config";
+import type {DocsPage, DocsPalette} from "../../generated/resources";
 
 const PLAIN_PAGE = "Read as plain page";
 const PREVIOUS = "Previous";

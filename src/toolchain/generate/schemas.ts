@@ -6,7 +6,7 @@ import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import {MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME, STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
 import {CliError} from "../cliArguments";
 import {
-    GENERATED_CONFIG_FILE,
+    GENERATED_RESOURCES_FILE,
     GENERATED_SCHEMAS_EXPORT,
     GENERATED_SCHEMAS_FILE,
     generatedBackendSchemasExport,
@@ -260,7 +260,7 @@ class SchemaGenerator {
 
     public analyze(files: readonly string[], exclude: readonly string[]): ProjectSchemaAnalysis {
         const foundClasses = files.flatMap(file => this.schemaClassesIn(file));
-        requireConfigTypesUnclaimed(foundClasses);
+        requireResourceTypesUnclaimed(foundClasses);
         const schemaClasses = this.uniqueByName(foundClasses, schemaClass => schemaClass.className);
         const fieldTypings = this.uniqueByName(files.flatMap(file => this.fieldTypingsIn(file)), typing => typing.typeName);
         const excluded = new Set(exclude);
@@ -694,11 +694,11 @@ class SchemaGenerator {
 
 }
 
-function requireConfigTypesUnclaimed(schemaClasses: readonly SchemaClass[]): void {
-    for (const generated of schemaClasses.filter(schemaClass => schemaClass.relativeFile === GENERATED_CONFIG_FILE)) {
+function requireResourceTypesUnclaimed(schemaClasses: readonly SchemaClass[]): void {
+    for (const generated of schemaClasses.filter(schemaClass => schemaClass.relativeFile === GENERATED_RESOURCES_FILE)) {
         const handWritten = schemaClasses.find(schemaClass => schemaClass.className === generated.className && schemaClass !== generated);
         if (handWritten === undefined) continue;
-        throw new CliError(`${generated.className} is defined by both ${GENERATED_CONFIG_FILE} (from a resource file's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
+        throw new CliError(`${generated.className} is defined by both ${GENERATED_RESOURCES_FILE} (from a resource file's schema) and ${handWritten.relativeFile}; delete the hand-written class`);
     }
 }
 

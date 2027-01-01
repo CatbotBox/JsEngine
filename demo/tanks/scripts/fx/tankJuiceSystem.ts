@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig} from "../../generated/resources";
 import {isAlive, Tank} from "../components";
 import {directionIndexOf, directionXOf, directionYOf} from "../directions";
 import {TankLook, TankSighting, UNSEEN_POSITION} from "../look/lookComponents";

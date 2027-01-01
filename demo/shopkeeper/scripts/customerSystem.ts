@@ -19,8 +19,8 @@ import {requireValidSpecialDays} from "./specialDays";
 import {requireValidFair} from "./townFair";
 import {visitorOf} from "./visitors";
 import {requireValidCustomerKinds, requireValidVisits} from "./visitRolling";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
-import type {StormOutConfig} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/resources";
+import type {StormOutConfig} from "../generated/resources";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
 const DAY_SUMMARY_PREFAB_FIELD = "daySummaryPrefab";

@@ -1,4 +1,4 @@
-import type {PowerUpKind, TanksConfig} from "../../generated/config";
+import type {PowerUpKind, TanksConfig} from "../../generated/resources";
 import {hasPowerUpAt} from "../components";
 import type {Tank} from "../components";
 import {TANKS_CONFIG_FILE} from "../session";

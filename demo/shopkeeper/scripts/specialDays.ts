@@ -4,8 +4,8 @@ import {goodsCountOf, stockOf} from "./goods";
 import {countIn, pickedOf} from "./picking";
 import {unlockedItemsOf} from "./shopUpgrades";
 import {dayOutsideFair} from "./townFair";
-import {SpecialKind, VisitForm} from "../generated/config";
-import type {GoodsCount, ShopConfig, ShopPeople, ShopState, SpecialDay, Visit} from "../generated/config";
+import {SpecialKind, VisitForm} from "../generated/resources";
+import type {GoodsCount, ShopConfig, ShopPeople, ShopState, SpecialDay, Visit} from "../generated/resources";
 
 export const NO_SPECIAL = -1;
 

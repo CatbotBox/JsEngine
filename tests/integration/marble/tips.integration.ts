@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadAxis, Key} from "../../../src/engine/input";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
-import type {MarbleConfig} from "../../../demo/marble/generated/config";
+import type {MarbleConfig} from "../../../demo/marble/generated/resources";
 import {TipBanner} from "../../../demo/marble/scripts/components";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";

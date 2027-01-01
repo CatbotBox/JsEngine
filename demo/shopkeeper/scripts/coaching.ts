@@ -2,7 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {saveDataOf} from "@jsengine/engine/saveData";
 import {COACHING_DOCUMENT} from "./shopSave";
-import type {CoachLines} from "../generated/config";
+import type {CoachLines} from "../generated/resources";
 
 export const CoachTip = {
     Offer: "offer",

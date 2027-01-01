@@ -24,7 +24,6 @@ export interface ResourcePromptOptions {
 
 export const DEFAULT_RESOURCE_NAME = "NewResource";
 
-const NO_RESOURCE_TYPES: readonly string[] = [];
 const NO_BINDINGS: readonly ProjectResourceBinding[] = [];
 const PROBLEM_SEPARATOR = "; ";
 const FIRST_LETTER_LENGTH = 1;
@@ -36,9 +35,17 @@ export function resourceNameProblem(name: string, takenTypeNames: ReadonlySet<st
     return undefined;
 }
 
-export function manifestResourceTypes(manifestText: string): readonly string[] {
+function manifestBindings(manifestText: string): readonly ProjectResourceBinding[] {
     const validated = validateProjectManifest(manifestText);
-    return validated.ok ? (validated.manifest.resources ?? NO_BINDINGS).map(binding => binding.type) : NO_RESOURCE_TYPES;
+    return validated.ok ? validated.manifest.resources ?? NO_BINDINGS : NO_BINDINGS;
+}
+
+export function manifestResourceTypes(manifestText: string): readonly string[] {
+    return manifestBindings(manifestText).map(binding => binding.type);
+}
+
+export function manifestBindsResource(manifestText: string, {type, path}: ProjectResourceBinding): boolean {
+    return manifestBindings(manifestText).some(binding => binding.type === type && normalizeProjectPath(binding.path) === normalizeProjectPath(path));
 }
 
 export function resourceText(typeName: string): string {

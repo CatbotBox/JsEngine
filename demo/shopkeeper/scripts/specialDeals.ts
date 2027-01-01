@@ -9,8 +9,8 @@ import {earnInspectionGoals, earnTrustGoals} from "./shopGoals";
 import {record} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {goodsMissedByInspector, isInspectorBack, specialKindOf} from "./specialDays";
-import {ShopConfig, ShopPeople, ShopState, SpecialKind} from "../generated/config";
-import type {GoodsCount, Visit} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopState, SpecialKind} from "../generated/resources";
+import type {GoodsCount, Visit} from "../generated/resources";
 
 const NONE = 0;
 const GIVEN = -1;

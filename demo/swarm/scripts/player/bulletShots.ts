@@ -3,7 +3,7 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Explosive, Homing, Needle, Ricochet} from "../combat/combatComponents";
 import {Ship} from "./shipComponents";
-import type {MagazineConfig, WeaponConfig} from "../../generated/config";
+import type {MagazineConfig, WeaponConfig} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import type {ShipLoadout} from "../augments/shipLoadout";
 

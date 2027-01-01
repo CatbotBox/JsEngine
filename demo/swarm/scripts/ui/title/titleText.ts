@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {ShipModel, StatRange, SwarmConfig} from "../../../generated/config";
+import type {ShipModel, StatRange, SwarmConfig} from "../../../generated/resources";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";

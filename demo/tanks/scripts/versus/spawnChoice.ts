@@ -1,4 +1,4 @@
-import type {TankSpawnPoint} from "../../generated/config";
+import type {TankSpawnPoint} from "../../generated/resources";
 
 export const NO_SPAWN_POINT = -1;
 

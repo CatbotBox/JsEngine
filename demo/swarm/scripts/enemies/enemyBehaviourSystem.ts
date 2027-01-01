@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmPhase, SwarmState} from "../../generated/resources";
 import {simulationStepMs} from "../session";
 import {ShipTargets, ShipTargetsSystem} from "../player/shipTargets";
 import {EnemySeekSystem} from "./enemySeekSystem";

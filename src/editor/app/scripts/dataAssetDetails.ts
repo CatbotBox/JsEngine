@@ -21,6 +21,8 @@ const HEADER_GAP = 2;
 const WORD_WRAP = "word";
 const KEY_SEPARATOR = "|";
 
+export const NO_VALUES_TEXT = "No values";
+
 function schemaKeyOf(draft: DataAssetDraft): string {
     return JSON.stringify([draft.schema, draft.types]);
 }
@@ -80,6 +82,7 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
         parts.push(...builder.rows(root, `dataAssets.${draft.type}`, {
             typeName: draft.type,
             fields: view.editable,
+            emptyText: NO_VALUES_TEXT,
             valuesOf: fieldKey => [draft.fields[fieldKey] ?? null],
             commitOf: field => async (_before, after) => {
                 const value = after[0] as SceneJsonValue | undefined;

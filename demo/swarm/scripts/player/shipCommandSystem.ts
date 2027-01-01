@@ -14,7 +14,7 @@ import {augmentCardsIn, SwarmAugmentChoice} from "../ui/hud/hudPanelComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {SwarmArena} from "../arena/arena";
-import {SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
+import {SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 import {SwarmRunRequests, takeRestartRequest} from "../flow/runTransitions";
 import {SwarmUiDisplaySystem} from "../ui/settings/uiDisplay";

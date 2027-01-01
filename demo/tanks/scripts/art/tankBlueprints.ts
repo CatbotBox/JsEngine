@@ -2,7 +2,7 @@ import {box, disc, inPixels, line, PIXEL_UNITS, polygon} from "./artKit";
 import type {ArtPart, ArtStripes} from "./artParts";
 import type {ArtPoint} from "./artShapes";
 import {Color} from "@jsengine/engine/rendering";
-import {TankModel} from "../../generated/config";
+import {TankModel} from "../../generated/resources";
 
 export interface TankBlueprint {
     readonly tracks: readonly ArtPart[];

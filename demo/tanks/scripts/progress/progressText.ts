@@ -1,5 +1,5 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import type {RecordsConfig} from "../../generated/config";
+import type {RecordsConfig} from "../../generated/resources";
 import {RecordTable} from "./progress";
 import type {TanksProgress} from "./progress";
 

@@ -1,5 +1,5 @@
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "../../model/editorPrompts";
-import type {SchemaKeyAnswer, SchemaKeyOptions} from "../../model/schemaKeyPrompt";
+import type {SchemaFieldAnswer, SchemaFieldOptions} from "../../model/schemaFieldPrompt";
 
 export interface PendingTextPrompt {
     readonly options: TextPromptOptions;
@@ -19,17 +19,17 @@ export interface PendingChoicePrompt {
     answer(value: unknown): void;
 }
 
-export interface PendingSchemaKeyPrompt {
-    readonly options: SchemaKeyOptions;
+export interface PendingSchemaFieldPrompt {
+    readonly options: SchemaFieldOptions;
 
-    answer(value: SchemaKeyAnswer | undefined): void;
+    answer(value: SchemaFieldAnswer | undefined): void;
 }
 
 export class EditorAppPrompts implements EditorPrompts {
     public readonly pending: PendingTextPrompt[] = [];
     public readonly pendingSavePaths: PendingSavePathPrompt[] = [];
     public readonly pendingChoices: PendingChoicePrompt[] = [];
-    public readonly pendingSchemaKeys: PendingSchemaKeyPrompt[] = [];
+    public readonly pendingSchemaFields: PendingSchemaFieldPrompt[] = [];
 
     public askForText(options: TextPromptOptions): Promise<string | undefined> {
         return new Promise(resolve => this.pending.push({options, answer: resolve}));
@@ -43,7 +43,7 @@ export class EditorAppPrompts implements EditorPrompts {
         return new Promise(resolve => this.pendingChoices.push({options, answer: value => resolve(value as T | undefined)}));
     }
 
-    public askForSchemaKey(options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined> {
-        return new Promise(resolve => this.pendingSchemaKeys.push({options, answer: resolve}));
+    public askForSchemaField(options: SchemaFieldOptions): Promise<SchemaFieldAnswer | undefined> {
+        return new Promise(resolve => this.pendingSchemaFields.push({options, answer: resolve}));
     }
 }

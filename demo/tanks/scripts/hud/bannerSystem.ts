@@ -4,7 +4,7 @@ import {PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Color, TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
-import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../generated/resources";
 import {PlateStyle} from "../art/plateArt";
 import {fineArtOf} from "../art/tanksArt";
 import {mixedRgb} from "../look/pixelCanvas";

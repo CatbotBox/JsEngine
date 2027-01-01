@@ -2,7 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import type {LeaderboardKey} from "@jsengine/engine/leaderboards";
 import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
-import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
+import {SwarmConfig, SwarmRunOptions} from "../../generated/resources";
 import {addHighScore, emptyHighScoreBook} from "./highScores";
 import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";

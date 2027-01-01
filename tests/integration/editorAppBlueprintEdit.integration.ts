@@ -10,8 +10,9 @@ import {openDocumentsOf} from "../../src/editor/app/scripts/changedDocuments";
 import {nameListTypeName} from "../../src/editor/app/scripts/blueprintNameListDetails";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
+import {addNodes} from "../../src/editor/model/blueprints/blueprintGraphActions";
 import {authorSchemaEdit} from "../../src/editor/model/schemaAuthoring";
-import {addSchemaKey} from "../../src/editor/model/schemaEdits";
+import {addSchemaField, renameSchemaField} from "../../src/editor/model/schemaEdits";
 import {SCHEMA_ROOT} from "../../src/editor/model/schemaStructs";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
@@ -36,6 +37,8 @@ const REQUIRED_COMPONENT = "Mover";
 const RESOURCE_NAME = "Ammo";
 const RESOURCE_PATH = "assets/ammo.asset.json";
 const RESOURCE_FIELD = "rounds";
+const RENAMED_RESOURCE_FIELD = "bullets";
+const NEW_NODE_PLACE: readonly [number, number] = [0, 640];
 const TAKEN_RESOURCE_NAME = "BlueprintConfig";
 const REPORT_TIMEOUT_MS = 60_000;
 const FIRST_WIDGET = 0;
@@ -83,10 +86,18 @@ async function verifyNewResource(app: BlueprintViewTestWorld): Promise<void> {
     let isWritten = false;
     for (const deadline = performance.now() + REPORT_TIMEOUT_MS; !isWritten && performance.now() < deadline; isWritten = await exists()) await app.settle();
     expect(isWritten, `the two answers write ${RESOURCE_PATH}`);
-    await authorSchemaEdit(workspace, RESOURCE_PATH, "Add rounds", addSchemaKey(SCHEMA_ROOT, RESOURCE_FIELD, "number", () => undefined));
+    const references = blueprints.editors()!;
+    await authorSchemaEdit(workspace, RESOURCE_PATH, "Add rounds", addSchemaField(SCHEMA_ROOT, RESOURCE_FIELD, "number", () => undefined), references);
     const nodes = ["Add To", "Get", "Set"].map(verb => `${verb} Resource Field ${RESOURCE_NAME}.${RESOURCE_FIELD}`), expected = [...nodes, `Resource Changed ${RESOURCE_NAME}.${RESOURCE_FIELD}`].sort();
     const offered = await appWaitsFor(app, () => titlesOf(RESOURCE_NAME).length > 0, REPORT_TIMEOUT_MS);
     expect(offered && titlesOf(RESOURCE_NAME).join() === expected.join(), `the palette of the open blueprint offers the new resource's field without an edit of the blueprint (${titlesOf(RESOURCE_NAME).join()})`);
+    const editor = blueprints.active!, field = `${RESOURCE_NAME}.${RESOURCE_FIELD}`, renamed = `${RESOURCE_NAME}.${RENAMED_RESOURCE_FIELD}`;
+    addNodes(editor, [{type: "resource.get", at: NEW_NODE_PLACE, values: {field}}]);
+    await authorSchemaEdit(workspace, RESOURCE_PATH, "Rename rounds", renameSchemaField(SCHEMA_ROOT, RESOURCE_FIELD, RENAMED_RESOURCE_FIELD), references);
+    const reportsOnly = (name: string): Promise<boolean> => appWaitsFor(app, () => titlesOf(RESOURCE_NAME).some(title => title.endsWith(name)) && editor.text?.includes(name) === true && editor.report?.problems.length === 0, REPORT_TIMEOUT_MS);
+    expect(await reportsOnly(renamed), `a renamed field of the resource is renamed in the open blueprint's unsaved node, and the project server reports no problem (${JSON.stringify(editor.report?.problems)})`);
+    await workspace.undoLast();
+    expect(await reportsOnly(field) && editor.text?.includes(renamed) === false, `undoing the rename renames the node back (${JSON.stringify(editor.report?.problems)})`);
 }
 
 async function verifyNewBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {

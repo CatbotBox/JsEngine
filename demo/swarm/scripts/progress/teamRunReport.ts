@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {reportTeamScore} from "@jsengine/engine/leaderboards";
-import {SwarmConfig} from "../../generated/config";
-import type {SwarmState} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {SwarmState} from "../../generated/resources";
 import {difficultyAt} from "../flow/runOptions";
 import {HighScoreMode} from "./highScores";
 import {leaderboardOf, scoreDetailsOf} from "./scoreBoards";

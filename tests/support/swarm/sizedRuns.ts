@@ -9,7 +9,7 @@ import {UiRect} from "../../../src/engine/ui";
 import {MemoryPixelPresenter} from "../../../src/backends/pixels";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {SwarmPhase} from "../../../demo/swarm/generated/config";
+import {SwarmPhase} from "../../../demo/swarm/generated/resources";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../demoProjects";
 import {projectPlatform, SwarmDriver} from "./driver";

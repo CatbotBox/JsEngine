@@ -1,7 +1,7 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {Color} from "@jsengine/engine/rendering";
 import {formatHudText, UI_SIZE_MODES, UiImage, UiSize, writeUiText} from "@jsengine/engine/ui";
-import type {ShipModel, SwarmConfig} from "../../../generated/config";
+import type {ShipModel, SwarmConfig} from "../../../generated/resources";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
 import {pixelsPerColumnIn} from "../look/uiSpace";
 import {containedPreviewSize, shipPreviewImageOf} from "../title/shipPreview";

@@ -12,7 +12,7 @@ import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker} from "../../support/tanks/m
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
-import {TanksPhase} from "../../../demo/tanks/generated/config";
+import {TanksPhase} from "../../../demo/tanks/generated/resources";
 import {Crate, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, UNPROTECTED} from "../../../demo/tanks/scripts/components";
 import {dropPickup} from "../../../demo/tanks/scripts/powerUps/pickupDrops";
 import {LIFETIME_STATS, noLifetimeStats} from "../../../demo/tanks/scripts/progress/lifetimeStats";

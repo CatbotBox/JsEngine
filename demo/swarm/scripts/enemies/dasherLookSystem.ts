@@ -4,7 +4,7 @@ import type {Color} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {Enemy} from "./enemyComponents";
 import {Dasher, DasherPhase} from "./enemyKindComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {HitFlashes} from "../fx/hitFlashes";
 import {presentsEffects, simulationStepMs} from "../session";
 import {DasherSystem} from "./dasherSystem";

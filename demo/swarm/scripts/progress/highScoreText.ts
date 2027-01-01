@@ -1,5 +1,5 @@
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
-import type {HighScoresConfig} from "../../generated/config";
+import type {HighScoresConfig} from "../../generated/resources";
 import {highScoreTable, HighScoreMode} from "./highScores";
 import type {HighScoreBook, HighScoreEntry} from "./highScores";
 

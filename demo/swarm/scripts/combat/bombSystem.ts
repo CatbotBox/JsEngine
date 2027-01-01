@@ -4,7 +4,7 @@ import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup, PhysicsWorld} from "@jsengine/engine/physics";
 import {Ship, ShipCommand} from "../player/shipComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {presentsEffects} from "../session";
 import {playBombSound} from "../audio/sounds";
 import {shipLoadoutOf} from "../augments/shipLoadouts";

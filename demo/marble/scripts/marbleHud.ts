@@ -12,7 +12,7 @@ import {runningFalls, runningTotalMs} from "./marathon";
 import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
 import {MarathonStatusText} from "./menuComponents";
 import {marbleProgressOf} from "./progress";
-import {BannerTone, MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
+import {BannerTone, MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/resources";
 
 const NO_BANNER = "";
 const NO_TIME_MS = 0;

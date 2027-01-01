@@ -5,7 +5,7 @@ import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveDat
 import type {Color} from "../../../src/engine/rendering";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {formatHudText} from "../../../src/engine/ui";
-import {MarbleMedal} from "../../../demo/marble/generated/config";
+import {MarbleMedal} from "../../../demo/marble/generated/resources";
 import {Backdrop, PlainFloor, Wall} from "../../../demo/marble/scripts/components";
 import {firstLevelOfSet, levelSetOf} from "../../../demo/marble/scripts/levelSets";
 import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";

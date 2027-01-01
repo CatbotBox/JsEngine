@@ -5,7 +5,7 @@ import {AABBCollider, BoxCollider, PHYSICS_SYSTEMS, PhysicsBody, PhysicsSettings
 import {Sprite, SpriteImage} from "../../src/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "../../src/engine/scene";
 import {LocalPosition, LocalRotation, LocalToWorld} from "../../src/engine/translation";
-import {Demo3dConfig} from "../../demo/3d/generated/config";
+import {Demo3dConfig} from "../../demo/3d/generated/resources";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
 import {ALL_BACKENDS} from "./benchOutput";
 import type {BenchBackend} from "./benchOutput";

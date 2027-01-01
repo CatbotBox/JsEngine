@@ -1,8 +1,8 @@
 import type {Random} from "@jsengine/engine/math";
 import {amountIn, pickedByWeight} from "./picking";
 import {eventOf} from "./shopEvents";
-import {ShopPhase} from "../generated/config";
-import type {ShopConfig, ShopState} from "../generated/config";
+import {ShopPhase} from "../generated/resources";
+import type {ShopConfig, ShopState} from "../generated/resources";
 
 const NONE = 0;
 const FULL_PRICE = 1;

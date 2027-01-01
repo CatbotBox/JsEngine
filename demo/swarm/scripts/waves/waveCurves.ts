@@ -1,4 +1,4 @@
-import type {EnemySpawn, WaveConfig, WaveCurve} from "../../generated/config";
+import type {EnemySpawn, WaveConfig, WaveCurve} from "../../generated/resources";
 
 const NO_SHARE = 0;
 const NO_RAMP_STEPS = 0;

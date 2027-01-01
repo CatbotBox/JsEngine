@@ -6,7 +6,7 @@ import {Velocity} from "@jsengine/engine/motion";
 import {FULL_TURN_RAD, MS_PER_SECOND} from "@jsengine/engine/math";
 import {Bullet, Homing} from "./combatComponents";
 import {Enemy} from "../enemies/enemyComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/resources";
 import {simulationStepMs} from "../session";
 import {BulletHitSystem} from "./bulletHitSystem";
 

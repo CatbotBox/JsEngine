@@ -8,7 +8,7 @@ import {showUiNode, UiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../../generated/resources";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction, TanksMenuButton, TanksQuickPlayRow, TanksRunLabel} from "../menu/menuComponents";

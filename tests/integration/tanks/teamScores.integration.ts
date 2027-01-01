@@ -14,7 +14,7 @@ import {SaveData} from "../../../src/engine/saveData";
 import {TextColor} from "../../../src/engine/rendering";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {UiText} from "../../../src/engine/ui";
-import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/resources";
 import {BOT_TEAM, TankRound} from "../../../demo/tanks/scripts/components";
 import {HostedMode, requestTeamRetry} from "../../../demo/tanks/scripts/online/teamRequests";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";

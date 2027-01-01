@@ -1,7 +1,7 @@
 import type {UiLines} from "@jsengine/engine/ui/lines";
 import {inkOf} from "../look/readerLook";
 import type {InkName} from "../look/readerLook";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 
 export interface MarkBox {
     readonly left: number;

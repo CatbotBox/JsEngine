@@ -1,7 +1,7 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {DaylightSurface} from "../components";
 import {Color} from "@jsengine/engine/rendering";
-import {DaylightHour} from "../../generated/config";
+import {DaylightHour} from "../../generated/resources";
 import {lightOn} from "./daylight";
 
 const MORNING = Object.assign(new DaylightHour(), {dayShare: 0, roomTint: Color.hex("#000000"), skyTint: Color.hex("#102030"), lightTint: Color.hex("#ffffff"), lightOpacity: 1, lampOpacity: 0});

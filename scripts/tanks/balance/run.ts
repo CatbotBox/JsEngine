@@ -10,7 +10,7 @@ import {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {startProject} from "../../../demo/tanks/generated/game";
-import {TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/resources";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";

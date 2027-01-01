@@ -6,7 +6,7 @@ import {playEffect} from "./effectSounds";
 import {Gem, Marble} from "./components";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {burstSparkles} from "./effectsLevel";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 
 const NO_GEMS = 0;
 const ORIGIN_UNITS = 0;

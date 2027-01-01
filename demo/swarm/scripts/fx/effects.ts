@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {particlesOf} from "@jsengine/engine/particles";
-import {SwarmConfig} from "../../generated/config";
-import type {ShockwaveVariant} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {ShockwaveVariant} from "../../generated/resources";
 import {SWARM_CONFIG_FILE} from "../session";
 
 const SHOCKWAVES_FIELD = "SwarmConfig.bomb.shockwaves";

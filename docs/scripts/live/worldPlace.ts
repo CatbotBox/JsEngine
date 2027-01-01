@@ -12,7 +12,7 @@ import type {ButtonNodes, NodePlace, NodeSize, UiNodes} from "../look/uiNodes";
 import {HoldsSideways} from "../page/holdsSideways";
 import type {PageForm} from "../page/pageForm";
 import type {ExampleDrawing} from "../text/exampleMarker";
-import type {DocsPalette} from "../../generated/config";
+import type {DocsPalette} from "../../generated/resources";
 import {WorldAction, WorldButton, WorldDivider, WorldSurface} from "./components";
 
 export interface WorldPlacePlan {

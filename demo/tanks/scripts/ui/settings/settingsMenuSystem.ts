@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {resetGameSettings, SettingRowsSystem} from "@jsengine/engine/gameSettings";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {GameMenu} from "@jsengine/engine/ui/gameMenu";
-import {TanksConfig} from "../../../generated/config";
+import {TanksConfig} from "../../../generated/resources";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
 import {MenuPage} from "../menu/menuPage";

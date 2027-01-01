@@ -6,7 +6,7 @@ import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {resetSwarmProgress} from "../../../demo/swarm/scripts/progress/progressLoading";
 import {swarmProgressOf} from "../../../demo/swarm/scripts/progress/progress";
 import type {SwarmProgress} from "../../../demo/swarm/scripts/progress/progress";

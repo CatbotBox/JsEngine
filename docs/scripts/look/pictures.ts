@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {DocsReader} from "../../generated/config";
+import {DocsReader} from "../../generated/resources";
 
 export type PictureFinder = (path: string) => SpriteImage | undefined;
 

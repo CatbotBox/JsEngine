@@ -7,7 +7,7 @@ import {customersLostToGossip} from "./shopEvents";
 import {itemName, rentDueOn} from "./shopRules";
 import {specialTomorrow} from "./specialDays";
 import {crowdLineOf, fairCrowdOn} from "./townFair";
-import {ShopConfig, ShopPeople, ShopState} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopState} from "../generated/resources";
 
 const NONE = 0;
 const NEXT_DAY = 1;

@@ -6,8 +6,8 @@ import {shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
 import {giveTries, LEAST_GOLD, openingOfferOf, pickedLotOf, rollWince} from "./visitParts";
 import type {Shop} from "./visitParts";
 import {freshTemplate, wordsFor} from "./visitWords";
-import {SpecialKind, VisitForm} from "../generated/config";
-import type {Visit} from "../generated/config";
+import {SpecialKind, VisitForm} from "../generated/resources";
+import type {Visit} from "../generated/resources";
 
 const NONE = 0;
 const ONE_ANSWER = 1;

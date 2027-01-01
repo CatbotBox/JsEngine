@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {copyFields, NetworkServer} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {TanksConfig, TanksState} from "../../generated/config";
+import {TanksConfig, TanksState} from "../../generated/resources";
 import {isServerHost, TANKS_CONFIG_FILE} from "../session";
 import {RoundSystem} from "../roundSystem";
 import {SCOREBOARD_FIELDS, TanksScoreboard} from "./onlineComponents";

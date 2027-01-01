@@ -15,7 +15,7 @@ import {ScorePopup} from "../fx/fxComponents";
 import {isHighScoresOpen} from "../ui/highScores/highScoresState";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {runSettingsAreCustom} from "../ui/settings/runSettings";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/resources";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {playUiConfirmSound} from "../audio/cueSounds";
 import {shipLoadoutOf, teamLoadoutOf} from "../augments/shipLoadouts";

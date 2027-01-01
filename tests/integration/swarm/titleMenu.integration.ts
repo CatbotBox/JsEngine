@@ -10,7 +10,7 @@ import {coveredScreenEdgesOf, NO_COVERED_SCREEN_EDGES, SCREEN_UNIT_HEIGHT_PER_WI
 import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/resources";
 import {SwarmEdgeFade, SwarmTitleAction, SwarmTitleButton, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
 import {screenSpaceOf} from "../../../demo/swarm/scripts/ui/look/uiSpace";

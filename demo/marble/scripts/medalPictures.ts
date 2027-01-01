@@ -2,7 +2,7 @@ import {Component} from "@jsengine/engine/core";
 import type {EntityQuery, World} from "@jsengine/engine/core";
 import {Color, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import {UiImage} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 import {PictureName, UiPicture} from "./uiPictures";
 

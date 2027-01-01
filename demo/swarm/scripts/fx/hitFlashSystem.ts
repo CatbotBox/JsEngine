@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {Enemy} from "../enemies/enemyComponents";
-import {SwarmConfig} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
 import {simulationStepMs} from "../session";
 import {EnemyLookSystem} from "./enemyLookSystem";
 import {HitFlashes} from "./hitFlashes";

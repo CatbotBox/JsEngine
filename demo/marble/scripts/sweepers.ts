@@ -4,8 +4,8 @@ import {ContactEvents} from "@jsengine/engine/physics";
 import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {SweeperArm, SweeperPace, TurnDirection} from "./pieceComponents";
-import {MarbleConfig, MarbleState} from "../generated/config";
-import type {Sweepers} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/resources";
+import type {Sweepers} from "../generated/resources";
 
 const NO_HITS = 0;
 const CLOCKWISE_SIGN = 1;

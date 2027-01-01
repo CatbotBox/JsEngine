@@ -5,7 +5,7 @@ import {projectTreeOf} from "./memoryProjectTree";
 import type {MemoryProjectTree} from "./memoryProjectTree";
 import {undoStackOver} from "./projectFilesTestHarness";
 import {applySchemaEditToFile, draftWithSchemaEdit} from "./schemaDocuments";
-import {addSchemaKey, removeSchemaKey, retypeSchemaKey} from "./schemaEdits";
+import {addSchemaField, removeSchemaField, retypeSchemaField} from "./schemaEdits";
 import {editableFieldsOf} from "./schemaFieldMatches";
 import {SCHEMA_ROOT} from "./schemaStructs";
 import {removeTypesEntry} from "./schemaTypesEdits";
@@ -30,7 +30,7 @@ describe("schema edits on the asset file", () => {
         const files = projectFiles();
         const history = undoStackOver(files);
         const before = files.text(PATH);
-        const applied = await applySchemaEditToFile(files, PATH, "Add schema.lives", addSchemaKey(SCHEMA_ROOT, "lives", "integer", NO_ENGINE_ENUMS));
+        const applied = await applySchemaEditToFile(files, PATH, "Add schema.lives", addSchemaField(SCHEMA_ROOT, "lives", "integer", NO_ENGINE_ENUMS));
         history.push(applied.command);
         expect(files.json(PATH)).toEqual({format: "jsengine-asset", version: 1, ...HEADER, schema: {...HEADER.schema, lives: "integer"}, fields: {...FIELDS, lives: 0}});
         await history.undo();
@@ -39,10 +39,10 @@ describe("schema edits on the asset file", () => {
         expect(applied.saved.fields.lives).toBe(0);
     });
 
-    test("a reset is reported with the key path, and removing the last types entry drops the types block", async () => {
+    test("a reset is reported with the field path, and removing the last types entry drops the types block", async () => {
         const files = projectFiles();
-        const retyped = await applySchemaEditToFile(files, PATH, "Retype", retypeSchemaKey(SCHEMA_ROOT, "curve", "boolean", NO_ENGINE_ENUMS));
-        expect([retyped.resetKeys, retyped.saved.fields.curve]).toEqual([["schema.curve"], false]);
+        const retyped = await applySchemaEditToFile(files, PATH, "Retype", retypeSchemaField(SCHEMA_ROOT, "curve", "boolean", NO_ENGINE_ENUMS));
+        expect([retyped.resetFields, retyped.saved.fields.curve]).toEqual([["schema.curve"], false]);
         await applySchemaEditToFile(files, PATH, "Remove Curve", removeTypesEntry("Curve"));
         expect(Object.keys(files.json(PATH) as object)).toEqual(["format", "version", "type", "schema", "fields"]);
     });
@@ -52,7 +52,7 @@ describe("schema edits on the asset file", () => {
         const opened = openDataAssetDraft(PATH, files.text(PATH)!, STALE_DESCRIPTION, {});
         expect([opened.fields, opened.changes]).toEqual([FIELDS, {addedKeys: [], removedKeys: []}]);
         const edited = withDraftField(opened, "speed", 9);
-        const edit = removeSchemaKey(SCHEMA_ROOT, "hud");
+        const edit = removeSchemaField(SCHEMA_ROOT, "hud");
         const applied = await applySchemaEditToFile(files, PATH, "Remove schema.hud", edit);
         const draft = draftWithSchemaEdit(edited, edit, applied.saved);
         expect([draft.schema, draft.fields, draft.savedFields, isDraftDirty(draft)]).toEqual([{speed: "number", curve: "Curve"}, {speed: 9, curve: {base: 1}}, {speed: 2, curve: {base: 1}}, true]);

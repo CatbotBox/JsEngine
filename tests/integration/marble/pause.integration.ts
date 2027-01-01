@@ -1,5 +1,5 @@
 import {GamepadButton, Key} from "../../../src/engine/input";
-import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {FRAME_MS} from "../../support/marble/driver";

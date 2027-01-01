@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
-import {UnlockKind} from "../../../generated/config";
-import type {GameOverBanner, SwarmConfig, SwarmState, UnlockCondition} from "../../../generated/config";
+import {UnlockKind} from "../../../generated/resources";
+import type {GameOverBanner, SwarmConfig, SwarmState, UnlockCondition} from "../../../generated/resources";
 import {firstWaveOfBossOrNone} from "../../bosses/bossWaves";
 import type {HighScoreBook} from "../../progress/highScores";
 import {swarmProgressOf} from "../../progress/progress";

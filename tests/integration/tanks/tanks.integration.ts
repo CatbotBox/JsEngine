@@ -11,11 +11,11 @@ import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memory
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
-import {ServerMode, TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/resources";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
-import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
+import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/resources";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, StaticBlock, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";

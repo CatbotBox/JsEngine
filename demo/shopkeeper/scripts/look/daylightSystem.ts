@@ -7,7 +7,7 @@ import {ShopDecorSystem} from "../decorSystem";
 import {customersPerDayOf} from "../shopEvents";
 import {ShopSystem} from "../shopSystem";
 import {lightOn} from "./daylight";
-import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../generated/resources";
 
 const SURFACES = {read: {daylight: ShopDaylight}, write: {sprite: Sprite}};
 const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Auction, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];

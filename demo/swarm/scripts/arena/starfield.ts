@@ -5,8 +5,8 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld, Parent} from "@jsengine/engine/translation";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {SwarmStar, SwarmStarfield} from "./arenaComponents";
-import {SwarmConfig} from "../../generated/config";
-import type {StarLayer} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {StarLayer} from "../../generated/resources";
 import {SwarmArena, SwarmArenaSystem} from "./arena";
 import {driftedOffset, hashedFraction} from "./starPlacement";
 

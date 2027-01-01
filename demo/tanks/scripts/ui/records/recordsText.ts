@@ -1,5 +1,5 @@
 import {formatHudText} from "@jsengine/engine/ui";
-import type {RecordColumns, RecordsConfig} from "../../../generated/config";
+import type {RecordColumns, RecordsConfig} from "../../../generated/resources";
 import type {HighScoreEntry} from "../../progress/highScores";
 import type {SoloRecordTable} from "../../progress/onlineScores";
 import {isSurvivalTable, RecordTable} from "../../progress/progress";

@@ -7,7 +7,7 @@ import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {Marble} from "./components";
 import {ConveyorBelt} from "./pieceComponents";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/resources";
 import {BumperSystem} from "./bumpers";
 
 const NO_PUSH = 0;

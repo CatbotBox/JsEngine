@@ -1,7 +1,7 @@
 import {COLUMN_METRICS, formatHudText, lineWidthUnits} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
-import type {AugmentConfig, AugmentTagLayout, StatusLayout, SwarmHudConfig} from "../../../generated/config";
+import type {AugmentConfig, AugmentTagLayout, StatusLayout, SwarmHudConfig} from "../../../generated/resources";
 import {picksOf} from "../../augments/augmentPicks";
 
 const NO_TEXT = "";

@@ -5,7 +5,7 @@ import {LocalPosition} from "../../../src/engine/translation";
 import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/resources";
 import {PrefabSpawner} from "../../../src/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "../../../src/engine/scene";
 import {Color} from "../../../src/engine/rendering";

@@ -1,8 +1,8 @@
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
 import {MS_PER_SECOND, SECONDS_PER_MINUTE} from "@jsengine/engine/math";
-import {SwarmPhase} from "../../../generated/config";
-import type {SwarmConfig, SwarmRunOptions, SwarmState} from "../../../generated/config";
+import {SwarmPhase} from "../../../generated/resources";
+import type {SwarmConfig, SwarmRunOptions, SwarmState} from "../../../generated/resources";
 import {FIRST_SHIP_MODEL} from "../../player/shipComponents";
 
 const LAST_LIFE = 1;

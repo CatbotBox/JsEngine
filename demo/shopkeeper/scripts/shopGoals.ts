@@ -7,8 +7,8 @@ import {difficultyOf} from "./runOptions";
 import {isGreatSale} from "./salePopup";
 import {customersPerDayOf} from "./shopEvents";
 import {GOALS_DOCUMENT} from "./shopSave";
-import {ShopConfig, ShopGoalRule, ShopPeople, ShopState} from "../generated/config";
-import type {ShopGoal, Visit} from "../generated/config";
+import {ShopConfig, ShopGoalRule, ShopPeople, ShopState} from "../generated/resources";
+import type {ShopGoal, Visit} from "../generated/resources";
 
 const NONE = 0;
 const ANY_DAY = 0;

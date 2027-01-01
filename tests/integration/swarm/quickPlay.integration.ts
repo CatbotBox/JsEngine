@@ -8,7 +8,7 @@ import {LocalGameServer, NetworkClient, NetworkClientState} from "../../../src/e
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {saveDataOf} from "../../../src/engine/saveData";
 import {formatHudText, UiHost} from "../../../src/engine/ui";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/resources";
 import {expectClearOnPhone} from "../../support/phonePanels";
 import {connectTouchControls, PHONE_SCREENS, UPRIGHT_PHONE_SCREENS} from "../../support/phoneScreens";
 import type {PhoneScreen, ScreenWindow} from "../../support/phoneScreens";

@@ -8,7 +8,7 @@ import {UI_LOOKS, UiButton, UiFocus, uiLookOf} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {enabledMenuButtonOf} from "@jsengine/engine/ui/gameMenu";
 import type {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 import {MarbleMenuButton} from "./menuComponents";
 

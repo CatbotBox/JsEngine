@@ -17,7 +17,7 @@ import {SizedMeshes} from "./partLayouts";
 import type {Point} from "./partAssembler";
 import type {Dress} from "./piece";
 import {richLooksShown} from "./visuals";
-import {MarbleConfig} from "../../generated/config";
+import {MarbleConfig} from "../../generated/resources";
 import {BoardMeshSystem} from "../board/boardMeshSystem";
 
 const PIECES: readonly (readonly [piece: ComponentCtor<Component>, dress: Dress])[] = [

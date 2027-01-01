@@ -5,7 +5,7 @@ import type {Int} from "@jsengine/engine/scene";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UI_LOOKS, UiBox, uiLookOf} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint, UiBoxPaintSystem} from "@jsengine/engine/ui/boxPaint";
-import {MarbleUiStyle} from "../generated/config";
+import {MarbleUiStyle} from "../generated/resources";
 import {MARBLE_CATEGORY} from "./components";
 
 const NO_BORDER = "none";

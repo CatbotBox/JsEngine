@@ -7,7 +7,7 @@ import {SceneLoader} from "../../../src/engine/scene";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {Gem, MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/components";
-import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MarblePhase} from "../../../demo/marble/generated/resources";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
 import {MarbleHostCommandLog} from "../../support/marble/hostCommandLog";

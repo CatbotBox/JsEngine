@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {SwarmConfig} from "../../../generated/config";
+import type {SwarmConfig} from "../../../generated/resources";
 import {swarmProgressOf} from "../../progress/progress";
 import {scoreColumns, titleScoresText} from "../hud/hudScoreTables";
 import type {TableColumn} from "../hud/hudTable";

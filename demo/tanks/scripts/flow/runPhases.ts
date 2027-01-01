@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {SceneLoader} from "@jsengine/engine/scene";
-import {TanksPhase, TanksState} from "../../generated/config";
+import {TanksPhase, TanksState} from "../../generated/resources";
 import {versusArenaOf} from "../campaign";
 import {isConnectedClient, isServerHost, isSolo, isVersus, playsCampaign} from "../session";
 

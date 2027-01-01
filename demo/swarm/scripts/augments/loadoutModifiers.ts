@@ -1,6 +1,6 @@
 import type {Int} from "@jsengine/engine/scene";
-import {SwarmConfig} from "../../generated/config";
-import type {AugmentConfig, ShipModel} from "../../generated/config";
+import {SwarmConfig} from "../../generated/resources";
+import type {AugmentConfig, ShipModel} from "../../generated/resources";
 import {ShipLoadout} from "./shipLoadout";
 import {augmentIndexNamed, picksOf} from "./augmentPicks";
 

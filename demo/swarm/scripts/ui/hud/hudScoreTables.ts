@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {formatHudLines} from "@jsengine/engine/ui";
-import {SwarmState} from "../../../generated/config";
-import type {HudColors, SwarmConfig} from "../../../generated/config";
+import {SwarmState} from "../../../generated/resources";
+import type {HudColors, SwarmConfig} from "../../../generated/resources";
 import {difficultyAt} from "../../flow/runOptions";
 import {isNetworked} from "../../session";
 import {HighScoreMode} from "../../progress/highScores";

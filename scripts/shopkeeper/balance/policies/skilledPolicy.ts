@@ -1,5 +1,5 @@
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
-import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/resources";
 import {favouriteLot, middleOf} from "./fairLots";
 import type {LotPlan} from "./fairLots";
 import {bestInvestment, cheapestAffordable} from "./investment";

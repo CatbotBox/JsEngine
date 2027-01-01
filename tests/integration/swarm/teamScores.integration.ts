@@ -13,7 +13,7 @@ import {SaveData} from "../../../src/engine/saveData";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import {LocalPosition} from "../../../src/engine/translation";
 import {UiBox} from "../../../src/engine/ui";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/resources";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {HighScoreMode, highScoreTable} from "../../../demo/swarm/scripts/progress/highScores";
