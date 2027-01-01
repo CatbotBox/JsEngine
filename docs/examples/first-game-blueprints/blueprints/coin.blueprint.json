@@ -81,7 +81,7 @@
     },
     {
       "id": "isNear",
-      "type": "math.less",
+      "type": "math.lessOrEqual",
       "at": [894, 130],
       "values": {
         "b": 4

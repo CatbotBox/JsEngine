@@ -58,7 +58,7 @@ First the blueprint looks up two positions, the player's and its own:
 
 ![The distance between them is compared with 4](../images/blueprints/coin-near.png)
 
-If there is a player and it is less than 4 units away, the red line carries "true".
+If there is a player and it is 4 units away or less, the red line carries "true".
 
 ![Branch continues at true and adds the coin's value to Score.points](../images/blueprints/coin-score.png)
 
