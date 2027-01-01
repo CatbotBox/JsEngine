@@ -10,6 +10,17 @@
   "fields": {
     "siteName": "JsEngine",
     "repositoryUrl": "https://github.com/CatbotBox/JsEngine",
-    "pictures": []
+    "pictures": [
+      {"path": "images/blueprints/quit.png"},
+      {"path": "images/blueprints/movement-distance.png"},
+      {"path": "images/blueprints/movement-direction.png"},
+      {"path": "images/blueprints/movement-move.png"},
+      {"path": "images/blueprints/coin-places.png"},
+      {"path": "images/blueprints/coin-near.png"},
+      {"path": "images/blueprints/coin-score.png"},
+      {"path": "images/blueprints/coin-jump.png"},
+      {"path": "images/blueprints/score-words.png"},
+      {"path": "images/blueprints/score-shown.png"}
+    ]
   }
 }

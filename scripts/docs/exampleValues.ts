@@ -1,5 +1,6 @@
 import {readdirSync, readFileSync} from "fs";
 import {join, posix} from "path";
+import {isBlueprintFile, parseBlueprintFile} from "../../src/engine/blueprints/blueprintFile";
 import {PROJECT_MANIFEST_FILE, SCENE_FILE_SUFFIX} from "../../src/engine/project/projectManifest";
 import type {ProjectManifest} from "../../src/engine/project/projectManifest";
 import {ComponentSchemaRegistry, PREFAB_FILE_SUFFIX, registerSchemaEntries} from "../../src/engine/scene";
@@ -34,12 +35,19 @@ interface InputMapFields {
     readonly actions?: readonly {readonly name: string}[];
 }
 
-function scriptFilesUnder(folder: string): readonly string[] {
+function sourceFilesUnder(folder: string): readonly string[] {
     return readdirSync(folder, {withFileTypes: true}).flatMap(entry => {
         const full = join(folder, entry.name);
-        if (entry.isDirectory()) return FOLDERS_WITHOUT_SCRIPTS.has(entry.name) ? [] : scriptFilesUnder(full);
-        return entry.name.endsWith(SCRIPT_EXTENSION) ? [full] : [];
+        if (entry.isDirectory()) return FOLDERS_WITHOUT_SCRIPTS.has(entry.name) ? [] : sourceFilesUnder(full);
+        return entry.name.endsWith(SCRIPT_EXTENSION) || isBlueprintFile(entry.name) ? [full] : [];
     });
+}
+
+function changeableFieldsIn(file: string, name: string): ReadonlyMap<string, unknown> | undefined {
+    const text = readFileSync(file, "utf8");
+    if (!isBlueprintFile(file)) return changeableFieldsOfClass(file, text, name);
+    const {component, variables} = parseBlueprintFile(text, file);
+    return component.name === name ? new Map(variables.map(variable => [variable.name, variable.default])) : undefined;
 }
 
 function engineRegistry(): ComponentSchemaRegistry {
@@ -135,8 +143,8 @@ export class ExampleValues {
     }
 
     private ownerOf(name: string): FieldOwner | undefined {
-        for (const file of scriptFilesUnder(this._folder)) {
-            const fields = changeableFieldsOfClass(file, readFileSync(file, "utf8"), name);
+        for (const file of sourceFilesUnder(this._folder)) {
+            const fields = changeableFieldsIn(file, name);
             if (fields !== undefined) return {has: field => fields.has(field), initialValue: ([field, ...inner]) => inner.length === 0 ? fields.get(field) : undefined};
         }
         return engineOwner(name);

@@ -20,6 +20,7 @@ const NARROWER_PX = {width: 900, height: 800};
 const PHONE: ReaderRunOptions = {columns: 40, rows: 38};
 const PHYSICS = "guides/physics";
 const FIRST_GAME = "start/first-game";
+const FIRST_GAME_BLUEPRINTS = "start/first-game-blueprints";
 const FLOCK_PAGE = "ideas/entities-components-systems";
 const FLOCK = 0;
 const BODIES = 1;
@@ -29,6 +30,7 @@ const WALL = 5;
 const THROWN_BALLS = 3;
 const TICKS_TO_LAND = 90;
 const TICKS_OF_A_PAUSE = 50;
+const TICKS_HELD = 20;
 const LEAST_MASS = 0.00001;
 const SLOW_TICK_MS = 200;
 const HALF = 0.5;
@@ -307,6 +309,30 @@ describe("values", () => {
         await run.run(5);
         await run.seeWorld(BOUNCE);
         expect(textOf(run.keys("PhysicsBody.restitution")[0])).toBe("0.8");
+    }, RUN_TIMEOUT_MS);
+
+    test("the variables of blueprints change the running game: the player gets faster, and the coin is worth more", async () => {
+        const run = new WorldRun(await runReader("pixels", {...WIDE, picture: "sketch", query: `page=${FIRST_GAME_BLUEPRINTS}`}));
+        await run.seeWorld(0);
+        await run.clickIn(0, HALF, HALF);
+        const playerX = (): number => {
+            const [place] = run.valuesOf(0, "LocalPosition", "xyz").slice(1) as readonly ArrayLike<number>[];
+            return place[0];
+        };
+        const unitsMoved = async (): Promise<number> => {
+            const before = playerX();
+            await run.hold(Key.Right, TICKS_HELD);
+            return playerX() - before;
+        };
+        const atFirst = await unitsMoved(), [speed] = run.keys("PlayerMovement.speedUnitsPerSecond"), [value] = run.keys("Coin.value");
+        expect([textOf(speed), textOf(value)]).toEqual(["20", "1"]);
+        await typeInto(run, speed, "10");
+        await typeInto(run, value, "5");
+        expect([run.valuesOf(0, "PlayerMovement", "speedUnitsPerSecond"), run.valuesOf(0, "Coin", "value")]).toEqual([[10], [5]]);
+        await run.seeWorld(0);
+        await run.clickIn(0, HALF, HALF);
+        expect(atFirst).toBeGreaterThan(0);
+        expect(await unitsMoved() / atFirst).toBeCloseTo(HALF, 1);
     }, RUN_TIMEOUT_MS);
 
     test("the value of a resource wakes the bodies", async () => {
