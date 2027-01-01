@@ -9,6 +9,7 @@ import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement"
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import {TouchDeviceKind} from "./touchControlsDom";
 import type {
     TouchOverlayElement,
     TouchOverlayElementEventMap,
@@ -57,16 +58,28 @@ export const PORTRAIT_NOTICE_DETAIL = "Turn your phone sideways to play";
 export const PORTRAIT_NOTICE_DISMISS = "Play anyway";
 export const TILT_DENIED_TITLE = "Your browser is blocking tilt";
 export const TILT_NOT_ASKED_TITLE = "Your browser did not ask to allow tilt";
-const TILT_HELP_DETAILS = [
-    "iPhone or iPad: close the browser app completely, open the game again, press TILT and choose Allow.",
-    "Android: allow motion sensors in the browser's settings for this site, then press TILT again.",
-];
+export const TILT_HELP_APPLE = "Close the browser app completely, open the game again, press TILT and choose Allow.";
+export const TILT_HELP_ANDROID = "Tap the icon left of the address, then Permissions, Motion sensors, Allow. If it isn't there: browser menu, Settings, Site settings, Motion sensors. Then reload the page.";
+export const TILT_HELP_APPLE_PREFIX = "iPhone or iPad: ";
+export const TILT_HELP_ANDROID_PREFIX = "Android: ";
+export const TILT_BROWSER_ANSWER_PREFIX = "Browser answer: ";
 export const TILT_HELP_DISMISS = "OK";
 
 enum AutoTouchState {
     NotTouched,
     Touched,
     OtherInputSinceTouch,
+}
+
+function tiltHelpDetails(device: TouchDeviceKind): readonly string[] {
+    switch (device) {
+        case TouchDeviceKind.Apple:
+            return [TILT_HELP_APPLE];
+        case TouchDeviceKind.Android:
+            return [TILT_HELP_ANDROID];
+        case TouchDeviceKind.Unknown:
+            return [TILT_HELP_APPLE_PREFIX + TILT_HELP_APPLE, TILT_HELP_ANDROID_PREFIX + TILT_HELP_ANDROID];
+    }
 }
 
 class StickOutput {
@@ -316,7 +329,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         });
     }
 
-    private mountedNotice(titleText: string, detailTexts: readonly string[], dismissText: string, onDismiss: () => void): E {
+    private mountedNotice(titleText: string, detailTexts: readonly string[], dismissText: string, onDismiss: () => void, smallPrintOrNone?: string): E {
         const page = this.page;
         const notice = page.createElement(), title = page.createElement(), dismiss = page.createElement();
         notice.className = TOUCH_CONTROLS_CLASSES.notice;
@@ -330,6 +343,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             detail.className = TOUCH_CONTROLS_CLASSES.noticeDetail;
             detail.textContent = text;
             page.append(notice, detail);
+        }
+        if (smallPrintOrNone !== undefined) {
+            const smallPrint = page.createElement();
+            smallPrint.className = TOUCH_CONTROLS_CLASSES.noticeSmallPrint;
+            smallPrint.textContent = smallPrintOrNone;
+            page.append(notice, smallPrint);
         }
         page.append(notice, dismiss);
         this.listen(notice, "pointerdown", consume);
@@ -572,9 +591,9 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         if (output !== undefined && !this.heldByFinger(output)) this.sendStick(output, CENTERED, CENTERED);
     }
 
-    public tiltRefused(refusal: TiltRefusal): void {
+    public tiltRefused(refusal: TiltRefusal, browserAnswer: string): void {
         this.closeTiltHelp();
-        this.tiltHelp = this.mountedNotice(refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE, TILT_HELP_DETAILS, TILT_HELP_DISMISS, () => this.closeTiltHelp());
+        this.tiltHelp = this.mountedNotice(refusal === TiltRefusal.Denied ? TILT_DENIED_TITLE : TILT_NOT_ASKED_TITLE, tiltHelpDetails(this.page.deviceKind()), TILT_HELP_DISMISS, () => this.closeTiltHelp(), TILT_BROWSER_ANSWER_PREFIX + browserAnswer);
         this.tiltHelp.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, SHOWN);
     }
 

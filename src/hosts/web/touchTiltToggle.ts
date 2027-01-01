@@ -16,13 +16,14 @@ export interface TiltToggleListener {
     tiltToggled(): void;
     tilted(deflection: StickDeflection): void;
     tiltStopped(): void;
-    tiltRefused(refusal: TiltRefusal): void;
+    tiltRefused(refusal: TiltRefusal, browserAnswer: string): void;
 }
 
 export const TILT_LABEL = "TILT";
 export const TILT_ON_LABEL = "TILT ON";
 export const TILT_BLOCKED_LABEL = "TILT BLOCKED";
 export const NO_TILT_READINGS_LABEL = "NO SENSOR";
+export const UNGRANTED_READING_WAIT_MS = 2000;
 
 const GRANTED = "granted";
 const CENTERED = 0;
@@ -33,11 +34,16 @@ function keepFromControls(event: DomConsumable): void {
     event.stopPropagation();
 }
 
+function errorNameOf(error: unknown): string {
+    return error instanceof Error ? error.name : String(error);
+}
+
 export class TouchTiltToggle<E extends TouchOverlayElement> {
     public readonly element: E;
     private active = false;
     private disposed = false;
     private requestGeneration = 0;
+    private cancelReadingWait: (() => void) | undefined = undefined;
     private readonly calibration = new TiltCalibration();
     private readonly deflection: StickDeflection = {x: CENTERED, y: CENTERED};
 
@@ -90,15 +96,15 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         let answer: Promise<string>;
         try {
             answer = this.sensor.requestPermission();
-        } catch {
-            this.refused(generation, TiltRefusal.NotAsked);
+        } catch (error) {
+            this.awaitReading(generation, TiltRefusal.NotAsked, errorNameOf(error));
             return;
         }
-        answer.then(result => this.answered(generation, result), () => this.refused(generation, TiltRefusal.NotAsked));
+        answer.then(result => this.answered(generation, result), (error: unknown) => this.awaitReading(generation, TiltRefusal.NotAsked, errorNameOf(error)));
     }
 
     private answered(generation: number, result: string): void {
-        if (result !== GRANTED) this.refused(generation, TiltRefusal.Denied);
+        if (result !== GRANTED) this.awaitReading(generation, TiltRefusal.Denied, result);
         else if (this.isWaitingFor(generation)) this.start();
     }
 
@@ -106,25 +112,47 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         return generation === this.requestGeneration && !this.disposed;
     }
 
-    private refused(generation: number, refusal: TiltRefusal): void {
+    private awaitReading(generation: number, refusal: TiltRefusal, browserAnswer: string): void {
         if (!this.isWaitingFor(generation)) return;
+        this.listen();
+        this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltUnavailable, SWITCHED_OFF);
+        this.element.textContent = TILT_LABEL;
+        this.cancelReadingWait = this.page.startTimer(() => this.blocked(refusal, browserAnswer), UNGRANTED_READING_WAIT_MS);
+    }
+
+    private blocked(refusal: TiltRefusal, browserAnswer: string): void {
+        this.stop();
         this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltUnavailable, SWITCHED_ON);
         this.element.textContent = TILT_BLOCKED_LABEL;
-        this.listener.tiltRefused(refusal);
+        this.listener.tiltRefused(refusal, browserAnswer);
     }
 
     private start(): void {
+        this.listen();
+        this.showOn(NO_TILT_READINGS_LABEL);
+    }
+
+    private listen(): void {
         this.active = true;
         this.calibration.reset();
         this.page.view.addEventListener("deviceorientation", this.onOrientation);
+    }
+
+    private showOn(label: string): void {
         this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltUnavailable, SWITCHED_OFF);
         this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltOn, SWITCHED_ON);
-        this.element.textContent = NO_TILT_READINGS_LABEL;
+        this.element.textContent = label;
+    }
+
+    private endReadingWait(): void {
+        this.cancelReadingWait?.();
+        this.cancelReadingWait = undefined;
     }
 
     private stop(): void {
         if (!this.active) return;
         this.active = false;
+        this.endReadingWait();
         this.page.view.removeEventListener("deviceorientation", this.onOrientation);
         this.element.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltOn, SWITCHED_OFF);
         this.element.textContent = TILT_LABEL;
@@ -133,7 +161,8 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
 
     private readonly onOrientation = (reading: TiltReading): void => {
         if (!this.calibration.deflectionInto(reading, this.page.screenAngleDegrees(), this.gyro, this.deflection)) return;
-        if (this.element.textContent !== TILT_ON_LABEL) this.element.textContent = TILT_ON_LABEL;
+        this.endReadingWait();
+        if (this.element.textContent !== TILT_ON_LABEL) this.showOn(TILT_ON_LABEL);
         this.listener.tilted(this.deflection);
     };
 }

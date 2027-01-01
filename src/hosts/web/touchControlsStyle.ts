@@ -46,6 +46,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     noticeTitle: "jsengine-touch-portrait-notice-title",
     noticeDetail: "jsengine-touch-portrait-notice-detail",
     noticeDismiss: "jsengine-touch-portrait-notice-dismiss",
+    noticeSmallPrint: "jsengine-touch-portrait-notice-small-print",
 } as const;
 
 const KNOB_DIAMETER_FRACTION = 0.44;
@@ -217,6 +218,10 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
 .${TOUCH_CONTROLS_CLASSES.noticeDetail} {
     max-width: ${NOTICE_DETAIL_MAX_REM}rem;
     color: #aab4c3;
+}
+.${TOUCH_CONTROLS_CLASSES.noticeSmallPrint} {
+    color: #8b96a8;
+    font-size: 0.75rem;
 }
 .${TOUCH_CONTROLS_CLASSES.noticeDismiss} {
     margin-top: 0.5rem;

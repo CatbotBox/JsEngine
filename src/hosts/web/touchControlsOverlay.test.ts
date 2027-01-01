@@ -15,8 +15,9 @@ import {NO_SAFE_AREA_INSETS} from "./safeAreaInsets";
 import type {SafeAreaInsets} from "./safeAreaInsets";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {gyroLayout, touchLayout} from "./testing/touchLayouts";
+import {TouchDeviceKind} from "./touchControlsDom";
 import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
-import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TILT_DENIED_TITLE, TILT_HELP_DISMISS, TILT_NOT_ASKED_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
+import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TILT_BROWSER_ANSWER_PREFIX, TILT_DENIED_TITLE, TILT_HELP_ANDROID, TILT_HELP_ANDROID_PREFIX, TILT_HELP_APPLE, TILT_HELP_APPLE_PREFIX, TILT_HELP_DISMISS, TILT_NOT_ASKED_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
 import {NO_RESERVED_AREA} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -24,7 +25,7 @@ import {touchControlSizesOf} from "./touchControlsSizes";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import {LEVER_TRAVEL_FRACTION} from "./touchTrackLevers";
-import {NO_TILT_READINGS_LABEL, TILT_BLOCKED_LABEL, TILT_LABEL, TILT_ON_LABEL} from "./touchTiltToggle";
+import {NO_TILT_READINGS_LABEL, TILT_BLOCKED_LABEL, TILT_LABEL, TILT_ON_LABEL, UNGRANTED_READING_WAIT_MS} from "./touchTiltToggle";
 
 const STICK_RADIUS_PX = 50;
 const STICK_RECT: TouchOverlayRect = {left: 20, top: 300, width: 2 * STICK_RADIUS_PX, height: 2 * STICK_RADIUS_PX};
@@ -110,6 +111,8 @@ class FakePage implements TouchOverlayPage<FakeElement> {
     public readonly styleSheets: FakeElement[] = [];
     public active: unknown = this.canvas;
     public sensor: TouchOrientationSensor | undefined = undefined;
+    public device = TouchDeviceKind.Unknown;
+    public readonly timers = new Set<{readonly run: () => void; readonly delayMs: number}>();
 
     public constructor(private readonly coarse: boolean) {
         this.container.descendants.add(this.canvas);
@@ -124,6 +127,23 @@ class FakePage implements TouchOverlayPage<FakeElement> {
     public readonly primaryPointerIsCoarse = (): boolean => this.coarse;
     public readonly orientationSensor = (): TouchOrientationSensor | undefined => this.sensor;
     public readonly screenAngleDegrees = (): number => 0;
+    public readonly deviceKind = (): TouchDeviceKind => this.device;
+    public readonly startTimer = (run: () => void, delayMs: number): (() => void) => {
+        const timer = {run, delayMs};
+        this.timers.add(timer);
+        return () => void this.timers.delete(timer);
+    };
+
+    public pendingDelays(): number[] {
+        return [...this.timers].map(({delayMs}) => delayMs);
+    }
+
+    public runTimers(): void {
+        for (const timer of [...this.timers]) {
+            this.timers.delete(timer);
+            timer.run();
+        }
+    }
     public readonly viewportSize = (): TouchOverlaySize => this.viewport;
     public readonly safeAreaInsets = (): SafeAreaInsets => this.insets;
 
@@ -649,7 +669,8 @@ describe("TouchControlsOverlay tilt", () => {
         expect(shown).toEqual([TILT_LABEL, NO_TILT_READINGS_LABEL, TILT_ON_LABEL, TILT_LABEL]);
         const blocked = tiltInstalled(new FakeSensor("denied"));
         blocked.tap();
-        await Promise.resolve();
+        await settled();
+        blocked.page.runTimers();
         expect(blocked.page.tilt.textContent).toBe(TILT_BLOCKED_LABEL);
     });
 
@@ -669,26 +690,91 @@ describe("TouchControlsOverlay tilt", () => {
         expect(listening()).toBe(true);
     });
 
-    test("a refused permission stays off and says how to allow tilt; another tap asks again", async () => {
-        const cases: readonly (readonly [() => Promise<string>, string])[] = [
-            [() => Promise.resolve("denied"), TILT_DENIED_TITLE],
-            [() => Promise.reject(new Error("no user gesture")), TILT_NOT_ASKED_TITLE],
-            [() => { throw new Error("not available"); }, TILT_NOT_ASKED_TITLE],
-        ];
-        for (const [refuse, title] of cases) {
-            let answer = refuse;
-            const {page, tap, listening, toggleHas} = tiltInstalled({requestPermission: () => answer()});
-            const helpTitles = () => page.shownWithClass(CLASSES.noticeTitle).map(({textContent}) => textContent);
+    const UNGRANTED: readonly (readonly [string, () => Promise<string>, string, string])[] = [
+        ["prompt", () => Promise.resolve("prompt"), TILT_DENIED_TITLE, "prompt"],
+        ["denied", () => Promise.resolve("denied"), TILT_DENIED_TITLE, "denied"],
+        ["a rejection", () => Promise.reject(new DOMException("no user gesture", "NotAllowedError")), TILT_NOT_ASKED_TITLE, "NotAllowedError"],
+        ["a throw", () => { throw new TypeError("not available"); }, TILT_NOT_ASKED_TITLE, "TypeError"],
+    ];
+
+    function noticeTexts(page: FakePage, className: string): (string | null)[] {
+        return page.shownWithClass(className).map(({textContent}) => textContent);
+    }
+
+    for (const [name, requestPermission, title, browserAnswer] of UNGRANTED) {
+        test(`after ${name}, readings turn tilt on and no help shows`, async () => {
+            const {page, padEvents, tap, tiltTo, listening, toggleHas} = tiltInstalled({requestPermission});
             tap();
             await settled();
-            expect([listening(), toggleHas(CLASSES.tiltUnavailable), helpTitles()]).toEqual([false, true, [title]]);
+            expect([listening(), toggleHas(CLASSES.tiltOn), page.tilt.textContent, page.pendingDelays()]).toEqual([true, false, TILT_LABEL, [UNGRANTED_READING_WAIT_MS]]);
+            tiltTo(0, 0);
+            expect([toggleHas(CLASSES.tiltOn), page.tilt.textContent, page.pendingDelays(), padEvents()]).toEqual([true, TILT_ON_LABEL, [], []]);
+            tiltTo(PAST_FULL_DEGREES, 0);
+            expect([padEvents(), noticeTexts(page, CLASSES.noticeTitle)]).toEqual([[axis(LeftY, 1)], []]);
+        });
+
+        test(`after ${name} and no readings, tilt stops listening and shows the help with the browser's answer; another tap asks again`, async () => {
+            let answer = requestPermission;
+            const {page, padEvents, tap, listening, toggleHas} = tiltInstalled({requestPermission: () => answer()});
+            tap();
+            await settled();
+            page.runTimers();
+            expect([listening(), toggleHas(CLASSES.tiltUnavailable), page.tilt.textContent, padEvents()]).toEqual([false, true, TILT_BLOCKED_LABEL, []]);
+            expect([noticeTexts(page, CLASSES.noticeTitle), noticeTexts(page, CLASSES.noticeSmallPrint)]).toEqual([[title], [TILT_BROWSER_ANSWER_PREFIX + browserAnswer]]);
             const dismiss = page.shownWithClass(CLASSES.noticeDismiss)[0];
             point(dismiss, "pointerdown");
-            expect([dismiss.textContent, helpTitles()]).toEqual([TILT_HELP_DISMISS, []]);
+            expect([dismiss.textContent, noticeTexts(page, CLASSES.noticeTitle)]).toEqual([TILT_HELP_DISMISS, []]);
             answer = () => Promise.resolve("granted");
             tap();
             await settled();
-            expect([listening(), toggleHas(CLASSES.tiltUnavailable), helpTitles()]).toEqual([true, false, []]);
+            expect([listening(), toggleHas(CLASSES.tiltUnavailable), page.tilt.textContent, page.pendingDelays()]).toEqual([true, false, NO_TILT_READINGS_LABEL, []]);
+        });
+    }
+
+    test("readings with null values neither turn tilt on nor keep the help away", async () => {
+        const {page, padEvents, tap, toggleHas} = tiltInstalled(new FakeSensor("prompt"));
+        tap();
+        await settled();
+        page.view.dispatch("deviceorientation", {beta: null, gamma: null});
+        page.view.dispatch("deviceorientation", {beta: NEUTRAL_BETA, gamma: null});
+        expect([toggleHas(CLASSES.tiltOn), page.pendingDelays(), padEvents()]).toEqual([false, [UNGRANTED_READING_WAIT_MS], []]);
+        page.runTimers();
+        expect([page.tilt.textContent, noticeTexts(page, CLASSES.noticeTitle)]).toEqual([TILT_BLOCKED_LABEL, [TILT_DENIED_TITLE]]);
+    });
+
+    test("with permission granted or none to ask, no readings keeps NO SENSOR and starts no timer", async () => {
+        for (const sensor of [new FakeSensor("granted"), {}]) {
+            const {page, tap} = tiltInstalled(sensor);
+            tap();
+            await settled();
+            expect([page.tilt.textContent, page.pendingDelays()]).toEqual([NO_TILT_READINGS_LABEL, []]);
+        }
+    });
+
+    test("a second tap or removing the controls while waiting for a reading cancels the timer and stops listening", async () => {
+        const cancellations: readonly ((installedTilt: TiltInstalled) => void)[] = [({tap}) => tap(), ({overlay}) => overlay.removeLayout()];
+        for (const cancel of cancellations) {
+            const installedTilt = tiltInstalled(new FakeSensor("prompt")), {page, tap, listening} = installedTilt;
+            tap();
+            await settled();
+            cancel(installedTilt);
+            expect([listening(), page.pendingDelays(), noticeTexts(page, CLASSES.noticeTitle)]).toEqual([false, [], []]);
+        }
+    });
+
+    test("the help shows only the steps for the device in use, and both when the device is unknown", async () => {
+        const cases: readonly (readonly [TouchDeviceKind, string[]])[] = [
+            [TouchDeviceKind.Apple, [TILT_HELP_APPLE]],
+            [TouchDeviceKind.Android, [TILT_HELP_ANDROID]],
+            [TouchDeviceKind.Unknown, [TILT_HELP_APPLE_PREFIX + TILT_HELP_APPLE, TILT_HELP_ANDROID_PREFIX + TILT_HELP_ANDROID]],
+        ];
+        for (const [device, steps] of cases) {
+            const {page, tap} = tiltInstalled(new FakeSensor("denied"));
+            page.device = device;
+            tap();
+            await settled();
+            page.runTimers();
+            expect(noticeTexts(page, CLASSES.noticeDetail)).toEqual(steps);
         }
     });
 
@@ -698,6 +784,14 @@ describe("TouchControlsOverlay tilt", () => {
         overlay.removeLayout();
         await Promise.resolve();
         expect(listening()).toBe(false);
+    });
+
+    test("an ungranted answer arriving after the controls were removed starts no listener and no timer", async () => {
+        const {page, overlay, tap, listening} = tiltInstalled(new FakeSensor("prompt"));
+        tap();
+        overlay.removeLayout();
+        await settled();
+        expect([listening(), page.pendingDelays()]).toEqual([false, []]);
     });
 
     test("a finger on the tilted stick wins; when it lifts, tilt takes the stick back", () => {
