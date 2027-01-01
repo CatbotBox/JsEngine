@@ -33,9 +33,16 @@ function renamedTextOf(text: string, path: string, renames: BlueprintRenames): s
     }
 }
 
+async function updateOpenReferences(editor: BlueprintEditor, renames: BlueprintRenames): Promise<UpdatedReferences> {
+    const wasSaved = !editor.dirty;
+    if (!editor.applyToFile(UPDATE_REFERENCES_LABEL, file => withRenamesApplied(file, renames), editor.graph)) return "none";
+    if (wasSaved) await editor.saveUnlessChangedOnDisk();
+    return editor.dirty ? "unsaved" : "saved";
+}
+
 async function updateReferences(host: BlueprintEditorHost, openEditorOrUndefined: BlueprintEditor | undefined, path: string, renames: BlueprintRenames): Promise<UpdatedReferences> {
     const editor = openEditorOrUndefined;
-    if (editor?.fileState !== undefined) return editor.applyToFile(UPDATE_REFERENCES_LABEL, file => withRenamesApplied(file, renames), editor.graph) ? "unsaved" : "none";
+    if (editor?.fileState !== undefined) return updateOpenReferences(editor, renames);
     const files = host.files(), {text, version} = await readVersionedText(files, path);
     const renamed = renamedTextOf(text, path, renames);
     if (renamed === text) return "none";

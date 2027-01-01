@@ -1,7 +1,7 @@
 import type {KeptText} from "../keptChanges";
 import {normalizeProjectPath} from "../projectFiles";
-import {blueprintStateOf, readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
-import type {BlueprintSave, LoadedBlueprint} from "./blueprintFileAccess";
+import {blueprintStateOf, readBlueprint, savedTextOf, writeBlueprint, writeUnchangedBlueprint} from "./blueprintFileAccess";
+import type {BlueprintSave, BlueprintWrite, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {errorText} from "../../../engine/debugging/errorText";
 
@@ -49,24 +49,12 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         this.feed.requestNow();
     }
 
-    public async save(): Promise<boolean> {
-        const state = this.shownState;
-        if (state === undefined || this.disposed) return false;
-        const text = this.memos.textOf(state), savedText = this.savedText;
-        try {
-            const outcome = await this.track(writeBlueprint(this.host, this.path, text));
-            if (outcome === "reloadTheirs") await this.revert();
-            if (outcome !== "saved") return false;
-        } catch (error) {
-            this.host.notice("error", `${this.path} was not saved: ${errorText(error)}`);
-            return false;
-        }
-        this.savedText = text;
-        this.diskChanged = false;
-        this.host.notice("info", `Saved the blueprint ${this.path}`);
-        this.changed();
-        if (savedText !== undefined) await this.track(this.announceSave({path: this.path, savedText, text}));
-        return true;
+    public save(): Promise<boolean> {
+        return this.saveWith(writeBlueprint);
+    }
+
+    public saveUnlessChangedOnDisk(): Promise<boolean> {
+        return this.saveWith(writeUnchangedBlueprint);
     }
 
     public onSaved(listener: (save: BlueprintSave) => Promise<void>): () => void {
@@ -93,6 +81,26 @@ export class BlueprintEditor extends BlueprintGraphEditing {
             await Promise.allSettled([...this.work]);
             await this.feed.whenSettled();
         } while (this.work.size > 0);
+    }
+
+    private async saveWith(write: BlueprintWrite): Promise<boolean> {
+        const state = this.shownState;
+        if (state === undefined || this.disposed) return false;
+        const text = this.memos.textOf(state), savedText = this.savedText;
+        try {
+            const outcome = await this.track(write(this.host, this.path, text));
+            if (outcome === "reloadTheirs") await this.revert();
+            if (outcome !== "saved") return false;
+        } catch (error) {
+            this.host.notice("error", `${this.path} was not saved: ${errorText(error)}`);
+            return false;
+        }
+        this.savedText = text;
+        this.diskChanged = false;
+        this.host.notice("info", `Saved the blueprint ${this.path}`);
+        this.changed();
+        if (savedText !== undefined) await this.track(this.announceSave({path: this.path, savedText, text}));
+        return true;
     }
 
     private track<T>(work: Promise<T>): Promise<T> {

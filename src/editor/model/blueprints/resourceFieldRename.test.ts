@@ -78,6 +78,31 @@ describe("a renamed field of a resource", () => {
         editors.dispose();
     });
 
+    test("saves an open blueprint that had no unsaved edits, and saves it again after the undo and the redo", async () => {
+        const {files, notices, editors, history, open, rename} = await scoreFixture();
+        const expectSaved = (field: string) => expect([scoreFields(open.fileState), open.dirty, files.text(USER_PATH), files.text(SECOND_USER_PATH)]).toEqual([fourTimes(field), false, scoreUserText(field), scoreUserText(field)]);
+        await rename(SCORE_PATH, SCHEMA_ROOT);
+        expectSaved("Score.total");
+        expect(notices.at(-1)).toBe(`info: Updated the names ${SCORE_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}`);
+        await history.undo();
+        expectSaved("Score.points");
+        await history.redo();
+        expectSaved("Score.total");
+        editors.dispose();
+    });
+
+    test("keeps an open blueprint unsaved when it cannot be saved, says so, and its undo leaves the editor as the file", async () => {
+        const {files, notices, prompts, editors, history, open, rename} = await scoreFixture();
+        const write = files.write.bind(files);
+        files.write = (path, contents, version) => path === USER_PATH ? Promise.reject(new Error("the disk is full")) : write(path, contents, version);
+        await rename(SCORE_PATH, SCHEMA_ROOT);
+        expect([scoreFields(open.fileState), open.dirty, files.text(USER_PATH), prompts.askedTitles]).toEqual([fourTimes("Score.total"), true, scoreUserText("Score.points"), []]);
+        expect(notices.slice(-2)).toEqual([`error: ${USER_PATH} was not saved: the disk is full`, `info: Updated the names ${SCORE_PATH} changed in ${SECOND_USER_PATH}, ${USER_PATH}. Still to be saved: ${USER_PATH}`]);
+        await history.undo();
+        expect([scoreFields(open.fileState), open.dirty]).toEqual([fourTimes("Score.points"), false]);
+        editors.dispose();
+    });
+
     test("leaves the blueprints alone when its undo is refused because the resource changed since", async () => {
         const {files, editors, history, rename} = await scoreFixture();
         await rename(SCORE_PATH, SCHEMA_ROOT);
