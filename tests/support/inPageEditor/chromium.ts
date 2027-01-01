@@ -50,6 +50,7 @@ const LISTENING = /DevTools listening on (ws:\S+)/;
 const WINDOW = {width: 1400, height: 900};
 const START_DEADLINE_MS = 20_000;
 const POLL_MS = 50;
+const EVERY_PAGE = "";
 const KEY_HOLD_MS = 60;
 const FOLLOW_TARGETS: Parameters = {autoAttach: true, waitForDebuggerOnStart: false, flatten: true};
 
@@ -68,13 +69,13 @@ export class Chromium {
     private readonly calls = new Map<number, PendingCall>();
     private readonly workers = new Map<string, string>();
     private lastCall = 0;
+    private pickedPath = "";
 
-    private constructor(private readonly child: ChildProcess, private readonly profile: string, private readonly socket: WebSocket) {
+    private constructor(private readonly child: ChildProcess, private readonly profile: string, private readonly port: string, private readonly socket: WebSocket) {
         socket.addEventListener("message", event => this.received(JSON.parse(String(event.data)) as DevToolsMessage));
     }
 
-    public static async start(executable: string): Promise<Chromium> {
-        const profile = mkdtempSync(join(tmpdir(), "jsengine-chromium-"));
+    public static async start(executable: string, profile: string = mkdtempSync(join(tmpdir(), "jsengine-chromium-"))): Promise<Chromium> {
         const child = spawn(executable, [
             "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${WINDOW.width},${WINDOW.height}`,
             "--no-first-run", "--disable-background-networking", "--disable-component-update", "--mute-audio", "--enable-unsafe-webgpu", "about:blank",
@@ -88,19 +89,44 @@ export class Chromium {
             });
             child.once("exit", () => fail(new Error(`the browser ended: ${output}`)));
         })).port;
-        const page = await Chromium.pageOf(port), socket = new WebSocket(page);
+        return await Chromium.following(child, profile, port, await Chromium.pageOf(port, EVERY_PAGE));
+    }
+
+    private static async following(child: ChildProcess, profile: string, port: string, page: string): Promise<Chromium> {
+        const socket = new WebSocket(page);
         await new Promise(opened => socket.addEventListener("open", opened));
-        const browser = new Chromium(child, profile, socket);
-        for (const domain of ["Runtime", "Page", "Log"]) await browser.call(`${domain}.enable`);
+        const browser = new Chromium(child, profile, port, socket);
+        for (const domain of ["Runtime", "Page", "Log", "DOM"]) await browser.call(`${domain}.enable`);
         await browser.call("Target.setAutoAttach", FOLLOW_TARGETS);
         return browser;
     }
 
-    private static async pageOf(port: string): Promise<string> {
+    public async otherTab(): Promise<Chromium> {
+        const {targetId} = await this.call("Target.createTarget", {url: "about:blank"});
+        return await Chromium.following(this.child, this.profile, this.port, await Chromium.pageOf(this.port, String(targetId)));
+    }
+
+    public async killed(): Promise<string> {
+        const ended = new Promise(done => this.child.once("exit", done));
+        this.child.kill("SIGKILL");
+        await ended;
+        return this.profile;
+    }
+
+    public async answerFileQuestions(path: string): Promise<void> {
+        this.pickedPath = path;
+        await this.call("Page.setInterceptFileChooserDialog", {enabled: true});
+    }
+
+    public async keepDownloadsIn(folder: string): Promise<void> {
+        await this.call("Browser.setDownloadBehavior", {behavior: "allow", downloadPath: folder});
+    }
+
+    private static async pageOf(port: string, targetId: string): Promise<string> {
         const deadline = Date.now() + START_DEADLINE_MS;
         while (Date.now() < deadline) {
-            const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json() as readonly {readonly type: string, readonly webSocketDebuggerUrl: string}[];
-            const page = targets.find(target => target.type === "page");
+            const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json() as readonly {readonly id: string, readonly type: string, readonly webSocketDebuggerUrl: string}[];
+            const page = targets.find(target => target.type === "page" && (targetId === EVERY_PAGE || target.id === targetId));
             if (page !== undefined) return page.webSocketDebuggerUrl;
             await sleep(POLL_MS);
         }
@@ -200,6 +226,7 @@ export class Chromium {
         if (method === "Runtime.consoleAPICalled") this.consoleLines.push(consoleText(params.args));
         if (method === "Runtime.exceptionThrown") this.errors.push(JSON.stringify(params.exceptionDetails));
         if (method === "Log.entryAdded") this.noteLog(params.entry as {readonly level: string, readonly text: string});
+        if (method === "Page.fileChooserOpened") void this.call("DOM.setFileInputFiles", {files: [this.pickedPath], backendNodeId: params.backendNodeId});
         if (method === "Target.attachedToTarget") this.follow(String(params.sessionId), (params.targetInfo as {readonly url: string}).url);
         if (method === "Target.detachedFromTarget") this.workers.delete(String(params.sessionId));
     }

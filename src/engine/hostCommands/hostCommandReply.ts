@@ -3,6 +3,7 @@ export interface HostCommandReply {
     readonly opcode: number;
     readonly fields: readonly number[];
     readonly textOrNone?: string;
+    readonly bytesOrNone?: ArrayBuffer;
 }
 
 export type HostCommandReplyListener = (reply: HostCommandReply) => void;

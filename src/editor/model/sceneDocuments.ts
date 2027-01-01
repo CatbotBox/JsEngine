@@ -11,7 +11,6 @@ import {EditorClientClosedError} from "./editorClient";
 import type {EditorSession, EntityRemap} from "./editorSession";
 import type {EditorWorkspace, EditorWorkspaceServices, WorkspaceStatus} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
-import {GUEST_EDIT_REFUSED} from "./guestAccess";
 import type {KeptScene, KeptSceneChanges, KeptSceneTab} from "./keptChanges";
 import {readVersionedText} from "./loadedFileVersions";
 import type {LoadedFileVersions, VersionedText} from "./loadedFileVersions";
@@ -1162,7 +1161,7 @@ export class SceneDocuments {
 
     private requireWritable(): boolean {
         if (!this.workspace.readOnly) return true;
-        this.workspace.notice("warn", GUEST_EDIT_REFUSED);
+        this.workspace.notice("warn", this.workspace.readOnlyTexts.refusal);
         return false;
     }
 

@@ -4,7 +4,7 @@ import {join} from "path";
 import {deflateRawSync} from "zlib";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {inflateRaw} from "../../engine/assets/image/inflate";
-import {crc32} from "./crc32";
+import {crc32} from "../../editor/project/crc32";
 import {
     CENTRAL_DIRECTORY_SIGNATURE,
     END_OF_CENTRAL_DIRECTORY_BYTES,
@@ -17,8 +17,8 @@ import {
     UNIX_REGULAR_FILE,
     UNIX_SYMBOLIC_LINK,
     ZipWriter,
-} from "./zipArchive";
-import type {ZipEntry} from "./zipArchive";
+} from "../../editor/project/zipArchive";
+import type {ZipEntry} from "../../editor/project/zipArchive";
 import {zipDirectory} from "./zipDirectory";
 
 const CRC32_CHECK_INPUT = "123456789";

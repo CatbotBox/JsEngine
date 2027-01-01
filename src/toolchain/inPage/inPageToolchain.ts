@@ -1,7 +1,8 @@
-import {join, relative} from "path";
+import {basename, join, relative} from "path";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import type {GameTarget} from "../../editor/project/editorSettings";
 import type {GenerateProjectReport} from "../../editor/project/projectServerApi";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {errorText} from "../../engine/debugging/errorText";
 import {blueprintReportOf} from "../blueprints/blueprintReport";
 import {BlueprintCatalogCache, blueprintReportCatalog} from "../blueprints/blueprintReportCatalog";
@@ -12,10 +13,12 @@ import type {GeneratedFiles} from "../generate/generatedFiles";
 import {IncrementalGenerator} from "../generate/incrementalGenerator";
 import {ProjectTypeChecks} from "../generate/projectTypeDiagnostics";
 import {readProjectManifest} from "../project";
+import {documentPathsUnder, isSceneOrPrefab} from "../projectDocuments";
 import {editorWorkerMainFile} from "../projectLayout";
 import {slashed} from "../repoPaths";
 import {editorWorkerDefines} from "../targets";
 import {browserEntryPoints} from "./browserEntryPoints";
+import {PROJECTS_WITHOUT_CODE_FOLDER} from "./memoryProjectsFolder";
 import {ModuleLinker} from "./moduleLinker";
 
 export type InPageBuild =
@@ -58,6 +61,19 @@ export class InPageToolchain {
             if (!linked.ok) return linked;
             const hasExtensions = readProjectManifest(projectFolder, this.fileSystem).editorExtensions !== undefined;
             return {ok: true, code: linked.code, warnings: hasExtensions ? [...warnings, EDITOR_EXTENSIONS_UNAVAILABLE] : warnings, typeDiagnostics};
+        } catch (error) {
+            return {ok: false, errors: errorLines(error)};
+        }
+    }
+
+    public buildWithoutCode(projectFolder: string, gameTarget: GameTarget): InPageBuild {
+        const shown = join(PROJECTS_WITHOUT_CODE_FOLDER, basename(projectFolder)), {fileSystem} = this;
+        try {
+            if (fileSystem.exists(shown)) fileSystem.remove(shown);
+            const {name, startScene} = readProjectManifest(projectFolder, fileSystem);
+            fileSystem.writeText(join(shown, PROJECT_MANIFEST_FILE), JSON.stringify({name, startScene}));
+            for (const path of documentPathsUnder(projectFolder, isSceneOrPrefab, fileSystem)) fileSystem.writeText(join(shown, path), fileSystem.readText(join(projectFolder, path)));
+            return this.build(shown, gameTarget);
         } catch (error) {
             return {ok: false, errors: errorLines(error)};
         }

@@ -1,4 +1,6 @@
 import {FETCH_RELAY_MESSAGE_TYPE} from "../../../src/editor/project/fetchRelayProtocol";
+import type {LibraryProject, ProjectLibrary} from "../../../src/editor/project/projectLibraryApi";
+import {PROJECTS_PER_PAGE} from "../../../src/editor/model/projectLibraryModel";
 import {sleep} from "../waiting";
 import type {Chromium, PressedKey, ScreenArea} from "./chromium";
 
@@ -11,6 +13,7 @@ const CONTROL_KEY = 2;
 const SETTLE_MS = 400;
 const STILL_PICTURES = 3;
 const PICTURE_INTERVAL_MS = 120;
+const START_SCREEN_MS = 1500;
 const DEADLINE_MS = 40_000;
 const ANSWER_DEADLINE_MS = 10_000;
 const FIRST_ANSWER_DEADLINE_MS = 500;
@@ -19,7 +22,13 @@ export const GAME_VIEW: ScreenArea = {x: 650, y: 84, width: 436, height: 456};
 export const SCENE_VIEW: ScreenArea = {x: 222, y: 108, width: 420, height: 432};
 export const PLAY_BUTTON = {x: 737, y: 41};
 export const STOP_BUTTON = {x: 706, y: 41};
+export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete";
+const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
+const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, PAGE_BUTTONS_HEIGHT = 41, IMPORT_X = 600;
 const HIERARCHY_X = 50, FIRST_HIERARCHY_ROW_Y = 171, HIERARCHY_ROW_HEIGHT = 20.9;
+export const PLAYER_ROW = 1;
+export const POSITION_X_FIELD = {x: 1231, y: 170};
+export const MOVED_TO = "5";
 const KEY_A: PressedKey = {key: "a", code: "KeyA", keyCode: 65};
 const KEY_S: PressedKey = {key: "s", code: "KeyS", keyCode: 83};
 const ENTER: PressedKey = {key: "Enter", code: "Enter", keyCode: 13};
@@ -32,7 +41,7 @@ export class EditorPage {
     }
 
     public async open(project: string, backend: string): Promise<number> {
-        this.projectPrefix = `/__project/${project}/`;
+        this.useProject(project);
         await this.browser.open("about:blank");
         await sleep(SETTLE_MS);
         const started = performance.now();
@@ -69,10 +78,66 @@ export class EditorPage {
         return await this.until(async () => await this.browser.picture(area) !== picture, deadlineMs);
     }
 
+    public async askLibrary(action: string, body?: Readonly<Record<string, string>>): Promise<ServerAnswer> {
+        return await this.askServer(body === undefined ? "GET" : "POST", `/__project/library${action}`, body === undefined ? undefined : JSON.stringify(body), ANSWER_DEADLINE_MS);
+    }
+
+    public async library(): Promise<ProjectLibrary> {
+        return JSON.parse((await this.askLibrary("")).text) as ProjectLibrary;
+    }
+
+    public async projects(): Promise<readonly LibraryProject[]> {
+        return (await this.library()).projects;
+    }
+
+    public async start(query: string = ""): Promise<void> {
+        await this.browser.open("about:blank");
+        await sleep(SETTLE_MS);
+        await this.browser.open(`${this.site}/app/?backend=pixels${query}`);
+        await this.until(async () => this.browser.workerAt(SERVER_SCRIPT) !== undefined);
+        await sleep(START_SCREEN_MS);
+    }
+
+    public async clickProjectButton(row: number, button: ProjectButton): Promise<void> {
+        await this.browser.click(PROJECT_BUTTONS_X[button], await this.startScreenTop() + FIRST_PROJECT_Y + row * PROJECT_ROW_HEIGHT);
+        await sleep(SETTLE_MS);
+    }
+
+    public async clickImport(): Promise<void> {
+        await this.browser.click(IMPORT_X, await this.startScreenTop() + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT);
+    }
+
+    private async shownProjects(): Promise<number> {
+        return Math.min((await this.projects()).length, PROJECTS_PER_PAGE);
+    }
+
+    private async startScreenTop(): Promise<number> {
+        const {projects, storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT, pages = projects.length > PROJECTS_PER_PAGE ? PAGE_BUTTONS_HEIGHT : 0;
+        return (VIEW_HEIGHT - rest - pages - Math.min(projects.length, PROJECTS_PER_PAGE) * PROJECT_ROW_HEIGHT) / 2;
+    }
+
+    public async chooseToLook(): Promise<void> {
+        await this.browser.press(ENTER);
+        await sleep(SETTLE_MS);
+    }
+
+    public async forgetProject(id: string): Promise<void> {
+        await this.start();
+        await this.askLibrary("/delete", {id});
+    }
+
+    public useProject(project: string): void {
+        this.projectPrefix = `/__project/${project}/`;
+    }
+
     public async ask(method: string, route: string, body?: string, deadlineMs: number = ANSWER_DEADLINE_MS): Promise<ServerAnswer> {
+        return await this.askServer(method, this.projectPrefix + route, body, deadlineMs);
+    }
+
+    private async askServer(method: string, url: string, body: string | undefined, deadlineMs: number): Promise<ServerAnswer> {
         const worker = this.browser.workerAt(SERVER_SCRIPT);
         if (worker === undefined) throw new Error("the page has no project server");
-        const request = {type: FETCH_RELAY_MESSAGE_TYPE, kind: "request", requestId: -++this.lastRequest, url: this.projectPrefix + route, init: {method, body}};
+        const request = {type: FETCH_RELAY_MESSAGE_TYPE, kind: "request", requestId: -++this.lastRequest, url, init: {method, body}};
         return await this.browser.evaluate<ServerAnswer>(`new Promise(done => {
             const post = self.postMessage, decoder = new TextDecoder(), request = ${JSON.stringify(request)};
             let ok = false, text = "";
@@ -111,6 +176,11 @@ export class EditorPage {
         await this.browser.type(text);
         await this.browser.press(ENTER);
         await sleep(SETTLE_MS);
+    }
+
+    public async movePlayer(): Promise<void> {
+        await this.selectRow(PLAYER_ROW);
+        await this.typeInto(POSITION_X_FIELD.x, POSITION_X_FIELD.y, MOVED_TO);
     }
 
     public async save(): Promise<void> {

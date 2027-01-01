@@ -1,7 +1,6 @@
 import type {Entity} from "../../engine/core";
 import type {Command, CommandRegistry, VoidCommandSpec} from "./commandRegistry";
 import type {EditorWorkspace} from "./editorWorkspace";
-import {READ_ONLY_GUEST_REASON} from "./guestAccess";
 
 export const WAITING_REASON = "Waiting for the game…";
 export const SESSION_ENDED_REASON = "The editor session ended";
@@ -19,7 +18,7 @@ export function editingProblem(workspace: EditorWorkspace): string | undefined {
 }
 
 export function writingProblem(workspace: EditorWorkspace): string | undefined {
-    return workspace.readOnly ? READ_ONLY_GUEST_REASON : undefined;
+    return workspace.readOnly ? workspace.readOnlyTexts.reason : undefined;
 }
 
 export class WorkspaceCommandScope {

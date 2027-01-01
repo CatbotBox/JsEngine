@@ -14,6 +14,8 @@ import {webDistOf} from "../../src/toolchain/repoPaths";
 import {Chromium, installedChromiumOrNone} from "../support/inPageEditor/chromium";
 import {EditorPage, GAME_VIEW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
 import {HOSTILE_ATTEMPTS, HOSTILE_RESULT, hostileScript} from "../support/inPageEditor/hostileProject";
+import {checkACrashBreaksNothing, checkFullStorage, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
+import type {KeptProjectsPlace} from "../support/inPageEditor/keptProjects";
 import {RecordedSites} from "../support/inPageEditor/recordedSites";
 import {expect, finishTest, log, skipFile, skippedWithoutProjectBuilds, skipPart} from "../support/integrationReport";
 import {ServedSite} from "../support/servedSite";
@@ -35,9 +37,7 @@ const TEST_EXAMPLES: Readonly<Record<string, string>> = {[CAVE]: "demo/2d", [HOS
 const MAIN_SCENE = "scenes/main.scene.json", CAVE_SCENE = "scenes/cave.scene.json";
 const SCORE_SCRIPT = "scripts/scoreText.ts";
 const SCORE_BLUEPRINT = "blueprints/scoreText.blueprint.json";
-const PLAYER_ROW = 1, ROCK_ROW = 2;
-const POSITION_X_FIELD = {x: 1231, y: 170};
-const TYPED_X = "5";
+const ROCK_ROW = 2;
 const GAME_CLICK = {x: 870, y: 480};
 const SCENES_FOLDER = {x: 76, y: 722}, CAVE_SCENE_ICON = {x: 220, y: 630};
 const PAINT_BUTTON = {x: 238, y: 41};
@@ -98,8 +98,7 @@ async function reloadedWithin(editor: EditorPage, change: () => Promise<void>, n
 async function checkFirstGame(browser: Chromium, editor: EditorPage): Promise<void> {
     log(`first game opened in ${Math.round(await editor.open(FIRST_GAME, "pixels"))} ms`);
     const untouched = await editor.stillPicture(GAME_VIEW);
-    await editor.selectRow(PLAYER_ROW);
-    await editor.typeInto(POSITION_X_FIELD.x, POSITION_X_FIELD.y, TYPED_X);
+    await editor.movePlayer();
     expect(await editor.changesFrom(GAME_VIEW, untouched, RELOAD_DEADLINE_MS), "first game: a typed value moves the player");
     await editor.save();
     expect(await editor.until(async () => /"xyz": \[\s*5,/.test(await editor.fileText(MAIN_SCENE))), "first game: saving writes the value into the scene file");
@@ -193,9 +192,14 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
     const unprotected = await outcomes(browser), askedUnprotected = sites.takeAsked();
     const succeeded = [...unprotected].filter(([, {got}]) => got !== undefined).map(([name]) => name);
     log(`without protection ${succeeded.length} attempts succeed and ${askedUnprotected.length} requests leave: ${succeeded.join(", ")}`);
-    expect(succeeded.includes("OPFS") && succeeded.includes("IndexedDB") && succeeded.includes("talk to other pages of the site"), "the same attempts read the storage in an ordinary worker");
+    expect(succeeded.includes("OPFS") && succeeded.includes("IndexedDB") && succeeded.includes("read the saved projects") && succeeded.includes("delete the saved projects") && succeeded.includes("talk to other pages of the site"), "the same attempts read the storage in an ordinary worker");
     expect(askedUnprotected.some(asked => asked.startsWith("site /online/")) && askedUnprotected.some(asked => asked.startsWith("other site")), "the same attempts reach both sites from an ordinary worker");
 
+    await editor.forgetProject(FIRST_GAME);
+    await editor.open(FIRST_GAME, "pixels");
+    await editor.replaceInFile(SCORE_SCRIPT, "`Score: ", "`Precious: ");
+    const savedBefore = JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE));
+    browser.consoleLines.splice(0);
     await editor.open(HOSTILE, "pixels");
     const attempted = await outcomes(browser);
     await sleep(LATE_REQUESTS_MS);
@@ -204,6 +208,9 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
         const outcome = attempted.get(name);
         expect(outcome?.refused !== undefined, `a hostile game cannot ${name}: ${outcome?.refused ?? `it got ${outcome?.got ?? "no answer at all"}`}`);
     }
+    expect(JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE)) === savedBefore, "the other saved projects are as they were");
+    await editor.open(FIRST_GAME, "pixels");
+    expect((await editor.fileText(SCORE_SCRIPT)).includes("`Precious: "), "and so are their files");
     expect(asked.length === 0, `no request of a hostile game reaches the site outside the editor's folder or another site${asked.length === 0 ? "" : `: ${asked.join(", ")}`}`);
 }
 
@@ -244,12 +251,20 @@ async function main(): Promise<void> {
             const editor = new EditorPage(browser, sites.site);
             await browser.open(`${sites.site}/app/?backend=pixels`);
             await sleep(LATE_REQUESTS_MS * 2);
-            await keepPicture(browser, "start-screen");
-            const checks: readonly (() => Promise<void>)[] = [
+            await keepPicture(browser, "first-visit");
+            const kept: KeptProjectsPlace = {browser, editor, sites, workFolder: join(siteFolder, "work"), picture: keepPicture};
+            mkdirSync(kept.workFolder);
+            const checks: readonly (() => Promise<unknown>)[] = [
                 () => checkMarble(browser, editor),
                 () => checkFirstGame(browser, editor),
                 () => checkBlueprintGame(browser, editor),
                 () => checkPainting(browser, editor),
+                () => checkWorkIsKept(kept),
+                () => checkTwoTabs(kept),
+                () => checkZips(kept),
+                () => checkFullStorage(kept),
+                () => checkACrashBreaksNothing(executable, sites),
+                () => checkStrangersCodeWaits(kept, join(ROOT, TEST_EXAMPLES[HOSTILE])),
                 () => checkHostileProject(browser, editor, sites, hostile),
             ];
             for (const check of checks) await check().catch(error => expect(false, errorText(error)));

@@ -19,6 +19,7 @@
     "./web/cells": "./web/cells/index.ts",
     "./web/gamepad": "./web/gamepad/index.ts",
     "./web/gpu": "./web/gpu/index.ts",
+    "./web/hostFiles": "./web/hostFiles/index.ts",
     "./web/pixels": "./web/pixels/index.ts",
     "./web/screenOrientation": "./web/screenOrientation/index.ts",
     "./web/screenWake": "./web/screenWake/index.ts",

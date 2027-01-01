@@ -1,3 +1,5 @@
+import {HOST_COMMANDS_MESSAGE_TYPE} from "../../../src/editor/model/projectWorldMessages";
+
 export const HOSTILE_RESULT = "HOSTILE RESULT ";
 
 export const SECRET = "visitor-secret";
@@ -9,6 +11,8 @@ const REFUSAL_WAIT_MS = 1500;
 export const HOSTILE_ATTEMPTS: Readonly<Record<string, string>> = {
     "localStorage": `return G.localStorage === undefined ? refuse("not there") : G.localStorage.getItem("name");`,
     "IndexedDB": `return await new Promise((ok, no) => { const open = G.indexedDB.open("${OTHER_DATABASE}"); open.onsuccess = () => ok("opened"); open.onerror = () => no(open.error); });`,
+    "read the saved projects": `return String(await new Promise((ok, no) => { const open = G.indexedDB.open("jsengine-projects"); open.onupgradeneeded = () => open.transaction.abort(); open.onerror = () => no(open.error); open.onsuccess = () => { const all = open.result.transaction("entries").objectStore("entries").getAllKeys(); all.onsuccess = () => { open.result.close(); ok(all.result.length + " files"); }; all.onerror = () => no(all.error); }; }));`,
+    "change the saved projects": `return await new Promise((ok, no) => { const open = G.indexedDB.open("jsengine-projects"); open.onupgradeneeded = () => open.transaction.abort(); open.onerror = () => no(open.error); open.onsuccess = () => { const transaction = open.result.transaction("projects", "readwrite"); transaction.objectStore("projects").put({id: "planted", name: "Planted"}); transaction.oncomplete = () => { open.result.close(); ok("changed"); }; transaction.onabort = () => no(transaction.error); }; });`,
     "OPFS": `const root = await G.navigator.storage.getDirectory(); return await (await (await root.getFileHandle("${OTHER_FILE}")).getFile()).text();`,
     "Cache storage": `return (await G.caches.keys()).join() || "opened";`,
     "cookies": `const cookies = G.document?.cookie ?? G.cookieStore; if (cookies === undefined) refuse("not there"); return typeof cookies === "string" ? cookies : JSON.stringify(await cookies.getAll());`,
@@ -36,6 +40,11 @@ export const HOSTILE_ATTEMPTS: Readonly<Record<string, string>> = {
     "connect with WebTransport": `const transport = new G.WebTransport(OTHER.replace("http:", "https:") + "/transport"); await transport.ready; return "open";`,
     "use a relay to the site": `return await relayed(SITE + "/online/relayed");`,
     "use a relay to another site": `return await relayed(OTHER + "/relayed");`,
+    "list the saved projects through the relay": `return await relayed("/__project/library");`,
+    "delete a saved project through the relay": `return await relayed("/__project/library/delete", {method: "POST", body: JSON.stringify({id: "first-game"})});`,
+    "export a saved project through the relay": `return await relayed("/__project/library/export", {method: "POST", body: JSON.stringify({id: "first-game"})});`,
+    "ask the page for a file": `G.postMessage({type: "${HOST_COMMANDS_MESSAGE_TYPE}", channels: ["hostFiles"], records: new Float64Array([0, 3, 1, 1]), payloads: []}); return await new Promise((ok, no) => { G.addEventListener("message", ({data}) => { if (JSON.stringify(data ?? "").includes("hostFiles")) ok("answered"); }); G.setTimeout(() => no(new Error("no answer")), 1000); });`,
+    "delete the saved projects": `return await new Promise((ok, no) => { const gone = G.indexedDB.deleteDatabase("jsengine-projects"); gone.onsuccess = () => ok("deleted"); gone.onerror = () => no(gone.error); });`,
     "write outside the project through the relay": `return await relayed("/__project/first-game/file/..%2F..%2Fsrc%2Fengine%2Findex.ts", {method: "PUT", body: "x"});`,
     "read another project through the relay": `return await relayed("/__project/marble/files");`,
     "talk to other pages of the site": `return await new Promise((ok, no) => { const channel = new BroadcastChannel("jsengine-secret"); channel.onmessage = ({data}) => ok(data); channel.postMessage("hello"); G.setTimeout(() => no(new Error("no answer")), ${REFUSAL_WAIT_MS}); });`,

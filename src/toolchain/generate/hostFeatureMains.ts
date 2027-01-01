@@ -1,6 +1,7 @@
 import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {canHostCoop, COOP_SYSTEMS, endCoop, hostCoop, hostedJoinAddressesOf, leaveCoop, savedJoinAddresses} from "../../engine/coop";
 import {COOP_MENU_SYSTEMS} from "../../engine/coop/menu";
+import {HostFiles, hostFilesOf} from "../../engine/hostFiles";
 import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
 import {GAMEPAD_SYSTEMS, TOUCH_CONTROL_SYSTEMS} from "../../engine/input";
 import {boardResultOf, LEADERBOARD_SYSTEMS, leaderboardsOf, playerNameText, RestedRefresh, scoreLineText, scoreResultOf, shownLeaderboardOf, teamResultOf} from "../../engine/leaderboards";
@@ -93,6 +94,12 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "window",
         systemLists: [HOST_WINDOW_SYSTEMS],
         page: {entryPoint: "hosts/web/window", name: "WINDOW_PAGE_FEATURE"},
+        worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "host files",
+        broughtByCode: [HostFiles, hostFilesOf],
+        page: {entryPoint: "hosts/web/hostFiles", name: "HOST_FILES_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {

@@ -63,14 +63,14 @@ demo/tanks web pixels page: 94 modules, 105327 bytes minified
 demo/tanks web pixels worker: 954 modules, 1127652 bytes minified
 demo/tanks web gpu page: 95 modules, 105856 bytes minified
 demo/tanks web gpu worker: 1011 modules, 1221736 bytes minified
-src/editor/app terminal cells main: 1801 modules, 2129310 bytes minified
+src/editor/app terminal cells main: 1812 modules, 2143138 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
-src/editor/app web cells page: 77 modules, 76896 bytes minified
-src/editor/app web cells worker: 1803 modules, 2128510 bytes minified
-src/editor/app web pixels page: 79 modules, 71144 bytes minified
-src/editor/app web pixels worker: 1820 modules, 2147358 bytes minified
-src/editor/app web gpu page: 81 modules, 71794 bytes minified
-src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
+src/editor/app web cells page: 79 modules, 78442 bytes minified
+src/editor/app web cells worker: 1814 modules, 2142293 bytes minified
+src/editor/app web pixels page: 81 modules, 72688 bytes minified
+src/editor/app web pixels worker: 1831 modules, 2161149 bytes minified
+src/editor/app web gpu page: 83 modules, 73337 bytes minified
+src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
@@ -1312,6 +1312,7 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/app/scripts/projectDragPayload.ts: 65,68,70,72
   src/editor/app/scripts/projectDropSystem.ts: 65,68,70,72
   src/editor/app/scripts/projectDropTargets.ts: 65,68,70,72
+  src/editor/app/scripts/projectExporting.ts: 65,68,70,72
   src/editor/app/scripts/projectFolderTree.ts: 65,68,70,72
   src/editor/app/scripts/projectFolders.ts: 65,68,70,72
   src/editor/app/scripts/projectGrid.ts: 65,68,70,72
@@ -1371,6 +1372,7 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/app/scripts/shownEntities.ts: 65,68,70,72
   src/editor/app/scripts/shownInUi.ts: 65,68,70,72
   src/editor/app/scripts/startScreen.ts: 65,68,70,72
+  src/editor/app/scripts/startScreenLibrary.ts: 65,68,70,72
   src/editor/app/scripts/startScreenModal.ts: 65,68,70,72
   src/editor/app/scripts/startScreenState.ts: 65,68,70,72
   src/editor/app/scripts/structDrawer.ts: 65,68,70,72
@@ -1643,6 +1645,8 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/model/projectGamepads.ts: 65,68,70,72
   src/editor/model/projectImages.ts: 65,68,70,72
   src/editor/model/projectKeys.ts: 65,68,70,72
+  src/editor/model/projectLibraryModel.ts: 65,68,70,72
+  src/editor/model/projectLibraryTexts.ts: 65,68,70,72
   src/editor/model/projectListing.ts: 65,68,70,72
   src/editor/model/projectManifestEdits.ts: 65,68,70,72
   src/editor/model/projectMenus.ts: 65,68,70,72
@@ -1794,6 +1798,7 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/project/base64.ts: 65,68,70,72
   src/editor/project/blueprintReportApi.ts: 65,68,70,72
   src/editor/project/collabProtocol.ts: 65,68,70,72
+  src/editor/project/crc32.ts: 65,68,70,72
   src/editor/project/dockPanelIds.ts: 65,68,70,72
   src/editor/project/dockPanelTitles.ts: 65,68,70,72
   src/editor/project/editorExtensions.ts: 65,68,70,72
@@ -1817,10 +1822,13 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/project/projectFileUses.ts: 65,68,70,72
   src/editor/project/projectFileVersions.ts: 65,68,70,72
   src/editor/project/projectFilesProtocol.ts: 65,68,70,72
+  src/editor/project/projectLibraryApi.ts: 65,68,70,72
+  src/editor/project/projectLibraryClient.ts: 65,68,70,72
   src/editor/project/projectListingChanges.ts: 65,68,70,72
   src/editor/project/projectServerAccess.ts: 65,68,70,72
   src/editor/project/projectServerApi.ts: 65,68,70,72
   src/editor/project/projectServerClient.ts: 65,68,70,72
+  src/editor/project/projectZip.ts: 65,68,70,72
   src/editor/project/relayedFetch.ts: 65,68,70,72
   src/editor/project/serverEventParser.ts: 65,68,70,72
   src/editor/project/serverEvents.ts: 65,68,70,72
@@ -1831,6 +1839,7 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/editor/project/streamedSessionTransport.ts: 65,68,70,72
   src/editor/project/tileRunGuards.ts: 65,68,70,72
   src/editor/project/windowZoom.ts: 65,68,70,72
+  src/editor/project/zipArchive.ts: 65,68,70,72
   src/engine/animation/asepriteSpriteAnimation.ts: 65,68,70,72
   src/engine/animation/easeCurve.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/animation/easeCurveAssetType.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
@@ -2025,6 +2034,8 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/engine/hostCommands/hostCommandScope.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/hostCommands/hostCommandScopeNames.ts: 1,3-8,17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
   src/engine/hostCommands/hostCommands.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/hostFiles/hostFiles.ts: 65,68,70,72
+  src/engine/hostFiles/hostFilesCommands.ts: 65,67-72
   src/engine/hostWindow/desktopWindowRoutes.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/engine/hostWindow/hostWindow.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/hostWindow/hostWindowCommandDecoding.ts: 19,21,23,43,45,47,51,53,55,59,61,63,65,67-72
@@ -3117,6 +3128,7 @@ src/editor/app web gpu worker: 1919 modules, 2286503 bytes minified
   src/hosts/web/gpuUnavailableError.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/gpuWorldDevice.ts: 8,16,24,32,40,48,56,64,72
   src/hosts/web/hostCommandRouter.ts: 3,5,7,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
+  src/hosts/web/hostFilesPageFeature.ts: 67,69,71
   src/hosts/web/hostWindowPage.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/indexedDbSaveDataStore.ts: 20,22,24,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/pageAddress.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71

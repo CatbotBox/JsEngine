@@ -50,6 +50,7 @@ import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 import type {GameHostingOptions} from "./gameHosting";
 import type {ServedPlayers} from "./servedPlayers";
+import {WITHOUT_CODE_TEXTS} from "./guestAccess";
 import {HostedGameLink} from "../project/hostedGameLink";
 import type {HttpFetch} from "../project/httpFetch";
 import type {HostedGameFetch} from "../project/hostedGameLink";
@@ -271,8 +272,16 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role};
+        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role, ...project.withoutCode ? {readOnlyTexts: WITHOUT_CODE_TEXTS} : {}};
         return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject}, extras);
+    }
+
+    public get withoutCode(): boolean {
+        return this.project?.withoutCode === true;
+    }
+
+    public get projectIdOrNone(): string | undefined {
+        return this.project?.id;
     }
 
     public async open(): Promise<boolean> {

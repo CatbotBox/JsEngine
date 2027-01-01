@@ -1,3 +1,4 @@
+import {GUEST_TEXTS} from "./guestAccess";
 import type {Entity} from "../../engine/core";
 import type {EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import {registerAssetCommands} from "./assetCommands";
@@ -161,6 +162,7 @@ export function fakeEditor(): FakeEditor {
         get tool() { return workspace.tool; },
         get closed() { return workspace.closed; },
         get readOnly() { return workspace.readOnly; },
+        readOnlyTexts: GUEST_TEXTS,
         get recording() { return workspace.mode === "edit"; },
         get selection() { return workspace.selection; },
         get primary() { return workspace.selection[workspace.selection.length - 1]; },
@@ -234,6 +236,10 @@ export function fakeEditor(): FakeEditor {
             closeProject: () => calls.push("closeProject"),
             otherDocuments: {focused: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
             buildUnavailableReason: () => undefined,
+            exportZip: () => undefined,
+            exportZipProblem: () => undefined,
+            runProjectCode: () => undefined,
+            offersProjectCode: () => false,
         }),
         scene: registerSceneCommands(scope),
         edit: registerEditCommands(scope, {

@@ -23,6 +23,7 @@
     "./gameSettings": "./gameSettings/index.ts",
     "./hostCommands": "./hostCommands/index.ts",
     "./hostedWorlds": "./hostedWorlds/index.ts",
+    "./hostFiles": "./hostFiles/index.ts",
     "./hostWindow": "./hostWindow/index.ts",
     "./input": "./input/index.ts",
     "./leaderboards": "./leaderboards/index.ts",

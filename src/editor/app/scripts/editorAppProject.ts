@@ -15,6 +15,7 @@ import type {ProjectClientView} from "../../model/projectClientViews";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {QUITTING} from "../../model/projectClosing";
 import {ProjectPlay} from "../../model/projectPlay";
+import type {HostFileAccess} from "../../model/projectLibraryModel";
 import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
@@ -33,6 +34,7 @@ import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
 import {closeEditorAppProject, closeProjectProblemOf, confirmLeavingEditorAppProject} from "./projectClosing";
+import {projectExportingOf} from "./projectExporting";
 import {failingProjectOpener} from "./projectSessionOpening";
 import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
@@ -41,7 +43,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
-    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting" | "serverTrouble" | "pairAgain">;
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting" | "serverTrouble" | "pairAgain" | "withoutCode">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -59,6 +61,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
     public readonly dialogs = new EditorAppDialogs();
+    public hostFiles: HostFileAccess | undefined = undefined;
     public storage: EditorStorage = new MemoryEditorStorage();
     public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
     public readonly uiView = new EditorAppUiViews(() => performance.now());
@@ -82,6 +85,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
         closeProject: () => void closeEditorAppProject(this),
         closeProjectProblem: () => closeProjectProblemOf(this),
+        exporting: projectExportingOf(this),
         gameViewAspect: this.gameViewAspect,
         gameTarget: gameTargetOptionsOf(this),
         sceneViews: this.sceneViews,

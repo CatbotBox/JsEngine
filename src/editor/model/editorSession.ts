@@ -1,3 +1,4 @@
+import type {ReadOnlyTexts} from "./guestAccess";
 import type {Entity} from "../../engine/core";
 import type {EditorEvent, EditorFrameInfo, EditorMode, EditorNetworkStats} from "../editorProtocol";
 import type {CollabRole} from "../project/collabProtocol";
@@ -48,6 +49,7 @@ export interface EditorSession {
     readonly playSessions?: EditorPlaySessions;
     readonly collaboration?: WorkspaceCollaborationFactory;
     readonly role?: CollabRole;
+    readonly readOnlyTexts?: ReadOnlyTexts;
 }
 
 export interface EditorSessionWorld {
@@ -60,7 +62,7 @@ export interface EditorSessionProject {
     readonly project: EditorProject;
 }
 
-export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "playSessions" | "collaboration" | "role">;
+export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "playSessions" | "collaboration" | "role" | "readOnlyTexts">;
 
 const NO_SESSION_EXTRAS: EditorSessionExtras = {};
 

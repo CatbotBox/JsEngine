@@ -7,6 +7,7 @@ import type {AllowControlsRequest, HeldControls} from "./heldControls";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
+import {exportedProject} from "./projectLibraryClient";
 import {NO_OWNER_RIGHTS, ownerHeaders} from "./ownerRights";
 import type {OwnerRights} from "./ownerRights";
 import {ServerEventStream} from "./serverEvents";
@@ -152,6 +153,10 @@ export class ProjectServerClient {
         const report = await this.post<unknown>(`${encodeURIComponent(projectId)}/${PROJECT_BLUEPRINT_REPORT_ROUTE}`, request);
         if (!isBlueprintReportResponse(report)) throw new Error(`the project server answered blueprint-report with ${JSON.stringify(report)}`);
         return report;
+    }
+
+    public async exportProject(projectId: string): Promise<Uint8Array> {
+        return await exportedProject(this.fetch, projectId);
     }
 
     public async packageProject(projectId: string): Promise<PackageResult> {

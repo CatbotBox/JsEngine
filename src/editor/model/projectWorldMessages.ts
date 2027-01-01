@@ -17,7 +17,7 @@ const CELL_FRAME_MESSAGE_TYPE = "frame";
 const PIXEL_FRAME_MESSAGE_TYPE = "pixelFrame";
 const PRESENTED_MESSAGE_TYPE = "presented";
 const TRIGGER_MESSAGE_TYPE = "trigger";
-const HOST_COMMANDS_MESSAGE_TYPE = "hostCommands";
+export const HOST_COMMANDS_MESSAGE_TYPE = "hostCommands";
 const HOST_REPLY_MESSAGE_TYPE = "hostReply";
 
 export const TRIGGER_MESSAGE = {type: TRIGGER_MESSAGE_TYPE} as const;

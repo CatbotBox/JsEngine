@@ -25,7 +25,7 @@ describe("editor menu bar", () => {
         const menus = menuBarItems(fakeEditor());
         expect([...menus.keys()]).toEqual(["File", "Edit", "Assets", "Entity", "Window", "Help"]);
         expect(labels(menuNamed(menus, "File"))).toEqual([
-            "New Scene", "Open Scene…", "Open Recent", "-", "Save", "Save As…", "Save All", "-", "Set as Start Scene", "Project Settings…", "Build…", "-", "Close Project",
+            "New Scene", "Open Scene…", "Open Recent", "-", "Save", "Save As…", "Save All", "-", "Set as Start Scene", "Project Settings…", "Build…", "Export Project as Zip…", "-", "Close Project",
         ]);
         expect(labels(menuNamed(menus, "Edit"))).toEqual([
             "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",

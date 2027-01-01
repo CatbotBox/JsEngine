@@ -91,6 +91,7 @@ export interface OpenProjectResult {
     readonly id: string;
     readonly path: string;
     readonly validation: ProjectManifestValidation;
+    readonly withoutCode?: boolean;
 }
 
 export interface BuildProjectRequest {

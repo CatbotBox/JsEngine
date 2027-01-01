@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {hostFilesOf} from "@jsengine/engine/hostFiles";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
@@ -15,6 +16,7 @@ import {pairAgainOrProblem, pairedConnection} from "../../model/projectServerPai
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWorldHost";
 import type {InPageProjects} from "../../model/inPageProjectWorldHost";
+import {agreedToCode, ProjectLibraryModel} from "../../model/projectLibraryModel";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
@@ -23,6 +25,7 @@ import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
 import type {CollabRole} from "../../project/collabProtocol";
+import {ProjectLibraryClient} from "../../project/projectLibraryClient";
 import {ProjectServerAccess} from "../../project/projectServerAccess";
 import {browserFetch, ProjectServerClient} from "../../project/projectServerClient";
 import type {FetchRelayPort} from "../../project/relayedFetch";
@@ -35,7 +38,8 @@ import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
-const IS_EXAMPLE = true;
+const IS_IN_LIBRARY = true;
+const NOT_OPENED = "";
 const HIDDEN_PAGE = "hidden";
 
 interface PageScope {
@@ -143,8 +147,20 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
     return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl, pairAgain}, sharedOriginOrNone: shared ? access.origin : undefined};
 }
 
-async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
-    if (inPageProjects !== undefined) return {kind: "inPage", examples: inPageProjects.examples, onPhone: isPhone()};
+function libraryOf(world: World, project: EditorAppProject, {examples}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
+    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts});
+}
+
+async function mayOpen(project: EditorAppProject, {fetch}: ProjectWorldHost, projectId: string): Promise<boolean> {
+    const client = new ProjectLibraryClient(fetch), stored = (await client.library()).projects.find(each => each.id === projectId);
+    if (stored === undefined || stored.mayRun) return true;
+    const answer = await agreedToCode(project.prompts);
+    if (answer === "run") await client.allowCode(projectId);
+    return answer !== undefined;
+}
+
+async function probedServer(world: World, project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
+    if (inPageProjects !== undefined) return {kind: "inPage", library: libraryOf(world, project, inPageProjects, host)};
     const access = serverAccessOf(project, host);
     const connection = await ProjectServerClient.connection(access?.fetch ?? host.fetch);
     if (access !== undefined && (connection.kind === "unpaired" || (connection.kind === "connected" && connection.client.sharedProjectOnly))) return {kind: "shared", label: access.origin};
@@ -175,6 +191,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
     }
     const {host, sharedOriginOrNone} = authorized;
     const {projectPath} = launch;
+    if (inPageProjects !== undefined && !await mayOpen(project, host, projectPath)) return {kind: "failed", problem: NOT_OPENED};
     let problem = `Could not open ${projectPath}`;
     const report = (level: EditorNoticeLevel, text: string): void => {
         if (level === "error") problem = text;
@@ -202,7 +219,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         return false;
     });
     const services = session.services;
-    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name, ...inPageProjects === undefined ? {} : {isExample: IS_EXAMPLE}};
+    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name, ...inPageProjects === undefined ? {} : {isInLibrary: IS_IN_LIBRARY}};
     session.dispose();
     if (project.session === session) project.session = undefined;
     return {kind: "failed", problem};
@@ -246,7 +263,7 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
         create: (projectFolder, request) => startedSession(world, project, projectFolder, (launch, host) => createProjectSession(project, launch, host, request)),
         probe: async () => {
             const host = await usableHostOrNone(world);
-            return host === undefined ? LOCAL_SERVER : await probedServer(project, host);
+            return host === undefined ? LOCAL_SERVER : await probedServer(world, project, host);
         },
         folders: async () => {
             const host = await usableHostOrNone(world);
