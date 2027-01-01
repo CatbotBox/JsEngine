@@ -1,6 +1,8 @@
-import {existsSync, watch} from "fs";
+import {existsSync} from "fs";
 import {join} from "path";
+import {watchFolder} from "../../hosts/desktop";
 import type {ServerSentEventChannel} from "../../hosts/desktop";
+import {errorText} from "../../engine/debugging/errorText";
 import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimationFile";
 import {TEXT_FILE_SUFFIXES} from "../../engine/assets/textFile";
 import {FONT_FILE_SUFFIXES} from "../../engine/assets/fontFile";
@@ -24,7 +26,6 @@ const IGNORED_CHANGE_MARKERS: readonly string[] = [".jsengine", "node_modules"];
 const IGNORED_CHANGE_FOLDERS: readonly string[] = [GENERATED_FOLDER];
 const PATH_SEPARATOR = "/";
 const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_IMAGE_SIDECAR_SUFFIX, SPRITE_PATTERN_FILE_SUFFIX, SPRITE_ANIMATION_FILE_SUFFIX, ".wav", ".mp3", ".ogg", ".opus", AUDIO_CLIP_SIDECAR_SUFFIX, EASE_CURVE_FILE_SUFFIX, BLUEPRINT_FILE_SUFFIX, ...TEXT_FILE_SUFFIXES, ...FONT_FILE_SUFFIXES];
-const WATCH_RECURSIVE = {recursive: true} as const;
 const WEB_BUILD_ARGUMENTS: readonly string[] = ["build", "--target", "web"];
 const PROD_FLAG = "--prod";
 const PROJECT_FLAG = "--project";
@@ -44,9 +45,14 @@ export function watchedLabel(directory: string): string {
     return isInside(REPO_ROOT, directory) ? repoRelative(directory) : slashed(directory);
 }
 
+function hasIgnoredMarker(filename: string): boolean {
+    const lower = slashed(filename).toLowerCase();
+    return IGNORED_CHANGE_MARKERS.some(marker => lower.includes(marker));
+}
+
 export function isIgnoredChange(filename: string): boolean {
     const lower = slashed(filename).toLowerCase();
-    if (IGNORED_CHANGE_MARKERS.some(marker => lower.includes(marker))) return true;
+    if (hasIgnoredMarker(lower)) return true;
     const folders = lower.split(PATH_SEPARATOR).slice(0, -1);
     if (folders.some(folder => IGNORED_CHANGE_FOLDERS.includes(folder))) return true;
     if (lower.endsWith(WGSL_MODULE_SUFFIX)) return true;
@@ -100,14 +106,19 @@ export function watchAndRebuild(events: ServerSentEventChannel, prod: boolean, d
     };
     for (const watched of watchedDirectories(project)) {
         if (!existsSync(watched)) continue;
-        watch(watched, WATCH_RECURSIVE, (_event, filename) => {
-            if (filename === null || isIgnoredChange(String(filename)) || isInUnlistedProject(watched, String(filename), project)) return;
-            changedFiles.add(join(watched, String(filename)));
-            if (timer !== undefined) clearTimeout(timer);
-            timer = setTimeout(() => {
-                timer = undefined;
-                void rebuild();
-            }, REBUILD_DEBOUNCE_MS);
+        watchFolder(watched, {
+            depth: "tree",
+            skipsFolder: hasIgnoredMarker,
+            changed: path => {
+                if (path === undefined || isIgnoredChange(path) || isInUnlistedProject(watched, path, project)) return;
+                changedFiles.add(join(watched, path));
+                if (timer !== undefined) clearTimeout(timer);
+                timer = setTimeout(() => {
+                    timer = undefined;
+                    void rebuild();
+                }, REBUILD_DEBOUNCE_MS);
+            },
+            failed: error => console.warn(`Stopped watching ${watchedLabel(watched)}: ${errorText(error)}`),
         });
     }
 }

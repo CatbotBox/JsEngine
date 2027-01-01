@@ -1,8 +1,9 @@
 import {spawn} from "child_process";
-import {existsSync, watch} from "fs";
+import {existsSync} from "fs";
 import {join} from "path";
 import {TOOLCHAIN_SERVER_COMMAND} from "./toolchainServerProtocol";
 import {errorText} from "../../engine/debugging/errorText";
+import {watchFolder} from "../../hosts/desktop";
 
 export interface ToolchainServerEvents {
     readonly stdout: (text: string) => void;
@@ -24,7 +25,6 @@ export interface Closable {
 export type SourceTreeWatcher = (directory: string, onChange: (path: string | undefined) => void) => Closable | undefined;
 
 const TOOLCHAIN_CLI: readonly string[] = ["src", "toolchain", "cli.ts"];
-const WATCH_RECURSIVE = {recursive: true} as const;
 
 export function toolchainCliPath(repoRoot: string): string {
     return join(repoRoot, ...TOOLCHAIN_CLI);
@@ -56,9 +56,11 @@ export function spawnToolchainServer(repoRoot: string, bunPath: string, events: 
 export function watchSourceTree(directory: string, onChange: (path: string | undefined) => void): Closable | undefined {
     if (!existsSync(directory)) return undefined;
     try {
-        const watcher = watch(directory, WATCH_RECURSIVE, (_event, filename) => onChange(filename === null ? undefined : join(directory, String(filename))));
-        watcher.on("error", () => onChange(undefined));
-        return watcher;
+        return watchFolder(directory, {
+            depth: "tree",
+            changed: path => onChange(path === undefined ? undefined : join(directory, path)),
+            failed: () => onChange(undefined),
+        });
     } catch {
         return undefined;
     }

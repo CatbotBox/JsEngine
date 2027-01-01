@@ -1,6 +1,5 @@
 import {createHash} from "crypto";
-import {existsSync, realpathSync, watch} from "fs";
-import type {FSWatcher} from "fs";
+import {existsSync, realpathSync} from "fs";
 import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, join, relative, resolve, sep} from "path";
@@ -85,7 +84,8 @@ import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_EVENT_SHARING_E
 import type {SharingState, SharingVisitor} from "../project/sharingApi";
 import {PROJECT_ALLOW_CONTROLS_ROUTE} from "../project/heldControls";
 import type {AllowControlsResult} from "../project/heldControls";
-import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
+import {ISOLATION_HEADERS, ServerSentEventChannel, watchFolder} from "../../hosts/desktop";
+import type {FolderWatcher} from "../../hosts/desktop";
 import {HttpError} from "./httpError";
 import {OwnerKey} from "./ownerKey";
 import {RememberedOthersWrites} from "./othersWrites";
@@ -191,8 +191,6 @@ const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
 const FILE_SEGMENTS = 1;
 const INNER_MANIFEST_SEGMENTS = 2;
 const RECURSIVE = {recursive: true} as const;
-const WATCH_RECURSIVE = {recursive: true} as const;
-const WATCH_FLAT = {recursive: false} as const;
 const GAME_TARGET_SETTING = "gameTarget";
 const NETWORK_SETTING = "network";
 const TARGET_FIELD = "target";
@@ -257,8 +255,8 @@ interface OpenProject {
     readonly pendingChanges: Set<string>;
     readonly pendingMoves: FileMove[];
     holdsChanges: boolean;
-    readonly folderWatchers: FSWatcher[];
-    readonly inputWatchers: Map<string, FSWatcher>;
+    readonly folderWatchers: FolderWatcher[];
+    readonly inputWatchers: Map<string, FolderWatcher>;
     latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
     inputs: ReadonlySet<string>;
@@ -425,7 +423,7 @@ export class ProjectServer {
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
     private readonly toolchainServer: ToolchainServerClient | undefined;
-    private sourceWatcher: FSWatcher | undefined;
+    private sourceWatcher: FolderWatcher | undefined;
     private sharing: OwnerSharing | undefined;
     private siteChain: Promise<unknown> = Promise.resolve();
 
@@ -1176,11 +1174,14 @@ export class ProjectServer {
 
     private startWatching(project: OpenProject): void {
         try {
-            const watcher = watch(project.folder, WATCH_RECURSIVE, (_event, filename) => {
-                if (filename !== null) this.projectFileChanged(project, String(filename));
-            });
-            watcher.on("error", error => console.warn(`Stopped watching ${project.folder}: ${errorText(error)}`));
-            project.folderWatchers.push(watcher);
+            project.folderWatchers.push(watchFolder(project.folder, {
+                depth: "tree",
+                skipsFolder: path => IGNORED_CHANGE_DIRECTORIES.has(path),
+                changed: path => {
+                    if (path !== undefined) this.projectFileChanged(project, path);
+                },
+                failed: error => console.warn(`Stopped watching ${project.folder}: ${errorText(error)}`),
+            }));
         } catch (error) {
             console.warn(`Could not watch ${project.folder}: ${errorText(error)}`);
         }
@@ -1207,14 +1208,17 @@ export class ProjectServer {
         const source = this.repoSource;
         if (this.sourceWatcher !== undefined || source === undefined || !existsSync(source)) return;
         try {
-            this.sourceWatcher = watch(source, WATCH_RECURSIVE, (_event, filename) => {
-                if (filename === null || !isCodeFile(String(filename))) return;
-                const changed = this.pathKey(join(source, String(filename)));
-                for (const project of this.projects.values()) {
-                    if (project.events.subscriberCount > 0 && project.bundlePath !== undefined && project.inputs.has(changed)) this.scheduleRebuild(project);
-                }
+            this.sourceWatcher = watchFolder(source, {
+                depth: "tree",
+                changed: path => {
+                    if (path === undefined || !isCodeFile(path)) return;
+                    const changed = this.pathKey(join(source, path));
+                    for (const project of this.projects.values()) {
+                        if (project.events.subscriberCount > 0 && project.bundlePath !== undefined && project.inputs.has(changed)) this.scheduleRebuild(project);
+                    }
+                },
+                failed: error => console.warn(`Stopped watching ${source}: ${errorText(error)}`),
             });
-            this.sourceWatcher.on("error", error => console.warn(`Stopped watching ${source}: ${errorText(error)}`));
         } catch (error) {
             console.warn(`Could not watch ${source}: ${errorText(error)}`);
         }
@@ -1234,12 +1238,15 @@ export class ProjectServer {
         for (const directory of wanted) {
             if (project.inputWatchers.has(directory) || !existsSync(directory)) continue;
             try {
-                const watcher = watch(directory, WATCH_FLAT, (_event, filename) => {
-                    if (filename === null) return;
-                    const changed = this.pathKey(join(directory, String(filename)));
-                    if (project.bundlePath !== undefined && project.inputs.has(changed)) this.scheduleRebuild(project);
+                const watcher = watchFolder(directory, {
+                    depth: "folder-only",
+                    changed: path => {
+                        if (path === undefined) return;
+                        const changed = this.pathKey(join(directory, path));
+                        if (project.bundlePath !== undefined && project.inputs.has(changed)) this.scheduleRebuild(project);
+                    },
+                    failed: () => watcher.close(),
                 });
-                watcher.on("error", () => watcher.close());
                 project.inputWatchers.set(directory, watcher);
             } catch (error) {
                 console.warn(`Could not watch ${directory}: ${errorText(error)}`);
