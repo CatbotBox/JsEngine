@@ -16,7 +16,7 @@ import {SceneViewController} from "./sceneViewController";
 import type {SceneViewModifiers} from "./sceneViewGestures";
 import {paintProblem, SELECT_TILE_MAP_REASON} from "./tilePaint";
 import type {PaintMode} from "./tilePaint";
-import {MAP_LIMIT_REACHED, NO_TILE_CHOSEN} from "./tileStroke";
+import {MAP_LIMIT_REACHED, NO_TILE_CHOSEN, STROKE_TOO_SCATTERED} from "./tileStroke";
 import type {ScreenPoint} from "./viewProjection";
 
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve([])} as unknown as ProjectFileSystem;
@@ -27,6 +27,7 @@ const NOT_CANCELLED = false;
 const SETTLE_TURNS = 20;
 const TILE_MIDDLE = 0.5;
 const ROWS = ["####", "#..#", "#..#", "####"];
+const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? ".." : ".#").repeat(1024));
 const TILES = [{letter: "#", name: "rock"}, {letter: "o", name: "crate"}];
 
 const cleanups: (() => void)[] = [];
@@ -141,5 +142,38 @@ describe("the Paint tool", () => {
         const empty = await painting("brush", CollabRole.Editor, []);
         await empty.drag([1, 1]);
         expect([empty.map.rows, empty.workspace.status.text]).toEqual([ROWS, NO_TILE_CHOSEN]);
+    });
+
+    test("a fill of very many pieces is painted", async () => {
+        const {map, workspace, drag} = await painting("fill");
+        map.rows = PILLARS;
+        workspace.tilePaint.choose("o");
+        await drag([0, 0]);
+        expect([map.rows[1].startsWith("o#o#"), map.rows.at(-1)!.endsWith("o#"), workspace.undo.depth]).toEqual([true, true, 1]);
+    });
+
+    test("a stroke that would change too many separate pieces changes nothing and says why", async () => {
+        const {map, workspace, drag} = await painting("rectangle"), rows = Array.from({length: 1024}, () => ".#".repeat(512));
+        map.rows = rows;
+        workspace.tilePaint.choose("o");
+        await drag([0, 0], [1023, 1023]);
+        expect([map.rows.join() === rows.join(), workspace.status.text, workspace.undo.depth]).toEqual([true, STROKE_TOO_SCATTERED, 0]);
+    });
+
+    test("a fill whose request fails after the button is up ends its stroke, so that the next one is a step of its own", async () => {
+        const {world, workspace, controller, drag} = await painting("fill"), ended: string[] = [], endGesture = workspace.endGesture.bind(workspace);
+        workspace.endGesture = key => {
+            ended.push(key);
+            endGesture(key);
+        };
+        world.failsToConnectTiles = true;
+        controller.pointerDown(overTile(1, 1), PointerButton.Left, PLAIN);
+        controller.pointerUp(NOT_CANCELLED);
+        expect(ended.length).toBe(0);
+        await settle();
+        expect(ended.length).toBe(1);
+        world.failsToConnectTiles = false;
+        await drag([1, 1]);
+        expect([ended.length, workspace.undo.depth]).toEqual([2, 1]);
     });
 });

@@ -1,7 +1,7 @@
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText, sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "../../engine/scene/sceneDocument";
 import type {CollabFieldEdit, CollabOperation, CollabRecordId, CollabTransformValues} from "../project/collabProtocol";
-import {paintDiffOf, TILE_FIELDS, TILE_MAP_TYPE_NAME} from "./collabPaints";
+import {paintDiffsOf, TILE_FIELDS, TILE_MAP_TYPE_NAME} from "./collabPaints";
 import {TRANSFORM_TYPE_NAMES} from "./entityTransforms";
 
 export interface DiffedOperation {
@@ -122,9 +122,9 @@ function propertyEdits(id: CollabRecordId, base: SceneEntityRecord, current: Sce
             edits.push({op: {kind: "addComponent", target: id, typeName, values}, inverse: [{kind: "removeComponent", target: id, typeName}]});
             continue;
         }
-        const paintOrNone = typeName === TILE_MAP_TYPE_NAME && fieldEdits(id, typeName, previous, values).some(({key}) => TILE_FIELDS.some(field => field === key)) ? paintDiffOf(id, previous, values) : undefined;
-        if (paintOrNone !== undefined) edits.push(paintOrNone);
-        const from = paintOrNone === undefined ? previous : withoutTiles(previous), to = paintOrNone === undefined ? values : withoutTiles(values);
+        const paintsOrNone = typeName === TILE_MAP_TYPE_NAME && fieldEdits(id, typeName, previous, values).some(({key}) => TILE_FIELDS.some(field => field === key)) ? paintDiffsOf(id, previous, values) : undefined;
+        edits.push(...paintsOrNone ?? []);
+        const from = paintsOrNone === undefined ? previous : withoutTiles(previous), to = paintsOrNone === undefined ? values : withoutTiles(values);
         const forward = fieldEdits(id, typeName, from, to);
         if (forward.length === 0) continue;
         const backward = fieldEdits(id, typeName, to, from).filter(edit => forward.some(changed => changed.key === edit.key));

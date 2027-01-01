@@ -41,7 +41,7 @@ export class TileMap extends Component {
 
     public set rows(rows: string[]) {
         const letters = rows.map(row => [...row]);
-        this._columns = Math.max(0, ...letters.map(row => row.length));
+        this._columns = letters.reduce((longest, row) => Math.max(longest, row.length), 0);
         this._letters = letters.flatMap(row => Array.from({length: this._columns}, (_, column) => row[column] ?? EMPTY_LETTER));
         this._rowsOrUndefined = [...rows];
         this._version++;

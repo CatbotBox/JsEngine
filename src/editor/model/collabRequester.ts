@@ -1,4 +1,6 @@
 import type {Entity} from "../../engine/core";
+import {tilesPutBack} from "../../engine/tileMaps/tilePainting";
+import type {ReplacedRun} from "../../engine/tileMaps/tilePainting";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {
     AddComponentRequest,
@@ -27,7 +29,7 @@ import type {
     UpdatePrefabInstancesRequest,
     UpdatePrefabInstancesResult,
 } from "../editorProtocol";
-import type {CollabFieldEdit, CollabInstantiate, CollabMoveToScene, CollabOperation, CollabRecordId, CollabRecordRef, CollabReparent} from "../project/collabProtocol";
+import type {CollabFieldEdit, CollabInstantiate, CollabMoveToScene, CollabOperation, CollabPaintTiles, CollabRecordId, CollabRecordRef, CollabReparent} from "../project/collabProtocol";
 import {
     destroyInverseOf,
     documentRootIndex,
@@ -44,6 +46,7 @@ import {
 } from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
 import {isTileField} from "./collabPaints";
+import {piecesOf} from "./tilePieces";
 import {transformOf} from "./entityTransforms";
 import {isReadOnlyOp} from "./requestKinds";
 import {HOLDS_NO_ENTITIES, PARENT_TYPE_NAME} from "./undoStack";
@@ -173,13 +176,25 @@ export class CollabRequester implements EditorRequester {
     }
 
     private async paintTiles(request: PaintTilesRequest): Promise<PaintTilesResult> {
-        const {records, raw} = this.world, {entity, runs, size} = request;
+        const {records, raw} = this.world, {entity, size, mostReplaced} = request, pieces = piecesOf(request.runs), last = pieces.length - 1;
         await records.ensure();
-        const ref = records.refOf(entity), painted = await raw.request(request);
-        if (ref !== undefined && (painted.replaced.length > 0 || painted.sizeBefore !== undefined)) {
-            this.sink.sent(ref.path, {kind: "paintTiles", target: ref.recordId, runs, ...size === undefined ? {} : {size}}, paintInverseOf(ref.path, ref.recordId, painted));
+        const ref = records.refOf(entity), painted: PaintTilesResult[] = [], replaced: ReplacedRun[] = [];
+        for (const [index, runs] of pieces.entries()) {
+            const piece = await raw.request({op: "paintTiles", entity, runs, ...size === undefined || index < last ? {} : {size}, ...mostReplaced === undefined ? {} : {mostReplaced: mostReplaced - replaced.length}});
+            if (piece.isRefused) {
+                for (const before of painted.reverse()) await raw.request({op: "paintTiles", entity, runs: tilesPutBack(before.replaced), ...before.sizeBefore === undefined ? {} : {size: before.sizeBefore}});
+                return piece;
+            }
+            painted.push(piece);
+            for (const run of piece.replaced) replaced.push(run);
         }
-        return painted;
+        for (const [index, piece] of painted.entries()) {
+            if (ref === undefined || piece.replaced.length === 0 && piece.sizeBefore === undefined) continue;
+            const op: CollabPaintTiles = {kind: "paintTiles", target: ref.recordId, runs: pieces[index], ...size === undefined || index < last ? {} : {size}};
+            this.sink.sent(ref.path, op, paintInverseOf(ref.path, ref.recordId, piece));
+        }
+        const sizeBefore = painted.find(piece => piece.sizeBefore !== undefined)?.sizeBefore;
+        return {replaced, reachedLimit: painted.some(piece => piece.reachedLimit), isRefused: false, ...sizeBefore === undefined ? {} : {sizeBefore}};
     }
 
     private async setField(request: SetFieldRequest): Promise<EditorResult> {

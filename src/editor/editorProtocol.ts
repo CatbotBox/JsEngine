@@ -98,6 +98,7 @@ export interface PaintTilesRequest {
     readonly entity: Entity;
     readonly runs: readonly TileRun[];
     readonly size?: TileRectangle;
+    readonly mostReplaced?: number;
 }
 
 export interface GetConnectedTilesRequest extends TilePlace {

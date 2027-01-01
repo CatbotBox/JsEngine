@@ -12,9 +12,10 @@ import {TILE_MAP_SYSTEMS} from "../../../engine/tileMaps";
 import type {TileRun} from "../../../engine/tileMaps";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
-import {CollabSession} from "../../model/collabSession";
+import {CollabSession, LEFT_SESSION, LOST_SESSION} from "../../model/collabSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {GUEST_EDIT_REFUSED} from "../../model/guestAccess";
+import {MOST_RUNS_PER_OPERATION, MOST_RUNS_PER_STROKE} from "../../model/tilePieces";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
 import {askAndCreateTileSet, NO_TILE_SET_TEXT, TILE_SIZE_PROBLEM} from "../../model/tileMapCreation";
@@ -35,6 +36,8 @@ const TILE_SET_TEXT = JSON.stringify({
 });
 const SCREEN_ROWS = 40, SCREEN_COLUMNS = SCREEN_ROWS / SCREEN_UNIT_HEIGHT_PER_WIDTH;
 const QUIET_ROUNDS = 4;
+const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? ".." : ".#").repeat(1024));
+const FEWEST_PIECES = 200_000, HALF_THE_PIECES = 100_000, LARGE_TEST_MS = 30_000;
 const LETTERS = ["#", "o", "."];
 const SEEDS = 5, TURNS = 10;
 
@@ -184,6 +187,30 @@ describe("two people painting one map", () => {
         await quiet(ada, ben);
         expect(await savedMap(ben)).toEqual(await savedMap(ada));
     });
+
+    test("a fill of very many pieces reaches the others and whoever joins later in messages of bounded size, is one step to undo, and is taken back whole when it is too scattered", async () => {
+        const shared = sharedMap(), ada = await opened(shared, "Ada"), ben = await opened(shared, "Ben"), entity = await mapOf(ada);
+        await ada.workspace.setFields([{entity, typeName: "TileMap", key: "rows", before: ROWS, after: PILLARS, entityShape: false}], "Edit rows");
+        await quiet(ada, ben);
+        const fill = async (mostReplaced: number) => {
+            const {spans} = await ada.workspace.request({op: "getConnectedTiles", entity, column: 0, row: 0});
+            return {pieces: spans.length, painted: await ada.workspace.paintTiles({entity, runs: spans.map(span => ({...span, letter: "o"})), mostReplaced}, "Fill Tiles")};
+        };
+        const logged = shared.room.loggedOperationCount(LEVEL_PATH), refused = await fill(HALF_THE_PIECES);
+        await quiet(ada, ben);
+        expect([refused.painted?.isRefused, shared.room.loggedOperationCount(LEVEL_PATH) - logged, ada.workspace.undo.undoLabel]).toEqual([true, 0, "Edit rows"]);
+        expect(await rowsOf(ada)).toEqual(PILLARS);
+        const {pieces, painted} = await fill(MOST_RUNS_PER_STROKE), filled = PILLARS.map(row => row.replaceAll(".", "o"));
+        expect([pieces >= FEWEST_PIECES, painted?.replaced.length]).toEqual([true, pieces]);
+        const late = await opened(shared, "Cleo");
+        await quiet(ada, ben, late);
+        for (const painter of [ada, ben, late]) expect((await rowsOf(painter) as string[]).join() === filled.join()).toBe(true);
+        expect(shared.room.loggedOperationCount(LEVEL_PATH) - logged).toBe(Math.ceil(pieces / MOST_RUNS_PER_OPERATION));
+        await ada.workspace.undoLast();
+        await quiet(ada, ben, late);
+        for (const painter of [ada, ben, late]) expect((await rowsOf(painter) as string[]).join() === PILLARS.join()).toBe(true);
+        for (const {workspace} of [ada, ben, late]) expect(workspace.consoleLog.entries.filter(({text}) => text.startsWith(LOST_SESSION) || text.startsWith(LEFT_SESSION))).toEqual([]);
+    }, LARGE_TEST_MS);
 
     test("when the project server starts again, the tiles both had painted and those painted since are all kept", async () => {
         const shared = sharedMap(), ada = await opened(shared, "Ada"), ben = await opened(shared, "Ben");

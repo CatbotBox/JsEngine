@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {areApart, paintDiffOf, splitPaint} from "./collabPaints";
+import {areApart, paintDiffsOf, splitPaint} from "./collabPaints";
 import type {CollabOperation, CollabPaintTiles} from "../project/collabProtocol";
 
 const PATH = "scenes/level.scene.json";
@@ -29,7 +29,7 @@ describe("strokes that cross", () => {
 
 describe("unsaved tiles", () => {
     test("two saved maps differ by the tiles between them, wherever each begins", () => {
-        const diff = paintDiffOf(MAP, {rows: ["ab", "cd"]}, {rows: [".ab", ".cx"], firstColumn: -1, firstRow: 0})!;
+        const diff = paintDiffsOf(MAP, {rows: ["ab", "cd"]}, {rows: [".ab", ".cx"], firstColumn: -1, firstRow: 0})![0];
         expect(diff.op).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "x"}], size: {firstColumn: -1, firstRow: 0, columns: 3, rows: 2}});
         expect(diff.inverse[0]).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "d"}], size: {firstColumn: 0, firstRow: 0, columns: 2, rows: 2}});
     });
@@ -38,5 +38,11 @@ describe("unsaved tiles", () => {
         const {known, unknown} = splitPaint(painted(MAP, 0, 6), [{...painted(MAP, 0, 6), runs: [{column: 0, row: 0, length: 6, letter: "."}]}], [{column: 2, row: 0, length: 2, letter: "y"}]);
         expect([known.op.runs, unknown.op.runs]).toEqual([[{column: 2, row: 0, length: 2, letter: "x"}], [{column: 0, row: 0, length: 2, letter: "x"}, {column: 4, row: 0, length: 2, letter: "x"}]]);
         expect(known.inverse).toEqual([{kind: "paintTiles", target: MAP, runs: [{column: 2, row: 0, length: 2, letter: "."}]}]);
+    });
+
+    test("very many changed tiles are told in pieces that put the map back in reverse order, and a whole new text is told when there are more", () => {
+        const rows = (pairs: number, letter: string): string[] => Array.from({length: pairs}, () => `.${letter}.${letter}`), pieces = paintDiffsOf(MAP, {rows: rows(100_000, ".")}, {rows: rows(100_000, "x")})!;
+        expect([pieces.length, pieces.flatMap(({op}) => op.size ?? []).length, pieces[0].inverse[0].size, pieces.at(-1)!.op.size !== undefined]).toEqual([10, 1, {firstColumn: 0, firstRow: 0, columns: 4, rows: 100_000}, true]);
+        expect(paintDiffsOf(MAP, {rows: rows(200_001, ".")}, {rows: rows(200_001, "x")})).toBeUndefined();
     });
 });
