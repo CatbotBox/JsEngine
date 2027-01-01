@@ -42,6 +42,8 @@ their initial, in the Scene view with an outline and their name. To hide the out
 **Others' Selections**. The entry is also in the **Window** menu.
 
 - Undo takes back only your own steps.
+- Several people can paint the same [tile map](tile-maps.md). Undoing a stroke leaves the tiles that somebody else has painted over
+  since.
 - Everybody plays alone. While you play, the changes of the others wait and arrive when you stop.
 - Changes are in the file when somebody saves the scene. After that nobody has to save it again.
 - The Network panel lists who is there and has a chat.
