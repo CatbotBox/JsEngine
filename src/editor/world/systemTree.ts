@@ -10,6 +10,8 @@ import type {CheckedSystemOrder, SystemOrderCheck, UnorderedPeer} from "./system
 import {describeSystems, isRunningInHierarchy} from "../../engine/core/systemIntrospection";
 import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "../../engine/core/systemIntrospection";
 
+const IS_RESOURCE = true;
+
 interface OptionalSystemFields {
     rerunOf?: string;
     averageMs?: number;
@@ -54,15 +56,18 @@ function unorderedNames(order: CheckedSystemOrder, system: System): Pick<EditorS
     return peers.length === 0 ? {} : {unorderedWith: peers.map(peer => systemName(peer.system))};
 }
 
-function unorderedSystem(registry: ComponentSchemaRegistry, {system, runsFirst, shared}: UnorderedPeer): EditorUnorderedSystem {
+function unorderedSystem(registry: ComponentSchemaRegistry, {system, runsFirst, shared, sharedResources}: UnorderedPeer): EditorUnorderedSystem {
     const sharedByType = new Map(shared.map(component => [component.type, component]));
     return {
         name: systemName(system),
         runsFirst,
-        shared: orderedComponentTypes(registry, [...sharedByType.keys()]).map(type => {
-            const {firstWrites, secondWrites} = sharedByType.get(type)!;
-            return {typeName: componentTypeName(registry, type), writes: firstWrites, otherWrites: secondWrites};
-        }),
+        shared: [
+            ...orderedComponentTypes(registry, [...sharedByType.keys()]).map(type => {
+                const {firstWrites, secondWrites} = sharedByType.get(type)!;
+                return {typeName: componentTypeName(registry, type), writes: firstWrites, otherWrites: secondWrites};
+            }),
+            ...sharedResources.map(({type, firstWrites, secondWrites}) => ({typeName: registry.resourceByCtor(type)?.name ?? type.name, writes: firstWrites, otherWrites: secondWrites, isResource: IS_RESOURCE})),
+        ],
     };
 }
 

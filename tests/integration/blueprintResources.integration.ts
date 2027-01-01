@@ -28,6 +28,7 @@ const MAIN_SCENE = "scenes/main.scene.json";
 const OTHER_SCENE = "scenes/other.scene.json";
 const COLLECTOR = "Collector";
 const DISPLAY = "Display";
+const METER = "Meter";
 const ARRIVED = "Arrived";
 const SCORE = "Score";
 const TALLY = "Tally";
@@ -105,13 +106,21 @@ const DISPLAY_GRAPH = graphText({
     links: [["changed.then", "show.in"], ["points.value", "show.value"], ["show.then", "count.in"]],
 });
 
+const METER_GRAPH = graphText({
+    name: METER,
+    variables: [{name: "level", type: "number", default: 0}],
+    nodes: [["tick", "event.tick"], ["points", "resource.get", {field: `${SCORE}.points`}], ["measure", "variable.set", {variable: "level"}]],
+    links: [["tick.then", "measure.in"], ["points.value", "measure.value"]],
+});
+
 const FILES: Readonly<Record<string, string>> = {
     [MANIFEST]: JSON.stringify({name: "Resources", startScene: MAIN_SCENE, resources: [{type: SCORE, path: SCORE_ASSET}]}),
     [SCORE_ASSET]: scoreText(START_POINTS),
     [TALLY_SCRIPT]: tallySource(0),
     "blueprints/collector.blueprint.json": COLLECTOR_GRAPH,
     "blueprints/display.blueprint.json": DISPLAY_GRAPH,
-    [MAIN_SCENE]: sceneText({id: 1, name: COLLECTOR, components: {Collector: {}}}, {id: 2, name: DISPLAY, components: {Display: {}}}),
+    "blueprints/meter.blueprint.json": METER_GRAPH,
+    [MAIN_SCENE]: sceneText({id: 1, name: COLLECTOR, components: {Collector: {}}}, {id: 2, name: DISPLAY, components: {Display: {}}}, {id: 3, name: METER, components: {Meter: {}}}),
     [OTHER_SCENE]: sceneText({name: ARRIVED, components: {LocalPosition: {xyz: [0, 0, 0]}}}),
 };
 
@@ -167,6 +176,11 @@ class ResourcePlay {
         return displayText(shown?.shown, shown?.changes);
     }
 
+    public async unstatedOrdersOf(blueprint: string): Promise<string> {
+        const {unordered} = await this.session.request({op: "getSystem", name: `${blueprint}System`});
+        return unordered.map(({name, shared}) => `${name}: ${shared.map(use => `${use.typeName} ${use.isResource === true ? "resource" : "component"} ${use.writes} ${use.otherWrites}`).join()}`).join("; ");
+    }
+
     public async leaveScene(): Promise<boolean> {
         const entity = await this.entityNamed(COLLECTOR);
         if (entity === undefined) return false;
@@ -183,6 +197,8 @@ async function verifyPlayReloadAndStop(play: ResourcePlay): Promise<void> {
     expect(await play.points() === collected && tally.count === TALLIED, `a blueprint adds to a resource of an asset file, and to one a script declares and creates (${await play.points()}, ${tally.count})`);
     expect(tally.seenPoints === collected, `a script reads what the blueprint wrote (${tally.seenPoints})`);
     expect(await play.display() === displayText(collected, 1), `Resource Changed ran once, with the value the other blueprint wrote in that tick (${await play.display()})`);
+    const [meter, display] = [await play.unstatedOrdersOf(METER), await play.unstatedOrdersOf(DISPLAY)];
+    expect(meter === `${COLLECTOR}System: ${SCORE} resource false true` && display === "", `the editor warns about the blueprint that reads the score in no stated order, not about the one that states it (${meter}; ${display})`);
     expect(await play.reload(play.withChangedCode()), "changed code is loaded during Play");
     expect(await play.display() === displayText(collected, 2), `it runs once more in the new code's first tick (${await play.display()})`);
     const reloaded = await play.fields(TALLY);

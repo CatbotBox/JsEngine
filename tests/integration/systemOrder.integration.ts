@@ -25,6 +25,10 @@ import {markSwarmTipsSeen} from "../support/swarm/progress";
 import {INCLUDING_BOSSES} from "../support/swarm/testConstants";
 import {Boss} from "../../demo/swarm/scripts/bosses/bossComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
+import {graphText} from "../../src/toolchain/testing/blueprintGraphs";
+import {sceneText} from "../../src/engine/testing/sceneDocuments";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../src/engine/scene";
+import {withProjectFolder, writeProjectFiles} from "../support/editorProjectServer";
 import {leaveRunForTitle} from "../../demo/swarm/scripts/flow/runTransitions";
 
 const DEMOS: readonly HashedDemo[] = ["swarm", "tanks", "2d", "3d", "widgets", "marble"];
@@ -129,7 +133,7 @@ class RecordedMatch {
 
 function expectNoPairs(where: string, pairs: ReadonlySet<string>): void {
     const unstated = [...pairs].filter(pair => !KNOWN_PAIRS.has(pair));
-    expect(unstated.length === 0, `${where}: systems that share component data have a stated order${unstated.map(pair => `\n     ${pair}`).join("")}`);
+    expect(unstated.length === 0, `${where}: systems that share component data or declared resources have a stated order${unstated.map(pair => `\n     ${pair}`).join("")}`);
 }
 
 async function startSwarmPlayer(network: MemoryNetwork, backend: HashedBackend): Promise<{world: DebugWorld, client: NetworkClient}> {
@@ -178,7 +182,35 @@ async function checkSwarmCoop(backend: HashedBackend): Promise<void> {
     for (const {world} of match.worlds) world.stop();
 }
 
+function scoreProject(displayAfter: readonly string[]): Readonly<Record<string, string>> {
+    const field = "Score.points";
+    return {
+        "jsengine.project.json": JSON.stringify({name: "Score", startScene: "scenes/main.scene.json", resources: [{type: "Score", path: "assets/score.asset.json"}]}),
+        "assets/score.asset.json": JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Score", schema: {points: "number"}, fields: {points: 0}}),
+        "scenes/main.scene.json": sceneText({id: 1, name: "collector", components: {Collector: {}}}, {id: 2, name: "display", components: {Display: {}}}),
+        "blueprints/collector.blueprint.json": graphText({name: "Collector", nodes: [["tick", "event.tick"], ["add", "resource.add", {field, value: 1}]], links: [["tick.then", "add.in"]]}),
+        "blueprints/display.blueprint.json": graphText({
+            name: "Display", after: displayAfter, variables: [{name: "shown", type: "number", default: 0}],
+            nodes: [["tick", "event.tick"], ["points", "resource.get", {field}], ["show", "variable.set", {variable: "shown"}]], links: [["tick.then", "show.in"], ["points.value", "show.value"]],
+        }),
+        "scripts/keeper.ts": "import {System} from \"@jsengine/engine/core\";\nimport {Score} from \"../generated/config\";\nexport class KeeperSystem extends System {\n    onUpdate(): void {\n        this.world.resources.get(Score);\n    }\n}\n",
+    };
+}
+
+async function checkBlueprintResources(displayAfter: readonly string[], expected: readonly string[]): Promise<void> {
+    await withProjectFolder({prefix: "systemOrder-", label: "blueprints that share a resource", fill: folder => writeProjectFiles(folder, scoreProject(displayAfter))}, async folder => {
+        const {unordered, resourcesNotDeclared} = await playedUnorderedSystems(folder, "cells", "regenerate");
+        const found = unordered.map(({first, second, sharedResources}) => `${first} before ${second}: ${sharedResources.map(shared => `${shared.resource} ${shared.first} ${shared.second}`).join()}`);
+        expect(found.join("; ") === expected.join("; "), `two blueprints that share the score, ${displayAfter.length === 0 ? "without" : "with"} a stated order: ${found.join("; ") || "nothing to warn about"}`);
+        const isListed = (name: string): boolean => resourcesNotDeclared.includes(name);
+        expect(isListed("KeeperSystem") && !isListed("CollectorSystem") && !isListed("DisplaySystem"), "the script that declares nothing is listed as not checked, the blueprints are not");
+    });
+}
+
 async function main(): Promise<void> {
+    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
+    await checkBlueprintResources([], ["CollectorSystem before DisplaySystem: Score writes reads"]);
+    await checkBlueprintResources(["CollectorSystem"], []);
     for (const backend of BACKENDS) {
         for (const demo of DEMOS) expectNoPairs(`${demo} on ${backend}`, await unorderedPairsPlaying(demo, backend));
         await checkSwarmCoop(backend);

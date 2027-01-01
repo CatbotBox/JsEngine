@@ -92,7 +92,7 @@ function changeResourceNode(type: string, title: string, use: FieldUse, changeTe
         pins: setup => writePins(setup.field(FIELD_SETTING, use)),
         emit: context => {
             const field = context.settings.field(FIELD_SETTING);
-            context.line(changeText(context, field.type, context.readField(field).text, context.input(VALUE_PIN).text));
+            context.line(changeText(context, field.type, context.changedResource(field), context.input(VALUE_PIN).text));
             context.exec(EXEC_THEN);
         },
     };

@@ -57,6 +57,7 @@ export const SCRIPT_CALL_NODE: StatementNodeDefinition = {
     labelOf: scriptCallLabel,
     emit: context => {
         const callable = context.settings.projectFunction(FUNCTION_SETTING);
+        context.callsScript();
         const call = `${context.value(callable.source)}(${scriptArguments(context, callable).join(ARGUMENT_SEPARATOR)})`;
         if (callable.result === undefined || !context.isRead(CALL_RESULT_PIN)) {
             context.line(`${call};`);

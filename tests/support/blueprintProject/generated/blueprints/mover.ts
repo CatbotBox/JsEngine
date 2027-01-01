@@ -66,6 +66,7 @@ export class MoverSystem extends System {
     }
 
     protected override onCreate(): void {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this.declaredResources = {reads: [BlueprintConfig]};
         this.requireResourceForUpdate(BlueprintConfig);
         this._actions = resolveInputActions(this.world, ACTION_NAMES);
     }

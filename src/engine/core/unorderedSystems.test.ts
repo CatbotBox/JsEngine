@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {Component, System, SystemGroup, World} from "./index";
-import type {ComponentCtor, EntityQuery, SystemCtor} from "./index";
+import {Component, Resource, System, SystemGroup, World} from "./index";
+import type {ComponentCtor, EntityQuery, ResourceAccess, SystemCtor} from "./index";
 import {QueryAccessRecorder} from "./systemIntrospection";
-import {systemsNotSeenRunning, unorderedSystems} from "./unorderedSystems";
+import {systemsNotSeenRunning, systemsWithUndeclaredResources, unorderedSystems} from "./unorderedSystems";
 
 class Heat extends Component {
     public degrees = 0;
@@ -13,6 +13,12 @@ class Tag extends Component {
 }
 
 class Other extends Component {
+}
+
+class Score extends Resource {
+}
+
+class Weather extends Resource {
 }
 
 type Types = readonly ComponentCtor<Component>[];
@@ -30,14 +36,19 @@ interface UserOptions {
     readonly before?: Orders;
     readonly last?: boolean;
     readonly group?: SystemCtor<SystemGroup>;
+    readonly access?: ResourceAccess;
 }
 
-function user(uses: Uses, {on = [Heat], after = UNSTATED, before = UNSTATED, last = false, group}: UserOptions = {}): SystemCtor<System> {
+function user(uses: Uses, {on = [Heat], after = UNSTATED, before = UNSTATED, last = false, group, access}: UserOptions = {}): SystemCtor<System> {
     return class extends System {
         private readonly rows = this.createEntityQuery(on) as unknown as EntityQuery;
 
         protected override systemGroup() {
             return group;
+        }
+
+        protected override onCreate(): void {
+            this.declaredResources = access;
         }
 
         public override updateAfter() {
@@ -75,6 +86,72 @@ function foundIn(systems: Readonly<Record<string, SystemCtor<System>>>, entities
     return unorderedSystems(world, recorder).map(({first, second, shared}) =>
         `${nameOf(first)} ${nameOf(second)}: ${shared.map(({type, firstWrites, secondWrites}) => `${type.ctor.name} ${firstWrites ? "written" : "read"} ${secondWrites ? "written" : "read"}`).join()}`);
 }
+
+function resourceUser(access: ResourceAccess | undefined, options: UserOptions = {}, uses: Uses = reads): SystemCtor<System> {
+    return user(uses, {...options, access});
+}
+
+function queryless(access: ResourceAccess): SystemCtor<System> {
+    return class extends System {
+        protected override onCreate(): void {
+            this.declaredResources = access;
+        }
+
+        public onUpdate(): void {
+        }
+    };
+}
+
+function resourcesIn(systems: Readonly<Record<string, SystemCtor<System>>>): string[] {
+    const world = new World({platform: new MemoryPlatform()}), names = new Map<unknown, string>(), recorder = new QueryAccessRecorder(world);
+    world.entityManager.createEntity("e", [new Heat()]);
+    for (const [name, ctor] of Object.entries(systems)) {
+        names.set(ctor, name);
+        world.getOrCreateSystem(ctor);
+    }
+    recorder.attach();
+    try {
+        world.step();
+    } finally {
+        recorder.detach();
+    }
+    return unorderedSystems(world, recorder).map(({first, second, sharedResources}) =>
+        `${names.get(first.constructor)} ${names.get(second.constructor)}: ${sharedResources.map(({type, firstWrites, secondWrites}) => `${type.name} ${firstWrites ? "written" : "read"} ${secondWrites ? "written" : "read"}`).join()}`);
+}
+
+describe("unorderedSystems with declared resources", () => {
+    const READS: ResourceAccess = {reads: [Score]}, WRITES: ResourceAccess = {writes: [Score]};
+
+    test("two systems that declare the same resource are listed when one writes it, until their order is stated", () => {
+        const writer = resourceUser(WRITES);
+        expect(resourcesIn({writer, reader: resourceUser(READS)})).toEqual(["writer reader: Score written read"]);
+        expect(resourcesIn({reader: resourceUser(READS), writer, other: resourceUser(WRITES, {after: () => [writer]})})).toEqual(["reader writer: Score read written", "reader other: Score read written"]);
+        expect(resourcesIn({writer, reader: resourceUser(READS, {after: () => [writer]})})).toEqual([]);
+    });
+
+    test("two readers, and a writer of another resource, are left out", () => {
+        expect(resourcesIn({reader: resourceUser(READS), other: resourceUser(READS), weather: resourceUser({writes: [Weather]})})).toEqual([]);
+    });
+
+    test("a system that declares nothing is never guessed at, one that did not run its queries does not count yet, and one without queries does", () => {
+        expect(resourcesIn({writer: resourceUser(WRITES), silent: resourceUser(undefined)})).toEqual([]);
+        expect(resourcesIn({writer: resourceUser(WRITES), idle: resourceUser(READS, {}, () => undefined)})).toEqual([]);
+        expect(resourcesIn({writer: queryless(WRITES), reader: resourceUser(READS)})).toEqual(["writer reader: Score written read"]);
+    });
+
+    test("a group stands for the resources of everything in it", () => {
+        class Inner extends SystemGroup {
+        }
+        expect(resourcesIn({Inner, writer: resourceUser(WRITES, {group: Inner}), reader: resourceUser(READS)})).toEqual(["Inner reader: Score written read"]);
+    });
+
+    test("systems that declare nothing, or only a part, are named as not checked", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        const [whole, part, none] = [resourceUser(READS), resourceUser({...READS, isPartial: true}), resourceUser(undefined)].map(ctor => world.getOrCreateSystem(ctor));
+        const undeclared = systemsWithUndeclaredResources(world);
+        expect([whole, part, none].map(system => undeclared.includes(system))).toEqual([false, true, true]);
+    });
+});
 
 describe("unorderedSystems", () => {
     test("two systems on the same component are listed in today's order when one writes and nothing states their order", () => {

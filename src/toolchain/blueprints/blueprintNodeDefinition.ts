@@ -147,6 +147,9 @@ export interface StatementContext extends DataContext {
     isLinked(pin: string): boolean;
     isRead(pin: string): boolean;
     writeOwnField(field: BlueprintFieldReference, write: (target: string) => string): void;
+    changedResource(field: BlueprintFieldReference): string;
+    callsFunction(name: string): void;
+    callsScript(): void;
     returnFromFunction(): void;
     local(nameHint: string): string;
     give(pin: string, expression: BlueprintExpression): void;

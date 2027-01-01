@@ -11,6 +11,7 @@ import type {OccupancyWatcher} from "./entityArchetype";
 import type {Resource, ResourceCtor} from "./resource";
 import type {ResourceListener} from "./resourceManager";
 import {QueryOrResourceRequirement} from "./queryOrResourceRequirement";
+import type {ResourceAccess} from "./resourceAccess";
 import type {NetworkRoles} from "./networkRoles";
 
 export type SystemCtor<T extends System> = new () => T;
@@ -23,6 +24,7 @@ const NONE = 0;
 const NO_ORDER_EDGES: readonly SystemCtor<System>[] = [];
 
 export abstract class System extends WorldSource {
+    public declare declaredResources?: ResourceAccess;
     private _enabled = true;
     private _requiredAnyForUpdate: EntityQuery[] | undefined;
     private _requiredAllForUpdate: EntityQuery[] | undefined;

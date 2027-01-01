@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorSystemDetails, EditorSystemNode} from "../editorProtocol";
 import {
-    NOTHING_RECORDED_TEXT, ORDER_NOT_CHECKED_TEXT, queriesNoteOf, systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQueryTitle,
+    NOTHING_RECORDED_TEXT, ORDER_NOT_CHECKED_TEXT, queriesNoteOf, systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQueryTitle, unorderedSystemLines,
 } from "./systemInspectorSummary";
 
 const RUNNING_STATE = {enabled: true, running: true, suspendedWhileEditing: false};
@@ -60,6 +60,11 @@ describe("system inspector summary", () => {
         ]);
         expect(systemQueryLines({required: ["A"], excluded: [], streams: [{write: [], read: [], optional: []}]}).map(line => line.label)).toEqual(["requires"]);
         expect(systemQueryTitle(0)).toBe("Query 1");
+    });
+
+    test("a shared resource stands beside the components and says that it is one", () => {
+        const lines = unorderedSystemLines({name: "ScoreTextSystem", runsFirst: false, shared: [{typeName: "Health", writes: true, otherWrites: false}, {typeName: "Score", writes: true, otherWrites: false, isResource: true}]});
+        expect(lines.uses).toEqual([{label: "this one writes", chips: [{typeName: "Health", access: "write"}, {typeName: "Score (resource)", access: "write"}]}]);
     });
 
     test("a system that has not run its queries says that its access or its order is not known yet", () => {

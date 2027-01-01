@@ -43,6 +43,7 @@ export class TunerSystem extends System {
     }
 
     protected override onCreate(): void {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this.declaredResources = {writes: [PhysicsSettings]};
         this.requireAnyForUpdate(this._owners);
         this.requireResourceForUpdate(PhysicsSettings);
     }
