@@ -130,7 +130,7 @@ describe("the reader in a browser tab", () => {
         expect(run.address).toBe(firstPage.address);
         tab.go(1);
         run.run.runTicks(TICKS_TO_ANSWER);
-        expect(run.address).toBe(secondPage.address);
+        expect(run.address).toBe(IDEAS_PAGE);
         expect(tab.items.length).toBe(2);
         run.press(Key.Left, {alt: true});
         expect(run.address).toBe(firstPage.address);
