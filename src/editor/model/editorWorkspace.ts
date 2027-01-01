@@ -135,6 +135,7 @@ import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 import {StashRefresh} from "./stashRefresh";
 import type {StashTaken} from "./stashRefresh";
+import {TilePaint} from "./tilePaint";
 import {TilesCommand} from "./tileUndo";
 import {errorText} from "../../engine/debugging/errorText";
 
@@ -254,6 +255,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly files: ObservedProjectFiles;
     public readonly fileVersions = new LoadedFileVersions();
     public readonly systems: SystemSelection;
+    public readonly tilePaint = new TilePaint(this);
     public readonly collaboration: WorkspaceCollaboration | undefined;
     public readonly othersSelections: OthersSelections;
     public displayName: string | null;
@@ -554,6 +556,7 @@ export class EditorWorkspace implements UndoContext {
         this.subscribeEvents();
         this.tweenPreviewing = false;
         this.emitterPreview = NO_EMITTER_PLAYS;
+        this.tilePaint.forget();
         this.refresh.setTweenPreviewing(false);
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
@@ -698,6 +701,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public worldReplaced(): void {
+        this.tilePaint.forget();
         this.cancelEntityPick();
         this.worldStoppedError = null;
         this.select([]);

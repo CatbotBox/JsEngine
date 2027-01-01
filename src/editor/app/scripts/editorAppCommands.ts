@@ -29,6 +29,8 @@ import {FILE_CATEGORY} from "../../model/startSceneCommand";
 import type {PrefabCommands} from "../../model/prefabCommands";
 import {registerSceneCommands} from "../../model/sceneCommands";
 import type {SceneCommands} from "../../model/sceneCommands";
+import {registerTileCommands} from "../../model/tileCommands";
+import type {TileCommands} from "../../model/tileCommands";
 import {registerToolCommands} from "../../model/toolCommands";
 import type {ToolCommands} from "../../model/toolCommands";
 import {registerViewCommands} from "../../model/viewCommands";
@@ -88,6 +90,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly particles: ParticleCommands;
     public readonly worldTrouble: WorldTroubleCommands;
     public readonly pairAgain: Command<void>;
+    public readonly tiles: TileCommands;
     public readonly tools: ToolCommands;
     public readonly view: ViewCommands;
     public readonly window: WindowCommands;
@@ -129,6 +132,7 @@ export class EditorAppCommands implements EditorCommands {
         this.particles = registerParticleCommands(scope);
         this.worldTrouble = registerWorldTroubleCommands(this.registry, () => sources.worldTroubleOrNone());
         this.pairAgain = registerPairAgainCommand(this.registry, sources.serverTrouble);
+        this.tiles = registerTileCommands(scope);
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
             focusView: view => view === "scene" ? ui.focusSceneView() : ui.focusGameView(),

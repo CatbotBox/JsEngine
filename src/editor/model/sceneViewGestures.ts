@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {PointerButton} from "../../engine/input/pointerButton";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {TilePlace} from "../../engine/tileMaps";
+import type {EditorTileMapInfo, EditorViewInfo} from "../editorProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {SceneGizmoHandle, SceneGizmoMetrics, SceneGizmoState} from "./sceneGizmos";
 import {SceneTransformDrag} from "./sceneTransformDrag";
@@ -8,6 +9,8 @@ import type {SceneCameraDrag, SceneViewCameraControl} from "./sceneViewCamera";
 import {applyScenePick} from "./sceneViewPicking";
 import type {SceneClick, ScenePickCycle} from "./sceneViewPicking";
 import {snapsThisDrag} from "./snapSteps";
+import {paintableMapIn, tilePlaceAt} from "./tilePaint";
+import {TileStroke} from "./tileStroke";
 import type {OverlayScale, ScreenPoint} from "./viewProjection";
 
 export interface SceneViewModifiers {
@@ -35,7 +38,14 @@ export interface SceneGestureSources {
     active(): boolean;
 }
 
+export interface OutlinedTiles {
+    readonly map: EditorTileMapInfo;
+    readonly corner: TilePlace;
+    readonly opposite: TilePlace;
+}
+
 type Gesture =
+    | {readonly kind: "tiles", readonly stroke: TileStroke}
     | {readonly kind: "transform", readonly drag: SceneTransformDrag}
     | {readonly kind: "camera", readonly button: PointerButton, mode: SceneCameraDrag, last: ScreenPoint}
     | {readonly kind: "pending", readonly click: SceneClick, readonly overSelection: boolean};
@@ -51,6 +61,7 @@ export class SceneViewGestures {
     private pickCycle: ScenePickCycle | undefined;
     private readonly flyKeys = new Set<string>();
     private flyFast = false;
+    private pointer: ScreenPoint | undefined;
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly sources: SceneGestureSources) {
     }
@@ -67,6 +78,12 @@ export class SceneViewGestures {
         return this.gesture?.kind === "transform" ? this.gesture.drag.handle : this.hovered;
     }
 
+    public get outlinedTiles(): OutlinedTiles | undefined {
+        const map = this.paintedMap(), pointer = this.pointer, opposite = map === undefined || pointer === undefined ? undefined : this.placeAt(map, pointer);
+        if (map === undefined || opposite === undefined || (this.gesture !== undefined && this.gesture.kind !== "tiles")) return undefined;
+        return {map, corner: this.gesture?.stroke.corner ?? opposite, opposite};
+    }
+
     public forgetPicks(): void {
         this.pickCycle = undefined;
     }
@@ -76,6 +93,7 @@ export class SceneViewGestures {
     }
 
     public pointerDown(point: ScreenPoint, button: PointerButton, modifiers: SceneViewModifiers): void {
+        this.pointer = point;
         const info = this.sources.info();
         const scale = info === undefined ? undefined : this.sources.scale(info);
         const perspective = this.sources.camera.camera?.kind === "3d";
@@ -85,6 +103,8 @@ export class SceneViewGestures {
         if (this.workspace.pickingEntity && !modifiers.alt) return this.startPending({start: point, toggle: false, add: false, forEntityPick: true}, NOT_OVER_SELECTION);
         if (modifiers.alt && perspective) return this.startCamera(button, "orbit", point);
         if (this.workspace.tool === "hand") return this.startCamera(button, "pan", point);
+        const map = this.paintedMap(), place = map === undefined ? undefined : this.placeAt(map, point);
+        if (map !== undefined && place !== undefined) return modifiers.alt ? this.pickUpTile(map, place) : this.startStroke(map, place);
         const handle = this.sources.handleAt(point);
         if (handle !== undefined && info !== undefined && scale !== undefined) return this.startTransform(handle, point, info, scale, modifiers);
         const overSelection = info !== undefined && scale !== undefined && this.sources.overSelection(point, info, scale);
@@ -94,6 +114,12 @@ export class SceneViewGestures {
     public pointerMove(point: ScreenPoint, modifiers: SceneViewModifiers): void {
         const gesture = this.gesture;
         this.flyFast = modifiers.shift;
+        this.pointer = point;
+        if (gesture?.kind === "tiles") {
+            const map = this.paintedMap(), place = map?.entity === gesture.stroke.entity ? this.placeAt(map, point) : undefined;
+            if (place !== undefined) gesture.stroke.moveTo(place);
+            return;
+        }
         if (gesture === undefined) {
             if (this.sources.active()) this.hovered = this.workspace.tool === "hand" ? undefined : this.sources.handleAt(point);
             return;
@@ -129,6 +155,7 @@ export class SceneViewGestures {
         if (gesture.kind === "camera" && gesture.button === PointerButton.Right) this.flyKeys.clear();
         if (gesture.kind === "pending" && !cancelled) void this.sources.pick(gesture.click);
         if (gesture.kind === "transform") gesture.drag.finish();
+        if (gesture.kind === "tiles") gesture.stroke.finish(cancelled);
     }
 
     public keyDown(key: string, shift: boolean): boolean {
@@ -157,6 +184,27 @@ export class SceneViewGestures {
 
     private snapping(modifiers: SceneViewModifiers): boolean {
         return snapsThisDrag(this.workspace.snapEnabled, modifiers.command);
+    }
+
+    private paintedMap(): EditorTileMapInfo | undefined {
+        return this.workspace.tool === "paint" ? paintableMapIn(this.sources.info(), this.workspace.primary) : undefined;
+    }
+
+    private placeAt(map: EditorTileMapInfo, point: ScreenPoint): TilePlace | undefined {
+        const info = this.sources.info(), scale = info === undefined ? undefined : this.sources.scale(info);
+        return info === undefined || scale === undefined ? undefined : tilePlaceAt(map, info, scale, point);
+    }
+
+    private startStroke({entity}: EditorTileMapInfo, place: TilePlace): void {
+        const stroke = TileStroke.begin(this.workspace, entity, place);
+        if (stroke !== undefined) this.gesture = {kind: "tiles", stroke};
+    }
+
+    private pickUpTile({entity}: EditorTileMapInfo, place: TilePlace): void {
+        const {tilePaint} = this.workspace;
+        this.workspace.request({op: "getConnectedTiles", entity, ...place}).then(({letter}) => {
+            if (tilePaint.tiles.some(tile => tile.letter === letter)) tilePaint.choose(letter);
+        }, error => this.workspace.reportError(error));
     }
 
     private startCamera(button: PointerButton, mode: SceneCameraDrag, point: ScreenPoint): void {

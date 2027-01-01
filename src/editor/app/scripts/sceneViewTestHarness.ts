@@ -9,7 +9,7 @@ import {SCENE_OVERLAY_UNITS_PER_ROW} from "../../model/sceneViewArea";
 import type {ScreenPoint} from "../../model/viewProjection";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppCommandButton, EditorAppEmitterButtons, EditorAppSceneProblem, EditorAppSceneView} from "./components";
+import {EditorAppCommandButton, EditorAppEmitterButtons, EditorAppSceneProblem, EditorAppSceneView, EditorAppTileList, EditorAppTileName, EditorAppTilePalette} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppEmitterButtonsSystem} from "./sceneViewEmitters";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
@@ -18,6 +18,7 @@ import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {EditorAppSceneProblemSystem} from "./sceneViewProblem";
 import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs, EditorAppSelectionName} from "./sceneTabsComponents";
 import {EditorAppSelectionNamesSystem} from "./selectionNames";
+import {EditorAppTilePaletteSystem} from "./sceneViewTiles";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
 import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
 import {EditorAppToolbarSystem} from "./toolbar";
@@ -26,7 +27,7 @@ const SCENE_PANEL_NAME = "scenePanel";
 export const SCENE_VIEW_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
     {kind: "component", ctor: EditorAppCommandButton, name: EditorAppCommandButton.name, fields: [{key: "command", kind: "string", nullable: false}]},
-    ...[EditorAppSceneProblem, EditorAppEmitterButtons].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    ...[EditorAppSceneProblem, EditorAppEmitterButtons, EditorAppTilePalette, EditorAppTileList, EditorAppTileName].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
 ];
 export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
     ...SCENE_VIEW_SCHEMAS,
@@ -48,7 +49,7 @@ export class SceneViewTestWorld extends AppUiTestWorld {
         super(new World({platform}));
         const world = this.world;
         if (sharedProjectOrNone !== undefined) world.resources.insert(sharedProjectOrNone);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppToolbarSystem, EditorAppEmitterButtonsSystem, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSelectionNamesSystem, EditorAppSceneProblemSystem]);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppToolbarSystem, EditorAppEmitterButtonsSystem, EditorAppTilePaletteSystem, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSelectionNamesSystem, EditorAppSceneProblemSystem]);
         const named = this.named = loadAppPanel(world, {
             panelName: SCENE_PANEL_NAME,
             schemas: SCENE_PANEL_SCHEMAS,

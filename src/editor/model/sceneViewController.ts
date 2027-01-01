@@ -14,8 +14,9 @@ import {SceneOverlayInfo} from "./sceneOverlayInfo";
 import {SceneViewCameraControl} from "./sceneViewCamera";
 import {sceneViewCameraText} from "./sceneViewCameras";
 import {SceneViewGestures} from "./sceneViewGestures";
-import type {SceneViewModifiers} from "./sceneViewGestures";
+import type {OutlinedTiles, SceneViewModifiers} from "./sceneViewGestures";
 import type {SceneClick} from "./sceneViewPicking";
+import {paintableMapIn} from "./tilePaint";
 import {isRotated} from "./transformMath";
 import {screenPointOf} from "./viewProjection";
 import type {OverlayScale, ScreenPoint} from "./viewProjection";
@@ -44,6 +45,7 @@ export interface SceneOverlayState {
     readonly scale: OverlayScale;
     readonly handles: readonly SceneGizmoHandle[];
     readonly highlighted: SceneGizmoHandle | undefined;
+    readonly outlinedTiles?: OutlinedTiles;
 }
 
 export class SceneViewController {
@@ -75,6 +77,7 @@ export class SceneViewController {
                 this.gestures.forgetPicks();
             }),
             workspace.on("selection", () => this.showSelectionRotation()),
+            workspace.on("state", () => this.followTiles()),
             workspace.onSceneFrame(host.view, info => this.frameShown(info)),
         );
     }
@@ -126,7 +129,7 @@ export class SceneViewController {
         }
         this.handles = buildGizmoHandles(info, scale, this.gizmoState(), this.host.metrics);
         const highlighted = this.gestures.highlighted;
-        return {info, scale, handles: this.handles, highlighted: highlighted === undefined ? undefined : this.handles.find(handle => sameGizmoHandle(handle, highlighted)) ?? highlighted};
+        return {info, scale, handles: this.handles, highlighted: highlighted === undefined ? undefined : this.handles.find(handle => sameGizmoHandle(handle, highlighted)) ?? highlighted, outlinedTiles: this.gestures.outlinedTiles};
     }
 
     public pointerDown(point: ScreenPoint, button: PointerButton, modifiers: SceneViewModifiers): void {
@@ -208,8 +211,13 @@ export class SceneViewController {
 
     private adoptView(info: EditorViewInfo): void {
         this.host.viewAdopted?.(info);
+        this.followTiles();
         this.showSelectionRotation();
         this.camera.adopt(info);
+    }
+
+    private followTiles(): void {
+        if (this.workspace.tool === "paint") this.workspace.tilePaint.follow(paintableMapIn(this.info, this.workspace.primary));
     }
 
     private showSelectionRotation(): void {

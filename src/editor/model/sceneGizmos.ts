@@ -49,7 +49,7 @@ function gizmoAxes(info: EditorViewInfo, state: SceneGizmoState): Vector3[] {
 
 export function buildGizmoHandles(info: EditorViewInfo, scale: OverlayScale, state: SceneGizmoState, metrics: SceneGizmoMetrics): SceneGizmoHandle[] {
     const origin = gizmoOrigin(info, state);
-    if (state.tool === "hand" || origin === undefined) return [];
+    if (state.tool === "hand" || state.tool === "paint" || origin === undefined) return [];
     const projected = projectPoint(info.worldToScreen, origin);
     if (!isInFront(projected)) return [];
     const center = overlayPointOf(scale, projected);

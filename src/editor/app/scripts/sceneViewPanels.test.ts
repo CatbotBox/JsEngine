@@ -92,7 +92,8 @@ describe("the editor app's extra Scene views", () => {
     test("a new Scene view is made from the same parts as the scene's first Scene view", () => {
         const first = editorScene.entities.find(entity => entity.name === SCENE_VIEW_NAME)!;
         const childrenOf = (id: number) => editorScene.entities.filter(entity => (entity.components as unknown as Partial<Record<string, {readonly entity: number}>>)[PARENT_COMPONENT]?.entity === id);
-        const parts = [first, ...childrenOf(first.id).flatMap(child => [child, ...childrenOf(child.id)])];
+        const partsUnder = (parent: typeof first): (typeof first)[] => [parent, ...childrenOf(parent.id).flatMap(partsUnder)];
+        const parts = partsUnder(first);
         const partsOf = (entity: {readonly components: object}): Record<string, unknown> => ({...entity.components, [PARENT_COMPONENT]: undefined});
         expect(parseSceneDocument(sceneViewPrefab).entities.map(partsOf)).toEqual(parts.map(partsOf));
     });

@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {NO_MODIFIERS} from "@jsengine/engine/input";
+import type {InputEvent} from "@jsengine/engine/input";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import {HALF} from "@jsengine/engine/math";
 import {Color, TextColor} from "@jsengine/engine/rendering";
@@ -104,6 +105,40 @@ describe("the editor app's Scene view", () => {
         workspace.emitterPreview = {emitters: 0, paused: false};
         await scene.settle();
         expect(shown()).toBe(false);
+    });
+
+    test("shows the tiles of the selected map while the Paint tool is on, and a click on one chooses it without painting behind it", async () => {
+        const {scene, editorWorld, workspace, showFrame} = await opened(), palette = scene.entity("sceneViewTiles"), rows = ["##", "##"], {entity, map} = editorWorld.addTileMap("map", rows);
+        const shown = (): boolean => scene.world.entityManager.isEnabled(palette), picture = {width: 1, height: 1, rgba: new Uint8Array([255, 0, 0, 255])};
+        editorWorld.paletteTiles = [{letter: "#", name: "rock", picture}, {letter: "o", name: "crate", picture}];
+        workspace.select([entity]);
+        await showFrame();
+        expect(shown()).toBe(false);
+        workspace.setTool("paint");
+        await showFrame();
+        await scene.settle();
+        const crate = scene.entityNamed("sceneViewTiles.[o]"), backgroundOf = (name: string) => scene.component(scene.entityNamed(name), UiBox).background;
+        expect([shown(), workspace.tilePaint.letter, scene.component(scene.entity("tileName"), UiText).text]).toEqual([true, "#", "rock"]);
+        await scene.click(crate);
+        expect([workspace.tilePaint.letter, map.rows, workspace.selection]).toEqual(["o", rows, [entity]]);
+        expect(backgroundOf("sceneViewTiles.[o]")).not.toBe(backgroundOf("sceneViewTiles.[#]"));
+        await scene.click(scene.entity("paintEraser"));
+        expect(workspace.tilePaint.mode).toBe("eraser");
+        await scene.click(crate);
+        expect(workspace.tilePaint.mode).toBe("brush");
+        workspace.select([]);
+        await showFrame();
+        expect(shown()).toBe(false);
+    });
+
+    test("outlines the tile under the pointer while the Paint tool is on", async () => {
+        const {scene, editorWorld, workspace, showFrame} = await opened(), {entity} = editorWorld.addTileMap("map", ["##", "##"]), lines = (): number => scene.component(scene.view, UiLines).count;
+        workspace.select([entity]);
+        workspace.setTool("paint");
+        await showFrame();
+        const at = scene.screenPointOf({x: 40, y: 40}), before = lines();
+        await scene.frame({type: "pointerMove", ...at, ...NO_MODIFIERS, buttons: 0} as unknown as InputEvent);
+        expect(lines()).toBe(before + 4);
     });
 
     test("draws at the project's pixel scale", async () => {

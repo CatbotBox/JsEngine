@@ -2,6 +2,7 @@ import type {CommandState} from "../../model/commandRegistry";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {DEFAULT_HANDLE_MODES, HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "../../model/handleModes";
 import type {HandleModes} from "../../model/handleModes";
+import {PAINT_MODES} from "../../model/tilePaint";
 import {PAUSE_COMMAND_ID, PLAY_COMMAND_ID, STEP_COMMAND_ID} from "../../model/playModeRules";
 import {
     GAME_VIEW_OPTION_BUTTON_TEXT,
@@ -12,6 +13,7 @@ import {
     PLAY_HINT,
     SNAP_HINT,
     STEP_HINT,
+    PAINT_MODE_HINTS,
     TOOL_HINTS,
 } from "../../model/toolbarTexts";
 
@@ -23,6 +25,8 @@ const TOOLBAR_HINTS: ReadonlyMap<string, string> = new Map([
     ["tools.move", TOOL_HINTS.move],
     ["tools.rotate", TOOL_HINTS.rotate],
     ["tools.scale", TOOL_HINTS.scale],
+    ["tools.paint", TOOL_HINTS.paint],
+    ...PAINT_MODES.map(mode => [`tiles.${mode}`, PAINT_MODE_HINTS[mode]] as const),
     [HANDLE_POSITION_COMMAND_ID, HANDLE_POSITION_HINT],
     [HANDLE_ROTATION_COMMAND_ID, HANDLE_ROTATION_HINT],
     ["tools.toggleSnap", SNAP_HINT],

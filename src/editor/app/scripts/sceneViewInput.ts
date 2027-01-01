@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton, PointerPosition} from "@jsengine/engine/input";
-import {POINTER_FOCUS, UiDropValidators, UiFocus, UiPointerDowns} from "@jsengine/engine/ui";
+import {POINTER_FOCUS, UiDropValidators, UiEvents, UiFocus, UiPointerDowns} from "@jsengine/engine/ui";
 import {viewContainsPointer} from "../../model/projectViewPointer";
 import {sceneOverlayPointOf} from "../../model/sceneViewArea";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
@@ -70,7 +70,7 @@ export class EditorAppSceneInputSystem extends EditorAppSystem {
                 return;
             case "wheel": {
                 const view = this._captured === undefined ? this.viewAt(registry, event) : undefined;
-                view?.controller.wheel(event.delta);
+                if (view !== undefined && !this.scrollsInside(view)) view.controller.wheel(event.delta);
                 return;
             }
             case "keyDown":
@@ -116,6 +116,11 @@ export class EditorAppSceneInputSystem extends EditorAppSystem {
             if (view.area === undefined || !viewContainsPointer(view.area, event.x, event.y)) return false;
             return !pressedOnView || origins.length === 0 || origins.includes(view.entity);
         });
+    }
+
+    private scrollsInside(view: BoundSceneView): boolean {
+        const wheels = this.world.resources.tryGet(UiEvents)?.of("wheel") ?? [];
+        return wheels.length > 0 && wheels.every(({target}) => target !== view.entity);
     }
 
     private focusedView(registry: EditorAppSceneViews): BoundSceneView | undefined {
