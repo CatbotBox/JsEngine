@@ -1,10 +1,11 @@
-import {existsSync, readFileSync} from "fs";
 import {join, relative, resolve} from "path";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../engine/project/projectManifest";
 import type {ProjectManifest} from "../engine/project/projectManifest";
 import {declaredTargets, PROJECT_TARGETS, SERVER_PORT_KEY, SERVER_TARGET, serverTargetOf, targetRenderDefaults, TARGETS_MANIFEST_KEY} from "../engine/project/projectTargets";
 import type {ProjectTarget, ProjectTargets, ServerTargetSettings, TargetRenderDefaults} from "../engine/project/projectTargets";
 import {CliError, usageError} from "./cliArguments";
+import {DISK_FILE_SYSTEM} from "./files/diskFileSystem";
+import type {ToolchainFileSystem} from "./files/toolchainFileSystem";
 import {slashed} from "./repoPaths";
 
 const CURRENT_FOLDER = ".";
@@ -16,8 +17,8 @@ export function displayPath(path: string): string {
     return fromHere.length === 0 ? CURRENT_FOLDER : fromHere;
 }
 
-export function hasProjectManifest(folder: string): boolean {
-    return existsSync(join(folder, PROJECT_MANIFEST_FILE));
+export function hasProjectManifest(folder: string, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): boolean {
+    return fileSystem.exists(join(folder, PROJECT_MANIFEST_FILE));
 }
 
 export function projectBelow(folder: string, file: string): string | undefined {
@@ -33,8 +34,8 @@ export function projectFolderOf(projectOption: string | undefined): string {
     throw usageError(`${displayPath(folder)} has no ${PROJECT_MANIFEST_FILE}; ${fix}`);
 }
 
-export function readProjectManifest(folder: string): ProjectManifest {
-    const validation = validateProjectManifest(readFileSync(join(folder, PROJECT_MANIFEST_FILE), "utf8"), path => existsSync(join(folder, path)));
+export function readProjectManifest(folder: string, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): ProjectManifest {
+    const validation = validateProjectManifest(fileSystem.readText(join(folder, PROJECT_MANIFEST_FILE)), path => fileSystem.exists(join(folder, path)));
     if (validation.ok) return validation.manifest;
     throw new CliError(`${displayPath(join(folder, PROJECT_MANIFEST_FILE))} has problems; fix them and try again`, validation.problems);
 }

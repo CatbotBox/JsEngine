@@ -2,6 +2,8 @@ import {resolve} from "path";
 import {projectSourcesBefore, writeGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles, SourcesInspection} from "./generatedFiles";
 import type {ProjectGenerator} from "./generatedHeader";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {FileSystemProbes, IncrementalProjectProgram, SourceFileCache} from "./incrementalProgram";
 import type {ProjectProgramHost, ProjectSources} from "./projectSources";
 
@@ -17,10 +19,14 @@ const NO_ROUND: GenerationRound = {parsedFiles: 0, reusedPrograms: 0, extractedF
 
 export class IncrementalGenerator {
     private readonly sourceFiles = new SourceFileCache();
-    private readonly probes = new FileSystemProbes();
+    private readonly probes: FileSystemProbes;
     private readonly projects = new Map<string, IncrementalProjectProgram>();
     private readonly partialProjects = new Map<string, IncrementalProjectProgram>();
     private round = NO_ROUND;
+
+    public constructor(fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM) {
+        this.probes = new FileSystemProbes(fileSystem);
+    }
 
     public get lastRound(): GenerationRound {
         return this.round;

@@ -1,5 +1,5 @@
-import {readFileSync} from "fs";
 import {join} from "path";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {PARENT_COMPONENT_NAME, parseSceneDocument} from "../../engine/scene";
 
 export type PrefabRootComponents = (path: string) => ReadonlySet<string> | undefined;
@@ -14,18 +14,18 @@ function rootComponentsIn(text: string, path: string): ReadonlySet<string> | und
     return names.has(PREFAB_INSTANCE_COMPONENT) ? undefined : names;
 }
 
-function rootComponentsOfFile(file: string, path: string): ReadonlySet<string> | undefined {
+function rootComponentsOfFile(fileSystem: ToolchainFileSystem, file: string, path: string): ReadonlySet<string> | undefined {
     try {
-        return rootComponentsIn(readFileSync(file, "utf8"), path);
+        return rootComponentsIn(fileSystem.readText(file), path);
     } catch {
         return undefined;
     }
 }
 
-export function prefabRootComponentsUnder(folder: string): PrefabRootComponents {
+export function prefabRootComponentsUnder(folder: string, fileSystem: ToolchainFileSystem): PrefabRootComponents {
     const read = new Map<string, ReadonlySet<string> | undefined>();
     return path => {
-        if (!read.has(path)) read.set(path, rootComponentsOfFile(join(folder, path), path));
+        if (!read.has(path)) read.set(path, rootComponentsOfFile(fileSystem, join(folder, path), path));
         return read.get(path);
     };
 }

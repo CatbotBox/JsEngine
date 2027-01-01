@@ -1,5 +1,6 @@
-import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {dirname, join, relative} from "path";
+import {join, relative} from "path";
+import {textOrNone} from "../files/toolchainFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {REPO_ROOT} from "../repoPaths";
 import {BLUEPRINTS_GENERATOR} from "../blueprints/blueprintsGenerator";
 import {generatedFileStamp} from "./generatedHeader";
@@ -33,6 +34,11 @@ export interface GeneratedFiles {
     readonly typeDiagnostics?: readonly string[];
 }
 
+interface GeneratedProject {
+    readonly folder: string;
+    readonly fileSystem: ToolchainFileSystem;
+}
+
 export type SourcesInspection = (sources: ProjectSources) => readonly string[];
 
 export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
@@ -54,34 +60,33 @@ function stateOf(generator: ProjectGenerator, existing: string | undefined, sour
     return isOtherVersion ? {state: "otherVersion", writtenByVersion: stamp.version} : {state: "stale"};
 }
 
-function checkGeneratedSource(projectFolder: string, generator: ProjectGenerator, generated: GeneratedSource): GeneratedFile {
-    const path = join(projectFolder, generated.file);
-    const existing = existsSync(path) ? readFileSync(path, "utf8") : undefined;
-    return {generator, path, source: generated.source, ...stateOf(generator, existing, generated.source)};
+function checkGeneratedSource({folder, fileSystem}: GeneratedProject, generator: ProjectGenerator, generated: GeneratedSource): GeneratedFile {
+    const path = join(folder, generated.file);
+    return {generator, path, source: generated.source, ...stateOf(generator, textOrNone(fileSystem, path), generated.source)};
 }
 
-function unusedGeneratedFile(projectFolder: string, generator: ProjectGenerator, file: string): GeneratedFile | undefined {
-    const path = join(projectFolder, file);
-    if (!existsSync(path)) return undefined;
-    const stamp = generatedFileStamp(readFileSync(path, "utf8"));
+function unusedGeneratedFile({folder, fileSystem}: GeneratedProject, generator: ProjectGenerator, file: string): GeneratedFile | undefined {
+    const path = join(folder, file), existing = textOrNone(fileSystem, path);
+    if (existing === undefined) return undefined;
+    const stamp = generatedFileStamp(existing);
     if (stamp?.generator !== generator.name) return undefined;
     return {generator, path, source: UNUSED_FILE_SOURCE, state: "unused"};
 }
 
-function filesInOutputFolder(projectFolder: string, generator: ProjectGenerator): string[] {
+function filesInOutputFolder(project: GeneratedProject, generator: ProjectGenerator): string[] {
     const folder = generator.outputFolder;
-    if (folder === undefined || !existsSync(join(projectFolder, folder))) return [];
-    return readdirSync(join(projectFolder, folder), {withFileTypes: true})
+    if (folder === undefined || !project.fileSystem.isFolder(join(project.folder, folder))) return [];
+    return project.fileSystem.entriesOf(join(project.folder, folder))
         .filter(entry => entry.isFile() && SOURCE_EXTENSION_PATTERN.test(entry.name))
         .map(entry => `${folder}/${entry.name}`)
         .sort(compareText);
 }
 
-function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator, emitted: readonly GeneratedSource[]): GeneratedFile[] {
+function unusedGeneratedFiles(project: GeneratedProject, generator: ProjectGenerator, emitted: readonly GeneratedSource[]): GeneratedFile[] {
     const emittedFiles = new Set(emitted.map(generated => generated.file));
-    return [...generator.files, ...filesInOutputFolder(projectFolder, generator)]
+    return [...generator.files, ...filesInOutputFolder(project, generator)]
         .filter(file => !emittedFiles.has(file))
-        .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
+        .flatMap(file => unusedGeneratedFile(project, generator, file) ?? []);
 }
 
 export function projectSourcesBefore(target: ProjectGenerator, projectFolder: string, programHost: ProjectProgramHost): ProjectSources {
@@ -107,8 +112,8 @@ function generatedFilesOf(sources: ProjectSources): GeneratedFiles {
         const output = generator.generate(sources);
         if (generator.emitsProjectSources === true) for (const generated of output.sources) sources.includeGeneratedSource(generated);
         warnings.push(...output.warnings);
-        for (const generated of output.sources) files.push(checkGeneratedSource(sources.folder, generator, generated));
-        files.push(...unusedGeneratedFiles(sources.folder, generator, output.sources));
+        for (const generated of output.sources) files.push(checkGeneratedSource(sources, generator, generated));
+        files.push(...unusedGeneratedFiles(sources, generator, output.sources));
     }
     return {files, warnings};
 }
@@ -128,11 +133,10 @@ export function writeGeneratedFiles(projectFolder: string, programHost: ProjectP
     const outdatedFiles = generated.files.filter(each => each.state !== "upToDate");
     for (const file of outdatedFiles) {
         if (file.state === "unused") {
-            rmSync(file.path);
+            sources.fileSystem.remove(file.path);
             continue;
         }
-        mkdirSync(dirname(file.path), {recursive: true});
-        writeFileSync(file.path, file.source);
+        sources.fileSystem.writeText(file.path, file.source);
     }
     if (inspectTypes === undefined) return generated;
     const currentSources = outdatedFiles.length === 0 ? sources : sourcesWithWrittenFiles(sources, programHost);

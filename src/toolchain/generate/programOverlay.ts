@@ -1,39 +1,52 @@
 import {resolve} from "path";
 import * as ts from "typescript";
 
-export type ProgramOverlay = ReadonlyMap<string, string>;
-
 const BACKSLASHES = /\\/g;
 const DIRECTORY_SEPARATOR = "/";
 const KEY_SEPARATOR = "\n";
 
-export function overlayKey(path: string): string {
-    const key = resolve(path).replace(BACKSLASHES, DIRECTORY_SEPARATOR);
-    return ts.sys.useCaseSensitiveFileNames ? key : key.toLowerCase();
-}
+export class ProgramOverlay {
+    private readonly texts = new Map<string, string>();
 
-export function overlaidText(overlay: ProgramOverlay, path: string): string | undefined {
-    return overlay.size === 0 ? undefined : overlay.get(overlayKey(path));
-}
+    public constructor(private readonly isCaseSensitive: boolean) {
+    }
 
-export function overlayHoldsDirectory(overlay: ProgramOverlay, path: string): boolean {
-    if (overlay.size === 0) return false;
-    const directory = overlayKey(path) + DIRECTORY_SEPARATOR;
-    return [...overlay.keys()].some(key => key.startsWith(directory));
-}
+    public get signature(): string {
+        return [...this.texts.keys()].sort().join(KEY_SEPARATOR);
+    }
 
-export function overlaySignature(overlay: ProgramOverlay): string {
-    return [...overlay.keys()].sort().join(KEY_SEPARATOR);
+    public add(path: string, text: string): void {
+        this.texts.set(this.keyOf(path), text);
+    }
+
+    public addAll(other: ProgramOverlay): void {
+        for (const [key, text] of other.texts) this.texts.set(key, text);
+    }
+
+    public textOf(path: string): string | undefined {
+        return this.texts.size === 0 ? undefined : this.texts.get(this.keyOf(path));
+    }
+
+    public holdsDirectory(path: string): boolean {
+        if (this.texts.size === 0) return false;
+        const directory = this.keyOf(path) + DIRECTORY_SEPARATOR;
+        return [...this.texts.keys()].some(key => key.startsWith(directory));
+    }
+
+    private keyOf(path: string): string {
+        const key = resolve(path).replace(BACKSLASHES, DIRECTORY_SEPARATOR);
+        return this.isCaseSensitive ? key : key.toLowerCase();
+    }
 }
 
 export function overlaidCompilerHost(host: ts.CompilerHost, overlay: ProgramOverlay): ts.CompilerHost {
     return {
         ...host,
-        fileExists: path => overlaidText(overlay, path) !== undefined || host.fileExists(path),
-        directoryExists: path => overlayHoldsDirectory(overlay, path) || (host.directoryExists?.(path) ?? true),
-        readFile: path => overlaidText(overlay, path) ?? host.readFile(path),
+        fileExists: path => overlay.textOf(path) !== undefined || host.fileExists(path),
+        directoryExists: path => overlay.holdsDirectory(path) || (host.directoryExists?.(path) ?? true),
+        readFile: path => overlay.textOf(path) ?? host.readFile(path),
         getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) => {
-            const text = overlaidText(overlay, fileName);
+            const text = overlay.textOf(fileName);
             return text === undefined ? host.getSourceFile(fileName, creation, onError, shouldCreateNewSourceFile) : ts.createSourceFile(fileName, text, creation);
         },
     };

@@ -104,7 +104,7 @@ export function projectBlueprintCatalogImportedInto(importingFile: string, sourc
     const snapshot = sources.snapshot();
     const types = [...engineBlueprintTypes(), ...projectTypes(snapshot, importingFile), ...graphs.flatMap(graph => graphTypes(sources, importingFile, graph))];
     const systems = [...engineBlueprintSystems(), ...projectSystems(snapshot, importingFile), ...graphs.flatMap(graph => graphSystems(sources, importingFile, graph))];
-    const files = blueprintFilePathsUnder(sources.folder);
+    const files = blueprintFilePathsUnder(sources.folder, sources.fileSystem);
     return {
         types: firstOfEach(types.map(type => [type.name, type] as const)),
         systems: firstOfEach(systems),
@@ -112,6 +112,6 @@ export function projectBlueprintCatalogImportedInto(importingFile: string, sourc
         assets: blueprintAssetPaths(files),
         scenes: scenePaths(files),
         functions: new Map(projectFunctions(snapshot, importingFile).map(callable => [callable.key, callable])),
-        prefabRootComponents: prefabRootComponentsUnder(sources.folder),
+        prefabRootComponents: prefabRootComponentsUnder(sources.folder, sources.fileSystem),
     };
 }

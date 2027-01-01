@@ -1,4 +1,3 @@
-import {existsSync, readFileSync} from "fs";
 import {join} from "path";
 import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import type {TypedDataAssetDocument} from "../../engine/scene/dataAssetSchemaDocument";
@@ -31,10 +30,10 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
     const typed: TypedDocument[] = [];
     for (const binding of sources.manifest?.resources ?? []) {
         const file = join(sources.folder, binding.path);
-        if (!existsSync(file)) continue;
+        if (!sources.fileSystem.exists(file)) continue;
         let document: TypedDataAssetDocument;
         try {
-            document = parseDataAssetDocumentWithSchema(readFileSync(file, "utf8"), binding.path);
+            document = parseDataAssetDocumentWithSchema(sources.fileSystem.readText(file), binding.path);
         } catch (error) {
             warnings.push(`${binding.path} ${UNREADABLE_RESOURCE_ASSET_WARNING}: ${errorText(error)}`);
             continue;
@@ -46,8 +45,8 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
     return typed;
 }
 
-function resourceAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, repoRoot: string): ResourceAsset {
-    const engineEnumMembers = (typeName: string) => engineEnumAlias(repoRoot, typeName)?.members;
+function resourceAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, sources: ProjectSources): ResourceAsset {
+    const engineEnumMembers = (typeName: string) => engineEnumAlias(sources, typeName)?.members;
     try {
         return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes, engineEnumMembers})!};
     } catch (error) {
@@ -59,5 +58,5 @@ export function projectResourceAssets(sources: ProjectSources): ResourceAssets {
     const warnings: string[] = [];
     const typed = typedDocuments(sources, warnings);
     const assetTypes = new Set([...ENGINE_ASSET_VALUE_SOURCES.keys(), ...typed.map(each => each.document.type)]);
-    return {assets: typed.map(each => resourceAssetOf(each, assetTypes, sources.repoRoot)), warnings};
+    return {assets: typed.map(each => resourceAssetOf(each, assetTypes, sources)), warnings};
 }

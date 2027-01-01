@@ -30,7 +30,7 @@ function classLines(declaration: ResourceClass, heritage: string, types: Resourc
 }
 
 function resourcesSource(sources: ProjectSources, declarations: ResourceDeclarations): string {
-    const imports = new ResourceImports(sources.repoRoot);
+    const imports = new ResourceImports(sources);
     const types = new ResourceTypes(declarations, imports);
     const body = [
         ...declarations.enums.flatMap(enumLines),

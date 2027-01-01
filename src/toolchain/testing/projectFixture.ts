@@ -5,7 +5,9 @@ import * as ts from "typescript";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {linkEnginePackages} from "../enginePackageLinks";
 import type {GeneratorOutput} from "../generate/generatedHeader";
-import {overlaidCompilerHost} from "../generate/programOverlay";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
+import {compilerHostOf} from "../generate/compilerHost";
+import {overlaidCompilerHost, ProgramOverlay} from "../generate/programOverlay";
 import {isInside, ONE_SHOT_PROGRAM_HOST, projectCompilerOptions, ProjectSources} from "../generate/projectSources";
 import type {ProjectProgramHost} from "../generate/projectSources";
 import {REPO_ROOT} from "../repoPaths";
@@ -17,8 +19,8 @@ const parsedEngineFiles = new Map<string, ts.SourceFile | undefined>();
 
 export type ProjectFiles = Readonly<Record<string, string>>;
 
-function engineKeepingHost(options: ts.CompilerOptions): ts.CompilerHost {
-    const host = ts.createCompilerHost(options);
+function engineKeepingHost(): ts.CompilerHost {
+    const host = compilerHostOf(DISK_FILE_SYSTEM);
     return {
         ...host,
         getSourceFile: (fileName, creation, onError, shouldCreateNewSourceFile) => {
@@ -30,13 +32,14 @@ function engineKeepingHost(options: ts.CompilerOptions): ts.CompilerHost {
 }
 
 export const ENGINE_KEEPING_PROGRAM_HOST: ProjectProgramHost = {
-    createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(engineKeepingHost(options), overlay)}),
+    fileSystem: DISK_FILE_SYSTEM,
+    createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(engineKeepingHost(), overlay)}),
     extractFromFile: ONE_SHOT_PROGRAM_HOST.extractFromFile,
     rereadChangedFiles: ONE_SHOT_PROGRAM_HOST.rereadChangedFiles,
 };
 
 export function programOf(files: readonly string[]): ts.Program {
-    return ENGINE_KEEPING_PROGRAM_HOST.createProgram(files, projectCompilerOptions(), new Map());
+    return ENGINE_KEEPING_PROGRAM_HOST.createProgram(files, projectCompilerOptions(), new ProgramOverlay(DISK_FILE_SYSTEM.isCaseSensitive));
 }
 
 export function writeFileUnder(folder: string, path: string, text: string): void {

@@ -90,7 +90,7 @@ function signatureOf(callable: BlueprintCatalogFunction): string {
 describe("blueprint interop with project code", () => {
     test("exported functions whose types map to pins become catalog functions; tests, defaults and other signatures do not", () => {
         const files = {[SCORING_SCRIPT]: SCORING_SOURCE, [SCORING_TEST]: SCORING_TEST_SOURCE, [SCORER_BLUEPRINT]: graphText({name: "Scorer"})};
-        const functions = withProject(files, project => [...projectBlueprintCatalog(project.sources(), readBlueprintGraph(project.folder, SCORER_BLUEPRINT, [])).functions.values()]);
+        const functions = withProject(files, project => [...projectBlueprintCatalog(project.sources(), readBlueprintGraph(project.sources(), SCORER_BLUEPRINT, [])).functions.values()]);
         expect(functions.map(signatureOf)).toEqual([
             "scripts/scoring#scaled(points: number, factor?: number): number from ../../scripts/scoring",
             "scripts/scoring#log(message: string, loud: boolean): void from ../../scripts/scoring",
@@ -130,7 +130,7 @@ describe("blueprint interop with project code", () => {
             links: [["tick.then", "paint.in"], ["paint.then", "again.in"], ["paint.result", "again.color"]],
         };
         const generated = withProject({[PAINT_SCRIPT]: PAINT_SOURCE, [SCORER_BLUEPRINT]: graphText(graph)}, project => ({
-            functions: [...projectBlueprintCatalog(project.sources(), readBlueprintGraph(project.folder, SCORER_BLUEPRINT, [])).functions.values()],
+            functions: [...projectBlueprintCatalog(project.sources(), readBlueprintGraph(project.sources(), SCORER_BLUEPRINT, [])).functions.values()],
             files: writeGeneratedFiles(project.folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics),
         }));
         expect(generated.functions.map(signatureOf)).toEqual(["scripts/paint#darkened(color: number, share?: number): number from ../../scripts/paint"]);
