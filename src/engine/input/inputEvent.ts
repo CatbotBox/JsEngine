@@ -1,3 +1,4 @@
+import type {GameOrientation} from "../project/gameOrientation";
 import type {GamepadAxis} from "./gamepadAxis";
 import type {GamepadButton} from "./gamepadButton";
 import type {Key} from "./key";
@@ -76,6 +77,13 @@ export interface FocusChangeEvent {
     readonly focused: boolean;
 }
 
+export interface ScreenStateEvent {
+    readonly type: "screenState";
+    readonly keepScreenOn: boolean;
+    readonly keepScreenOnSupported: boolean;
+    readonly orientation: GameOrientation;
+}
+
 export interface WindowStateEvent {
     readonly type: "windowState";
     readonly fullscreen: boolean;
@@ -138,6 +146,7 @@ export type InputEvent =
     | WheelScrollEvent
     | FocusChangeEvent
     | WindowStateEvent
+    | ScreenStateEvent
     | TextPastedEvent
     | ClipboardCommandEvent
     | TextCompositionEvent

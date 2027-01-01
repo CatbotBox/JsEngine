@@ -2141,7 +2141,7 @@
         "ControlHintText": {
           "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
           "pad": "Tilt: left stick / D-pad   Restart: Y   Pause: Start",
-          "touch": "Tilt: use the stick, or press TILT and lean the phone"
+          "touch": "Tilt: lean the phone, or use the stick if one shows"
         },
         "HelpText": {}
       }

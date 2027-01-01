@@ -14,7 +14,7 @@ interface InstalledFeatures {
 
 const EVERY_FEATURE = [...new Set(HOST_FEATURE_MAINS.flatMap(({page, pageDisplays, worker, terminal}) => [page, pageDisplays?.gpu, worker, terminal].flatMap(module => module === undefined ? [] : [module.name])))].sort();
 
-const PLAYED_PAGE = ["GAMEPAD_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"];
+const PLAYED_PAGE = ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "LANDSCAPE_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"];
 const ONE_PLAYER: InstalledFeatures = {page: PLAYED_PAGE, worker: ["installDefaultUiFontText", "installPageHostCommands", "installSaveData"], terminal: ["installSaveData"]};
 const CO_OP: InstalledFeatures = {
     page: PLAYED_PAGE,
@@ -27,14 +27,14 @@ function withDevicePixels(features: InstalledFeatures): InstalledFeatures {
 }
 
 const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
-    "demo/2d": {page: ["GAMEPAD_PAGE_FEATURE"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
-    "demo/3d": {page: [], worker: ["installDefaultUiFontText"], terminal: []},
-    "demo/audio": {page: ["webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
+    "demo/2d": {page: ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
+    "demo/3d": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE"], worker: ["installDefaultUiFontText"], terminal: []},
+    "demo/audio": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE", "webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "demo/marble": withDevicePixels(ONE_PLAYER),
     "demo/shopkeeper": ONE_PLAYER,
     "demo/swarm": withDevicePixels(CO_OP),
     "demo/tanks": CO_OP,
-    "demo/widgets": {page: ["webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
+    "demo/widgets": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE", "webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "src/editor/app": {
         page: ["GAMEPAD_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "gpuCanvasDisplayAtDevicePixels", "webAudioPageFeature"],
         worker: ["installDefaultUiFontText", "installDevicePixelRatio", "installLaunchParameters", "installPageHostCommands", "installSaveData"],

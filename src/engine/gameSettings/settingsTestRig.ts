@@ -26,11 +26,12 @@ export const LOUDEST = 1;
 
 class Display {
     public fullscreen = true;
+    public keepScreenOn = true;
 }
 
 export class Tuning extends Resource {
     public static readonly schema = resourceSchema(Tuning, "Tuning").number("volume").boolean("shake").string("glyphs").string("pilot").nullableInteger("seed").integer("lives")
-        .struct("display", structFields<Display>().boolean("fullscreen").build(), {typeName: "Display", create: () => new Display()}).build();
+        .struct("display", structFields<Display>().boolean("fullscreen").boolean("keepScreenOn").build(), {typeName: "Display", create: () => new Display()}).build();
 
     public volume = SHIPPED_VOLUME;
     public shake = true;
@@ -49,6 +50,7 @@ const ROWS: readonly (readonly [row: SceneFieldValues, widget: SceneEntityRecord
     [{field: "seed", kind: "OptionalInteger", max: 99}, {UiTextField: NO_WIDGET}],
     [{field: "lives", kind: "Number", min: 1, max: 9}, {UiTextField: NO_WIDGET, UiNumberField: NO_WIDGET}],
     [{field: "display.fullscreen", kind: "Fullscreen"}, {UiText: {}, UiToggle: NO_WIDGET}],
+    [{field: "display.keepScreenOn", kind: "KeepScreenOn"}, {UiText: {}, UiToggle: NO_WIDGET}],
 ];
 
 function rowEntities([row, widget]: typeof ROWS[number], index: number): Partial<SceneEntityRecord>[] {

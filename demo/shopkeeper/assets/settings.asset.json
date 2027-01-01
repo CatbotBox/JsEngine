@@ -6,12 +6,14 @@
     "musicVolumePercent": "integer",
     "soundVolumePercent": "integer",
     "fullscreen": "boolean",
+    "keepScreenOn": "boolean",
     "tips": "boolean"
   },
   "fields": {
     "musicVolumePercent": 50,
     "soundVolumePercent": 100,
     "fullscreen": false,
+    "keepScreenOn": true,
     "tips": true
   }
 }

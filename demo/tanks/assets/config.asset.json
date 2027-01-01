@@ -694,6 +694,7 @@
     "bot": "BotConfig",
     "masterVolume": "number",
     "fullscreen": "boolean",
+    "keepScreenOn": "boolean",
     "sounds": "TankSoundsConfig",
     "music": "TanksMusicConfig",
     "hud": "TanksHudConfig",
@@ -2094,6 +2095,7 @@
     },
     "masterVolume": 1,
     "fullscreen": false,
+    "keepScreenOn": true,
     "sounds": {
       "volume": 1,
       "minDistanceUnits": 70,

@@ -40,6 +40,7 @@ export class SettingRowsSystem extends System {
     private readonly _values = this.createEntityQuery([SettingValue]);
     private readonly _rows = this.createEntityQuery([SettingRow]);
     private readonly _shown = new Map<Entity, SettingData>();
+    private readonly _rowsToFlip: Entity[] = [];
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
     private _hasWaitedForSettings = false;
 
@@ -61,7 +62,7 @@ export class SettingRowsSystem extends System {
         this.followInput(this.world.resources.get(Input));
         const changed = this.applyWidgets(), typed = this.applyTypedTexts();
         if (changed || typed) cueMenu(this.world, MenuCue.Move);
-        this.hideUselessFullscreen();
+        this.hideUselessHostRows();
         this._values.stream(VALUE_ROWS, WITH_ENTITIES).consume(({entity}) => this.refresh(entity));
     }
 
@@ -160,13 +161,27 @@ export class SettingRowsSystem extends System {
         if (handlers?.keyDown(event, focused, this.world) !== true) handlers?.keyDownAfterTextField(event, focused, this.world);
     }
 
-    private hideUselessFullscreen(): void {
-        let fullscreenRow = NULL_ENTITY;
-        this._rows.stream(ROW_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, row}) => {
-            if (row.kind === SettingKind.Fullscreen) fullscreenRow = entity;
-        });
-        const switchable = this.world.resources.tryGet(HostWindow)?.fullscreenSwitchable === true;
-        if (fullscreenRow !== NULL_ENTITY && this.entityManager.isEnabled(fullscreenRow) !== switchable) this.entityManager.setEnabledState(fullscreenRow, switchable);
+    private hideUselessHostRows(): void {
+        this._rows.stream(ROW_ROWS, ENTITIES_INCLUDING_DISABLED).consume(this.collectRowToFlip);
+        if (this._rowsToFlip.length === 0) return;
+        for (const entity of this._rowsToFlip) this.entityManager.setEnabledState(entity, !this.entityManager.isEnabled(entity));
+        this._rowsToFlip.length = 0;
+    }
+
+    private readonly collectRowToFlip = ({entity, row}: {entity: Entity, row: Readonly<Pick<SettingRow, "kind">>}): void => {
+        const usable = this.usableByHost(row.kind);
+        if (usable !== undefined && this.entityManager.isEnabled(entity) !== usable) this._rowsToFlip.push(entity);
+    };
+
+    private usableByHost(kind: SettingKind): boolean | undefined {
+        switch (kind) {
+            case SettingKind.Fullscreen:
+                return this.world.resources.tryGet(HostWindow)?.fullscreenSwitchable === true;
+            case SettingKind.KeepScreenOn:
+                return this.world.resources.tryGet(HostWindow)?.keepScreenOnSupported === true;
+            default:
+                return undefined;
+        }
     }
 
     private refresh(entity: Entity): void {

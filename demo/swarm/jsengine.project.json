@@ -89,6 +89,7 @@
       "SwarmHighScoresState"
     ]
   },
+  "orientation": "landscape",
   "targets": {
     "web": {
       "backend": "gpu"

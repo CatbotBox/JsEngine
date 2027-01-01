@@ -73,6 +73,8 @@ export interface TouchOverlayViewEventMap {
     pointerdown: TouchPointerKind;
     resize: unknown;
     orientationchange: unknown;
+    touchend: unknown;
+    click: unknown;
     deviceorientation: TiltReading;
 }
 

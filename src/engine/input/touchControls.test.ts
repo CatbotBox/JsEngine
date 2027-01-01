@@ -16,11 +16,10 @@ import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
 import type {TouchControlsCommand, TouchControlsLayout} from "./touchControlsCommandDecoding";
 import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
-import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
-import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroMode} from "./touchControlsGyro";
 import type {TouchControlsGyroLayout} from "./touchControlsCommandDecoding";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {dataAssetDocumentText, newDataAssetDocument} from "../scene/dataAssetDocument";
@@ -44,7 +43,7 @@ const NO_BUTTONS = 0;
 const TOUCH_PAD_CONNECTED = padConnected(TOUCH_CONTROLS_PAD);
 const KEY_DOWN = keyDown(Key.Z);
 const DEFAULT_GYRO: TouchControlsGyroLayout = {
-    stick: TouchGyroStick.None,
+    mode: TouchGyroMode.Off,
     fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
     deadzoneDegrees: DEFAULT_GYRO_DEADZONE_DEGREES,
     xDirection: TouchGyroDirection.Normal,
@@ -123,7 +122,6 @@ describe("TouchControlsSystem", () => {
                 gyro: DEFAULT_GYRO,
                 placement: TouchControlsPlacement.Overlay,
                 reservedCssPx: FIT_RESERVED_TO_CONTROLS,
-                orientation: TouchControlsOrientation.Any,
                 buttons: [{button: GamepadButton.South, label: ACCENTED_LABEL}, {button: GamepadButton.Start, label: ""}],
             },
         }]);
@@ -161,21 +159,20 @@ describe("TouchControlsSystem", () => {
         let sent = layout() as TouchControlsLayout;
         expect(sent).toEqual({
             visibility: TouchControlsVisibility.Auto, leftStick: true, leftStickStyle: TouchStickStyle.Stick, rightStick: false, leftStickLabel: "", rightStickLabel: "", opacity: HALF, gyro: DEFAULT_GYRO,
-            placement: TouchControlsPlacement.Overlay, reservedCssPx: FIT_RESERVED_TO_CONTROLS, orientation: TouchControlsOrientation.Any, buttons: [],
+            placement: TouchControlsPlacement.Overlay, reservedCssPx: FIT_RESERVED_TO_CONTROLS, buttons: [],
         });
         const changes: readonly (readonly [Partial<TouchControls>, Partial<TouchControlsLayout>, Partial<TouchControlsGyroLayout>])[] = [
             [{leftStickStyle: TouchStickStyle.TrackLevers}, {leftStickStyle: TouchStickStyle.TrackLevers}, {}],
             [{leftStick: false}, {leftStick: false}, {}],
             [{rightStickLabel: MOVE_LABEL}, {rightStickLabel: MOVE_LABEL}, {}],
             [{opacity: THREE_QUARTERS}, {opacity: THREE_QUARTERS}, {}],
-            [{gyroStick: TouchGyroStick.Right}, {}, {stick: TouchGyroStick.Right}],
+            [{gyroMode: TouchGyroMode.Automatic}, {}, {mode: TouchGyroMode.Automatic}],
             [{gyroFullTiltDegrees: STEEP_FULL_TILT_DEGREES}, {}, {fullTiltDegrees: STEEP_FULL_TILT_DEGREES}],
             [{gyroDeadzoneDegrees: WIDE_DEADZONE_DEGREES}, {}, {deadzoneDegrees: WIDE_DEADZONE_DEGREES}],
             [{gyroXDirection: TouchGyroDirection.Inverted}, {}, {xDirection: TouchGyroDirection.Inverted}],
             [{gyroYDirection: TouchGyroDirection.Inverted}, {}, {yDirection: TouchGyroDirection.Inverted}],
             [{placement: TouchControlsPlacement.Beside}, {placement: TouchControlsPlacement.Beside}, {}],
             [{reservedCssPx: RESERVED_CSS_PX}, {reservedCssPx: RESERVED_CSS_PX}, {}],
-            [{orientation: TouchControlsOrientation.Landscape}, {orientation: TouchControlsOrientation.Landscape}, {}],
         ];
         for (const [change, layoutChange, gyroChange] of changes) {
             Object.assign(controls, change);
@@ -242,8 +239,8 @@ describe("TouchControls data asset", () => {
         expect([controls.visibility, controls.rightStick, controls.buttons.map(button => [button.button, button.label]), controls.opacity]).toEqual([
             TouchControlsVisibility.Always, true, [[GamepadButton.South, "A"]], THREE_QUARTERS,
         ]);
-        expect([controls.gyroStick, controls.gyroFullTiltDegrees, controls.gyroDeadzoneDegrees, controls.gyroXDirection, controls.gyroYDirection]).toEqual([
-            DEFAULT_GYRO.stick, DEFAULT_GYRO.fullTiltDegrees, DEFAULT_GYRO.deadzoneDegrees, DEFAULT_GYRO.xDirection, DEFAULT_GYRO.yDirection,
+        expect([controls.gyroMode, controls.gyroFullTiltDegrees, controls.gyroDeadzoneDegrees, controls.gyroXDirection, controls.gyroYDirection]).toEqual([
+            DEFAULT_GYRO.mode, DEFAULT_GYRO.fullTiltDegrees, DEFAULT_GYRO.deadzoneDegrees, DEFAULT_GYRO.xDirection, DEFAULT_GYRO.yDirection,
         ]);
         expect([controls.placement, controls.reservedCssPx]).toEqual([TouchControlsPlacement.Overlay, FIT_RESERVED_TO_CONTROLS]);
         expect(assets.schemaChangesOf(TOUCH_CONTROLS_PATH)).toEqual([]);

@@ -363,6 +363,72 @@
       }
     },
     {
+      "id": 97,
+      "name": "setting.keepScreenOn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Stop the screen from dimming while the game runs"
+        },
+        "SettingRow": {
+          "field": "keepScreenOn",
+          "kind": "KeepScreenOn",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "id": 98,
+      "name": "keepScreenOn.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 97
+        },
+        "UiText": {
+          "text": "keep screen on",
+          "foreground": "#d8e8ff"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 99,
+      "name": "keepScreenOn.toggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 97
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#0b1020"
+        },
+        "UiToggle": {},
+        "SettingValue": {},
+        "SwarmSettingButton": {
+          "action": "Adjust",
+          "cue": "None"
+        }
+      }
+    },
+    {
       "id": 70,
       "name": "setting.uiScale",
       "enabled": true,

@@ -223,7 +223,7 @@
         "ControlHintText": {
           "keys": "Enter: select   Esc: resume",
           "pad": "A: select   B: resume",
-          "touch": "Tap a button   PAUSE: resume"
+          "touch": "Tap a button"
         },
         "UiScale": {
           "scale": 0.8

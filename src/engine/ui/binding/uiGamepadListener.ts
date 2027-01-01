@@ -1,4 +1,4 @@
-import {GamepadAxis, GamepadAxisDirection} from "../../input/gamepadAxis";
+import {GamepadAxis, GamepadAxisDirection, isTiltAxis} from "../../input/gamepadAxis";
 import {GamepadButton} from "../../input/gamepadButton";
 import type {Gamepads} from "../../input/gamepads";
 import {GAMEPAD_SLOT_LIMIT} from "../../input/inputEvent";
@@ -11,7 +11,7 @@ type HeardPadInput = UiCapturedInput | typeof UNKNOWN_PAD_LAYOUT;
 
 export class UiGamepadListener {
     private readonly _buttons = Object.values(GamepadButton).filter((value): value is GamepadButton => typeof value === "number");
-    private readonly _axes = Object.values(GamepadAxis).filter((value): value is GamepadAxis => typeof value === "number");
+    private readonly _axes = Object.values(GamepadAxis).filter((value): value is GamepadAxis => typeof value === "number" && !isTiltAxis(value));
     private readonly _directions: readonly GamepadAxisDirection[] = [GamepadAxisDirection.Positive, GamepadAxisDirection.Negative];
     private readonly _held = new Set<number>();
 

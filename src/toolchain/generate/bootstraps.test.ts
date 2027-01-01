@@ -137,7 +137,7 @@ describe("mains generator", () => {
     test("web mains name the bundles after the project folder and the worker reads the project files beside its bundle", () => {
         const {slug, output} = generateFixture(MAINS_GENERATOR, {name: "Web Game"});
         expectLine(linesOf(output, WEB_PAGE_BOOTSTRAP_FILE), `loadRenderBackendScript({cells: "${slug}-cells.js", pixels: "${slug}-pixels.js", gpu: "${slug}-gpu.js"}, {defaultBackend: pageDefaultRenderBackend(document)});`);
-        expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Web Game", pixelCanvasDisplayFromQuery);`);
+        expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Web Game", pixelCanvasDisplayFromQuery, [KEEP_SCREEN_ON_PAGE_FEATURE]);`);
         const worker = linesOf(output, webWorkerMainFile("pixels"));
         expectLine(worker, `const PROJECT_DIRECTORY = ".";`);
         expectLine(worker, `    installPixelsBackend(world, presenter, generatedPixelsPasses);`);
@@ -149,23 +149,35 @@ describe("mains generator", () => {
         const bootstrap = linesOf(output, WEB_PAGE_BOOTSTRAP_FILE);
         expectLine(bootstrap, `loadRenderBackendScript({cells: "${slug}-cells.js", pixels: "${slug}-pixels.js", gpu: "${slug}-gpu.js"}, {defaultBackend: "gpu"});`);
         expect(bootstrap.some(line => line.includes("pageDefaultRenderBackend"))).toBe(false);
-        expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Tuned", pixelCanvasDisplayScaledBy(3));`);
+        expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Tuned", pixelCanvasDisplayScaledBy(3), [KEEP_SCREEN_ON_PAGE_FEATURE]);`);
         expectLine(linesOf(output, webPageMainFile("gpu")),
-            `startWorldPage("${slug}-gpu.worker.js", "Tuned", gpuCanvasDisplayScaledBy(3), [], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayScaledBy(3)});`);
-        expectLine(linesOf(output, webPageMainFile("cells")), `startWorldPage("${slug}-cells.worker.js", "Tuned", cellCanvasDisplayFromQuery);`);
+            `startWorldPage("${slug}-gpu.worker.js", "Tuned", gpuCanvasDisplayScaledBy(3), [KEEP_SCREEN_ON_PAGE_FEATURE], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayScaledBy(3)});`);
+        expectLine(linesOf(output, webPageMainFile("cells")), `startWorldPage("${slug}-cells.worker.js", "Tuned", cellCanvasDisplayFromQuery, [KEEP_SCREEN_ON_PAGE_FEATURE]);`);
+    });
+
+    test("a project that lets the screen sleep installs nothing to keep it on", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Sleepy", keepScreenOn: false});
+        expect(sourceOf(output, webPageMainFile("pixels")).includes("KEEP_SCREEN_ON_PAGE_FEATURE")).toBe(false);
+    });
+
+    test("the project's orientation installs the page feature that holds it", () => {
+        for (const [orientation, installed] of [["landscape", "[KEEP_SCREEN_ON_PAGE_FEATURE, LANDSCAPE_PAGE_FEATURE]"], ["portrait", "[KEEP_SCREEN_ON_PAGE_FEATURE, PORTRAIT_PAGE_FEATURE]"], ["any", "[KEEP_SCREEN_ON_PAGE_FEATURE]"]]) {
+            const {slug, output} = generateFixture(MAINS_GENERATOR, {name: "Turned", orientation});
+            expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Turned", pixelCanvasDisplayFromQuery, ${installed});`);
+        }
     });
 
     test("another target's settings leave the web page defaults to the page", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Windowed", targets: {window: {backend: "gpu", pixelScale: 2}}});
         expect(sourceOf(output, WEB_PAGE_BOOTSTRAP_FILE).includes("{defaultBackend: pageDefaultRenderBackend(document)}")).toBe(true);
-        expect(sourceOf(output, webPageMainFile("pixels")).includes(", pixelCanvasDisplayFromQuery);")).toBe(true);
+        expect(sourceOf(output, webPageMainFile("pixels")).includes(", pixelCanvasDisplayFromQuery, [KEEP_SCREEN_ON_PAGE_FEATURE]);")).toBe(true);
     });
 
     test("the gpu page falls back to the pixels worker and display when WebGPU fails at startup; other pages have no fallback", () => {
         const {slug, output} = generateFixture(MAINS_GENERATOR, {name: "Gpu Game"});
         const gpuPage = linesOf(output, webPageMainFile("gpu"));
         expectLine(gpuPage, `import {pixelCanvasDisplayFromQuery} from "@jsengine/hosts/web/pixels";`);
-        expectLine(gpuPage, `startWorldPage("${slug}-gpu.worker.js", "Gpu Game", gpuCanvasDisplayFromQuery, [], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayFromQuery});`);
+        expectLine(gpuPage, `startWorldPage("${slug}-gpu.worker.js", "Gpu Game", gpuCanvasDisplayFromQuery, [KEEP_SCREEN_ON_PAGE_FEATURE], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayFromQuery});`);
         expect(sourceOf(output, webPageMainFile("pixels")).includes("workerUrl")).toBe(false);
         expect(sourceOf(output, webPageMainFile("cells")).includes("workerUrl")).toBe(false);
     });
@@ -275,7 +287,7 @@ describe("mains generator host features", () => {
         expectLine(page, `import {webAudioPageFeature} from "@jsengine/hosts/web/audio";`);
         expectLine(page, `import {GAMEPAD_PAGE_FEATURE} from "@jsengine/hosts/web/gamepad";`);
         expectLine(page, `import {TOUCH_CONTROLS_PAGE_FEATURE} from "@jsengine/hosts/web/touchControls";`);
-        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Touched", pixelCanvasDisplayFromQuery, [webAudioPageFeature, GAMEPAD_PAGE_FEATURE, TOUCH_CONTROLS_PAGE_FEATURE]);`);
+        expectLine(page, `startWorldPage("${slug}-pixels.worker.js", "Touched", pixelCanvasDisplayFromQuery, [webAudioPageFeature, GAMEPAD_PAGE_FEATURE, TOUCH_CONTROLS_PAGE_FEATURE, KEEP_SCREEN_ON_PAGE_FEATURE]);`);
         for (const feature of FEATURE_NAMES.slice(0, 3)) expect([feature, Object.keys(mainsNaming(output, feature)).sort()]).toEqual([feature, [...PAGE_MAINS].sort()]);
         expect(mainsNaming(output, "installPageHostCommands")).toEqual(inEach(ALL_WORKERS, HOST_COMMAND_LINES));
         expectInstalledAfterBackend(output, ALL_WORKERS, HOST_COMMAND_LINES[1]);

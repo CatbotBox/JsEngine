@@ -471,6 +471,7 @@ export class Input extends Resource implements InputEventSink {
                 break;
             case "text":
             case "windowState":
+            case "screenState":
             case "paste":
             case "clipboard":
             case "composition":

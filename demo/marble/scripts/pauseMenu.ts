@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, HeldSystems, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {quitWhereOffered} from "@jsengine/engine/hostWindow";
-import {Input} from "@jsengine/engine/input";
+import {Input, TouchControls} from "@jsengine/engine/input";
 import {AngularMotionSystem} from "@jsengine/engine/motion";
 import {ParticleSystem} from "@jsengine/engine/particles";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
@@ -69,6 +69,7 @@ export class MarblePauseSystem extends System {
         this._abandon.close();
         this._menu.close();
         state.paused = false;
+        this.world.resources.tryGet(TouchControls)?.recalibrateTilt();
     }
 
     private runMenu(state: MarbleState): void {

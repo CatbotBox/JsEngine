@@ -1,5 +1,7 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join} from "path";
+import {DEFAULT_GAME_ORIENTATION} from "../../engine/project/gameOrientation";
+import type {GameOrientation} from "../../engine/project/gameOrientation";
 import {hexColorText} from "../../engine/rendering/hexColor";
 import {HOME_SCREEN_BACKGROUND, HOME_SCREEN_ICON_FOLDER, HOME_SCREEN_ICONS, homeScreenIconFiles} from "./homeScreenIcons";
 import type {HomeScreenIconPurpose} from "./homeScreenIcons";
@@ -8,6 +10,7 @@ export interface HomeScreenProject {
     readonly folder: string;
     readonly slug: string;
     readonly name: string;
+    readonly orientation?: GameOrientation;
 }
 
 interface ManifestIcon {
@@ -24,7 +27,7 @@ export interface HomeScreenManifest {
     readonly start_url: string;
     readonly scope: string;
     readonly display: string;
-    readonly orientation: string;
+    readonly orientation?: Exclude<GameOrientation, "any">;
     readonly background_color: string;
     readonly theme_color: string;
     readonly icons: readonly ManifestIcon[];
@@ -35,7 +38,7 @@ const PROJECT_SITE_FOLDER = "./";
 const PNG_CONTENT_TYPE = "image/png";
 const MANIFEST_INDENT_SPACES = 2;
 
-export function homeScreenManifest({name, slug}: Pick<HomeScreenProject, "name" | "slug">): HomeScreenManifest {
+export function homeScreenManifest({name, slug, orientation = DEFAULT_GAME_ORIENTATION}: Pick<HomeScreenProject, "name" | "slug" | "orientation">): HomeScreenManifest {
     const background = hexColorText(HOME_SCREEN_BACKGROUND);
     return {
         name,
@@ -44,7 +47,7 @@ export function homeScreenManifest({name, slug}: Pick<HomeScreenProject, "name" 
         start_url: PROJECT_SITE_FOLDER,
         scope: PROJECT_SITE_FOLDER,
         display: "fullscreen",
-        orientation: "landscape",
+        ...(orientation === "any" ? {} : {orientation}),
         background_color: background,
         theme_color: background,
         icons: HOME_SCREEN_ICONS.map(({file, sizePx, purpose}) => ({src: file, sizes: `${sizePx}x${sizePx}`, type: PNG_CONTENT_TYPE, purpose})),

@@ -2,10 +2,8 @@ import type {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 import type {GamepadButton} from "./gamepadButton";
 import {SHOW_LAYOUT_BUTTON_FIELDS, SHOW_LAYOUT_FIELDS, shownOfField, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
-import {isTouchGyroDirection, isTouchGyroStick} from "./touchControlsGyro";
-import type {TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
-import {isTouchControlsOrientation} from "./touchControlsOrientation";
-import type {TouchControlsOrientation} from "./touchControlsOrientation";
+import {isTouchGyroDirection, isTouchGyroMode} from "./touchControlsGyro";
+import type {TouchGyroDirection, TouchGyroMode} from "./touchControlsGyro";
 import {isTouchControlsPlacement} from "./touchControlsPlacement";
 import type {TouchControlsPlacement} from "./touchControlsPlacement";
 import {isTouchStickStyle} from "./touchControlsStickStyle";
@@ -19,7 +17,7 @@ export interface TouchControlsLayoutButton {
 }
 
 export interface TouchControlsGyroLayout {
-    readonly stick: TouchGyroStick;
+    readonly mode: TouchGyroMode;
     readonly fullTiltDegrees: number;
     readonly deadzoneDegrees: number;
     readonly xDirection: TouchGyroDirection;
@@ -37,14 +35,16 @@ export interface TouchControlsLayout {
     readonly gyro: TouchControlsGyroLayout;
     readonly placement: TouchControlsPlacement;
     readonly reservedCssPx: number;
-    readonly orientation: TouchControlsOrientation;
     readonly buttons: readonly TouchControlsLayoutButton[];
 }
 
 export type TouchControlsCommand =
     | {readonly kind: "showLayout"; readonly layout: TouchControlsLayout}
     | {readonly kind: "remove"}
-    | {readonly kind: "switchedFromTouch"};
+    | {readonly kind: "switchedFromTouch"}
+    | {readonly kind: "recalibrateTilt"}
+    | {readonly kind: "conceal"}
+    | {readonly kind: "reveal"};
 
 const FIRST_BUTTON = 0;
 
@@ -61,10 +61,10 @@ function readGyroDirection(reader: HostCommandReader, field: number): TouchGyroD
 }
 
 function readGyro(reader: HostCommandReader): TouchControlsGyroLayout {
-    const stick = reader.field(SHOW_LAYOUT_FIELDS.gyroStick);
-    if (!isTouchGyroStick(stick)) throw new Error(`readTouchControlsCommand: ${stick} is not a gyro stick`);
+    const mode = reader.field(SHOW_LAYOUT_FIELDS.gyroMode);
+    if (!isTouchGyroMode(mode)) throw new Error(`readTouchControlsCommand: ${mode} is not a gyro mode`);
     return {
-        stick,
+        mode,
         fullTiltDegrees: reader.field(SHOW_LAYOUT_FIELDS.gyroFullTiltDegrees),
         deadzoneDegrees: reader.field(SHOW_LAYOUT_FIELDS.gyroDeadzoneDegrees),
         xDirection: readGyroDirection(reader, SHOW_LAYOUT_FIELDS.gyroXDirection),
@@ -77,8 +77,6 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
     if (!isTouchControlsVisibility(visibility)) throw new Error(`readTouchControlsCommand: ${visibility} is not a touch controls visibility`);
     const placement = reader.field(SHOW_LAYOUT_FIELDS.placement);
     if (!isTouchControlsPlacement(placement)) throw new Error(`readTouchControlsCommand: ${placement} is not a touch controls placement`);
-    const orientation = reader.field(SHOW_LAYOUT_FIELDS.orientation);
-    if (!isTouchControlsOrientation(orientation)) throw new Error(`readTouchControlsCommand: ${orientation} is not a touch controls orientation`);
     const leftStickStyle = reader.field(SHOW_LAYOUT_FIELDS.leftStickStyle);
     if (!isTouchStickStyle(leftStickStyle)) throw new Error(`readTouchControlsCommand: ${leftStickStyle} is not a touch stick style`);
     const buttonCount = reader.field(SHOW_LAYOUT_FIELDS.buttonCount);
@@ -96,7 +94,6 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
         gyro: readGyro(reader),
         placement,
         reservedCssPx: reader.field(SHOW_LAYOUT_FIELDS.reservedCssPx),
-        orientation,
         buttons,
     };
 }
@@ -110,6 +107,12 @@ export function readTouchControlsCommand(reader: HostCommandReader): TouchContro
             return {kind: "remove"};
         case TOUCH_CONTROLS_OPCODES.switchedFromTouch:
             return {kind: "switchedFromTouch"};
+        case TOUCH_CONTROLS_OPCODES.recalibrateTilt:
+            return {kind: "recalibrateTilt"};
+        case TOUCH_CONTROLS_OPCODES.conceal:
+            return {kind: "conceal"};
+        case TOUCH_CONTROLS_OPCODES.reveal:
+            return {kind: "reveal"};
         default:
             throw new Error(`readTouchControlsCommand: ${reader.opcode} is not a touch controls opcode`);
     }

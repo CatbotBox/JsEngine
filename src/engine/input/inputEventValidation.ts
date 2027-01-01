@@ -1,3 +1,6 @@
+import {isTiltAxis} from "./gamepadAxis";
+import {TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
+import {isGameOrientation} from "../project/gameOrientation";
 import {Key} from "./key";
 import {POINTER_BUTTONS} from "./pointerButton";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, POINTER_KINDS} from "./inputEvent";
@@ -37,6 +40,10 @@ function isCompositionCaret(caret: unknown, text: string): boolean {
     return typeof caret === "number" && Number.isInteger(caret) && caret >= 0 && caret <= codePointCount(text);
 }
 
+function isAxisOfPad(pad: unknown, axis: unknown): boolean {
+    return isIndexBelow(axis, CHROMIUM_GAMEPAD_AXIS_LIMIT) || (pad === TOUCH_CONTROLS_PAD && typeof axis === "number" && isTiltAxis(axis));
+}
+
 const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) => boolean>> = {
     keyDown: event => KEYS.has(event.key) && isBoolean(event.repeat) && hasModifiers(event),
     keyUp: event => KEYS.has(event.key) && hasModifiers(event),
@@ -47,6 +54,7 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
     wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
     focus: event => isBoolean(event.focused),
     windowState: event => isBoolean(event.fullscreen) && isBoolean(event.fullscreenSwitchable) && isBoolean(event.fullscreenNeedsPlayerAction),
+    screenState: event => isBoolean(event.keepScreenOn) && isBoolean(event.keepScreenOnSupported) && isGameOrientation(event.orientation),
     paste: event => typeof event.text === "string",
     clipboard: event => CLIPBOARD_COMMANDS.has(event.command),
     composition: event => typeof event.text === "string" && isCompositionCaret(event.caret, event.text),
@@ -56,7 +64,7 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
         isPadIndex(event.pad) && isIndexBelow(event.button, CHROMIUM_GAMEPAD_BUTTON_LIMIT) && isBoolean(event.pressed)
         && isNumberWithin(event.value, BUTTON_VALUE_MIN, BUTTON_VALUE_MAX),
     gamepadAxis: event =>
-        isPadIndex(event.pad) && isIndexBelow(event.axis, CHROMIUM_GAMEPAD_AXIS_LIMIT) && isNumberWithin(event.value, AXIS_VALUE_MIN, AXIS_VALUE_MAX),
+        isPadIndex(event.pad) && isAxisOfPad(event.pad, event.axis) && isNumberWithin(event.value, AXIS_VALUE_MIN, AXIS_VALUE_MAX),
 };
 
 export function isInputEvent(value: unknown): value is InputEvent {

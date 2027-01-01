@@ -40,6 +40,7 @@ export type {
     TextPastedEvent,
     TextTypedEvent,
     WheelScrollEvent,
+    ScreenStateEvent,
     WindowStateEvent,
 } from "./inputEvent"
 export {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "./schemas"
@@ -50,15 +51,14 @@ export {GamepadSettings} from "./gamepadSettings"
 export {GamepadStickRepeats} from "./gamepadStickRepeats"
 export {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts"
 export {GamepadButton} from "./gamepadButton"
-export {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis"
+export {GamepadAxis, GamepadAxisDirection, GamepadStick, isTiltAxis} from "./gamepadAxis"
 export {GamepadInputSystem} from "./gamepadInputSystem"
 export {GAMEPAD_SYSTEMS} from "./gamepadSystems"
 export {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent"
 export {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls, TouchControlsButton} from "./touchControls"
 export {TouchControlsVisibility, touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility"
 export {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement, touchControlsPlacementSchemaMembers} from "./touchControlsPlacement"
-export {TouchControlsOrientation, touchControlsOrientationSchemaMembers} from "./touchControlsOrientation"
-export {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, touchGyroDirectionSchemaMembers, TouchGyroStick, touchGyroStickSchemaMembers} from "./touchControlsGyro"
+export {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroMode, touchGyroModeSchemaMembers, touchGyroDirectionSchemaMembers} from "./touchControlsGyro"
 export {TouchStickStyle, touchStickStyleSchemaMembers} from "./touchControlsStickStyle"
 export {TouchControlsSystem} from "./touchControlsSystem"
 export {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems"

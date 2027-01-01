@@ -85,6 +85,7 @@
       "MotionSystem"
     ]
   },
+  "orientation": "landscape",
   "targets": {
     "web": {
       "backend": "gpu"

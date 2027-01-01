@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {TouchControls} from "@jsengine/engine/input";
 import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene} from "@jsengine/engine/scene";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitleLanding} from "../generated/resources";
@@ -15,6 +16,7 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     state.phase = MarblePhase.Loading;
     particlesOf(world).clear();
     state.paused = false;
+    world.resources.tryGet(TouchControls)?.recalibrateTilt();
     loadWorldScene(world, path);
 }
 

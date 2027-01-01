@@ -1,6 +1,7 @@
 {
   "name": "JsEngine documentation",
   "startScene": "scenes/main.scene.json",
+  "keepScreenOn": false,
   "resources": [
     {
       "type": "DocsMenu",
