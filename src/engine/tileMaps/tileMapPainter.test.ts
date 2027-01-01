@@ -8,7 +8,8 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {LocalPosition, LocalToWorld} from "../translation";
 import {CHUNK_TILES, TileMap} from "./tileMap";
-import {TILE_MAP_SYSTEMS} from "./tileMapSpriteSystem";
+import {TILE_MAP_SYSTEMS, TileMapSpriteSystem} from "./tileMapSpriteSystem";
+import {TileMapSystem} from "./tileMapSystem";
 import {TileKind, TileSet} from "./tileSet";
 
 const STEP_MS = 100;
@@ -73,5 +74,24 @@ describe("TileMapPainter", () => {
         expect(paintedIn(world).length).toBe(3);
         world.stop();
         expect(world.resources.tryGet(SpriteCrowd)).toBeUndefined();
+    });
+
+    test("a map that begins left of and above its entity is drawn there, its animated tiles too", () => {
+        const {world, map} = worldWith(["#~"], [{letter: "#", name: "rock"}, {letter: "~", name: "water", cell: 5, frames: 2, frameMs: STEP_MS}]);
+        Object.assign(map, {firstColumn: -3, firstRow: -2});
+        expect(paintedIn(world).map(({x, y}) => [x, y])).toEqual([[-3, -2], [-2, -2]]);
+    });
+
+    test("an animated tile moves on once per frame however often its system runs, and rests while the map's gameplay is held", () => {
+        const {world} = worldWith(["~"], [{letter: "~", name: "water", cell: 5, frames: 3, frameMs: STEP_MS}]), shownCell = (): number => cellsShownIn(paintedIn(world).at(-1)!)[0][0];
+        const drawing = world.getOrCreateSystem(TileMapSpriteSystem), before = shownCell();
+        for (let times = 0; times < 2; times++) drawing.update();
+        expect([drawing.derivesOnlyPresentation(), before, shownCell()]).toEqual([true, 6, 6]);
+        world.getOrCreateSystem(TileMapSystem).enabled = false;
+        world.step(STEP_MS);
+        expect(shownCell()).toBe(6);
+        world.getOrCreateSystem(TileMapSystem).enabled = true;
+        world.step(STEP_MS);
+        expect(shownCell()).toBe(7);
     });
 });

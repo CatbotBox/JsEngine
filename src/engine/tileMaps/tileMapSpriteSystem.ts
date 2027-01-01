@@ -9,12 +9,19 @@ import {TileMap} from "./tileMap";
 import {TileMapPainter} from "./tileMapPainter";
 import {TileMapSystem} from "./tileMapSystem";
 
+const NO_FRAME = 0;
+
 export class TileMapSpriteSystem extends System {
     private readonly _maps = this.createEntityQuery([TileMap, LocalToWorld]);
     private _painter!: TileMapPainter;
+    private _playedFrame = NO_FRAME;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
+    }
+
+    override derivesOnlyPresentation(): boolean {
+        return true;
     }
 
     protected override systemGroup() {
@@ -34,9 +41,16 @@ export class TileMapSpriteSystem extends System {
     }
 
     onUpdate(): void {
-        this._painter.play(this.world.time.frameDeltaTimeMs);
+        this.playOncePerFrame();
         if (this._maps.hasEntity()) joinSpriteCrowd(this.world, this._painter);
         else leaveSpriteCrowd(this.world, this._painter);
+    }
+
+    private playOncePerFrame(): void {
+        const {frameCount, frameDeltaTimeMs} = this.world.time;
+        if (frameCount === this._playedFrame) return;
+        this._playedFrame = frameCount;
+        if (this.world.tryGetSystem(TileMapSystem)?.enabled !== false) this._painter.play(frameDeltaTimeMs);
     }
 }
 
