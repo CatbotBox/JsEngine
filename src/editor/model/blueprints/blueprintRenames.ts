@@ -1,3 +1,4 @@
+import type {ResourceFieldRename} from "../resourceFieldRename";
 import {componentNameOf, customEventNameOf, fieldReferenceOf, NO_COMPONENT, PARAMETERS_SETTING, raisedEventName} from "./blueprintCustomEventEdits";
 import {nodeIdOf, nodesOf, nodeValuesOf, variablesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
@@ -27,6 +28,8 @@ export const STARTED_TAG_SUFFIX = "Started";
 export const SYSTEM_SUFFIX = "System";
 
 const NO_SUFFIX = "";
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
+const NO_EVENTS: ReadonlyMap<string, BlueprintEventRename> = new Map();
 
 function declaredEvents(state: BlueprintState): ReadonlyMap<string, DeclaredEvent> {
     const declared = new Map<string, DeclaredEvent>();
@@ -81,4 +84,8 @@ export function blueprintRenamesOf(saved: BlueprintState, saving: BlueprintState
 
 export function hasRenames(renames: BlueprintRenames): boolean {
     return renames.typeNames.size > 0 || renames.fields.size > 0 || renames.systemNames.size > 0 || renames.raisedEvents.size > 0;
+}
+
+export function resourceFieldRenames({type, from, to}: ResourceFieldRename): BlueprintRenames {
+    return {typeNames: NO_NAMES, fields: new Map([[fieldReferenceOf(type, from), fieldReferenceOf(type, to)]]), systemNames: NO_NAMES, raisedEvents: NO_EVENTS};
 }

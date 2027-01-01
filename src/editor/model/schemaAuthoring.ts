@@ -2,6 +2,8 @@ import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorAssetTypeDescription} from "../editorProtocol";
 import type {EditorNoticeLevel} from "./editorSession";
 import type {ProjectFileOperations} from "./fileUndo";
+import {RenameResourceFieldCommand} from "./resourceFieldRename";
+import type {ResourceFieldReferences} from "./resourceFieldRename";
 import {applySchemaEditToFile} from "./schemaDocuments";
 import type {SchemaEdit} from "./schemaEdits";
 import type {SchemaDocument} from "./schemaStructs";
@@ -35,10 +37,16 @@ export function resetNoticeText(keyPaths: readonly string[]): string {
     return `${keyPaths.join(KEY_SEPARATOR)}: the old value could not be converted to the new type, so it was reset to the new type's default`;
 }
 
-export function authorSchemaEdit(host: SchemaAuthoringHost, path: string, label: string, edit: SchemaEdit): Promise<SchemaDocument | undefined> {
+export function authorSchemaEdit(host: SchemaAuthoringHost, path: string, label: string, edit: SchemaEdit, references: ResourceFieldReferences): Promise<SchemaDocument | undefined> {
     return host.run(async () => {
         const applied = await applySchemaEditToFile(host.files, path, label, edit);
-        host.record(applied.command);
+        if (applied.renamedField === undefined) {
+            host.record(applied.command);
+        } else {
+            const rename = {...applied.renamedField, path, type: applied.saved.type};
+            host.record(new RenameResourceFieldCommand(applied.command, rename, references));
+            await references.renameField(rename);
+        }
         if (applied.resetKeys.length > 0) host.notice("warn", resetNoticeText(applied.resetKeys));
         return applied.saved;
     });

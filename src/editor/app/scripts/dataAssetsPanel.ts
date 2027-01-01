@@ -83,7 +83,10 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
         destroyUiTrees(this.world, commandBufferOf(this.world), state.details);
         state.forgetDetails();
         state.shownChanges = NOT_SHOWN;
-        const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {editing: () => state.form.editing});
+        const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {
+            editing: () => state.form.editing,
+            references: {renameField: async rename => await project.blueprints.editors()?.renameField(rename)},
+        });
         state.schemaSectionsOrNone = panel === undefined ? undefined : new SchemaSections(schemaServicesOf(panel));
         if (workspace === undefined || panel === undefined) {
             this.showLines(state, NO_LINES);

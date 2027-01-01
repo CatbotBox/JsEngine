@@ -3,9 +3,10 @@ import type {ChoiceOption} from "../editorPrompts";
 import type {KeptText} from "../keptChanges";
 import {isHiddenProjectPath, normalizeProjectPath, projectFileKind} from "../projectFiles";
 import type {ProjectFileKind} from "../projectFiles";
+import type {ResourceFieldReferences, ResourceFieldRename} from "../resourceFieldRename";
 import {BlueprintEditor} from "./blueprintEditor";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
-import {propagateBlueprintRenames} from "./blueprintRenamePropagation";
+import {propagateBlueprintRenames, propagateResourceFieldRename} from "./blueprintRenamePropagation";
 
 type CloseChoice = "save" | "discard";
 
@@ -20,7 +21,7 @@ function changesPalettes(path: string): boolean {
     return path === PROJECT_MANIFEST_FILE || (KINDS_IN_PALETTES.has(projectFileKind(path)) && !isHiddenProjectPath(path));
 }
 
-export class BlueprintEditors {
+export class BlueprintEditors implements ResourceFieldReferences {
     public clipboard: string | undefined;
     private readonly opened = new Map<string, BlueprintEditor>();
     private readonly stops = new Map<string, () => void>();
@@ -112,6 +113,10 @@ export class BlueprintEditors {
             if (dirty.length === 0) return;
             for (const editor of dirty) if (editor.dirty && !(await editor.save())) unsaved.add(editor);
         }
+    }
+
+    public renameField(rename: ResourceFieldRename): Promise<void> {
+        return propagateResourceFieldRename(this.host, path => this.editorOf(path), rename);
     }
 
     public changesToKeep(): KeptText[] {

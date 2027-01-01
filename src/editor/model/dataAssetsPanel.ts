@@ -8,6 +8,7 @@ import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpecting
 import type {KeptText} from "./keptChanges";
 import {readVersionedText} from "./loadedFileVersions";
 import {normalizeProjectPath} from "./projectFiles";
+import type {ResourceFieldReferences} from "./resourceFieldRename";
 import {authorSchemaEdit} from "./schemaAuthoring";
 import {draftWithSchemaEdit} from "./schemaDocuments";
 import type {SchemaEdit} from "./schemaEdits";
@@ -16,6 +17,8 @@ import {errorText} from "../../engine/debugging/errorText";
 export type DataAssetsChange = "all" | "draft";
 
 export interface DataAssetsPanelHost {
+    readonly references: ResourceFieldReferences;
+
     editing(): boolean;
 }
 
@@ -210,7 +213,7 @@ export class DataAssetsPanel {
     public async editSchema(label: string, edit: SchemaEdit): Promise<void> {
         const path = this.selected;
         if (path === undefined) return;
-        const saved = await authorSchemaEdit(this.workspace, path, label, edit);
+        const saved = await authorSchemaEdit(this.workspace, path, label, edit, this.host.references);
         const draft = this.drafts.get(path);
         if (saved === undefined || draft === undefined) return;
         this.drafts.set(path, draftWithSchemaEdit(draft, edit, saved));

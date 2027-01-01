@@ -5,6 +5,7 @@ import {dataAssetText, savedDraft} from "./dataAssetDrafts";
 import type {DataAssetDraft} from "./dataAssetDrafts";
 import {writeFileForUndo} from "./fileUndo";
 import type {ProjectFileOperations} from "./fileUndo";
+import type {FieldRename} from "./resourceFieldRename";
 import type {SchemaEdit} from "./schemaEdits";
 import type {SchemaDocument} from "./schemaStructs";
 import type {UndoCommand} from "./undoStack";
@@ -13,6 +14,7 @@ export interface AppliedSchemaEdit {
     readonly command: UndoCommand;
     readonly saved: SchemaDocument;
     readonly resetKeys: readonly string[];
+    readonly renamedField: FieldRename | undefined;
 }
 
 const NO_TYPES: SceneJsonObject = {};
@@ -33,7 +35,7 @@ export async function applySchemaEditToFile(files: ProjectFileOperations, path: 
     if (document === undefined) throw new Error(`${path} has no schema block to edit`);
     const result = edit(document);
     const command = await writeFileForUndo(files, label, path, dataAssetText(headerOfSchemaDocument(result.document), result.document.fields));
-    return {command, saved: result.document, resetKeys: result.resetKeys};
+    return {command, saved: result.document, resetKeys: result.resetKeys, renamedField: result.renamedField};
 }
 
 function editedDraftFields(draft: DataAssetDraft, edit: SchemaEdit, saved: SchemaDocument): SceneJsonObject {
