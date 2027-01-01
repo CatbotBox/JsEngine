@@ -4,8 +4,7 @@ import type {NetworkRoomColor, NetworkRoomMember, NetworkRoomMemberId} from "../
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
 import type {TileRun} from "../../engine/tileMaps/tilePainting";
-import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
-import {isTileRectangle, isTileRunList} from "./tileRunGuards";
+import {isTileRunList} from "./tileRunGuards";
 
 export const PROJECT_SESSION_ROUTE = "session";
 export const MAX_COLLAB_MESSAGE_BYTES = 16 * 1024 * 1024;
@@ -55,7 +54,6 @@ export interface CollabPaintTiles {
     readonly kind: "paintTiles";
     readonly target: CollabRecordId;
     readonly runs: readonly TileRun[];
-    readonly size?: TileRectangle;
 }
 
 export interface CollabRename {
@@ -313,7 +311,7 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
         case "setFields":
             return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
         case "paintTiles":
-            return isCollabRecordId(value.target) && isTileRunList(value.runs) && (value.size === undefined || isTileRectangle(value.size));
+            return isCollabRecordId(value.target) && isTileRunList(value.runs);
         case "rename":
             return isCollabRecordId(value.target) && isNullableString(value.name);
         case "setEnabled":

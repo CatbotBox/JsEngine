@@ -6,11 +6,13 @@ import {Velocity} from "../motion/velocity";
 import {Color} from "../rendering/color";
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {Dice} from "../testing/dice";
+import {tileRows} from "../testing/tileRows";
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {TileMap} from "../tileMaps/tileMap";
-import {resizeTileMap} from "../tileMaps/tileRectangle";
+import {tileArea} from "../tileMaps/tileArea";
+import type {TileArea} from "../tileMaps/tileArea";
 import {TileMapSystem} from "../tileMaps/tileMapSystem";
 import {TileKind, TileSet} from "../tileMaps/tileSet";
 import {LocalPosition, LocalToWorld} from "../translation";
@@ -23,8 +25,9 @@ import type {Waypoint} from "./waypoint";
 
 const SMALL_RADIUS = 0.3;
 const MUD_COST = 4;
+const PLENTY_OF_CELLS = 1_000_000;
 const MOST_STEPS = 2000;
-const PLACES_AFTER_FIVE_SECONDS = 735426.1512908936;
+const PLACES_AFTER_FIVE_SECONDS = 720171.486648798;
 
 interface Level {
     readonly world: World;
@@ -43,9 +46,14 @@ function pathWorld(): World {
     return world;
 }
 
-function levelOf(rows: string[], settings: Partial<PathGrid> = {}): Level {
+function enclosed(rows: string[]): TileArea {
+    const wall = "#".repeat(rows[0].length + 2);
+    return tileArea([wall, ...rows.map(row => `#${row}#`), wall], -1, -1);
+}
+
+function levelOf(rows: string[] | TileArea, settings: Partial<PathGrid> = {}): Level {
     const world = pathWorld();
-    const entity = world.entityManager.createEntity("map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), rows}), new PathTiles(), Object.assign(new PathGrid(), settings), new LocalPosition(), new LocalToWorld()]);
+    const entity = world.entityManager.createEntity("map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), areas: [Array.isArray(rows) ? tileArea(rows) : rows]}), new PathTiles(), Object.assign(new PathGrid(), settings), new LocalPosition(), new LocalToWorld()]);
     runTicks(world, 1);
     return {world, map: world.entityManager.getComponent<TileMap>(entity, TileMap)!, grid: world.entityManager.getComponent<PathGrid>(entity, PathGrid)!};
 }
@@ -90,16 +98,16 @@ describe("paths over tiles", () => {
     });
 
     test("no unit slips between two rocks that touch at a corner", () => {
-        const {grid} = levelOf([
+        const {grid} = levelOf(enclosed([
             "..#",
             ".#.",
             "#..",
-        ]);
+        ]));
         expect(walked(grid, 0.5, 0.5, 2.5, 2.5)).toBeUndefined();
     });
 
     test("a wide unit takes the wide opening, a small one the near one", () => {
-        const {grid} = levelOf([
+        const {grid} = levelOf(enclosed([
             "...#.....",
             "...#.....",
             ".........",
@@ -109,46 +117,45 @@ describe("paths over tiles", () => {
             ".........",
             ".........",
             ".........",
-        ]);
+        ]));
         const deepest = (radius: number): number => Math.max(...walked(grid, 1.5, 2.5, 6.5, 2.5, radius)!.map(({y}) => y));
         expect([deepest(SMALL_RADIUS), deepest(1.2) > 6]).toEqual([2.5, true]);
     });
 
     test("a unit passes an opening it just fits, wherever the cells of the grid lie", () => {
-        const {grid} = levelOf([
+        const {grid} = levelOf(enclosed([
             "...#...",
             ".......",
             "...#...",
-        ], {cellUnits: 0.5});
+        ]), {cellUnits: 0.5});
         expect([walked(grid, 1.25, 2.25, 5.75, 0.75, 0.49) !== undefined, walked(grid, 1.25, 1.75, 5.75, 1.25, 0.6)]).toEqual([true, undefined]);
     });
 
     test("mud is walked round while the way round costs less", () => {
-        const rows = [".......", "..mmm..", ".......", "#######"], {grid, map} = levelOf(rows);
+        const rows = [".......", "..mmm..", ".......", "#######"], {grid} = levelOf(rows);
         expect(walked(grid, 0.5, 1.5, 6.5, 1.5)!.some(({y}) => y !== 1.5)).toBe(true);
-        map.rows = ["#######", "..mmm..", "#######"];
-        const {grid: narrow} = levelOf(map.rows);
-        expect(walked(narrow, 0.5, 1.5, 6.5, 1.5)!.every(({y}) => y === 1.5)).toBe(true);
+        const {grid: narrow} = levelOf(["#########", "#..mmm..#", "#########"]);
+        expect(walked(narrow, 1.5, 1.5, 7.5, 1.5)!.every(({y}) => y === 1.5)).toBe(true);
     });
 
     test("a grid whose tiles changed in play answers like one built from the changed tiles", () => {
-        const dice = new Dice(5), columns = 24, rows = 18, {world, map, grid} = levelOf(randomRows(dice, columns, rows)), spot = (count: number): number => dice.below(count) + 0.5;
+        const dice = new Dice(5), columns = 24, rows = 18, {world, map, grid} = levelOf(randomRows(dice, columns, rows), {cellsPerStep: PLENTY_OF_CELLS}), spot = (count: number): number => dice.below(count) + 0.5;
         for (let round = 0; round < 60; round++) {
             const targetX = spot(columns), targetY = spot(rows), asks = Array.from({length: 6}, () => [spot(columns), spot(rows), dice.pick([SMALL_RADIUS, 0.9])] as const);
             for (const [x, y, radius] of asks) walked(grid, x, y, targetX, targetY, radius);
             map.change(Array.from({length: 3}, () => ({cell: map.cellIn(dice.below(columns), dice.below(rows)), tile: dice.pick([undefined, "rock", "mud"])})));
             runTicks(world, 1);
-            const {grid: fresh} = levelOf(map.rows);
+            const {grid: fresh} = levelOf(tileRows(map, columns, rows), {cellsPerStep: PLENTY_OF_CELLS});
             for (const [x, y, radius] of asks) expect(walked(grid, x, y, targetX, targetY, radius)).toEqual(walked(fresh, x, y, targetX, targetY, radius));
         }
     });
 
     test("a grid follows its map when only the size of the tiles changes", () => {
         const {world, map, grid} = levelOf(["....", ".#..", "...."]), image = SpriteImage.solid(1, 1, Color.BLACK);
-        expect(walked(grid, 0.5, 0.5, 7.5, 0.5)).toBeUndefined();
+        expect(walked(grid, 0.5, 0.5, 40.5, 0.5)).toBeUndefined();
         Object.assign(map.tileSet!, {image, tileWidthPx: 2, tileHeightPx: 2});
         runTicks(world, 1);
-        expect(walked(grid, 0.5, 0.5, 7.5, 0.5)).toEqual([{x: 7.5, y: 0.5}]);
+        expect(walked(grid, 0.5, 0.5, 40.5, 0.5)).toEqual([{x: 40.5, y: 0.5}]);
         expect(walked(grid, 1, 3, 5, 3)!.length > 1).toBe(true);
     });
 
@@ -230,11 +237,11 @@ describe("PathFollower", () => {
 
     test("waits where it is while the scene has no map to read, and goes once it has one", () => {
         const rows = ["....", ".##.", "...."], arrivals: Readonly<Record<string, (world: World, map: TileMap | undefined) => void>> = {
-            "no map": world => void world.entityManager.createEntity("late map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), rows}), new LocalPosition(), new LocalToWorld()]),
+            "no map": world => void world.entityManager.createEntity("late map", [Object.assign(new TileMap(), {tileSet: tileSetOf(), areas: [tileArea(rows)]}), new LocalPosition(), new LocalToWorld()]),
             "a map without its tile set": (_, map) => void Object.assign(map!, {tileSet: tileSetOf()}),
-            "an empty map": (_, map) => void Object.assign(map!, {rows}),
+            "an empty map": (_, map) => void Object.assign(map!, {areas: [tileArea(rows)]}),
         };
-        const starts: Readonly<Record<string, TileMap | undefined>> = {"no map": undefined, "a map without its tile set": Object.assign(new TileMap(), {rows}), "an empty map": Object.assign(new TileMap(), {tileSet: tileSetOf()})};
+        const starts: Readonly<Record<string, TileMap | undefined>> = {"no map": undefined, "a map without its tile set": Object.assign(new TileMap(), {areas: [tileArea(rows)]}), "an empty map": Object.assign(new TileMap(), {tileSet: tileSetOf()})};
         for (const [name, arrive] of Object.entries(arrivals)) {
             const world = pathWorld(), start = starts[name], places = [new LocalPosition(), new LocalToWorld()];
             const entity = world.entityManager.createEntity("grid", [new PathTiles(), new PathGrid(), ...places, ...(start === undefined ? [] : [start])]), unit = follower(world, 0.5, 1.5);
@@ -251,7 +258,7 @@ describe("PathFollower", () => {
         const dice = new Dice(3), {world, map} = levelOf(randomRows(dice, 48, 48), {cellsPerStep: 500}), units = Array.from({length: 120}, () => follower(world, dice.below(480) / 10, dice.below(480) / 10, dice.pick([0.3, 0.45])));
         units.forEach((unit, k) => followerOf(world, unit).goTo(k % 3 === 0 ? 20.25 : 30.5, 24.75));
         for (let round = 0; round < 20; round++) {
-            map.setTile(dice.below(48 * 48), dice.pick([undefined, "rock"]));
+            map.setTile(map.cellIn(dice.below(48), dice.below(48)), dice.pick([undefined, "rock"]));
             runTicks(world, 15);
         }
         expect(units.flatMap(unit => placeOf(world, unit)).reduce((sum, value, k) => sum + value * (k + 1), 0)).toBe(PLACES_AFTER_FIVE_SECONDS);
@@ -260,7 +267,7 @@ describe("PathFollower", () => {
     test("a map that begins left of and above its entity is walked around where it is drawn, and growing it to the left moves no wall", () => {
         const rows = [".....", ".###.", "....."], {world, map, grid} = levelOf(rows), moved = levelOf(rows);
         const direct = walked(grid, 0.5, 1.5, 4.5, 1.5)!;
-        Object.assign(moved.map, {firstColumn: -10, firstRow: -20});
+        moved.map.areas = [tileArea(rows, -10, -20)];
         runTicks(moved.world, 1);
         const shifted = walked(moved.grid, -9.5, -18.5, -5.5, -18.5)!;
         expect(shifted.length).toBe(direct.length);
@@ -268,8 +275,18 @@ describe("PathFollower", () => {
             expect(x + 10).toBeCloseTo(direct[step].x, 5);
             expect(y + 20).toBeCloseTo(direct[step].y, 5);
         });
-        resizeTileMap(map, {firstColumn: -3, firstRow: 0, columns: 8, rows: 3});
+        map.setTile(map.cellIn(-9, 1), "rock");
         runTicks(world, 1);
         expect(walked(grid, 0.5, 1.5, 4.5, 1.5)).toEqual(direct);
+    });
+
+    test("tiles too far apart for a grid of this size find no way, and do again when the far one is gone", () => {
+        const {world, map, grid} = levelOf([".....", ".###.", "....."]), before = walked(grid, 0.5, 1.5, 4.5, 1.5);
+        map.setTile(map.cellIn(90_000, 90_000), "rock");
+        runTicks(world, 3);
+        expect(walked(grid, 0.5, 1.5, 4.5, 1.5)).toBeUndefined();
+        map.setTile(map.cellIn(90_000, 90_000), undefined);
+        runTicks(world, 1);
+        expect(walked(grid, 0.5, 1.5, 4.5, 1.5)).toEqual(before);
     });
 });

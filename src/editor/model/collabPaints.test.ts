@@ -1,9 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {areApart, paintDiffsOf, splitPaint} from "./collabPaints";
+import type {SceneFieldValues} from "../../engine/scene/sceneDocument";
 import type {CollabOperation, CollabPaintTiles} from "../project/collabProtocol";
 
 const PATH = "scenes/level.scene.json";
 const MAP = 7, OTHER_MAP = 8;
+
+function mapOf(rows: string[]): SceneFieldValues {
+    return {areas: [{column: 0, row: 0, rows}]};
+}
 
 function painted(target: number, column: number, length: number, more: Partial<CollabPaintTiles> = {}): CollabPaintTiles {
     return {kind: "paintTiles", target, runs: [{column, row: 0, length, letter: "x"}], ...more};
@@ -14,14 +19,12 @@ function apart(remote: CollabOperation, own: CollabOperation, back?: CollabOpera
 }
 
 describe("strokes that cross", () => {
-    test("they may be applied in any order only if they share no tile and the own one left the size alone", () => {
-        const size = {firstColumn: 0, firstRow: 0, columns: 1, rows: 1};
+    test("they may be applied in any order only if they share no tile", () => {
         expect([apart(painted(MAP, 0, 3), painted(MAP, 3, 2)), apart(painted(MAP, 0, 4), painted(MAP, 3, 2)), apart(painted(MAP, 0, 4), painted(OTHER_MAP, 3, 2))]).toEqual([true, false, true]);
-        expect([apart(painted(MAP, 0, 1, {size}), painted(MAP, 3, 2)), apart(painted(MAP, 0, 1), painted(MAP, 3, 2), painted(MAP, 3, 2, {size}))]).toEqual([false, false]);
     });
 
     test("a stroke and a new text of the same map are never apart, and other fields don't matter", () => {
-        const rows: CollabOperation = {kind: "setFields", edits: [{target: MAP, typeName: "TileMap", key: "rows", value: []}]};
+        const rows: CollabOperation = {kind: "setFields", edits: [{target: MAP, typeName: "TileMap", key: "areas", value: []}]};
         const moved: CollabOperation = {kind: "setFields", edits: [{target: MAP, typeName: "LocalPosition", key: "xyz", value: [1, 2, 3]}]};
         expect([apart(rows, painted(MAP, 0, 1)), apart(painted(MAP, 0, 1), rows), apart(rows, rows), apart(moved, painted(MAP, 0, 1))]).toEqual([false, false, false, true]);
     });
@@ -29,9 +32,9 @@ describe("strokes that cross", () => {
 
 describe("unsaved tiles", () => {
     test("two saved maps differ by the tiles between them, wherever each begins", () => {
-        const diff = paintDiffsOf(MAP, {rows: ["ab", "cd"]}, {rows: [".ab", ".cx"], firstColumn: -1, firstRow: 0})![0];
-        expect(diff.op).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "x"}], size: {firstColumn: -1, firstRow: 0, columns: 3, rows: 2}});
-        expect(diff.inverse[0]).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "d"}], size: {firstColumn: 0, firstRow: 0, columns: 2, rows: 2}});
+        const diff = paintDiffsOf(MAP, {areas: [{column: 0, row: 0, rows: ["ab", "cd"]}]}, {areas: [{column: -1, row: 0, rows: [".ab", ".cx"]}]})![0];
+        expect(diff.op).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "x"}]});
+        expect(diff.inverse[0]).toEqual({kind: "paintTiles", target: MAP, runs: [{column: 1, row: 1, length: 1, letter: "d"}]});
     });
 
     test("only the tiles somebody else has painted since are given up", () => {
@@ -41,8 +44,8 @@ describe("unsaved tiles", () => {
     });
 
     test("very many changed tiles are told in pieces that put the map back in reverse order, and a whole new text is told when there are more", () => {
-        const rows = (pairs: number, letter: string): string[] => Array.from({length: pairs}, () => `.${letter}.${letter}`), pieces = paintDiffsOf(MAP, {rows: rows(100_000, ".")}, {rows: rows(100_000, "x")})!;
-        expect([pieces.length, pieces.flatMap(({op}) => op.size ?? []).length, pieces[0].inverse[0].size, pieces.at(-1)!.op.size !== undefined]).toEqual([10, 1, {firstColumn: 0, firstRow: 0, columns: 4, rows: 100_000}, true]);
-        expect(paintDiffsOf(MAP, {rows: rows(200_001, ".")}, {rows: rows(200_001, "x")})).toBeUndefined();
+        const rows = (pairs: number, letter: string): string[] => Array.from({length: pairs}, () => `.${letter}.${letter}`), pieces = paintDiffsOf(MAP, mapOf(rows(100_000, "#")), mapOf(rows(100_000, "x")))!;
+        expect([pieces.length, pieces.every(({op, inverse: [back]}) => op.runs.length === back.runs.length && op.runs.length <= 20_000)]).toEqual([10, true]);
+        expect(paintDiffsOf(MAP, mapOf(rows(200_001, "#")), mapOf(rows(200_001, "x")))).toBeUndefined();
     });
 });

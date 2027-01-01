@@ -15,6 +15,7 @@ import {Vec} from "../math/types/vec";
 import {describe, expect, test} from "../testing/harness";
 import {casterIn, newWorldWithRigidBodies, runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {LocalPosition, LocalRotation, LocalToWorld} from "../translation";
+import {tileArea} from "./tileArea";
 import {TileCollider} from "./tileCollider";
 import {TILE_COLLIDER_SYSTEMS} from "./tileColliderGatherSystem";
 import {TileMap} from "./tileMap";
@@ -49,7 +50,7 @@ function levelOf(rows: string[], gravityY: number): Level {
     const world = newWorldWithRigidBodies(undefined, settings => Object.assign(settings, {ignoreZ: true, gravityUnitsPerSecondSquared: Vec.alloc3(0, gravityY)}));
     createSystems(world, [...CAPSULE_COLLIDER_SYSTEMS, ...TILE_COLLIDER_SYSTEMS, TileMapSystem]);
     const tileSet = Object.assign(new TileSet(), {tiles: [Object.assign(new TileKind(), {letter: "#", name: "rock", solid: true})]});
-    const body = Object.assign(new PhysicsBody(), {motionType: BodyMotionType.Static, friction: 0}), map = Object.assign(new TileMap(), {tileSet, rows});
+    const body = Object.assign(new PhysicsBody(), {motionType: BodyMotionType.Static, friction: 0}), map = Object.assign(new TileMap(), {tileSet, areas: [tileArea(rows)]});
     const entity = world.entityManager.createEntity("level", [map, new TileCollider(), body, new LocalPosition(), new LocalToWorld()]);
     return {world, map: world.entityManager.getComponent<TileMap>(entity, TileMap)!};
 }
@@ -112,9 +113,9 @@ describe("TileCollider", () => {
         expect([found[3].length, found[4].length]).toEqual([3, 3]);
     });
 
-    test("the floor of a map that begins left of and above its entity holds a body where it is drawn", () => {
+    test("a floor left of and above its entity holds a body where it is drawn", () => {
         const {world, map} = levelOf(ROOM, GRAVITY);
-        Object.assign(map, {firstColumn: -20, firstRow: -10});
+        map.areas = [tileArea(ROOM, -20, -10)];
         const ball = drop(world, "ball", -15, -8), missing = drop(world, "ball", 2, 0);
         runTicks(world, TWO_SECONDS);
         expect(positionOf(world, ball).y).toBeCloseTo(FLOOR_Y - 10 - RADIUS, 1);

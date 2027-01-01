@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
-import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
-import {MOST_TILES_GROWN_TO} from "../../engine/tileMaps/tilePainting";
+import {EMPTY_LETTER} from "../../engine/tileMaps/tilePiece";
+import {MOST_TILES_PER_STROKE, paintedTileCount} from "../../engine/tileMaps/tilePainting";
 import {tilesInRectangle, tilesOnLine} from "../../engine/tileMaps/tileSpans";
 import type {TileRun} from "../../engine/tileMaps/tilePainting";
 import type {TilePlace, TileSpan} from "../../engine/tileMaps/tileSpans";
@@ -9,7 +9,7 @@ import type {PaintMode} from "./tilePaint";
 import {MOST_RUNS_PER_STROKE} from "./tilePieces";
 
 export const NO_TILE_CHOSEN = "This tile set has no tiles to paint with; add some to it in Data Assets";
-export const MAP_LIMIT_REACHED = `The tile map did not grow further: a stroke can enlarge a map to at most ${MOST_TILES_GROWN_TO.toLocaleString("en")} tiles`;
+export const STROKE_TOO_LARGE = `That is too large for one stroke, which can paint at most ${MOST_TILES_PER_STROKE.toLocaleString("en")} tiles. Paint a smaller part at a time`;
 
 export const STROKE_TOO_SCATTERED = `Too many separate pieces of the tile map would change: at most ${MOST_RUNS_PER_STROKE.toLocaleString("en")} can in one stroke. Paint a smaller part at a time`;
 
@@ -24,8 +24,9 @@ export class TileStroke {
     private _last: TilePlace;
     private _isSending = false;
     private _isFinished = false;
-    private _reachedLimit = false;
     private _replaced = 0;
+    private _painted = 0;
+    private _isToldTooLarge = false;
 
     private constructor(private readonly workspace: EditorWorkspace, public readonly entity: Entity, private readonly mode: PaintMode, private readonly letter: string, private readonly start: TilePlace) {
         this._last = start;
@@ -64,10 +65,11 @@ export class TileStroke {
         const {entity, workspace, start} = this;
         this._isSending = true;
         try {
-            const {letter, spans} = await workspace.request({op: "getConnectedTiles", entity, ...start});
+            const {letter, spans, isTooLarge} = await workspace.request({op: "getConnectedTiles", entity, ...start});
             this._isSending = false;
+            if (isTooLarge) this.tellTooLarge();
             if (letter !== this.letter && spans.length > 0) this.paint(spans);
-            else if (this._isFinished) this.end();
+            if (!this._isSending && this._isFinished) this.end();
         } catch (error) {
             this._isSending = false;
             workspace.reportError(error);
@@ -76,7 +78,13 @@ export class TileStroke {
     }
 
     private paint(spans: readonly TileSpan[]): void {
-        for (const span of spans) this._waiting.push({...span, letter: this.letter});
+        const runs = spans.map(span => ({...span, letter: this.letter})), tiles = paintedTileCount(runs);
+        if (this._painted + tiles > MOST_TILES_PER_STROKE) {
+            this.tellTooLarge();
+            return;
+        }
+        this._painted += tiles;
+        for (const run of runs) this._waiting.push(run);
         if (!this._isSending) void this.send();
     }
 
@@ -86,13 +94,14 @@ export class TileStroke {
             const painted = await this.workspace.paintTiles({entity: this.entity, runs: this._waiting.splice(0), mostReplaced: MOST_RUNS_PER_STROKE - this._replaced}, LABELS[this.mode], this._key);
             this._replaced += painted?.replaced.length ?? 0;
             if (painted?.isRefused === true) this.workspace.notice("warn", STROKE_TOO_SCATTERED);
-            if (painted?.reachedLimit === true && !this._reachedLimit) {
-                this._reachedLimit = true;
-                this.workspace.notice("warn", MAP_LIMIT_REACHED);
-            }
         }
         this._isSending = false;
         if (this._isFinished) this.end();
+    }
+
+    private tellTooLarge(): void {
+        if (!this._isToldTooLarge) this.workspace.notice("warn", STROKE_TOO_LARGE);
+        this._isToldTooLarge = true;
     }
 
     private end(): void {

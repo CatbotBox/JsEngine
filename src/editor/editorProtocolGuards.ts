@@ -1,7 +1,7 @@
 import type {Entity} from "../engine/core";
 import {FIRST_SCENE_ENTITY_ID} from "../engine/scene/sceneDocument";
 import {isSceneViewId} from "./project/dockPanelIds";
-import {isTilePlace, isTileRectangle, isTileRunList} from "./project/tileRunGuards";
+import {isTilePlace, isTileRunList} from "./project/tileRunGuards";
 import {
     EDITOR_CONSOLE_LEVELS,
     EDITOR_MESSAGE_TYPE,
@@ -178,7 +178,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "setFields":
             return Array.isArray(value.edits) && value.edits.every(isFieldEdit);
         case "paintTiles":
-            return isEntityHandle(value.entity) && isTileRunList(value.runs) && isAbsentOr(value.size, isTileRectangle) && isAbsentOr(value.mostReplaced, isWholeNumber);
+            return isEntityHandle(value.entity) && isTileRunList(value.runs) && isAbsentOr(value.mostReplaced, isWholeNumber);
         case "getConnectedTiles":
             return isEntityHandle(value.entity) && isTilePlace(value);
         case "getTilePalette":

@@ -1,80 +1,86 @@
 import {Component} from "../core/component";
 import {LocalToWorld} from "../translation/localToWorld";
+import {tileArea} from "./tileArea";
+import type {TileArea} from "./tileArea";
+import {cellOf, columnOfCell, EMPTY_LETTER, EMPTY_PIECE_ROW, isInWorld, PIECE_TILES, pieceAlong, rowOfCell, TilePiece} from "./tilePiece";
+import {NO_RECTANGLE, rectangleAround} from "./tileRectangle";
+import type {TileRectangle} from "./tileRectangle";
 import type {TileKind, TileSet} from "./tileSet";
 
 export const NO_CELL = -1;
-export const CHUNK_TILES = 16;
 
-export const EMPTY_LETTER = ".";
+const AREA_PIECES = 32;
 const NOWHERE = 0;
 const NO_VERSION = 0;
+const ONE_TILE = 1;
 const NEIGHBOUR_TILES = 1;
-const FIRST_NUMBER = 0;
 
 export interface TileChange {
     readonly cell: number;
     readonly tile: string | undefined;
 }
 
-export interface LetterChange {
-    readonly cell: number;
-    readonly letter: string;
-}
-
 export class TileMap extends Component {
     static override readonly requires = [LocalToWorld];
 
     public tileSet: TileSet | undefined;
-    public firstColumn = FIRST_NUMBER;
-    public firstRow = FIRST_NUMBER;
     public leftUnits = NOWHERE;
     public topUnits = NOWHERE;
-    private _letters: string[] = [];
-    private _columns = 0;
+    private _pieces = new Map<number, TilePiece>();
     private _version = NO_VERSION;
-    private _chunkVersions = new Uint32Array(0);
-    private _rowsOrUndefined: string[] | undefined;
+    private _replacedVersion = NO_VERSION;
+    private _latest: TilePiece | undefined;
+    private _areas: TileArea[] | undefined;
+    private _extent: TileRectangle | undefined;
 
-    public get rows(): string[] {
-        return this._rowsOrUndefined ??= Array.from({length: this.rowCount}, (_, row) => this._letters.slice(row * this._columns, (row + 1) * this._columns).join(""));
+    public get areas(): TileArea[] {
+        return this._areas ??= this.writtenAreas();
     }
 
-    public set rows(rows: string[]) {
-        const letters = rows.map(row => [...row]);
-        this._columns = letters.reduce((longest, row) => Math.max(longest, row.length), 0);
-        this._letters = letters.flatMap(row => Array.from({length: this._columns}, (_, column) => row[column] ?? EMPTY_LETTER));
-        this._rowsOrUndefined = [...rows];
-        this._version++;
-        this._chunkVersions = new Uint32Array(this.chunkColumns * this.chunkRows).fill(this._version);
+    public set areas(areas: TileArea[]) {
+        this._pieces = new Map();
+        this._latest = undefined;
+        this._replacedVersion = ++this._version;
+        for (const {column, row, rows} of areas) rows.forEach((text, y) => [...text].forEach((letter, x) => {
+            if (letter !== EMPTY_LETTER && isInWorld(column + x, row + y)) this.write(column + x, row + y, letter);
+        }));
+        for (const piece of this._pieces.values()) piece.version = this._version;
+        this.forgetShape();
     }
 
-    public get columns(): number {
-        return this._columns;
+    public get pieces(): Iterable<TilePiece> {
+        return this._pieces.values();
     }
 
-    public get rowCount(): number {
-        return this._columns === 0 ? 0 : this._letters.length / this._columns;
-    }
-
-    public get chunkColumns(): number {
-        return Math.ceil(this._columns / CHUNK_TILES);
-    }
-
-    public get chunkRows(): number {
-        return Math.ceil(this.rowCount / CHUNK_TILES);
+    public get pieceCount(): number {
+        return this._pieces.size;
     }
 
     public get version(): number {
         return this._version;
     }
 
-    public chunkVersion(chunk: number): number {
-        return this._chunkVersions[chunk];
+    public get replacedVersion(): number {
+        return this._replacedVersion;
+    }
+
+    public get extent(): TileRectangle {
+        if (this._extent !== undefined) return this._extent;
+        let extent = NO_RECTANGLE;
+        for (const piece of this._pieces.values()) if (!piece.isEmpty) extent = rectangleAround(extent, piece.extent);
+        return this._extent = extent;
+    }
+
+    public pieceIn(pieceColumn: number, pieceRow: number): TilePiece | undefined {
+        const latest = this._latest;
+        if (latest?.column === pieceColumn && latest.row === pieceRow) return latest;
+        const piece = this._pieces.get(cellOf(pieceColumn, pieceRow));
+        if (piece !== undefined) this._latest = piece;
+        return piece;
     }
 
     public cellIn(column: number, row: number): number {
-        const x = column - this.firstColumn, y = row - this.firstRow;
-        return x >= 0 && y >= 0 && x < this._columns && y < this.rowCount ? y * this._columns + x : NO_CELL;
+        return isInWorld(column, row) ? cellOf(column, row) : NO_CELL;
     }
 
     public cellAt(xUnits: number, yUnits: number): number {
@@ -83,13 +89,18 @@ export class TileMap extends Component {
         return this.cellIn(Math.floor((xUnits - this.leftUnits) / tileSet.tileWidthUnits), Math.floor((yUnits - this.topUnits) / tileSet.tileHeightUnits));
     }
 
-    public tileAt(cell: number): TileKind | undefined {
-        const letter = this._letters[cell];
-        return letter === undefined ? undefined : this.tileSet?.kindWithLetter(letter);
+    public letterIn(column: number, row: number): string {
+        const pieceColumn = pieceAlong(column), pieceRow = pieceAlong(row);
+        return this.pieceIn(pieceColumn, pieceRow)?.letterAt(column - pieceColumn * PIECE_TILES, row - pieceRow * PIECE_TILES) ?? EMPTY_LETTER;
     }
 
-    public letterAt(cell: number): string {
-        return this._letters[cell] ?? EMPTY_LETTER;
+    public tileIn(column: number, row: number): TileKind | undefined {
+        const letter = this.letterIn(column, row);
+        return letter === EMPTY_LETTER ? undefined : this.tileSet?.kindWithLetter(letter);
+    }
+
+    public tileAt(cell: number): TileKind | undefined {
+        return cell === NO_CELL ? undefined : this.tileIn(columnOfCell(cell), rowOfCell(cell));
     }
 
     public setTile(cell: number, tile: string | undefined): void {
@@ -97,19 +108,61 @@ export class TileMap extends Component {
     }
 
     public change(changes: readonly TileChange[]): readonly TileChange[] {
-        const letters = changes.map(({cell, tile}) => ({cell, letter: this.letterOf(tile)})), before = changes.map(({cell}) => ({cell, tile: this.tileAt(cell)?.name}));
-        this.putLetters(letters);
+        const letters = changes.map(({tile}) => this.letterOf(tile)), before = changes.map(({cell}) => ({cell, tile: this.tileAt(cell)?.name}));
+        changes.forEach(({cell}, index) => {
+            if (cell !== NO_CELL) this.putRun(columnOfCell(cell), rowOfCell(cell), ONE_TILE, letters[index]);
+        });
         return before.reverse();
     }
 
-    public putLetters(changes: readonly LetterChange[]): void {
+    public putRun(column: number, row: number, length: number, letter: string): void {
         this._version++;
-        this._rowsOrUndefined = undefined;
-        for (const {cell, letter} of changes) {
-            if (this._letters[cell] === undefined) continue;
-            this._letters[cell] = letter;
-            this.markAround(cell % this._columns, Math.floor(cell / this._columns));
+        this.forgetShape();
+        for (let at = column; at < column + length; at++) this.write(at, row, letter);
+        for (let pieceRow = pieceAlong(row - NEIGHBOUR_TILES); pieceRow <= pieceAlong(row + NEIGHBOUR_TILES); pieceRow++) {
+            for (let pieceColumn = pieceAlong(column - NEIGHBOUR_TILES); pieceColumn <= pieceAlong(column + length); pieceColumn++) {
+                const piece = this.pieceIn(pieceColumn, pieceRow);
+                if (piece !== undefined) piece.version = this._version;
+            }
         }
+    }
+
+    private write(column: number, row: number, letter: string): void {
+        const pieceColumn = pieceAlong(column), pieceRow = pieceAlong(row);
+        let piece = this.pieceIn(pieceColumn, pieceRow);
+        if (piece === undefined) {
+            if (letter === EMPTY_LETTER) return;
+            this._pieces.set(cellOf(pieceColumn, pieceRow), piece = this._latest = new TilePiece(pieceColumn, pieceRow));
+        }
+        piece.put(column - pieceColumn * PIECE_TILES, row - pieceRow * PIECE_TILES, letter);
+    }
+
+    private forgetShape(): void {
+        this._areas = undefined;
+        this._extent = undefined;
+    }
+
+    private writtenAreas(): TileArea[] {
+        const extents = new Map<number, TileRectangle>();
+        for (const piece of this._pieces.values()) {
+            if (piece.isEmpty) continue;
+            const area = cellOf(Math.floor(piece.column / AREA_PIECES), Math.floor(piece.row / AREA_PIECES));
+            extents.set(area, rectangleAround(extents.get(area) ?? NO_RECTANGLE, piece.extent));
+        }
+        return [...extents].sort(([a], [b]) => a - b).map(([, {firstColumn, firstRow, columns, rows}]) => tileArea(
+            Array.from({length: rows}, (_, y) => this.textOf(firstColumn, firstRow + y, columns)), firstColumn, firstRow));
+    }
+
+    private textOf(firstColumn: number, row: number, columns: number): string {
+        const pieceRow = pieceAlong(row), y = row - pieceRow * PIECE_TILES, endColumn = firstColumn + columns;
+        let text = "";
+        for (let pieceColumn = pieceAlong(firstColumn); pieceColumn * PIECE_TILES < endColumn; pieceColumn++) {
+            const start = pieceColumn * PIECE_TILES, from = Math.max(0, firstColumn - start), to = Math.min(PIECE_TILES, endColumn - start);
+            text += this.pieceIn(pieceColumn, pieceRow)?.rowText(y, from, to) ?? EMPTY_PIECE_ROW.slice(from, to);
+        }
+        let end = text.length;
+        while (text[end - 1] === EMPTY_LETTER) end--;
+        return text.slice(0, end);
     }
 
     private letterOf(tile: string | undefined): string {
@@ -117,14 +170,5 @@ export class TileMap extends Component {
         const kind = this.tileSet?.kindNamed(tile);
         if (kind === undefined) throw new Error(`TileMap: its tile set has no tile "${tile}"`);
         return kind.letter;
-    }
-
-    private markAround(x: number, y: number): void {
-        const lastX = Math.min(this._columns - 1, x + NEIGHBOUR_TILES), lastY = Math.min(this.rowCount - 1, y + NEIGHBOUR_TILES);
-        for (let row = Math.max(0, y - NEIGHBOUR_TILES); row <= lastY; row++) {
-            for (let column = Math.max(0, x - NEIGHBOUR_TILES); column <= lastX; column++) {
-                this._chunkVersions[Math.floor(row / CHUNK_TILES) * this.chunkColumns + Math.floor(column / CHUNK_TILES)] = this._version;
-            }
-        }
     }
 }

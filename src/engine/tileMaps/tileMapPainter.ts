@@ -6,9 +6,11 @@ import type {CrowdPainter, CrowdSource, CrowdSprite} from "../rendering/2d/sprit
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {WorldViewRect} from "../rendering/screenUnits";
 import {LocalToWorld} from "../translation/localToWorld";
-import {CHUNK_TILES, TileMap} from "./tileMap";
+import {TileMap} from "./tileMap";
+import {PIECE_TILES} from "./tilePiece";
+import type {TilePiece} from "./tilePiece";
 import {TilePictures} from "./tilePictures";
-import type {ChunkPicture} from "./tilePictures";
+import type {PiecePicture} from "./tilePictures";
 import type {TileKind, TileSet} from "./tileSet";
 
 const ONE_PX = 1;
@@ -20,14 +22,14 @@ class TileSprite extends Sprite implements CrowdSprite {
     public heightPx = 0;
 }
 
-interface ShownChunk {
-    readonly picture: ChunkPicture;
+interface ShownPiece {
+    readonly picture: PiecePicture;
     readonly sprite: TileSprite;
     seenFrame: number;
 }
 
 class ShownMap {
-    public readonly chunks = new Map<number, ShownChunk>();
+    public readonly pieces = new Map<TilePiece, ShownPiece>();
     public readonly tileSprites: TileSprite[] = [];
 
     public constructor(private readonly tileSet: TileSet, private readonly tiles: readonly TileKind[], public readonly pictures: TilePictures) {
@@ -58,39 +60,48 @@ export class TileMapPainter implements CrowdSource {
         this.maps.stream(MAP_ROWS).forEach(({map: shownMap, localToWorld: {position}}) => {
             const map = shownMap as TileMap, {tileSet} = map;
             if (tileSet?.image === undefined) return;
-            const left = Vec.x(position) + map.firstColumn * tileSet.tileWidthUnits, top = Vec.y(position) + map.firstRow * tileSet.tileHeightUnits;
-            this.paintMap(map, tileSet, tileSet.image, left - view.xMin, top - view.yMin, Vec.z(position));
+            this.paintMap(map, tileSet, tileSet.image, Vec.x(position) - view.xMin, Vec.y(position) - view.yMin, Vec.z(position));
         });
     }
 
     private paintMap(map: TileMap, tileSet: TileSet, image: SpriteImage, left: number, top: number, depth: number): void {
         let shown = this._shown.get(map);
         if (shown === undefined || !shown.shows(tileSet)) this._shown.set(map, shown = new ShownMap(tileSet, tileSet.tiles, new TilePictures(tileSet, image)));
-        const chunkWidth = tileSet.tileWidthUnits * CHUNK_TILES, chunkHeight = tileSet.tileHeightUnits * CHUNK_TILES, view = this._view;
-        const lastColumn = Math.min(map.chunkColumns - 1, Math.floor((view.widthUnits - left) / chunkWidth)), lastRow = Math.min(map.chunkRows - 1, Math.floor((view.heightUnits - top) / chunkHeight));
+        const pieceWidth = tileSet.tileWidthUnits * PIECE_TILES, pieceHeight = tileSet.tileHeightUnits * PIECE_TILES;
         this._tileSpritesUsed = 0;
-        for (let row = Math.max(0, Math.floor(-top / chunkHeight)); row <= lastRow; row++) {
-            for (let column = Math.max(0, Math.floor(-left / chunkWidth)); column <= lastColumn; column++) {
-                const {picture, sprite} = this.chunkIn(map, shown, column, row);
-                this.paint(sprite, picture.image, left + column * chunkWidth, top + row * chunkHeight, depth);
-                for (const {column: tileColumn, row: tileRow, kind, firstCell} of picture.animated) {
-                    const frame = Math.floor(this._playedMs / kind.frameMs) % kind.frames;
-                    this.paint(this.nextTileSprite(shown), shown.pictures.pictureOf(firstCell + frame), left + tileColumn * tileSet.tileWidthUnits, top + tileRow * tileSet.tileHeightUnits, depth);
-                }
+        for (const piece of this.piecesInView(map, left, top, pieceWidth, pieceHeight)) {
+            const {picture, sprite} = this.shownPiece(map, shown, piece);
+            this.paint(sprite, picture.image, left + piece.column * pieceWidth, top + piece.row * pieceHeight, depth);
+            for (const {column, row, kind, firstCell} of picture.animated) {
+                const frame = Math.floor(this._playedMs / kind.frameMs) % kind.frames;
+                this.paint(this.nextTileSprite(shown), shown.pictures.pictureOf(firstCell + frame), left + column * tileSet.tileWidthUnits, top + row * tileSet.tileHeightUnits, depth);
             }
         }
         this.forgetUnseen(shown);
     }
 
-    private chunkIn(map: TileMap, shown: ShownMap, column: number, row: number): ShownChunk {
-        const index = row * map.chunkColumns + column, seenFrame = this.world.time.frameCount;
-        let chunk = shown.chunks.get(index);
-        if (chunk === undefined || chunk.picture.version !== map.chunkVersion(index)) {
-            chunk = {picture: shown.pictures.chunkOf(map, column, row), sprite: new TileSprite(), seenFrame};
-            shown.chunks.set(index, chunk);
+    private piecesInView(map: TileMap, left: number, top: number, pieceWidth: number, pieceHeight: number): TilePiece[] {
+        const view = this._view, firstColumn = Math.floor(-left / pieceWidth), lastColumn = Math.floor((view.widthUnits - left) / pieceWidth);
+        const firstRow = Math.floor(-top / pieceHeight), lastRow = Math.floor((view.heightUnits - top) / pieceHeight), inView: TilePiece[] = [];
+        if ((lastColumn - firstColumn + 1) * (lastRow - firstRow + 1) > map.pieceCount) {
+            for (const piece of map.pieces) if (piece.column >= firstColumn && piece.column <= lastColumn && piece.row >= firstRow && piece.row <= lastRow) inView.push(piece);
+            return inView.sort((a, b) => a.row - b.row || a.column - b.column);
         }
-        chunk.seenFrame = seenFrame;
-        return chunk;
+        for (let row = firstRow; row <= lastRow; row++) {
+            for (let column = firstColumn; column <= lastColumn; column++) {
+                const piece = map.pieceIn(column, row);
+                if (piece !== undefined) inView.push(piece);
+            }
+        }
+        return inView;
+    }
+
+    private shownPiece(map: TileMap, {pieces, pictures}: ShownMap, piece: TilePiece): ShownPiece {
+        const seenFrame = this.world.time.frameCount;
+        let shown = pieces.get(piece);
+        if (shown === undefined || shown.picture.version !== piece.version) pieces.set(piece, shown = {picture: pictures.pieceOf(map, piece), sprite: new TileSprite(), seenFrame});
+        shown.seenFrame = seenFrame;
+        return shown;
     }
 
     private nextTileSprite({tileSprites}: ShownMap): TileSprite {
@@ -106,8 +117,8 @@ export class TileMapPainter implements CrowdSource {
         this._painter.drawObject(sprite, x, y, depth);
     }
 
-    private forgetUnseen({chunks}: ShownMap): void {
+    private forgetUnseen({pieces}: ShownMap): void {
         const oldest = this.world.time.frameCount - FRAMES_KEPT_UNSEEN;
-        for (const [index, {seenFrame}] of chunks) if (seenFrame < oldest) chunks.delete(index);
+        for (const [piece, {seenFrame}] of pieces) if (seenFrame < oldest) pieces.delete(piece);
     }
 }

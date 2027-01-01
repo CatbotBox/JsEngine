@@ -2,9 +2,9 @@ import type {Entity, World} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
 import {untrackedComponentOf} from "../../engine/scene";
 import {TileMap} from "../../engine/tileMaps/tileMap";
-import {paintTiles} from "../../engine/tileMaps/tilePainting";
+import {MOST_TILES_PER_STROKE, paintTiles} from "../../engine/tileMaps/tilePainting";
 import {sampleCellOf, TilePictures} from "../../engine/tileMaps/tilePictures";
-import {tileMapBounds, tileRectangleOf} from "../../engine/tileMaps/tileRectangle";
+import {tileMapBounds} from "../../engine/tileMaps/tileRectangle";
 import {connectedTiles} from "../../engine/tileMaps/tileSpans";
 import type {TileKind, TileSet} from "../../engine/tileMaps/tileSet";
 import type {SpriteImage} from "../../engine/rendering/2d/spriteImage";
@@ -45,14 +45,14 @@ export function hasTileAt(map: TileMap, [x, y]: EditorVec3, worldX: number, worl
     return tileSet !== undefined && map.tileAt(map.cellIn(Math.floor((worldX - x) / tileSet.tileWidthUnits), Math.floor((worldY - y) / tileSet.tileHeightUnits))) !== undefined;
 }
 
-export function paintTileMap(world: World, {entity, runs, size, mostReplaced}: PaintTilesRequest): PaintTilesResult {
+export function paintTileMap(world: World, {entity, runs, mostReplaced}: PaintTilesRequest): PaintTilesResult {
     requireTileMap(world, entity);
-    return paintTiles(world.entityManager.getComponent<TileMap>(entity, TileMap)!, runs, {size, mostReplaced});
+    return paintTiles(world.entityManager.getComponent<TileMap>(entity, TileMap)!, runs, mostReplaced);
 }
 
 export function connectedTilesIn(world: World, {entity, column, row}: GetConnectedTilesRequest): ConnectedTilesResult {
     const map = requireTileMap(world, entity);
-    return {letter: map.letterAt(map.cellIn(column, row)), spans: connectedTiles(map, {column, row})};
+    return connectedTiles(map, {column, row}, MOST_TILES_PER_STROKE);
 }
 
 export function tilePaletteOf(world: World, entity: Entity): TilePaletteResult {
@@ -77,7 +77,7 @@ export class EditorTileMaps {
     public infoOf(entity: Entity, [left, top]: EditorVec3): EditorTileMapInfo | undefined {
         const map = tileMapOn(this.world, entity), tileSet = map?.tileSet;
         if (map === undefined || tileSet === undefined) return undefined;
-        return {entity, left, top, tileWidth: tileSet.tileWidthUnits, tileHeight: tileSet.tileHeightUnits, size: tileRectangleOf(map), look: this.lookOf(tileSet)};
+        return {entity, left, top, tileWidth: tileSet.tileWidthUnits, tileHeight: tileSet.tileHeightUnits, look: this.lookOf(tileSet)};
     }
 
     private lookOf(tileSet: TileSet): number {

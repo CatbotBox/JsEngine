@@ -1,7 +1,9 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {tileRows} from "../../engine/testing/tileRows";
 import {nextTask} from "../../engine/testing/promises";
 import {PointerButton} from "../../engine/input/pointerButton";
-import {MOST_TILES_GROWN_TO} from "../../engine/tileMaps/tilePainting";
+import {tileArea} from "../../engine/tileMaps/tileArea";
+import {MOST_TILES_PER_STROKE} from "../../engine/tileMaps/tilePainting";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {CollabRole} from "../project/collabProtocol";
 import {editorSessionOf} from "./editorSession";
@@ -16,7 +18,7 @@ import {SceneViewController} from "./sceneViewController";
 import type {SceneViewModifiers} from "./sceneViewGestures";
 import {paintProblem, SELECT_TILE_MAP_REASON} from "./tilePaint";
 import type {PaintMode} from "./tilePaint";
-import {MAP_LIMIT_REACHED, NO_TILE_CHOSEN, STROKE_TOO_SCATTERED} from "./tileStroke";
+import {NO_TILE_CHOSEN, STROKE_TOO_LARGE, STROKE_TOO_SCATTERED} from "./tileStroke";
 import type {ScreenPoint} from "./viewProjection";
 
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve([])} as unknown as ProjectFileSystem;
@@ -27,7 +29,7 @@ const NOT_CANCELLED = false;
 const SETTLE_TURNS = 20;
 const TILE_MIDDLE = 0.5;
 const ROWS = ["####", "#..#", "#..#", "####"];
-const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? ".." : ".#").repeat(1024));
+const PILLARS = Array.from({length: 272}, (_, row) => (row % 4 === 0 ? "xx" : "x#").repeat(1024));
 const TILES = [{letter: "#", name: "rock"}, {letter: "o", name: "crate"}];
 
 const cleanups: (() => void)[] = [];
@@ -80,18 +82,18 @@ describe("the Paint tool", () => {
         const {map, workspace, drag} = await painting("brush");
         workspace.tilePaint.choose("o");
         await drag([0, 0], [3, 3], [3, 0]);
-        expect([map.rows, workspace.undo.depth, workspace.undo.undoLabel]).toEqual([["o##o", "#o.o", "#.oo", "###o"], 1, "Paint Tiles"]);
+        expect([tileRows(map, 4, 4), workspace.undo.depth, workspace.undo.undoLabel]).toEqual([["o##o", "#o.o", "#.oo", "###o"], 1, "Paint Tiles"]);
         await drag([0, 1]);
         expect(workspace.undo.depth).toBe(2);
         await workspace.undoLast();
         await workspace.undoLast();
-        expect(map.rows).toEqual(ROWS);
+        expect(tileRows(map, 4, 4)).toEqual(ROWS);
     });
 
     test("the eraser takes tiles away and never enlarges the map, and choosing a tile goes back to the brush", async () => {
         const {map, workspace, drag} = await painting("eraser");
         await drag([-3, 0], [9, 0]);
-        expect([map.rows, map.firstColumn]).toEqual([["....", "#..#", "#..#", "####"], 0]);
+        expect([tileRows(map, 4, 4), map.pieceCount]).toEqual([["....", "#..#", "#..#", "####"], 1]);
         workspace.tilePaint.choose("o");
         expect(workspace.tilePaint.mode).toBe("brush");
     });
@@ -103,10 +105,10 @@ describe("the Paint tool", () => {
         controller.pointerMove(overTile(2, 0), PLAIN);
         await settle();
         const outlined = controller.overlay()?.outlinedTiles;
-        expect([map.rows, outlined?.corner, outlined?.opposite]).toEqual([ROWS, {column: 4, row: 1}, {column: 2, row: 0}]);
+        expect([tileRows(map, 4, 4), outlined?.corner, outlined?.opposite]).toEqual([ROWS, {column: 4, row: 1}, {column: 2, row: 0}]);
         controller.pointerUp(NOT_CANCELLED);
         await settle();
-        expect(map.rows).toEqual(["##ooo", "#.ooo", "#..#.", "####."]);
+        expect(tileRows(map, 5, 4)).toEqual(["##ooo", "#.ooo", "#..#.", "####."]);
     });
 
     test("filling replaces the connected tiles in one step and does nothing outside the map", async () => {
@@ -114,7 +116,7 @@ describe("the Paint tool", () => {
         workspace.tilePaint.choose("o");
         await drag([1, 1]);
         await drag([7, 7]);
-        expect([map.rows, workspace.undo.depth]).toEqual([["####", "#oo#", "#oo#", "####"], 1]);
+        expect([tileRows(map, 4, 4), workspace.undo.depth]).toEqual([["####", "#oo#", "#oo#", "####"], 1]);
     });
 
     test("Alt+click picks up the tile under the pointer, and an empty place leaves the choice as it is", async () => {
@@ -126,38 +128,47 @@ describe("the Paint tool", () => {
             await settle();
             expect(workspace.tilePaint.letter).toBe(letter);
         }
-        expect(map.rows).toEqual(ROWS);
+        expect(tileRows(map, 4, 4)).toEqual(ROWS);
     });
 
-    test("tells once per stroke that a map may not grow further", async () => {
+    test("a stroke may not paint more tiles than the limit, says so once and keeps what it painted before", async () => {
+        const {map, workspace, drag} = await painting("rectangle");
+        await drag([0, 0], [2048, 2047]);
+        expect([tileRows(map, 4, 4), workspace.undo.depth, workspace.consoleLog.entries.filter(({text}) => text === STROKE_TOO_LARGE).length]).toEqual([ROWS, 0, 1]);
+        expect(MOST_TILES_PER_STROKE).toBe(2048 * 2048);
+    });
+
+    test("painting very far away leaves the rest of the map alone and costs only its own pieces", async () => {
         const {map, workspace, drag} = await painting("brush");
-        await drag([0, 0], [MOST_TILES_GROWN_TO, 0]);
-        expect([map.columns, workspace.consoleLog.entries.filter(({text}) => text === MAP_LIMIT_REACHED).length]).toEqual([4, 1]);
+        await drag([500_000, -400_000]);
+        expect([tileRows(map, 4, 4), map.pieceCount, map.areas.length]).toEqual([ROWS, 2, 2]);
+        await workspace.undoLast();
+        expect(map.areas.length).toBe(1);
     });
 
     test("a guest and an empty tile set get told why nothing is painted", async () => {
         const guest = await painting("brush", CollabRole.Guest);
         await guest.drag([1, 1]);
-        expect([guest.map.rows, guest.workspace.status.text]).toEqual([ROWS, GUEST_EDIT_REFUSED]);
+        expect([tileRows(guest.map, 4, 4), guest.workspace.status.text]).toEqual([ROWS, GUEST_EDIT_REFUSED]);
         const empty = await painting("brush", CollabRole.Editor, []);
         await empty.drag([1, 1]);
-        expect([empty.map.rows, empty.workspace.status.text]).toEqual([ROWS, NO_TILE_CHOSEN]);
+        expect([tileRows(empty.map, 4, 4), empty.workspace.status.text]).toEqual([ROWS, NO_TILE_CHOSEN]);
     });
 
     test("a fill of very many pieces is painted", async () => {
         const {map, workspace, drag} = await painting("fill");
-        map.rows = PILLARS;
+        map.areas = [tileArea(PILLARS)];
         workspace.tilePaint.choose("o");
         await drag([0, 0]);
-        expect([map.rows[1].startsWith("o#o#"), map.rows.at(-1)!.endsWith("o#"), workspace.undo.depth]).toEqual([true, true, 1]);
+        expect([tileRows(map, 4, 1, 0, 1)[0] === "o#o#", tileRows(map, 2, 1, 2046, 271)[0] === "o#", workspace.undo.depth]).toEqual([true, true, 1]);
     });
 
     test("a stroke that would change too many separate pieces changes nothing and says why", async () => {
-        const {map, workspace, drag} = await painting("rectangle"), rows = Array.from({length: 1024}, () => ".#".repeat(512));
-        map.rows = rows;
+        const {map, workspace, drag} = await painting("rectangle"), rows = Array.from({length: 1024}, () => "x#".repeat(512));
+        map.areas = [tileArea(rows)];
         workspace.tilePaint.choose("o");
         await drag([0, 0], [1023, 1023]);
-        expect([map.rows.join() === rows.join(), workspace.status.text, workspace.undo.depth]).toEqual([true, STROKE_TOO_SCATTERED, 0]);
+        expect([tileRows(map, 1024, 1024).join() === rows.join(), workspace.status.text, workspace.undo.depth]).toEqual([true, STROKE_TOO_SCATTERED, 0]);
     });
 
     test("a fill whose request fails after the button is up ends its stroke, so that the next one is a step of its own", async () => {
