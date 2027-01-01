@@ -130,7 +130,7 @@ describe("input map drafts", () => {
         expect(quit.name).toBe("quit");
         expect(quit.bindings.map(bindingText)).toEqual(["Escape", "Ctrl+C", "Mouse Right", "Pad Start", "Pad LeftY- ≥ 0.75"]);
         expect(bindingText({kind: "gamepadAxis", axis: "RightX", direction: "Positive", threshold: 0.5})).toBe("Pad RightX+ ≥ 0.5");
-        expect(INPUT_PAD_STICK_CHOICES.map(padStickText)).toEqual(["Pad LeftX+", "Pad LeftX-", "Pad LeftY+", "Pad LeftY-", "Pad RightX+", "Pad RightX-", "Pad RightY+", "Pad RightY-"]);
+        expect(INPUT_PAD_STICK_CHOICES.map(padStickText)).toEqual(["Pad LeftX+", "Pad LeftX-", "Pad LeftY+", "Pad LeftY-", "Pad RightX+", "Pad RightX-", "Pad RightY+", "Pad RightY-", "Pad TiltX+", "Pad TiltX-", "Pad TiltY+", "Pad TiltY-"]);
     });
 
     test("an input map saved before pads opens, and saves with empty pad lists", () => {
@@ -240,7 +240,7 @@ describe("input map drafts", () => {
         };
         expect(problemsOf(INPUT_ASSET.replace("\"Start\"", "\"Turbo\""))).toEqual([`actions[1].gamepadButtons has "Turbo", which is not a pad button (${INPUT_PAD_BUTTON_NAMES.join(", ")})`]);
         expect(problemsOf(INPUT_ASSET.replace("\"Start\"", "7"))).toEqual(["actions[1].gamepadButtons must be a list of pad button names"]);
-        expect(problemsOf(INPUT_ASSET.replace("\"LeftY\"", "\"LeftZ\""))).toEqual(["actions[1].gamepadAxes[0].axis must be a pad axis (LeftX, LeftY, RightX, RightY)"]);
+        expect(problemsOf(INPUT_ASSET.replace("\"LeftY\"", "\"LeftZ\""))).toEqual(["actions[1].gamepadAxes[0].axis must be a pad axis (LeftX, LeftY, RightX, RightY, TiltX, TiltY)"]);
         expect(problemsOf(INPUT_ASSET.replace("\"Negative\"", "\"Down\""))).toEqual(["actions[1].gamepadAxes[0].direction must be Positive or Negative"]);
         expect(problemsOf(INPUT_ASSET.replace("0.75", "1.5"))).toEqual(["actions[1].gamepadAxes[0].threshold must be a number from 0 to 1"]);
         expect(problemsOf(INPUT_ASSET.replace("0.75", "-0.1"))).toEqual(["actions[1].gamepadAxes[0].threshold must be a number from 0 to 1"]);

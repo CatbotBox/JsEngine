@@ -468,6 +468,40 @@
       }
     },
     {
+      "id": 28,
+      "name": "settingsKeepScreenOn",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopMenuButton": {
+          "action": "ToggleKeepScreenOn"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        },
+        "SettingRow": {
+          "field": "keepScreenOn",
+          "kind": "KeepScreenOn",
+          "onText": "Keep screen on: on",
+          "offText": "Keep screen on: off"
+        }
+      }
+    },
+    {
       "id": 16,
       "name": "settingsReset",
       "enabled": true,

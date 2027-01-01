@@ -162,6 +162,34 @@ A tank can have two levers instead of a stick, one for each track. Write `"leftS
 ahead, one up and one down turns on the spot. Your game still reads the left stick, so its code stays the same. A thumb that slides from
 a lever onto a button presses it and keeps the lever pushed; only the pause button (`Start`) needs its own tap.
 
+To steer by leaning the phone, choose a `gyroMode`:
+
+| `gyroMode` | What the player sees |
+| --- | --- |
+| `Off` | No tilt. This is the default. |
+| `Button` | A `TILT` button switches it on and off. |
+| `Automatic` | Tilt is on by itself, with no stick and no button. |
+
+With `Automatic`, a browser that wants to ask first, as Safari on an iPhone does, asks at the first tap. If tilt is refused, or no
+reading arrives within two seconds, the left stick comes back, so the game can still be played. It leaves again if readings arrive
+later.
+
+The lean arrives on two axes of its own, `TiltX` and `TiltY`, which only an action that binds them hears. Bind them beside the stick:
+
+```json
+"gamepadAxes": [
+  {"axis": "LeftX", "direction": "Positive", "threshold": 0.15},
+  {"axis": "TiltX", "direction": "Positive", "threshold": 0.15}
+]
+```
+
+Leave them out of the actions that move through menus, and leaning never moves a selection. While a thumb is on the left stick or the
+levers, the stick wins. The way the phone is held when tilt starts counts as level. Call `recalibrateTilt()` on the
+`TouchControls` resource to take it again, for example when play goes on after a pause.
+
+`conceal()` on the same resource hides every control while a menu is open, and `reveal()` brings them back. Tilt keeps running in
+between.
+
 ## Name the right button
 
 "Press Space" is no help to somebody who holds a gamepad. `lastInputDeviceOf` tells you what was used last. The example writes it at

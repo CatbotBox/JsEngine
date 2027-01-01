@@ -44,6 +44,7 @@ export const ShopMenuAction = {
     BackToTitle: "backToTitle",
     ToggleTips: "toggleTips",
     ToggleFullscreen: "toggleFullscreen",
+    ToggleKeepScreenOn: "toggleKeepScreenOn",
     HowToPlay: "howToPlay",
     Settings: "settings",
     Goals: "goals",

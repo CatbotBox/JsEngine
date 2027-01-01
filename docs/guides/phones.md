@@ -23,7 +23,7 @@ it on.
 An iPhone keeps the saved games of the browser and of the home screen apart, so a game started in Safari doesn't go on in the
 installed one.
 
-The game asks for landscape. A phone that ignores this shows a notice to turn it sideways.
+Which way up the installed game is held is set by the project, see [Landscape or portrait](#landscape-or-portrait).
 
 ## Name and icon
 
@@ -37,6 +37,63 @@ The name is the `name` in `jsengine.project.json`. The icons come from the folde
 Without `icon-maskable.png` the engine puts a smaller `icon.png` on a plain ground, and without an `icon.png` it uses its own icon.
 
 If a page is not meant to be installed, write `"installable": false` in the `web` target of `jsengine.project.json`.
+
+## Keep the screen on
+
+A phone that is played by tilting it, or with a gamepad, gets no touches and would dim and turn the screen off. While a game runs,
+its page therefore asks the browser to keep the screen on. This needs no code.
+
+To let the screen sleep, write `"keepScreenOn": false` at the top level of `jsengine.project.json`. The same file holds the
+`targets`.
+
+Game code reads and changes it while the game runs:
+
+```ts
+const hostWindow = world.resources.getOrCreate(HostWindow);
+const LET_THE_SCREEN_SLEEP = false;
+hostWindow.requestKeepScreenOn(LET_THE_SCREEN_SLEEP);
+```
+
+`keepScreenOn` says what was last asked for. `keepScreenOnSupported` is false in a browser that can't do it, and on an address
+that doesn't start with `https://`.
+
+For a switch in the settings menu, give a row the component `SettingRow` with `"kind": "KeepScreenOn"` and a `boolean` field that
+is `true`. The player's choice is saved with the other settings. It is applied when the game starts and each time it changes, and
+it replaces what the project file says. The row is hidden where the browser can't keep the screen on.
+
+A browser may refuse, for example to save battery. The game goes on as before, and the page asks again when it is shown again or
+the player presses a key or touches the screen. A press on a gamepad doesn't count.
+
+## Landscape or portrait
+
+A game states how it is held once, at the top level of `jsengine.project.json`:
+
+```json
+"orientation": "landscape"
+```
+
+It is `"landscape"`, `"portrait"` or `"any"`. A project that says nothing gets `"any"`, and the phone turns the picture as it
+likes.
+
+How far the engine gets depends on the browser:
+
+| Where the game runs | What happens |
+| --- | --- |
+| Android, installed on the home screen | The picture is locked from the start. |
+| Android, in a tab made fullscreen | The picture is locked while the page is fullscreen. Leaving fullscreen unlocks it. |
+| Android, in a tab | A phone held the wrong way shows a notice. Its button goes fullscreen and locks in one press. |
+| iPhone and iPad | These can't lock. A phone or tablet held the wrong way shows a notice. |
+
+The notice can always be dismissed. A desktop never shows it.
+
+Game code reads and changes the orientation while the game runs:
+
+```ts
+const hostWindow = world.resources.getOrCreate(HostWindow);
+hostWindow.requestOrientation("portrait");
+```
+
+There is no setting for the player: the game decides.
 
 ## Keep clear of the notch
 

@@ -13,20 +13,15 @@
       {
         "button": "Start",
         "label": "PAUSE"
-      },
-      {
-        "button": "North",
-        "label": "RETRY"
       }
     ],
     "opacity": 0.5,
-    "gyroStick": "Left",
+    "gyroMode": "Automatic",
     "gyroFullTiltDegrees": 20,
     "gyroDeadzoneDegrees": 2,
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
     "placement": "OverlayInLandscape",
-    "reservedCssPx": 0,
-    "orientation": "Landscape"
+    "reservedCssPx": 0
   }
 }

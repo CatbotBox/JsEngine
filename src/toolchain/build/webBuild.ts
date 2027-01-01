@@ -319,7 +319,7 @@ class WebSiteBuild {
         copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         const page = this.projectPage(project);
-        if (this.isInstallable(project)) writeHomeScreenApp({folder: project.folder, slug: project.slug, name: readProjectManifest(project.folder).name}, join(this.out, project.slug));
+        if (this.isInstallable(project)) this.writeHomeScreenAppOf(project);
         const assets = await this.writeProjectAssets(project);
         const dataFiles = this.writeProjectDataFiles(project, project.folder);
         const hostedDataFiles = hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path)));
@@ -353,6 +353,11 @@ class WebSiteBuild {
 
     private isInstallable(project: SiteProject): boolean {
         return this.options.target === WEB_TARGET && isWebInstallable(readProjectManifest(project.folder).targets);
+    }
+
+    private writeHomeScreenAppOf(project: SiteProject): void {
+        const {name, orientation} = readProjectManifest(project.folder);
+        writeHomeScreenApp({folder: project.folder, slug: project.slug, name, orientation}, join(this.out, project.slug));
     }
 
     private projectPage(project: SiteProject): string {

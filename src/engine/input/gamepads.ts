@@ -3,6 +3,7 @@ import type {HostCommands} from "../hostCommands/hostCommands";
 import {asFloat32Array} from "../math/types/vec";
 import type {Vec2} from "../math/types/vec";
 import type {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
+import {GAMEPAD_AXIS_SLOT_COUNT, isTiltAxis} from "./gamepadAxis";
 import type {GamepadButton} from "./gamepadButton";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "./gamepadCommands";
 import type {GamepadLayout, GamepadLayouts} from "./gamepadLayouts";
@@ -49,7 +50,7 @@ class PadState {
     public readonly standardAxisOfRaw = new Int16Array(CHROMIUM_GAMEPAD_AXIS_LIMIT).fill(UNMAPPED_INDEX);
     public readonly axisSignOfRaw = new Int8Array(CHROMIUM_GAMEPAD_AXIS_LIMIT).fill(NOT_INVERTED_SIGN);
     public readonly values = new Float32Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
-    public readonly axes = new Float32Array(CHROMIUM_GAMEPAD_AXIS_LIMIT);
+    public readonly axes = new Float32Array(GAMEPAD_AXIS_SLOT_COUNT);
     public readonly held = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
     public readonly pressed = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
     public readonly released = new Uint8Array(CHROMIUM_GAMEPAD_BUTTON_LIMIT);
@@ -165,7 +166,8 @@ export class Gamepads extends Resource {
     }
 
     public axis(pad: number, axis: GamepadAxis): number {
-        if (!isIndexBelow(axis, CHROMIUM_GAMEPAD_AXIS_LIMIT)) return NEUTRAL;
+        if (!isIndexBelow(axis, GAMEPAD_AXIS_SLOT_COUNT)) return NEUTRAL;
+        if (isTiltAxis(axis)) return this.rawAxis(pad, axis);
         if (axis < STANDARD_STICK_AXIS_COUNT) {
             const stick = this.deadzonedStickInto(this.stickScratch, pad, Math.floor(axis / AXES_PER_STICK));
             return stick[axis % AXES_PER_STICK];
@@ -183,7 +185,7 @@ export class Gamepads extends Resource {
     }
 
     public rawAxis(pad: number, axis: GamepadAxis): number {
-        if (!isIndexBelow(axis, CHROMIUM_GAMEPAD_AXIS_LIMIT)) return NEUTRAL;
+        if (!isIndexBelow(axis, GAMEPAD_AXIS_SLOT_COUNT)) return NEUTRAL;
         if (pad !== ANY_PAD) return this.connectedPadOrUndefined(pad)?.axes[axis] ?? NEUTRAL;
         let strongest = NEUTRAL;
         for (let i = 0; i < this.pads.length; i++) {
@@ -362,8 +364,8 @@ export class Gamepads extends Resource {
 
     private applyAxis(event: GamepadAxisEvent): void {
         const state = this.connectedPadOrUndefined(event.pad);
-        if (state === undefined || !isIndexBelow(event.axis, CHROMIUM_GAMEPAD_AXIS_LIMIT)) return;
-        if (!state.layoutApplied) {
+        if (state === undefined || !isIndexBelow(event.axis, GAMEPAD_AXIS_SLOT_COUNT)) return;
+        if (!state.layoutApplied || isTiltAxis(event.axis)) {
             state.axes[event.axis] = event.value;
             return;
         }

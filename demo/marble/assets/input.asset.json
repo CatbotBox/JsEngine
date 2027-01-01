@@ -20,6 +20,11 @@
             "axis": "LeftY",
             "direction": "Negative",
             "threshold": 0.15
+          },
+          {
+            "axis": "TiltY",
+            "direction": "Negative",
+            "threshold": 0.15
           }
         ],
         "taps": false
@@ -38,6 +43,11 @@
         "gamepadAxes": [
           {
             "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.15
+          },
+          {
+            "axis": "TiltY",
             "direction": "Positive",
             "threshold": 0.15
           }
@@ -60,6 +70,11 @@
             "axis": "LeftX",
             "direction": "Negative",
             "threshold": 0.15
+          },
+          {
+            "axis": "TiltX",
+            "direction": "Negative",
+            "threshold": 0.15
           }
         ],
         "taps": false
@@ -78,6 +93,11 @@
         "gamepadAxes": [
           {
             "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.15
+          },
+          {
+            "axis": "TiltX",
             "direction": "Positive",
             "threshold": 0.15
           }

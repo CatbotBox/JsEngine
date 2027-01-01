@@ -43,6 +43,7 @@ const MENU_LINES: Readonly<Record<MenuName, {readonly title: string, readonly li
         title: "SETTINGS", lines: [
             setting({field: "speed", kind: "Number", step: 0.25, min: 0.5, max: 2, decimals: 2, format: "x{value}"}, "speed", {UiSlider: {}}),
             setting({field: "fullscreen", kind: "Fullscreen"}, "fullscreen", {UiToggle: {}}),
+            setting({field: "keepScreenOn", kind: "KeepScreenOn"}, "keep screen on", {UiToggle: {}}),
             button("Reset", "RESET TO DEFAULTS"), button("Back", "BACK"),
         ],
     },
@@ -73,8 +74,8 @@ export function starterConfigText(): string {
     const menus = Object.entries(MENU_PREFAB_FILES);
     return JSON.stringify({
         format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: STARTER_CONFIG.type,
-        schema: {speed: "number", fullscreen: "boolean", ...Object.fromEntries(menus.map(([menu]) => [menu, "asset<prefab>"]))},
-        fields: {speed: 1, fullscreen: false, ...Object.fromEntries(menus.map(([menu, path]) => [menu, {path}]))},
+        schema: {speed: "number", fullscreen: "boolean", keepScreenOn: "boolean", ...Object.fromEntries(menus.map(([menu]) => [menu, "asset<prefab>"]))},
+        fields: {speed: 1, fullscreen: false, keepScreenOn: true, ...Object.fromEntries(menus.map(([menu, path]) => [menu, {path}]))},
     }, null, JSON_INDENT_SPACES) + "\n";
 }
 

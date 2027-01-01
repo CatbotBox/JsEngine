@@ -79,3 +79,31 @@ describe("TiltCalibration", () => {
         expect(into).toEqual({x: 0, y: 0});
     });
 });
+
+describe("TiltCalibration with the picture locked to landscape", () => {
+    const LEVEL_HOLD_DEGREES = 40;
+    const HELD_UPRIGHT = {beta: 70, gamma: 0};
+    const HOLDS = [
+        {side: "turned left", angle: LANDSCAPE_LEFT, level: {beta: 0, gamma: -LEVEL_HOLD_DEGREES}, rightSideDown: {beta: HALF_TILT_DEGREES, gamma: -LEVEL_HOLD_DEGREES}},
+        {side: "turned right", angle: LANDSCAPE_RIGHT, level: {beta: 0, gamma: LEVEL_HOLD_DEGREES}, rightSideDown: {beta: -HALF_TILT_DEGREES, gamma: LEVEL_HOLD_DEGREES}},
+    ];
+    for (const {side, angle, level, rightSideDown} of HOLDS) {
+        test(`${side}: the neutral waits while the phone is still upright, then is taken where it is held`, () => {
+            const calibration = new TiltCalibration(), into = {x: 1, y: 1};
+            calibration.deflectionInto(HELD_UPRIGHT, angle, GYRO, into);
+            expectDeflection(into, 0, 0);
+            calibration.deflectionInto(level, angle, GYRO, into);
+            expectDeflection(into, 0, 0);
+            calibration.deflectionInto(rightSideDown, angle, GYRO, into);
+            expect(into.x).toBeGreaterThan(0);
+            expect(Math.abs(into.y) < into.x).toBe(true);
+        });
+    }
+
+    test("the lock turning the picture to the other landscape takes a new neutral", () => {
+        const calibration = new TiltCalibration(), into = {x: 1, y: 1};
+        calibration.deflectionInto(HOLDS[0].level, LANDSCAPE_LEFT, GYRO, into);
+        calibration.deflectionInto(HOLDS[1].level, LANDSCAPE_RIGHT, GYRO, into);
+        expectDeflection(into, 0, 0);
+    });
+});

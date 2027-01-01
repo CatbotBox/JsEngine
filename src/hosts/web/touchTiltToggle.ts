@@ -17,6 +17,8 @@ export interface TiltToggleListener {
     tilted(deflection: StickDeflection): void;
     tiltStopped(): void;
     tiltRefused(refusal: TiltRefusal, browserAnswer: string): void;
+    tiltGranted(): void;
+    tiltUnreadable(): void;
 }
 
 export const TILT_LABEL = "TILT";
@@ -41,6 +43,7 @@ function errorNameOf(error: unknown): string {
 export class TouchTiltToggle<E extends TouchOverlayElement> {
     public readonly element: E;
     private active = false;
+    private reportsUnreadable = false;
     private disposed = false;
     private requestGeneration = 0;
     private cancelReadingWait: (() => void) | undefined = undefined;
@@ -60,6 +63,20 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         element.addEventListener("touchstart", keepFromControls);
         element.addEventListener("click", this.onClick);
         this.element = element;
+    }
+
+    public get needsAsking(): boolean {
+        return this.sensor.requestPermission !== undefined;
+    }
+
+    public steerByItself(): void {
+        this.reportsUnreadable = true;
+        this.start();
+    }
+
+    public askThenSteer(): void {
+        this.reportsUnreadable = true;
+        this.switchOn();
     }
 
     public recalibrate(): void {
@@ -105,7 +122,10 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
 
     private answered(generation: number, result: string): void {
         if (result !== GRANTED) this.awaitReading(generation, TiltRefusal.Denied, result);
-        else if (this.isWaitingFor(generation)) this.start();
+        else if (this.isWaitingFor(generation)) {
+            this.listener.tiltGranted();
+            this.start();
+        }
     }
 
     private isWaitingFor(generation: number): boolean {
@@ -128,8 +148,10 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
     }
 
     private start(): void {
+        this.endReadingWait();
         this.listen();
         this.showOn(NO_TILT_READINGS_LABEL);
+        if (this.reportsUnreadable) this.cancelReadingWait = this.page.startTimer(() => this.listener.tiltUnreadable(), UNGRANTED_READING_WAIT_MS);
     }
 
     private listen(): void {

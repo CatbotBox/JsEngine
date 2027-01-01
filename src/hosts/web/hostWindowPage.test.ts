@@ -1,8 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {DESKTOP_FULLSCREEN_PATH, desktopFullscreenStateText} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {InputEvent} from "../../engine/input/inputEvent";
+import type {GameOrientation} from "../../engine/project/gameOrientation";
 import {HostWindowPage} from "./hostWindowPage";
-import type {FullscreenSwitch} from "./hostWindowPage";
+import type {FullscreenSwitch, OrientationKeeper, ScreenKeeper} from "./hostWindowPage";
 import {desktopFullscreenSwitch, pageTitle} from "./windowPageFeature";
 import type {ResizeEvents, WindowStateResponse} from "./windowPageFeature";
 import {nextTask} from "./worldWorkerTestFixtures";
@@ -48,13 +49,35 @@ interface PageUnderTest {
     readonly events: InputEvent[];
     readonly hidden: boolean[];
     readonly document: {title: string};
+    readonly wanted: boolean[];
+    readonly wakeStates: InputEvent[];
+    readonly orientations: GameOrientation[];
+}
+
+function screenKeeper(wanted: boolean[]): ScreenKeeper {
+    return {
+        supported: true,
+        get wanted() {
+            return wanted[wanted.length - 1] ?? true;
+        },
+        setWanted: value => wanted.push(value),
+    };
+}
+
+function orientationKeeper(asked: GameOrientation[]): OrientationKeeper {
+    return {
+        get wanted() {
+            return asked[asked.length - 1] ?? "any";
+        },
+        setWanted: value => asked.push(value),
+    };
 }
 
 function pageUnderTest(fullscreenOrUndefined?: FullscreenSwitch): PageUnderTest {
-    const host = new FakeWindowHost(), events: InputEvent[] = [], hidden: boolean[] = [], document = {title: PAGE_TITLE};
+    const host = new FakeWindowHost(), events: InputEvent[] = [], hidden: boolean[] = [], document = {title: PAGE_TITLE}, wanted: boolean[] = [], orientations: GameOrientation[] = [], wakeStates: InputEvent[] = [];
     const fullscreen = fullscreenOrUndefined ?? desktopFullscreenSwitch(host.fetch, host);
-    const page = new HostWindowPage({enqueue: event => events.push(event)}, fullscreen, {setHidden: value => hidden.push(value)}, pageTitle(document));
-    return {host, page, events, hidden, document};
+    const page = new HostWindowPage({enqueue: event => (event.type === "screenState" ? wakeStates : events).push(event)}, fullscreen, {setHidden: value => hidden.push(value)}, pageTitle(document), screenKeeper(wanted), orientationKeeper(orientations));
+    return {host, page, events, hidden, document, wanted, orientations, wakeStates};
 }
 
 async function settled(): Promise<void> {
@@ -63,6 +86,16 @@ async function settled(): Promise<void> {
 }
 
 describe("HostWindowPage", () => {
+    test("passes a keep-screen-on request to the wake lock and reports what the page holds", async () => {
+        const {page, wakeStates, wanted, orientations} = pageUnderTest();
+        page.play({kind: "setOrientation", orientation: "portrait"});
+        page.play({kind: "setKeepScreenOn", keepScreenOn: false});
+        page.play({kind: "reportState"});
+        await settled();
+        expect([wanted, orientations]).toEqual([[false], ["portrait"]]);
+        expect(wakeStates).toEqual([{type: "screenState", keepScreenOn: false, keepScreenOnSupported: true, orientation: "portrait"}]);
+    });
+
     test("answers a state request with the desktop window's fullscreen state, and reports later changes once each", async () => {
         const {host, page, events} = pageUnderTest();
         page.play({kind: "reportState"});

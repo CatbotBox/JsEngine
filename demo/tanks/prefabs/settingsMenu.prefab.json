@@ -535,6 +535,71 @@
       }
     },
     {
+      "id": 31,
+      "name": "keepScreenOn",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "SettingRow": {
+          "field": "keepScreenOn",
+          "kind": "KeepScreenOn",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "keepScreenOn.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": "keep screen on"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting",
+          "cue": "Move"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "keepScreenOn.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiToggle": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SettingValue": {}
+      }
+    },
+    {
       "id": 5,
       "name": "settingsFooter",
       "enabled": true,

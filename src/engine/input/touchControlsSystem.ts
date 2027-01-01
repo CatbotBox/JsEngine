@@ -9,9 +9,8 @@ import {Input} from "./input";
 import {InputSystem} from "./inputSystem";
 import {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls} from "./touchControls";
 import {fieldOfShown, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
-import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroMode} from "./touchControlsGyro";
 import {TouchControlsInputWatch} from "./touchControlsInputWatch";
-import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
@@ -29,14 +28,13 @@ class SentTouchControls {
     public leftStickLabel = "";
     public rightStickLabel = "";
     public opacity = DEFAULT_TOUCH_CONTROLS_OPACITY;
-    public gyroStick = TouchGyroStick.None;
+    public gyroMode = TouchGyroMode.Off;
     public gyroFullTiltDegrees = DEFAULT_GYRO_FULL_TILT_DEGREES;
     public gyroDeadzoneDegrees = DEFAULT_GYRO_DEADZONE_DEGREES;
     public gyroXDirection = TouchGyroDirection.Normal;
     public gyroYDirection = TouchGyroDirection.Normal;
     public placement = TouchControlsPlacement.Overlay;
     public reservedCssPx = FIT_RESERVED_TO_CONTROLS;
-    public orientation = TouchControlsOrientation.Any;
     public readonly buttons: SentButton[] = [];
 
     public matches(controls: TouchControls): boolean {
@@ -51,13 +49,13 @@ class SentTouchControls {
     }
 
     private gyroMatches(controls: TouchControls): boolean {
-        return controls.gyroStick === this.gyroStick && controls.gyroFullTiltDegrees === this.gyroFullTiltDegrees
+        return controls.gyroMode === this.gyroMode && controls.gyroFullTiltDegrees === this.gyroFullTiltDegrees
             && controls.gyroDeadzoneDegrees === this.gyroDeadzoneDegrees && controls.gyroXDirection === this.gyroXDirection
             && controls.gyroYDirection === this.gyroYDirection;
     }
 
     private placementMatches(controls: TouchControls): boolean {
-        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx && controls.orientation === this.orientation;
+        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx;
     }
 
     public copyFrom(controls: TouchControls): void {
@@ -68,14 +66,13 @@ class SentTouchControls {
         this.leftStickLabel = controls.leftStickLabel;
         this.rightStickLabel = controls.rightStickLabel;
         this.opacity = controls.opacity;
-        this.gyroStick = controls.gyroStick;
+        this.gyroMode = controls.gyroMode;
         this.gyroFullTiltDegrees = controls.gyroFullTiltDegrees;
         this.gyroDeadzoneDegrees = controls.gyroDeadzoneDegrees;
         this.gyroXDirection = controls.gyroXDirection;
         this.gyroYDirection = controls.gyroYDirection;
         this.placement = controls.placement;
         this.reservedCssPx = controls.reservedCssPx;
-        this.orientation = controls.orientation;
         this.buttons.length = 0;
         for (const button of controls.buttons) this.buttons.push(new SentButton(button.button, button.label));
     }
@@ -87,6 +84,8 @@ export class TouchControlsSystem extends System {
     private readonly inputWatch = new TouchControlsInputWatch();
     private readonly defaultGamepadSettings = new GamepadSettings();
     private layoutSent = false;
+    private sentRecalibrations = 0;
+    private sentConcealed = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem];
@@ -105,7 +104,13 @@ export class TouchControlsSystem extends System {
             if (this.layoutSent) this.sendRemove(commands);
             return;
         }
+        if (!this.layoutSent) {
+            this.sentRecalibrations = controls.tiltRecalibrations;
+            this.sentConcealed = false;
+        }
         if (!this.layoutSent || !this.sent.matches(controls)) this.sendLayout(commands, controls);
+        if (controls.tiltRecalibrations !== this.sentRecalibrations) this.sendRecalibrateTilt(commands, controls);
+        if (controls.concealed !== this.sentConcealed) this.sendConcealment(commands, controls);
         if (this.watchedSwitchFromTouch() && controls.visibility === TouchControlsVisibility.Auto) this.sendSwitchedFromTouch(commands);
     }
 
@@ -122,6 +127,16 @@ export class TouchControlsSystem extends System {
         commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.switchedFromTouch);
     }
 
+    private sendRecalibrateTilt(commands: HostCommands, controls: TouchControls): void {
+        this.sentRecalibrations = controls.tiltRecalibrations;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.recalibrateTilt);
+    }
+
+    private sendConcealment(commands: HostCommands, controls: TouchControls): void {
+        this.sentConcealed = controls.concealed;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), controls.concealed ? TOUCH_CONTROLS_OPCODES.conceal : TOUCH_CONTROLS_OPCODES.reveal);
+    }
+
     private sendRemove(commands: HostCommands): void {
         this.layoutSent = false;
         commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.remove);
@@ -135,14 +150,13 @@ export class TouchControlsSystem extends System {
         commands.pushField(fieldOfShown(controls.leftStick));
         commands.pushField(fieldOfShown(controls.rightStick));
         commands.pushField(controls.opacity);
-        commands.pushField(controls.gyroStick);
+        commands.pushField(controls.gyroMode);
         commands.pushField(controls.gyroFullTiltDegrees);
         commands.pushField(controls.gyroDeadzoneDegrees);
         commands.pushField(controls.gyroXDirection);
         commands.pushField(controls.gyroYDirection);
         commands.pushField(controls.placement);
         commands.pushField(controls.reservedCssPx);
-        commands.pushField(controls.orientation);
         commands.pushField(controls.leftStickStyle);
         commands.pushPayload(this.labelBytes(controls.leftStickLabel));
         commands.pushPayload(this.labelBytes(controls.rightStickLabel));
