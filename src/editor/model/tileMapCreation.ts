@@ -1,4 +1,5 @@
-import {EMPTY_LETTER, tileKindsOfPicture} from "../../engine/tileMaps";
+import {tileKindsOfPicture} from "../../engine/tileMaps/tileKindsOfPicture";
+import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";

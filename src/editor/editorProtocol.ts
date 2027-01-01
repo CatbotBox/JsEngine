@@ -1,6 +1,8 @@
 import type {Entity} from "../engine/core";
 import type {ComponentPersistence, NumberFieldOptions, PlainFieldKind, SceneJsonObject, SceneJsonValue, SceneLoadReport, SceneSaveReport} from "../engine/scene";
-import type {ConnectedTiles, PaintedTiles, TilePlace, TileRectangle, TileRun} from "../engine/tileMaps";
+import type {PaintedTiles, TileRun} from "../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../engine/tileMaps/tileRectangle";
+import type {ConnectedTiles, TilePlace} from "../engine/tileMaps/tileSpans";
 import {GAME_VIEW_ID} from "./project/dockPanelIds";
 import type {EditorViewportId, SceneViewId, UiViewId} from "./project/dockPanelIds";
 

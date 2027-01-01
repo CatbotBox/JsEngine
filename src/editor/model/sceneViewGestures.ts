@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {PointerButton} from "../../engine/input/pointerButton";
-import type {TilePlace} from "../../engine/tileMaps";
+import type {TilePlace} from "../../engine/tileMaps/tileSpans";
 import type {EditorTileMapInfo, EditorViewInfo} from "../editorProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {SceneGizmoHandle, SceneGizmoMetrics, SceneGizmoState} from "./sceneGizmos";

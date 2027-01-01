@@ -1,12 +1,12 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 478 modules, 499226 bytes minified
+demo/2d terminal cells main: 478 modules, 499934 bytes minified
 demo/2d web all bootstrap: 9 modules, 2951 bytes minified
 demo/2d web cells page: 56 modules, 52489 bytes minified
-demo/2d web cells worker: 477 modules, 506326 bytes minified
+demo/2d web cells worker: 477 modules, 507028 bytes minified
 demo/2d web pixels page: 56 modules, 46375 bytes minified
-demo/2d web pixels worker: 499 modules, 528304 bytes minified
+demo/2d web pixels worker: 499 modules, 529006 bytes minified
 demo/2d web gpu page: 57 modules, 46864 bytes minified
-demo/2d web gpu worker: 556 modules, 621840 bytes minified
+demo/2d web gpu worker: 556 modules, 622544 bytes minified
 demo/3d terminal cells main: 464 modules, 534076 bytes minified
 demo/3d web all bootstrap: 9 modules, 2951 bytes minified
 demo/3d web cells page: 46 modules, 44891 bytes minified
@@ -63,14 +63,14 @@ demo/tanks web pixels page: 88 modules, 93775 bytes minified
 demo/tanks web pixels worker: 952 modules, 1123896 bytes minified
 demo/tanks web gpu page: 89 modules, 94304 bytes minified
 demo/tanks web gpu worker: 1009 modules, 1217980 bytes minified
-src/editor/app terminal cells main: 1778 modules, 2092436 bytes minified
+src/editor/app terminal cells main: 1791 modules, 2113363 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
-src/editor/app web cells worker: 1780 modules, 2091787 bytes minified
+src/editor/app web cells worker: 1793 modules, 2112635 bytes minified
 src/editor/app web pixels page: 72 modules, 61055 bytes minified
-src/editor/app web pixels worker: 1797 modules, 2110565 bytes minified
+src/editor/app web pixels worker: 1810 modules, 2131475 bytes minified
 src/editor/app web gpu page: 74 modules, 61707 bytes minified
-src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
+src/editor/app web gpu worker: 1909 modules, 2270617 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1348,6 +1348,7 @@ src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
   src/editor/app/scripts/sceneViewPanel.ts: 65,68,70,72
   src/editor/app/scripts/sceneViewPanels.ts: 65,68,70,72
   src/editor/app/scripts/sceneViewProblem.ts: 65,68,70,72
+  src/editor/app/scripts/sceneViewTiles.ts: 65,68,70,72
   src/editor/app/scripts/sceneViews.ts: 65,68,70,72
   src/editor/app/scripts/schemaKeyPrompt.ts: 65,68,70,72
   src/editor/app/scripts/schemaKeyPromptModal.ts: 65,68,70,72
@@ -1503,6 +1504,7 @@ src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
   src/editor/model/collabChat.ts: 65,68,70,72
   src/editor/model/collabConnector.ts: 65,68,70,72
   src/editor/model/collabOperations.ts: 65,68,70,72
+  src/editor/model/collabPaints.ts: 65,68,70,72
   src/editor/model/collabRecords.ts: 65,68,70,72
   src/editor/model/collabRequester.ts: 65,68,70,72
   src/editor/model/collabRestoring.ts: 65,68,70,72
@@ -1751,6 +1753,11 @@ src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
   src/editor/model/systemInspectorSummary.ts: 65,68,70,72
   src/editor/model/systemSelection.ts: 65,68,70,72
   src/editor/model/systemTree.ts: 65,68,70,72
+  src/editor/model/tileCommands.ts: 65,68,70,72
+  src/editor/model/tileMapCreation.ts: 65,68,70,72
+  src/editor/model/tilePaint.ts: 65,68,70,72
+  src/editor/model/tileStroke.ts: 65,68,70,72
+  src/editor/model/tileUndo.ts: 65,68,70,72
   src/editor/model/toolCommands.ts: 65,68,70,72
   src/editor/model/toolbarTexts.ts: 65,68,70,72
   src/editor/model/transformMath.ts: 65,68,70,72
@@ -1815,6 +1822,7 @@ src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
   src/editor/project/sharingApi.ts: 65,68,70,72
   src/editor/project/streamedFrames.ts: 65,68,70,72
   src/editor/project/streamedSessionTransport.ts: 65,68,70,72
+  src/editor/project/tileRunGuards.ts: 65,68,70,72
   src/editor/project/windowZoom.ts: 65,68,70,72
   src/engine/animation/asepriteSpriteAnimation.ts: 65,68,70,72
   src/engine/animation/easeCurve.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
@@ -2557,14 +2565,18 @@ src/editor/app web gpu worker: 1896 modules, 2249759 bytes minified
   src/engine/tileMaps/tileCollider.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileColliderGatherSystem.ts: 1,4,6,8
   src/engine/tileMaps/tileContacts.ts: 1,4,6,8
+  src/engine/tileMaps/tileKindsOfPicture.ts: 65,68,70,72
   src/engine/tileMaps/tileMap.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileMapPainter.ts: 1,4,6,8
   src/engine/tileMaps/tileMapSpriteSystem.ts: 1,4,6,8
   src/engine/tileMaps/tileMapSystem.ts: 1,4,6,8
+  src/engine/tileMaps/tilePainting.ts: 65,68,70,72
   src/engine/tileMaps/tilePictures.ts: 1,4,6,8
+  src/engine/tileMaps/tileRectangle.ts: 65,68,70,72
   src/engine/tileMaps/tileSchemas.ts: 1,4,6,8,65,68,70,72
-  src/engine/tileMaps/tileSet.ts: 1,4,6,8
+  src/engine/tileMaps/tileSet.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileSolids.ts: 1,4,6,8
+  src/engine/tileMaps/tileSpans.ts: 65,68,70,72
   src/engine/translation/children.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/childrenLists.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/eulerAngles.ts: 9,12,14,16,65,68,70,72

@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {TilePlace} from "../../engine/tileMaps";
+import type {TilePlace} from "../../engine/tileMaps/tileSpans";
 import type {EditorPaletteTile, EditorTileMapInfo, EditorViewInfo} from "../editorProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {hasPerspectiveCamera} from "./entityTemplates";

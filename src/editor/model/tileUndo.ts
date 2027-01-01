@@ -1,5 +1,6 @@
-import {tilesPutBack} from "../../engine/tileMaps";
-import type {ReplacedRun, TileRectangle, TileRun} from "../../engine/tileMaps";
+import {tilesPutBack} from "../../engine/tileMaps/tilePainting";
+import type {ReplacedRun, TileRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import {handleOf, needsAll} from "./undoStack";
 import type {EntityRef, MergeableCommand, UndoCommand, UndoContext, UndoWrite} from "./undoStack";
 

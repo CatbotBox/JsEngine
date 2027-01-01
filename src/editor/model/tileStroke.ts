@@ -1,6 +1,9 @@
 import type {Entity} from "../../engine/core";
-import {EMPTY_LETTER, MOST_TILES_GROWN_TO, tilesInRectangle, tilesOnLine} from "../../engine/tileMaps";
-import type {TilePlace, TileRun, TileSpan} from "../../engine/tileMaps";
+import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
+import {MOST_TILES_GROWN_TO} from "../../engine/tileMaps/tilePainting";
+import {tilesInRectangle, tilesOnLine} from "../../engine/tileMaps/tileSpans";
+import type {TileRun} from "../../engine/tileMaps/tilePainting";
+import type {TilePlace, TileSpan} from "../../engine/tileMaps/tileSpans";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {PaintMode} from "./tilePaint";
 

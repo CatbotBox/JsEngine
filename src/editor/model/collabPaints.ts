@@ -1,5 +1,7 @@
-import {EMPTY_LETTER, rectangleAround} from "../../engine/tileMaps";
-import type {TileRectangle, TileRun} from "../../engine/tileMaps";
+import {EMPTY_LETTER} from "../../engine/tileMaps/tileMap";
+import {rectangleAround} from "../../engine/tileMaps/tileRectangle";
+import type {TileRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import type {SceneFieldValues} from "../../engine/scene/sceneDocument";
 import type {CollabOperation, CollabPaintTiles, CollabRecordId} from "../project/collabProtocol";
 import {componentField} from "./writtenFields";

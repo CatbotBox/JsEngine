@@ -3,7 +3,8 @@ import {isNestedWithin, MAX_WRAPPED_JSON_NESTING} from "../../engine/network/rec
 import type {NetworkRoomColor, NetworkRoomMember, NetworkRoomMemberId} from "../../engine/network/room";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
-import type {TileRectangle, TileRun} from "../../engine/tileMaps";
+import type {TileRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import {isTileRectangle, isTileRunList} from "./tileRunGuards";
 
 export const PROJECT_SESSION_ROUTE = "session";

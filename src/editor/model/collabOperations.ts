@@ -20,8 +20,9 @@ import type {
     CollabSetResource,
     CollabUpdatePrefab,
 } from "../project/collabProtocol";
-import {tilesPutBack} from "../../engine/tileMaps";
-import type {ReplacedRun, TileRectangle} from "../../engine/tileMaps";
+import {tilesPutBack} from "../../engine/tileMaps/tilePainting";
+import type {ReplacedRun} from "../../engine/tileMaps/tilePainting";
+import type {TileRectangle} from "../../engine/tileMaps/tileRectangle";
 import {isTileField, TILE_FIELDS, TILE_MAP_TYPE_NAME} from "./collabPaints";
 import {EditorClientClosedError} from "./editorClient";
 import type {CollabRecords} from "./collabRecords";

@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
 import {PointerButton} from "../../engine/input/pointerButton";
-import {MOST_TILES_GROWN_TO} from "../../engine/tileMaps";
+import {MOST_TILES_GROWN_TO} from "../../engine/tileMaps/tilePainting";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {CollabRole} from "../project/collabProtocol";
 import {editorSessionOf} from "./editorSession";

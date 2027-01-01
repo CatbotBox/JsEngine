@@ -1,5 +1,7 @@
 import type {Entity} from "../../engine/core";
-import {connectedTiles, paintTiles, TileMap} from "../../engine/tileMaps";
+import {TileMap} from "../../engine/tileMaps/tileMap";
+import {paintTiles} from "../../engine/tileMaps/tilePainting";
+import {connectedTiles} from "../../engine/tileMaps/tileSpans";
 import type {EditorEntityBounds, EditorPaletteTile, EditorProjection, EditorRequest, EditorResult, EditorVec3, EditorViewInfo, EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FakeInspectedWorld} from "./fakeInspectedWorld";
