@@ -5,13 +5,17 @@ import {UiFoldout, UiPicker, UiText, UiTextField} from "@jsengine/engine/ui";
 import {GRAPH_PATH, interopText, sampleText} from "../../model/blueprints/blueprintTestGraph";
 import {CATEGORY_KEY, COMPONENT_NAME_KEY, GRAPH_SETTINGS_TYPE_NAME, INCLUDE_DISABLED_KEY, PREDICTED_KEY, ROLES_KEY} from "./blueprintGraphSettingDetails";
 import {ADD_LISTED_KEY, SECTION_ADD_TEXT, sectionName} from "./blueprintDetailsSections";
-import {NO_FUNCTIONS_TEXT, NO_VARIABLES_TEXT} from "./blueprintGraphDetails";
+import {NEW_RESOURCE_BUTTON_NAME, NEW_RESOURCE_TEXT, NO_FUNCTIONS_TEXT, NO_VARIABLES_TEXT} from "./blueprintGraphDetails";
 import {NAME_LIST_LOOKS, nameListTypeName, REQUIRES_SECTION_KEY} from "./blueprintNameListDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 
-const GRAPH_SECTIONS = ["Graph", "Requires", "Order", "Variables", "Functions", "Debugging"];
+const GRAPH_SECTIONS = ["Graph", "Requires", "Order", "Variables", "Resources", "Functions", "Debugging"];
 const GRAPH_LABELS = ["Name", "Category", "Roles", "Include disabled", "Predicted"];
 const NO_TOGGLE_TEXT = "";
+const MANIFEST_PATH = "jsengine.project.json";
+const MANIFEST_TEXT = `{"name": "Fixture", "resources": [{"type": "Tuning", "path": "assets/tuning.asset.json"}]}\n`;
+const RESOURCE_PATH = "assets/score.asset.json";
+const PROMPT_STEPS = 20;
 
 describe("blueprint graph settings in the Inspector", () => {
     let app: BlueprintViewTestWorld;
@@ -105,6 +109,31 @@ describe("blueprint graph settings in the Inspector", () => {
     test("a graph without variables says how to add one", async () => {
         await opened(JSON.stringify({...JSON.parse(sampleText()), variables: []}));
         expect(textOf("variables.empty")).toBe(NO_VARIABLES_TEXT);
+    });
+
+    async function asked() {
+        const {pending} = app.project.prompts;
+        for (let step = 0; step < PROMPT_STEPS && pending.length === 0; step++) await app.settle();
+        return pending.shift()!;
+    }
+
+    test("New resource… asks for a name no one uses and a path, writes the resource and lists it in the project, and one undo takes both back", async () => {
+        await opened();
+        await app.files.write(MANIFEST_PATH, MANIFEST_TEXT);
+        expect(textOf(NEW_RESOURCE_BUTTON_NAME)).toBe(NEW_RESOURCE_TEXT);
+        await app.click(app.entityNamed(NEW_RESOURCE_BUTTON_NAME));
+        const named = await asked();
+        expect([named.options.title, named.options.validate?.("Tuning"), named.options.validate?.("Score")]).toEqual(["New resource", "Tuning is already the name of a resource, component or asset type", undefined]);
+        named.answer("Score");
+        const placed = await asked();
+        expect([placed.options.title, placed.options.initialValue]).toEqual(["New Score resource", RESOURCE_PATH]);
+        placed.answer(RESOURCE_PATH);
+        for (let step = 0; step < PROMPT_STEPS && app.files.text(RESOURCE_PATH) === undefined; step++) await app.settle();
+        await app.settle();
+        const undo = app.project.workspace!.undo;
+        expect([app.files.json(MANIFEST_PATH), undo.undoLabel]).toEqual([{name: "Fixture", resources: [{type: "Tuning", path: "assets/tuning.asset.json"}, {type: "Score", path: RESOURCE_PATH}]}, "Create Score Resource"]);
+        await undo.undo();
+        expect([app.files.text(RESOURCE_PATH), app.files.text(MANIFEST_PATH)]).toEqual([undefined, MANIFEST_TEXT]);
     });
 
     test("a collapsed section stays collapsed when the Inspector is rebuilt", async () => {

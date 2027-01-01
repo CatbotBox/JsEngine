@@ -11,27 +11,27 @@ import {normalizeProjectPath, uniqueChildPath} from "./projectFiles";
 import {CompositeCommand} from "./undoStack";
 import type {UndoCommand} from "./undoStack";
 
-export interface ConfigAssetRequest {
+export interface ResourceRequest {
     readonly typeName: string;
     readonly path: string;
 }
 
-export interface ConfigAssetPromptOptions {
+export interface ResourcePromptOptions {
     readonly existingPaths: ReadonlySet<string>;
     readonly takenTypeNames: ReadonlySet<string>;
     readonly folder: string;
 }
 
-export const DEFAULT_CONFIG_TYPE_NAME = "GameConfig";
+export const DEFAULT_RESOURCE_NAME = "NewResource";
 
 const NO_RESOURCE_TYPES: readonly string[] = [];
 const NO_BINDINGS: readonly ProjectResourceBinding[] = [];
 const PROBLEM_SEPARATOR = "; ";
 const FIRST_LETTER_LENGTH = 1;
 
-export function configTypeNameProblem(name: string, takenTypeNames: ReadonlySet<string>): string | undefined {
+export function resourceNameProblem(name: string, takenTypeNames: ReadonlySet<string>): string | undefined {
     const trimmed = name.trim();
-    if (!SCHEMA_IDENTIFIER.test(trimmed)) return "A type name is a TypeScript identifier, such as GameConfig";
+    if (!SCHEMA_IDENTIFIER.test(trimmed)) return "A resource name is a TypeScript identifier, such as Score";
     if (takenTypeNames.has(trimmed)) return `${trimmed} is already the name of a resource, component or asset type`;
     return undefined;
 }
@@ -41,39 +41,39 @@ export function manifestResourceTypes(manifestText: string): readonly string[] {
     return validated.ok ? (validated.manifest.resources ?? NO_BINDINGS).map(binding => binding.type) : NO_RESOURCE_TYPES;
 }
 
-export function configAssetText(typeName: string): string {
+export function resourceText(typeName: string): string {
     return dataAssetText({type: typeName, schema: {}}, {});
 }
 
-export function configAssetFileStem(typeName: string): string {
+export function resourceFileStem(typeName: string): string {
     return typeName.slice(0, FIRST_LETTER_LENGTH).toLowerCase() + typeName.slice(FIRST_LETTER_LENGTH);
 }
 
-export async function askForConfigAsset(prompts: EditorPrompts, options: ConfigAssetPromptOptions): Promise<ConfigAssetRequest | undefined> {
+export async function askForResource(prompts: EditorPrompts, options: ResourcePromptOptions): Promise<ResourceRequest | undefined> {
     const typeName = await prompts.askForText({
-        title: "New config asset",
-        label: "Type name of the generated resource class",
-        initialValue: DEFAULT_CONFIG_TYPE_NAME,
+        title: "New resource",
+        label: "Resource name (its class is named after it)",
+        initialValue: DEFAULT_RESOURCE_NAME,
         confirmText: "Next",
-        validate: value => configTypeNameProblem(value, options.takenTypeNames),
+        validate: value => resourceNameProblem(value, options.takenTypeNames),
     });
     if (typeName === undefined) return undefined;
     const trimmed = typeName.trim();
     const path = await prompts.askForText({
-        title: `New ${trimmed} config asset`,
+        title: `New ${trimmed} resource`,
         label: "File path in the project",
-        initialValue: uniqueChildPath(options.existingPaths, options.folder, configAssetFileStem(trimmed), DATA_ASSET_FILE_SUFFIX),
+        initialValue: uniqueChildPath(options.existingPaths, options.folder, resourceFileStem(trimmed), DATA_ASSET_FILE_SUFFIX),
         confirmText: "Create",
         validate: value => dataAssetPathProblem(value, options.existingPaths),
     });
     return path === undefined ? undefined : {typeName: trimmed, path: normalizeProjectPath(path.trim())};
 }
 
-export async function createConfigAsset(files: ProjectFileOperations, request: ConfigAssetRequest): Promise<UndoCommand> {
-    const label = `Create ${request.typeName} Config Asset`;
+export async function createResource(files: ProjectFileOperations, request: ResourceRequest): Promise<UndoCommand> {
+    const label = `Create ${request.typeName} Resource`;
     const edit = manifestWithResource(new TextDecoder().decode(await files.read(PROJECT_MANIFEST_FILE)), {type: request.typeName, path: request.path});
     if (!edit.ok) throw new Error(`${PROJECT_MANIFEST_FILE}: ${edit.problems.join(PROBLEM_SEPARATOR)}`);
-    const text = configAssetText(request.typeName);
+    const text = resourceText(request.typeName);
     await files.write(request.path, text);
     const bound = await writeFileForUndo(files, label, PROJECT_MANIFEST_FILE, edit.text);
     return new CompositeCommand(label, [new FileExistenceCommand(label, [newFileSnapshot(request.path, text)], true), bound]);

@@ -49,7 +49,7 @@ export interface AssetCommands {
     readonly createPrefab: Command<string>;
     readonly createScript: Command<string>;
     readonly createDataAsset: Command<DataAssetCreation>;
-    readonly createConfigAsset: Command<string>;
+    readonly createResource: Command<string>;
     readonly showInExplorer: Command<string>;
     readonly refresh: Command<void>;
     readonly open: Command<ProjectItem>;
@@ -115,7 +115,7 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
             disabledReason: unwritable,
             run: creation => void project().createDataAsset(creation.folder, creation.typeName),
         }),
-        createConfigAsset: inFolder("assets.createConfigAsset", "Create Config Asset", folder => void scope.workspace().askAndCreateConfigAsset(folder)),
+        createResource: inFolder("assets.createResource", "Create Resource", folder => void scope.workspace().askAndCreateResource(folder)),
         showInExplorer: registry.addTargeted<string>({
             id: "assets.showInExplorer", category: ASSETS_CATEGORY, label: "Show in Explorer", target: shownPath,
             disabledReason: () => blocked() ?? (files().showInFolder === undefined ? SHOW_IN_EXPLORER_UNAVAILABLE_REASON : undefined),

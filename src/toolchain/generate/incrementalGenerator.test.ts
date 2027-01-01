@@ -153,7 +153,7 @@ describe("incremental generation", () => {
         });
     }, GENERATOR_TEST_TIMEOUT_MS);
 
-    test("editing a typed config asset's schema regenerates its classes and their schema entries, and a value-only edit changes nothing", () => {
+    test("editing a resource file's schema regenerates its classes and their schema entries, and a value-only edit changes nothing", () => {
         withFixture(fixture => {
             fixture.write(PROJECT_MANIFEST_FILE, JSON.stringify({...MANIFEST, resources: [{type: "Tuning", path: TUNING_FILE}]}));
             fixture.write(TUNING_FILE, tuningAsset({speed: "number"}, {speed: 1}));

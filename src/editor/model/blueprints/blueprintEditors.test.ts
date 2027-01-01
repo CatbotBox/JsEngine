@@ -64,6 +64,21 @@ describe("the open blueprints", () => {
         expect([editors.paths, editors.active]).toEqual([[], undefined]);
     });
 
+    test("a changed resource, script, blueprint or project file asks for the open blueprints' palettes again, other files and generated ones do not", async () => {
+        const {editors, files, scheduler} = await editorsFixture();
+        await editors.open(GRAPH_PATH);
+        await editors.whenSettled();
+        const asksAfter = (path: string): boolean => {
+            files.announce([path]);
+            const asked = scheduler.pending > 0;
+            scheduler.runAll();
+            return asked;
+        };
+        expect(["assets/score.asset.json", "scripts/coins.ts", OTHER_PATH, "jsengine.project.json"].map(asksAfter)).toEqual([true, true, true, true]);
+        expect(["scenes/main.scene.json", "sprites/coin.png", "generated/config.ts"].map(asksAfter)).toEqual([false, false, false]);
+        await editors.whenSettled();
+    });
+
     test("a clean graph whose file is removed closes with a notice, and a dirty one stays open with its changes", async () => {
         const {editors, files, notices} = await editorsFixture();
         await editors.open(GRAPH_PATH);

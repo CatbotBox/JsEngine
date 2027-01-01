@@ -1,7 +1,7 @@
 import type {SchemaEnumType, SchemaField, SchemaNamedType, SchemaStructType, SchemaType} from "../../engine/scene/dataAssetSchemaTypes";
 import type {EnumMember} from "../../engine/scene/fieldSchema";
 import {CliError} from "../cliArguments";
-import type {ConfigAsset} from "./configAssets";
+import type {ResourceAsset} from "./resourceAssets";
 
 export interface ConfigEnum {
     readonly name: string;
@@ -41,7 +41,7 @@ export class ConfigDeclarations {
         return name;
     }
 
-    public declareAsset(asset: ConfigAsset): void {
+    public declareAsset(asset: ResourceAsset): void {
         const {type, types, fields} = asset.schema;
         for (const [name, named] of types) this.declareNamed(name, named, asset.path);
         this.declare(type, asset.path);

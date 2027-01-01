@@ -63,14 +63,14 @@ demo/tanks web pixels page: 88 modules, 94962 bytes minified
 demo/tanks web pixels worker: 952 modules, 1123896 bytes minified
 demo/tanks web gpu page: 89 modules, 95491 bytes minified
 demo/tanks web gpu worker: 1009 modules, 1217980 bytes minified
-src/editor/app terminal cells main: 1793 modules, 2115018 bytes minified
+src/editor/app terminal cells main: 1793 modules, 2115525 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
-src/editor/app web cells worker: 1795 modules, 2114287 bytes minified
+src/editor/app web cells worker: 1795 modules, 2114791 bytes minified
 src/editor/app web pixels page: 72 modules, 61055 bytes minified
-src/editor/app web pixels worker: 1812 modules, 2133130 bytes minified
+src/editor/app web pixels worker: 1812 modules, 2133634 bytes minified
 src/editor/app web gpu page: 74 modules, 61707 bytes minified
-src/editor/app web gpu worker: 1911 modules, 2272271 bytes minified
+src/editor/app web gpu worker: 1911 modules, 2272775 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1521,7 +1521,6 @@ src/editor/app web gpu worker: 1911 modules, 2272271 bytes minified
   src/editor/model/componentVisibility.ts: 65,68,70,72
   src/editor/model/compoundFieldShapes.ts: 65,68,70,72
   src/editor/model/compoundValues.ts: 65,68,70,72
-  src/editor/model/configAssetCreation.ts: 65,68,70,72
   src/editor/model/consoleCopyText.ts: 65,68,70,72
   src/editor/model/consoleLog.ts: 65,68,70,72
   src/editor/model/consoleToggles.ts: 65,68,70,72
@@ -1689,6 +1688,7 @@ src/editor/app web gpu worker: 1911 modules, 2272271 bytes minified
   src/editor/model/relayedProjectWorldHost.ts: 65,68,70,72
   src/editor/model/repeatedEditorAnswers.ts: 65,68,70,72
   src/editor/model/requestKinds.ts: 65,68,70,72
+  src/editor/model/resourceCreation.ts: 65,68,70,72
   src/editor/model/resourceUndo.ts: 65,68,70,72
   src/editor/model/rotationEulerCache.ts: 65,68,70,72
   src/editor/model/runningSystem.ts: 65,68,70,72

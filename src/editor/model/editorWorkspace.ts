@@ -41,7 +41,7 @@ import type {
 } from "../editorProtocol";
 import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
-import {askForConfigAsset, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
+import {askForResource, createResource, manifestResourceTypes} from "./resourceCreation";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {EditorClientClosedError} from "./editorClient";
 import {isSceneEditOp} from "./requestKinds";
@@ -814,17 +814,18 @@ export class EditorWorkspace implements UndoContext {
         return await this.createDataAsset(typeName, normalized) ? normalized : undefined;
     }
 
-    public async askAndCreateConfigAsset(folder: string = DATA_ASSETS_FOLDER): Promise<string | undefined> {
+    public async askAndCreateResource(folder: string = DATA_ASSETS_FOLDER): Promise<string | undefined> {
+        if (this.refusedForGuest()) return undefined;
         const files = this.currentSession.files;
         const manifestText = await files.readText(PROJECT_MANIFEST_FILE).catch(() => "");
         const takenTypeNames = new Set([...this.schemas.keys(), ...this.resourceSchemas.keys(), ...this.assetTypes.keys(), ...manifestResourceTypes(manifestText)]);
-        const request = await askForConfigAsset(this.services.prompts, {existingPaths: allProjectPaths(await files.list()), takenTypeNames, folder});
+        const request = await askForResource(this.services.prompts, {existingPaths: allProjectPaths(await files.list()), takenTypeNames, folder});
         if (request === undefined) return undefined;
         const created = await this.run(async () => {
-            this.record(await createConfigAsset(this.files, request));
+            this.record(await createResource(this.files, request));
             this.reveal(request.path);
             this.openDataAsset(request.path);
-            this.notice("info", `Created the ${request.typeName} config asset ${request.path} and bound it in ${PROJECT_MANIFEST_FILE}`);
+            this.notice("info", `Created the ${request.typeName} resource ${request.path} and listed it in ${PROJECT_MANIFEST_FILE}`);
             return true;
         });
         return created === true ? request.path : undefined;

@@ -14,7 +14,7 @@ export const CREATE_LABEL = "Create";
 export const CREATE_SUBMENU = "create";
 export const DATA_ASSET_LABEL = "Data Asset";
 export const DATA_ASSET_SUBMENU = "createDataAsset";
-export const CONFIG_ASSET_LABEL = "Config Asset";
+export const RESOURCE_LABEL = "Resource";
 export const PREFAB_LABEL = "Prefab";
 export const SCRIPT_LABEL = "Script";
 export const BLUEPRINT_LABEL = "Blueprint";
@@ -42,7 +42,7 @@ export function projectFolderMenu(commands: ProjectMenuCommands, folder: string,
             commandEntryFor(assets.createPrefab, folder, PREFAB_LABEL),
             commandEntryFor(assets.createScript, folder, SCRIPT_LABEL),
             MENU_SEPARATOR,
-            commandEntryFor(assets.createConfigAsset, folder, CONFIG_ASSET_LABEL),
+            commandEntryFor(assets.createResource, folder, RESOURCE_LABEL),
             submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(assets, folder)),
         ]),
         MENU_SEPARATOR,
