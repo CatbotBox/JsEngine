@@ -3,6 +3,7 @@ import type {ChildProcess} from "child_process";
 import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync} from "fs";
 import {homedir} from "os";
 import {join} from "path";
+import {killWithThisProcess} from "../src/toolchain/launch/killWithThisProcess";
 import {isRunning, killProcessGroup} from "../tests/support/childServers";
 import type {Command} from "../tests/support/childServers";
 
@@ -100,7 +101,9 @@ function exitCodeOf(child: ChildProcess): Promise<number> {
 }
 
 function run([executable, ...args]: Command): ChildProcess {
-    return spawn(executable, args, {stdio: "inherit", env: {...process.env, [SKIP_QUEUE_VARIABLE]: "1"}});
+    const child = spawn(executable, args, {stdio: "inherit", env: {...process.env, [SKIP_QUEUE_VARIABLE]: "1"}});
+    if (child.pid !== undefined) killWithThisProcess(child.pid, new Promise(settle => child.once("exit", settle)));
+    return child;
 }
 
 export async function runInTurn(command: Command, queue: HeavyJobQueue = HEAVY_JOBS): Promise<number> {
