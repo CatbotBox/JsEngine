@@ -1,4 +1,4 @@
-import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
+import type {SchemaFieldAnswer, SchemaFieldOptions} from "./schemaFieldPrompt";
 
 export interface TextPromptOptions {
     readonly title: string;
@@ -50,5 +50,5 @@ export interface EditorPrompts {
 
     askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined>;
 
-    askForSchemaKey(options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined>;
+    askForSchemaField(options: SchemaFieldOptions): Promise<SchemaFieldAnswer | undefined>;
 }

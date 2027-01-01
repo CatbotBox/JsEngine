@@ -4,7 +4,9 @@ import type {SceneJsonObject} from "@jsengine/engine/scene";
 import {UiFoldout, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {CollabRole} from "../../project/collabProtocol";
 import type {EditorSessionExtras} from "../../model/editorSession";
-import {NO_KEYS_TEXT, NO_TYPES_TEXT} from "../../model/schemaSections";
+import {NO_VALUES_TEXT} from "./dataAssetDetails";
+import {NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
+import {NO_SCHEMA_FIELDS_TEXT, NO_TYPES_TEXT} from "../../model/schemaSections";
 import {DataAssetsTestWorld, SPEED, TUNING, TUNING_PATH} from "./dataAssetsTestHarness";
 import type {TestAssetHeader} from "./dataAssetsTestHarness";
 
@@ -43,8 +45,8 @@ function saved(app: DataAssetsTestWorld): {readonly schema: SceneJsonObject, rea
     return JSON.parse(app.files.text(TUNING_PATH)!);
 }
 
-function typeText(app: DataAssetsTestWorld, keyPath: string): string {
-    return app.component(app.entityNamed(`dataAssets.${keyPath}.type`), UiText).text;
+function typeText(app: DataAssetsTestWorld, fieldPath: string): string {
+    return app.component(app.entityNamed(`dataAssets.${fieldPath}.type`), UiText).text;
 }
 
 async function changedOnDisk(app: DataAssetsTestWorld): Promise<void> {
@@ -53,33 +55,38 @@ async function changedOnDisk(app: DataAssetsTestWorld): Promise<void> {
     await app.settle();
 }
 
-async function chooseFromMenu(app: DataAssetsTestWorld, keyPath: string, label: string): Promise<void> {
-    await app.click(app.entityNamed(`dataAssets.${keyPath}.menu`));
+async function chooseFromMenu(app: DataAssetsTestWorld, fieldPath: string, label: string): Promise<void> {
+    await app.click(app.entityNamed(`dataAssets.${fieldPath}.menu`));
     await app.frame({type: "text", text: label});
     await app.press(Key.Enter);
     await app.settle();
 }
 
 describe("the Schema and Types sections of the Data Assets panel", () => {
-    test("list every key with its type, nested keys under their struct, and the shared types", async () => {
+    test("list every field with its type, nested fields under their struct, and the shared types", async () => {
         const app = await withOpenSections();
         expect(["schema.speed", "schema.hud", "schema.hud.title", "schema.curves", "types.Curve", "types.Curve.base"].map(path => typeText(app, path))).toEqual(["number", "struct", "string", "Curve[]", "struct", "number"]);
     });
 
-    test("start closed above a file with values to edit, and open for one without keys yet", async () => {
+    test("start closed above a file with values to edit, and open for one without fields yet", async () => {
         const app = await selected();
         expect([app.component(app.entityNamed("dataAssets.Schema"), UiFoldout).open, app.shownTexts().includes("hud")]).toEqual([false, false]);
         const fresh = await selected(EMPTY_HEADER, NO_FIELDS);
-        expect([NO_KEYS_TEXT, NO_TYPES_TEXT].every(text => fresh.shownTexts().includes(text))).toBe(true);
+        expect([NO_SCHEMA_FIELDS_TEXT, NO_TYPES_TEXT].every(text => fresh.shownTexts().includes(text))).toBe(true);
     });
 
-    test("Add Key writes the key and its default value to the file as one undoable step, and opens the section", async () => {
+    test("say that a resource without fields has none yet, and below them that there are no values to edit", async () => {
+        const app = await selected({type: TUNING, schema: {}}, NO_FIELDS);
+        expect([NO_SCHEMA_FIELDS_TEXT, NO_VALUES_TEXT, NO_FIELDS_TEXT].map(text => app.shownTexts().includes(text))).toEqual([true, true, false]);
+    });
+
+    test("Add Field writes the field and its default value to the file as one undoable step, and opens the section", async () => {
         const app = await selected();
         const before = app.files.text(TUNING_PATH);
         await app.click(app.entityNamed("dataAssets.Schema.add"));
         await app.frame({type: "text", text: "lives"});
-        await app.pickFrom(app.entityNamed("schemaKeyPrompt.type"), "integer");
-        await app.click(app.entityNamed("schemaKeyPrompt.confirm"));
+        await app.pickFrom(app.entityNamed("schemaFieldPrompt.type"), "integer");
+        await app.click(app.entityNamed("schemaFieldPrompt.confirm"));
         await app.settle();
         expect([saved(app).schema.lives, saved(app).fields.lives, typeText(app, "schema.lives")]).toEqual(["integer", 0, "integer"]);
         expect(app.component(app.entityNamed("dataAssets.Schema"), UiFoldout).open).toBe(true);
@@ -93,27 +100,27 @@ describe("the Schema and Types sections of the Data Assets panel", () => {
         expect([saved(app).fields.lives, app.shownTexts().includes("lives")]).toEqual([0, true]);
     });
 
-    test("a pressed type changes that key's type, starting from the current one", async () => {
+    test("a pressed type changes that field's type, starting from the current one", async () => {
         const app = await withOpenSections();
         await app.click(app.entityNamed("dataAssets.schema.speed.type"));
-        expect(app.component(app.entityNamed("schemaKeyPrompt.type"), UiText).text).toBe("number");
-        await app.pickFrom(app.entityNamed("schemaKeyPrompt.type"), "integer");
-        await app.click(app.entityNamed("schemaKeyPrompt.confirm"));
+        expect(app.component(app.entityNamed("schemaFieldPrompt.type"), UiText).text).toBe("number");
+        await app.pickFrom(app.entityNamed("schemaFieldPrompt.type"), "integer");
+        await app.click(app.entityNamed("schemaFieldPrompt.confirm"));
         await app.settle();
         expect([saved(app).schema[SPEED], saved(app).fields[SPEED], typeText(app, "schema.speed")]).toEqual(["integer", 2, "integer"]);
     });
 
-    test("the row menu renames, removes and adds keys inside a struct; a right click opens the same menu", async () => {
+    test("the row menu renames, removes and adds fields inside a struct; a right click opens the same menu", async () => {
         const app = await withOpenSections();
         await chooseFromMenu(app, "schema.speed", "Rename");
         await app.frame({type: "text", text: "pace"});
         await app.press(Key.Enter);
         await app.settle();
         expect(saved(app).fields).toEqual({pace: 2, hud: {title: "Hi"}, curves: []});
-        await chooseFromMenu(app, "schema.hud", "Add Key");
+        await chooseFromMenu(app, "schema.hud", "Add Field");
         await app.frame({type: "text", text: "shown"});
-        await app.pickFrom(app.entityNamed("schemaKeyPrompt.type"), "boolean");
-        await app.click(app.entityNamed("schemaKeyPrompt.confirm"));
+        await app.pickFrom(app.entityNamed("schemaFieldPrompt.type"), "boolean");
+        await app.click(app.entityNamed("schemaFieldPrompt.confirm"));
         await app.settle();
         expect(saved(app).fields.hud).toEqual({title: "Hi", shown: false});
         await app.click(app.entityNamed("dataAssets.schema.pace.type"), PointerButton.Right);
@@ -123,7 +130,7 @@ describe("the Schema and Types sections of the Data Assets panel", () => {
         expect(Object.keys(saved(app).schema)).toEqual(["hud", "curves"]);
     });
 
-    test("Add Type asks for a name, struct or enum, and a new struct's first key; a type still in use is not removed", async () => {
+    test("Add Type asks for a name, struct or enum, and a new struct's first field; a type still in use is not removed", async () => {
         const app = await withOpenSections();
         await app.click(app.entityNamed("dataAssets.Types.add"));
         await app.frame({type: "text", text: "Spawn"});

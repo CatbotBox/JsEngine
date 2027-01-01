@@ -30,11 +30,11 @@ export interface SchemaTypeForm {
     readonly list: boolean;
 }
 
-const KEY_SEPARATOR = ", ";
+const FIELD_SEPARATOR = ", ";
 const NO_MEMBERS = "";
 
-export function resetNoticeText(keyPaths: readonly string[]): string {
-    return `${keyPaths.join(KEY_SEPARATOR)}: the old value could not be converted to the new type, so it was reset to the new type's default`;
+export function resetNoticeText(fieldPaths: readonly string[]): string {
+    return `${fieldPaths.join(FIELD_SEPARATOR)}: the old value could not be converted to the new type, so it was reset to the new type's default`;
 }
 
 export function authorSchemaEdit(host: SchemaAuthoringHost, path: string, label: string, edit: SchemaEdit, references: ResourceFieldReferences): Promise<SchemaDocument | undefined> {
@@ -47,7 +47,7 @@ export function authorSchemaEdit(host: SchemaAuthoringHost, path: string, label:
             host.record(new RenameResourceFieldCommand(applied.command, rename, references));
             await references.renameField(rename);
         }
-        if (applied.resetKeys.length > 0) host.notice("warn", resetNoticeText(applied.resetKeys));
+        if (applied.resetFields.length > 0) host.notice("warn", resetNoticeText(applied.resetFields));
         return applied.saved;
     });
 }

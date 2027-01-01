@@ -1,14 +1,14 @@
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
 import type {EditorWorkspaceServices} from "./editorWorkspace";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
-import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
+import type {SchemaFieldAnswer, SchemaFieldOptions} from "./schemaFieldPrompt";
 
 export class RecordingEditorPrompts implements EditorPrompts {
     public readonly askedTitles: string[] = [];
     public readonly askedTexts: TextPromptOptions[] = [];
     public readonly askedChoices: ChoiceOptions<unknown>[] = [];
-    public readonly askedSchemaKeys: SchemaKeyOptions[] = [];
-    public readonly schemaKeyAnswers: SchemaKeyAnswer[] = [];
+    public readonly askedSchemaFields: SchemaFieldOptions[] = [];
+    public readonly schemaFieldAnswers: SchemaFieldAnswer[] = [];
     public textAnswer: string | undefined;
     public choiceAnswer: unknown = undefined;
 
@@ -29,10 +29,10 @@ export class RecordingEditorPrompts implements EditorPrompts {
         return Promise.resolve(this.choiceAnswer as T | undefined);
     }
 
-    public askForSchemaKey(options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined> {
+    public askForSchemaField(options: SchemaFieldOptions): Promise<SchemaFieldAnswer | undefined> {
         this.askedTitles.push(options.title);
-        this.askedSchemaKeys.push(options);
-        return Promise.resolve(this.schemaKeyAnswers.shift());
+        this.askedSchemaFields.push(options);
+        return Promise.resolve(this.schemaFieldAnswers.shift());
     }
 }
 

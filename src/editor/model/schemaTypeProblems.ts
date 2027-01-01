@@ -49,9 +49,9 @@ export function schemaTypeProblem(choice: SchemaTypeChoice, context: SchemaTypeC
     }
 }
 
-export function schemaKeyProblem(key: string, existingKeys: readonly string[]): string | undefined {
-    if (!SCHEMA_IDENTIFIER.test(key)) return `"${key}" is not a key name: use letters, digits, _ or $, not starting with a digit`;
-    if (existingKeys.includes(key)) return `${key} is already a key here`;
+export function schemaFieldProblem(key: string, existingFields: readonly string[]): string | undefined {
+    if (!SCHEMA_IDENTIFIER.test(key)) return `"${key}" is not a field name: use letters, digits, _ or $, not starting with a digit`;
+    if (existingFields.includes(key)) return `${key} is already a field here`;
     return undefined;
 }
 

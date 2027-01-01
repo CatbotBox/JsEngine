@@ -6,7 +6,7 @@ import {dataAssetText} from "../dataAssetDrafts";
 import {undoStackOver} from "../projectFilesTestHarness";
 import {authorSchemaEdit} from "../schemaAuthoring";
 import type {SchemaAuthoringHost} from "../schemaAuthoring";
-import {renameSchemaKey} from "../schemaEdits";
+import {renameSchemaField} from "../schemaEdits";
 import {SCHEMA_ROOT} from "../schemaStructs";
 import type {SchemaStructPath} from "../schemaStructs";
 import {BlueprintEditors} from "./blueprintEditors";
@@ -48,7 +48,7 @@ async function scoreFixture() {
     const editors = new BlueprintEditors(fixture.host), history = undoStackOver(files);
     const host: SchemaAuthoringHost = {files, record: command => history.push(command), notice: (level, text) => notices.push(`${level}: ${text}`), run: work => work()};
     const open = await editors.open(USER_PATH);
-    const rename = (path: string, at: SchemaStructPath) => authorSchemaEdit(host, path, "Rename points", renameSchemaKey(at, "points", "total"), editors);
+    const rename = (path: string, at: SchemaStructPath) => authorSchemaEdit(host, path, "Rename points", renameSchemaField(at, "points", "total"), editors);
     return {...fixture, editors, history, open, rename};
 }
 

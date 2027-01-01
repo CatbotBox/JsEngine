@@ -18,11 +18,11 @@ export const SCHEMA_ROOT: SchemaStructPath = {keys: []};
 
 const SCHEMA_BLOCK = "schema";
 const TYPES_BLOCK = "types";
-const KEY_SEPARATOR = ".";
+const FIELD_SEPARATOR = ".";
 
-export function schemaKeyPathText(at: SchemaStructPath, key?: string): string {
+export function schemaFieldPathText(at: SchemaStructPath, key?: string): string {
     const block = at.typesEntry === undefined ? [SCHEMA_BLOCK] : [TYPES_BLOCK, at.typesEntry];
-    return [...block, ...at.keys, ...(key === undefined ? [] : [key])].join(KEY_SEPARATOR);
+    return [...block, ...at.keys, ...(key === undefined ? [] : [key])].join(FIELD_SEPARATOR);
 }
 
 export function inlineStructOf(spelling: SceneJsonValue | undefined): SceneJsonObject | undefined {
@@ -38,7 +38,7 @@ export function childStructPath(at: SchemaStructPath, key: string): SchemaStruct
 export function structAt(document: SchemaDocument, at: SchemaStructPath): SceneJsonObject {
     let struct = inlineStructOf(at.typesEntry === undefined ? document.schema : document.types[at.typesEntry]);
     for (const key of at.keys) struct = inlineStructOf(struct?.[key]);
-    if (struct === undefined) throw new Error(`${schemaKeyPathText(at)} is not a struct in this schema`);
+    if (struct === undefined) throw new Error(`${schemaFieldPathText(at)} is not a struct in this schema`);
     return struct;
 }
 

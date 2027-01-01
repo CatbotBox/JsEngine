@@ -1,5 +1,5 @@
 import type {SceneJsonValue} from "../../engine/scene";
-import type {SchemaAuthoringServices, SchemaKeyFlows} from "./schemaKeyFlows";
+import type {SchemaAuthoringServices, SchemaFieldFlows} from "./schemaFieldFlows";
 import type {SchemaDocument} from "./schemaStructs";
 import {baseText} from "./schemaTypeChoices";
 import {enumMembersTextProblem, typesEntryNameProblem} from "./schemaTypeProblems";
@@ -7,11 +7,11 @@ import {addTypesEntry, removeTypesEntry} from "./schemaTypesEdits";
 
 type TypesEntryKind = "struct" | "enum";
 
-const NO_KEYS: readonly string[] = [];
+const NO_FIELDS: readonly string[] = [];
 const EMPTY_TEXT = "";
 
 export class SchemaTypesFlows {
-    public constructor(private readonly services: SchemaAuthoringServices, private readonly keys: SchemaKeyFlows) {
+    public constructor(private readonly services: SchemaAuthoringServices, private readonly fields: SchemaFieldFlows) {
     }
 
     public async addEntry(document: SchemaDocument): Promise<void> {
@@ -27,11 +27,11 @@ export class SchemaTypesFlows {
         const trimmed = name.trim();
         const kind = await prompts.askForChoice<TypesEntryKind>({
             title: `New type ${trimmed}`,
-            message: "A struct groups keys under one name; an enum lists named values.",
+            message: "A struct groups fields under one name; an enum lists named values.",
             choices: [{label: "Struct", value: "struct", primary: true}, {label: "Enum", value: "enum"}],
         });
         if (kind === undefined) return;
-        const definition = kind === "struct" ? await this.firstKeyStruct(document, trimmed) : await this.enumDefinition(trimmed);
+        const definition = kind === "struct" ? await this.firstFieldStruct(document, trimmed) : await this.enumDefinition(trimmed);
         if (definition === undefined) return;
         await this.services.apply(`Add types.${trimmed}`, addTypesEntry(trimmed, definition));
     }
@@ -40,8 +40,8 @@ export class SchemaTypesFlows {
         await this.services.apply(`Remove types.${name}`, removeTypesEntry(name));
     }
 
-    private async firstKeyStruct(document: SchemaDocument, name: string): Promise<SceneJsonValue | undefined> {
-        const first = await this.keys.askForKey(document, `First key of ${name}`, NO_KEYS);
+    private async firstFieldStruct(document: SchemaDocument, name: string): Promise<SceneJsonValue | undefined> {
+        const first = await this.fields.askForField(document, `First field of ${name}`, NO_FIELDS);
         return first === undefined ? undefined : {[first.key]: first.spelling};
     }
 

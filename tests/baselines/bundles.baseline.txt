@@ -63,14 +63,14 @@ demo/tanks web pixels page: 88 modules, 94962 bytes minified
 demo/tanks web pixels worker: 953 modules, 1123968 bytes minified
 demo/tanks web gpu page: 89 modules, 95491 bytes minified
 demo/tanks web gpu worker: 1010 modules, 1218052 bytes minified
-src/editor/app terminal cells main: 1795 modules, 2118545 bytes minified
+src/editor/app terminal cells main: 1796 modules, 2120170 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 70 modules, 66808 bytes minified
-src/editor/app web cells worker: 1797 modules, 2117808 bytes minified
+src/editor/app web cells worker: 1798 modules, 2119433 bytes minified
 src/editor/app web pixels page: 72 modules, 61055 bytes minified
-src/editor/app web pixels worker: 1814 modules, 2136656 bytes minified
+src/editor/app web pixels worker: 1815 modules, 2138281 bytes minified
 src/editor/app web gpu page: 74 modules, 61707 bytes minified
-src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
+src/editor/app web gpu worker: 1914 modules, 2277423 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
@@ -1350,8 +1350,8 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   src/editor/app/scripts/sceneViewProblem.ts: 65,68,70,72
   src/editor/app/scripts/sceneViewTiles.ts: 65,68,70,72
   src/editor/app/scripts/sceneViews.ts: 65,68,70,72
-  src/editor/app/scripts/schemaKeyPrompt.ts: 65,68,70,72
-  src/editor/app/scripts/schemaKeyPromptModal.ts: 65,68,70,72
+  src/editor/app/scripts/schemaFieldPrompt.ts: 65,68,70,72
+  src/editor/app/scripts/schemaFieldPromptModal.ts: 65,68,70,72
   src/editor/app/scripts/schemaSectionBuild.ts: 65,68,70,72
   src/editor/app/scripts/schemaSectionSystem.ts: 65,68,70,72
   src/editor/app/scripts/selectionNames.ts: 65,68,70,72
@@ -1689,6 +1689,7 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   src/editor/model/repeatedEditorAnswers.ts: 65,68,70,72
   src/editor/model/requestKinds.ts: 65,68,70,72
   src/editor/model/resourceCreation.ts: 65,68,70,72
+  src/editor/model/resourceFieldRename.ts: 65,68,70,72
   src/editor/model/resourceUndo.ts: 65,68,70,72
   src/editor/model/rotationEulerCache.ts: 65,68,70,72
   src/editor/model/runningSystem.ts: 65,68,70,72
@@ -1721,9 +1722,9 @@ src/editor/app web gpu worker: 1913 modules, 2275798 bytes minified
   src/editor/model/schemaAuthoring.ts: 65,68,70,72
   src/editor/model/schemaDocuments.ts: 65,68,70,72
   src/editor/model/schemaEdits.ts: 65,68,70,72
+  src/editor/model/schemaFieldFlows.ts: 65,68,70,72
   src/editor/model/schemaFieldMatches.ts: 65,68,70,72
-  src/editor/model/schemaKeyFlows.ts: 65,68,70,72
-  src/editor/model/schemaKeyPrompt.ts: 65,68,70,72
+  src/editor/model/schemaFieldPrompt.ts: 65,68,70,72
   src/editor/model/schemaRows.ts: 65,68,70,72
   src/editor/model/schemaSections.ts: 65,68,70,72
   src/editor/model/schemaStructValues.ts: 65,68,70,72

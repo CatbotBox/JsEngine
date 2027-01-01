@@ -20,7 +20,7 @@ import {EditorAppDataAssetsSystem} from "./dataAssetsPanel";
 import {EditorAppDataAssetsPanel} from "./dataAssetsPanelState";
 import type {EditorAppProject} from "./editorAppProject";
 import {FieldFormTestWorld, markerSchemas} from "./fieldFormTestHarness";
-import {EditorAppSchemaKeyPromptSystem} from "./schemaKeyPrompt";
+import {EditorAppSchemaFieldPromptSystem} from "./schemaFieldPrompt";
 import {EditorAppSchemaSectionSystem} from "./schemaSectionSystem";
 import {EditorAppTextPromptSystem} from "./textPrompt";
 
@@ -54,7 +54,7 @@ export class DataAssetsPanelWorld extends FieldFormTestWorld {
         super(platform, {
             panelName: PANEL_NAME,
             schemas: DATA_ASSETS_SCHEMAS,
-            systems: [...UI_MODAL_SYSTEMS, EditorAppDataAssetsSystem, EditorAppDataAssetRowFillSystem, EditorAppSchemaSectionSystem, EditorAppSchemaKeyPromptSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem],
+            systems: [...UI_MODAL_SYSTEMS, EditorAppDataAssetsSystem, EditorAppDataAssetRowFillSystem, EditorAppSchemaSectionSystem, EditorAppSchemaFieldPromptSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem],
             screenWidth: SCREEN_WIDTH,
             screenHeight: SCREEN_HEIGHT,
         }, sharedProjectOrNone);

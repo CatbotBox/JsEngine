@@ -13,7 +13,7 @@ import type {UndoCommand} from "./undoStack";
 export interface AppliedSchemaEdit {
     readonly command: UndoCommand;
     readonly saved: SchemaDocument;
-    readonly resetKeys: readonly string[];
+    readonly resetFields: readonly string[];
     readonly renamedField: FieldRename | undefined;
 }
 
@@ -35,7 +35,7 @@ export async function applySchemaEditToFile(files: ProjectFileOperations, path: 
     if (document === undefined) throw new Error(`${path} has no schema block to edit`);
     const result = edit(document);
     const command = await writeFileForUndo(files, label, path, dataAssetText(headerOfSchemaDocument(result.document), result.document.fields));
-    return {command, saved: result.document, resetKeys: result.resetKeys, renamedField: result.renamedField};
+    return {command, saved: result.document, resetFields: result.resetFields, renamedField: result.renamedField};
 }
 
 function editedDraftFields(draft: DataAssetDraft, edit: SchemaEdit, saved: SchemaDocument): SceneJsonObject {

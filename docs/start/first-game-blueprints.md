@@ -87,7 +87,7 @@ The score belongs to no entity. It is a resource, which the game has once. This 
 ```
 
 To make one, open a blueprint and choose **New resource…** in the Inspector. Type a name and accept the suggested file. The panel
-Data Assets opens, and **Add Key** gives the resource its first field. From then on, the list of nodes has four for that field: get, set, add
+Data Assets opens, and **Add Field** gives the resource its first field. From then on, the list of nodes has four for that field: get, set, add
 to, and changed.
 
 Renaming the field in Data Assets also renames it in every blueprint that uses it. Scripts keep the old name until you change them.
