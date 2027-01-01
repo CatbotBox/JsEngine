@@ -111,6 +111,7 @@ export interface SystemContext extends ModuleContext {
     readonly world: string;
     readonly predicted: boolean;
     systemMember(nameHint: string, initializer: string): string;
+    perTick(nameHint: string, type: string, initializer: string): string;
     ownComponent(): string;
     actionReference(action: string): string;
     predictionTick(): string;
@@ -186,6 +187,7 @@ interface NodeDefinitionBase {
     readonly type: string;
     readonly title: string;
     readonly category: string;
+    readonly description?: string;
     readonly settings: readonly string[];
     readonly sideEffect?: SideEffect;
     readonly frameOnly?: FrameOnlySource;

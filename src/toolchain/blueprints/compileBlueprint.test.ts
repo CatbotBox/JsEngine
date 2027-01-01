@@ -45,6 +45,9 @@ const NODES_BY_LINE_START: Readonly<Record<string, readonly (readonly [lineStart
         ["export function ", "addEntry"], ["if (scorer_2 ", "rankHigh"], ["return globalThis.JSENGINE_BLUEPRINT_TRACE ? returnFromTracedFunction(trace, {passed: ", "passing"],
         ["if (globalThis.", "addEntry"], ["const addPointsResult ", "score"], ["addPoints(world,", "bonus"],
     ],
+    logicAndText: [
+        ["row.judge.both ", "setBoth"], ["row.judge.gap ", "setGap"], ["row.judge.label ", "setLabel"],
+    ],
     math: [
         ['console.log(globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "nested")', "printNested"],
     ],
@@ -71,6 +74,9 @@ const NODES_BY_LINE_START: Readonly<Record<string, readonly (readonly [lineStart
         ["Vec.copy(spawned.", "spawnShot"], ["commandBufferOf(", "parentShot"], ["commandBufferOf(this.world).addComponent(", "tagShot"], ["added.shot ", "copySpawner"],
         ['commandBufferOf(this.world).addComponent((globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "spawnShot", "spawned", spawned.root) : spawned.root), added)', "copySpawner"],
         ["commandBufferOf(this.world).setEnabledState(", "hide"], ["commandBufferOf(this.world).destroyEntity(", "remove"],
+    ],
+    tickValues: [
+        ["this._rightAxis ", "startAxis"], ["this._tickSeconds ", "seconds"], ["const rightAxis ", "travelAxis"], ["const tickSeconds ", "travelSeconds"],
     ],
     tick: [
         ["Vec.addInto(", "nudge"], ["console.log(", "report"],

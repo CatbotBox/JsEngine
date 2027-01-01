@@ -31,6 +31,7 @@ export interface BlueprintNodeLayout {
     readonly settings: readonly BlueprintSettingLayout[];
     readonly reported: boolean;
     readonly replay: BlueprintReplayNote | undefined;
+    readonly description: string | undefined;
 }
 
 export interface BlueprintWire {
@@ -83,6 +84,7 @@ export function nodeLayoutOf(node: BlueprintNode, reportedOrUndefined: Blueprint
         settings,
         reported: reportedOrUndefined !== undefined,
         replay,
+        description: reportedOrUndefined?.description,
     };
 }
 
