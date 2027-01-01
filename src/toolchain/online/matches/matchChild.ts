@@ -1,4 +1,5 @@
 import type {HostedGameServerRequest} from "../../../hosts/server";
+import {killWithThisProcess} from "../../launch/killWithThisProcess";
 
 export interface MatchChildEnd {
     readonly exitCodeOrNull: number | null;
@@ -50,6 +51,7 @@ export function startMatchChild(script: string, listener: MatchChildListener): M
         stdio: ["ignore", "ignore", "pipe"],
         ipc: report => listener.reported(report),
     });
+    killWithThisProcess(child.pid, child.exited);
     void child.exited.then(() => listener.ended({exitCodeOrNull: child.exitCode, signalOrNull: child.signalCode}));
     const kill = (): void => child.kill(KILL_SIGNAL);
     return {
