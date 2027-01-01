@@ -1,6 +1,6 @@
 import {readFileSync} from "fs";
 import {join, posix} from "path";
-import {QUERY_OR_FRAGMENT} from "../../hosts/desktop";
+import {QUERY_OR_FRAGMENT} from "../../hosts/desktop/webDistFiles";
 import {FILE_VERSIONS_ELEMENT_ID, versionedUrl} from "../../hosts/web/fileVersions";
 import type {FileVersions} from "../../hosts/web/fileVersions";
 import {fileVersionOf} from "../fileVersion";

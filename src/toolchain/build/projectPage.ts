@@ -1,7 +1,8 @@
-import {readFileSync} from "fs";
 import {join} from "path";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {CliError} from "../cliArguments";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {repoRelative, SOURCE_ROOT} from "../repoPaths";
 
 export interface ProjectPageFields {
@@ -52,10 +53,10 @@ export function withHeadLines(html: string, pageName: string, lines: string): st
     return html.slice(0, headEnd) + lines + html.slice(headEnd);
 }
 
-export function withAutostartHead(html: string, pageName: string): string {
-    return withHeadLines(html, pageName, readFileSync(AUTOSTART_HEAD, "utf8"));
+export function withAutostartHead(html: string, pageName: string, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): string {
+    return withHeadLines(html, pageName, fileSystem.readText(AUTOSTART_HEAD));
 }
 
-export function projectPageHtml(fields: ProjectPageFields): string {
-    return fillProjectPage(readFileSync(PROJECT_PAGE_TEMPLATE, "utf8"), fields);
+export function projectPageHtml(fields: ProjectPageFields, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): string {
+    return fillProjectPage(fileSystem.readText(PROJECT_PAGE_TEMPLATE), fields);
 }

@@ -1,13 +1,10 @@
-import {mkdirSync, writeFileSync} from "fs";
-import {join} from "path";
 import {DEFAULT_GAME_ORIENTATION} from "../../engine/project/gameOrientation";
 import type {GameOrientation} from "../../engine/project/gameOrientation";
 import {hexColorText} from "../../engine/rendering/hexColor";
-import {HOME_SCREEN_BACKGROUND, HOME_SCREEN_ICON_FOLDER, HOME_SCREEN_ICONS, homeScreenIconFiles} from "./homeScreenIcons";
+import {HOME_SCREEN_BACKGROUND, HOME_SCREEN_ICONS} from "./homeScreenIcons";
 import type {HomeScreenIconPurpose} from "./homeScreenIcons";
 
 export interface HomeScreenProject {
-    readonly folder: string;
     readonly slug: string;
     readonly name: string;
     readonly orientation?: GameOrientation;
@@ -38,7 +35,7 @@ const PROJECT_SITE_FOLDER = "./";
 const PNG_CONTENT_TYPE = "image/png";
 const MANIFEST_INDENT_SPACES = 2;
 
-export function homeScreenManifest({name, slug, orientation = DEFAULT_GAME_ORIENTATION}: Pick<HomeScreenProject, "name" | "slug" | "orientation">): HomeScreenManifest {
+export function homeScreenManifest({name, slug, orientation = DEFAULT_GAME_ORIENTATION}: HomeScreenProject): HomeScreenManifest {
     const background = hexColorText(HOME_SCREEN_BACKGROUND);
     return {
         name,
@@ -54,8 +51,6 @@ export function homeScreenManifest({name, slug, orientation = DEFAULT_GAME_ORIEN
     };
 }
 
-export function writeHomeScreenApp(project: HomeScreenProject, siteFolder: string): void {
-    writeFileSync(join(siteFolder, HOME_SCREEN_MANIFEST_FILE), `${JSON.stringify(homeScreenManifest(project), null, MANIFEST_INDENT_SPACES)}\n`);
-    mkdirSync(join(siteFolder, HOME_SCREEN_ICON_FOLDER), {recursive: true});
-    for (const {file, png} of homeScreenIconFiles(project.folder)) writeFileSync(join(siteFolder, file), png);
+export function homeScreenManifestText(project: HomeScreenProject): string {
+    return `${JSON.stringify(homeScreenManifest(project), null, MANIFEST_INDENT_SPACES)}\n`;
 }

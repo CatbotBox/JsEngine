@@ -1,5 +1,5 @@
 import {posix} from "path";
-import {QUERY_OR_FRAGMENT} from "../../hosts/desktop";
+import {QUERY_OR_FRAGMENT} from "../../hosts/desktop/webDistFiles";
 
 const SITE_PATH_SEPARATOR = "/";
 const EXTERNAL_REFERENCE = /^[a-z]+:|^\/\//i;

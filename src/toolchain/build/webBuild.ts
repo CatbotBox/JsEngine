@@ -1,23 +1,21 @@
 import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync} from "fs";
 import {dirname, extname, join, posix, relative} from "path";
 import {gzipSync} from "zlib";
-import {nodePlatform} from "../../hosts/terminal";
+import {encodePng} from "../../engine/assets/image/png";
+import {nodeDeflate, nodePlatform} from "../../hosts/terminal";
 import {gzipPartPath} from "../../hosts/server";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {isWebInstallable, targetSettingsOf} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
-import type {FileVersions} from "../../hosts/web/fileVersions";
-import {projectAssetManifestPath} from "../../hosts/web/projectAssetManifest";
 import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {CliError} from "../cliArguments";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
-import {displayPath, hasProjectManifest, hostedProjectPathsOf, readProjectManifest} from "../project";
+import {displayPath, hostedProjectPathsOf, readProjectManifest} from "../project";
 import {
-    PROJECT_WEB_PAGE_FILE,
     projectSlug,
     WEB_PAGE_BOOTSTRAP_FILE,
     WEB_PROJECT_DIRECTORY,
@@ -29,11 +27,10 @@ import {
     webWorkerMainFile,
 } from "../projectLayout";
 import {checkedProjectFolders, editorAppFolder, siteProjectFolders} from "../projectSites";
-import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
+import {repoRelative, slashed, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
 import {fileVersionOf} from "../fileVersion";
-import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
@@ -46,14 +43,15 @@ import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
 import type {TargetFeatureReport} from "./featureReport";
-import {writeHomeScreenApp} from "./homeScreenApp";
-import {isHomeScreenIcon} from "./homeScreenIcons";
-import {withHomeScreenHead} from "./homeScreenPage";
+import {FAVICON_FILE, FILES_WRITTEN_LAST, gamePageOf, GITHUB_PAGES_NO_JEKYLL, HomeScreen, homeScreenOnWeb, ISOLATION_SCRIPT, PROJECT_ASSET_LIST, PROJECT_STATIC_FILES, ROOT_STATIC_FILES, SITE_PAGE, versionedGamePage, WEB_HOST_FOLDER} from "./gamePage";
+import type {SiteProject} from "./gamePage";
+import {HOME_SCREEN_MANIFEST_FILE, homeScreenManifestText} from "./homeScreenApp";
+import {HOME_SCREEN_ICON_FOLDER, homeScreenIconFiles, isHomeScreenIcon} from "./homeScreenIcons";
 import {writeInPageProjects} from "../inPage/inPageProjectsBuild";
 import {pageReferencesOf} from "./pageReferences";
-import {projectPageHtml, withAutostartHead} from "./projectPage";
-import {fileVersionsIn, pageWithFileVersions} from "./siteFileVersions";
-import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./windowBuild";
+import {compactedAsset, gzipPartsIfWorthIt, isWorthCompressing, projectDataFilesUnder} from "./shippedFiles";
+import {fileVersionsIn} from "./siteFileVersions";
+import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./projectIcon";
 
 export interface WebBuildOptions {
     readonly prod: boolean;
@@ -61,8 +59,6 @@ export interface WebBuildOptions {
     readonly project?: string;
     readonly regenerate: boolean;
 }
-
-const WEB = join(SOURCE_ROOT, "hosts", "web");
 
 type BundleRole = "game" | "editor";
 
@@ -73,11 +69,6 @@ interface EntryPoint {
     readonly siteFolder: string;
     readonly backend?: RenderBackendKind;
     readonly role?: BundleRole;
-}
-
-interface SiteProject {
-    readonly folder: string;
-    readonly slug: string;
 }
 
 interface WrittenAssets {
@@ -100,15 +91,8 @@ interface FirstLoad {
 }
 
 const SITE_PATH_SEPARATOR = "/";
-const SITE_PAGE = "index.html";
 const LANDING_PAGE = "index.html";
-const ISOLATION_SCRIPT = "coi-serviceworker.js";
-const PAGE_STYLESHEET = "demo.css";
-const FAVICON_FILE = "favicon.ico";
-const HOST_HEADERS_FILE = "_headers";
-const ROOT_STATIC_FILES: readonly string[] = [HOST_HEADERS_FILE];
 const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
-const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET, ISOLATION_SCRIPT];
 const EDITOR_ROLE: BundleRole = "editor";
 const DEFAULT_BUNDLE_ROLE: BundleRole = "game";
 const SAME_FOLDER = "";
@@ -117,22 +101,13 @@ const OUTPUT_EXTENSION_PLACEHOLDER = "[ext]";
 const CHUNK_HASH_PLACEHOLDER = "[hash]";
 const CHUNKS_FOLDER = "chunks";
 const NO_CHUNKS: BundleChunks = {withEntry: [], onDemand: []};
-const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
-const PROJECT_ASSET_LIST = projectAssetManifestPath(WEB_PROJECT_DIRECTORY);
-const FILES_WRITTEN_LAST: ReadonlySet<string> = new Set([PROJECT_ASSET_LIST, SITE_PAGE]);
 
 const KB = 1024;
 const MB = 1024 * 1024;
 const DEV_MANIFEST_INDENT_SPACES = 1;
 
-const PROJECT_FOLDERS_LEFT_OUT: ReadonlySet<string> = new Set([".jsengine", "node_modules"]);
 const BACKEND_QUERY = "?backend=";
 
-const MIN_GZIP_SAVING_FRACTION = 0.1;
-const MIN_GZIP_BYTES = 64 * KB;
-const JSON_EXTENSION = ".json";
-const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip", ".mp3", ".ogg", ".opus"]);
-const GZIP_PART_BYTES = 20 * MB;
 const GZIP_LEVEL_MAX = 9;
 const GZIP_LEVEL_HOST_TRANSIT = 6;
 const PAGES_MAX_FILE_BYTES = 25 * MB;
@@ -156,14 +131,6 @@ function transferBytes(file: AssetManifestFile): number {
 
 function upFrontFiles(manifest: ProjectAssetManifest): AssetManifestFile[] {
     return manifest.files.filter(file => file.statOnly !== true && file.lazy !== true);
-}
-
-function projectDataFilesUnder(directory: string): string[] {
-    return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) return PROJECT_FOLDERS_LEFT_OUT.has(entry.name) || hasProjectManifest(path) ? [] : projectDataFilesUnder(path);
-        return isWebProjectDataFile(entry.name) ? [path] : [];
-    });
 }
 
 function hostedAssetFile(projectPath: string, file: AssetManifestFile): AssetManifestFile {
@@ -308,19 +275,19 @@ class WebSiteBuild {
     }
 
     private writeRootFiles(): void {
-        copyInto(WEB, ROOT_STATIC_FILES, this.out);
+        copyInto(WEB_HOST_FOLDER, ROOT_STATIC_FILES, this.out);
         if (this.showcase) {
-            copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
+            copyInto(WEB_HOST_FOLDER, SHOWCASE_STATIC_FILES, this.out);
             copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_ICO_FILE), join(this.out, FAVICON_FILE));
         }
         writeFileSync(join(this.out, GITHUB_PAGES_NO_JEKYLL), "");
     }
 
     private async writeProject(project: SiteProject): Promise<BuiltProject> {
-        copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
+        copyInto(WEB_HOST_FOLDER, PROJECT_STATIC_FILES, join(this.out, project.slug));
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
-        const page = this.projectPage(project);
-        if (this.isInstallable(project)) this.writeHomeScreenAppOf(project);
+        const page = gamePageOf(project, this.homeScreenOf(project));
+        if (this.homeScreenOf(project) === HomeScreen.Offered) this.writeHomeScreenAppOf(project);
         if (this.worksWithoutProjectServer(project)) await writeInPageProjects(join(this.out, project.slug));
         const assets = await this.writeProjectAssets(project);
         const dataFiles = this.writeProjectDataFiles(project, project.folder);
@@ -339,55 +306,22 @@ class WebSiteBuild {
         const versions = fileVersionsIn(folder, outputFiles(folder).map(path => slashed(relative(folder, path))));
         const list = Buffer.from(JSON.stringify({...manifest, versions}));
         writeFileSync(listFile, list);
-        writeFileSync(pageFile, this.versionedPage(project, page, {...versions, [PROJECT_ASSET_LIST]: fileVersionOf(list)}));
-    }
-
-    private versionedPage(project: SiteProject, page: string, versions: FileVersions): string {
-        const {slug} = project;
-        const bundles = RENDER_BACKEND_KINDS.flatMap(backend => [webPageBundle(slug, backend), webWorkerBundle(slug, backend)]).map(webBundleFile);
-        return pageWithFileVersions(page, {
-            name: displayPath(join(project.folder, PROJECT_WEB_PAGE_FILE)),
-            siteFolder: slug,
-            bootstrap: webBundleFile(webPageBootstrapBundle(slug)),
-            filesItAsksFor: [...bundles, PROJECT_ASSET_LIST],
-        }, versions);
+        writeFileSync(pageFile, versionedGamePage(project, page, {...versions, [PROJECT_ASSET_LIST]: fileVersionOf(list)}));
     }
 
     private worksWithoutProjectServer(project: SiteProject): boolean {
         return this.options.prod && this.options.target === WEB_TARGET && isEditorApp(project);
     }
 
-    private isInstallable(project: SiteProject): boolean {
-        return this.options.target === WEB_TARGET && isWebInstallable(readProjectManifest(project.folder).targets);
+    private homeScreenOf(project: SiteProject): HomeScreen {
+        return this.options.target === WEB_TARGET ? homeScreenOnWeb(project.folder) : HomeScreen.Absent;
     }
 
     private writeHomeScreenAppOf(project: SiteProject): void {
-        const {name, orientation} = readProjectManifest(project.folder);
-        writeHomeScreenApp({folder: project.folder, slug: project.slug, name, orientation}, join(this.out, project.slug));
-    }
-
-    private projectPage(project: SiteProject): string {
-        const handWritten = join(project.folder, PROJECT_WEB_PAGE_FILE);
-        const bootstrap = webBundleFile(webPageBootstrapBundle(project.slug));
-        const html = existsSync(handWritten) ? readFileSync(handWritten, "utf8") : this.generatedPageHtml(project, bootstrap);
-        const startingHtml = withAutostartHead(html, displayPath(handWritten));
-        const page = this.isInstallable(project) ? withHomeScreenHead(startingHtml, displayPath(handWritten), readProjectManifest(project.folder).name) : startingHtml;
-        if (!pageReferencesOf(page, project.slug).includes(posix.join(project.slug, bootstrap))) {
-            throw new CliError(`${displayPath(handWritten)} does not load ${bootstrap}, the script that starts the game; add <script type="module" src="${bootstrap}"></script>`);
-        }
-        return page;
-    }
-
-    private generatedPageHtml(project: SiteProject, bootstrap: string): string {
-        const manifest = readProjectManifest(project.folder);
-        return projectPageHtml({
-            title: manifest.name,
-            defaultBackend: targetSettingsOf(manifest.targets, WEB_TARGET).backend,
-            script: bootstrap,
-            stylesheet: PAGE_STYLESHEET,
-            isolationScript: ISOLATION_SCRIPT,
-            favicon: FAVICON_FILE,
-        });
+        const {name, orientation} = readProjectManifest(project.folder), siteFolder = join(this.out, project.slug);
+        writeFileSync(join(siteFolder, HOME_SCREEN_MANIFEST_FILE), homeScreenManifestText({slug: project.slug, name, orientation}));
+        mkdirSync(join(siteFolder, HOME_SCREEN_ICON_FOLDER), {recursive: true});
+        for (const {file, image: {sizePx, rgba}} of homeScreenIconFiles(project.folder, {fileSystem: DISK_FILE_SYSTEM, inflate: nodePlatform().inflate})) writeFileSync(join(siteFolder, file), encodePng(sizePx, sizePx, rgba, nodeDeflate));
     }
 
     private projectFileTarget(project: SiteProject, path: string, source: string): string {
@@ -400,25 +334,15 @@ class WebSiteBuild {
     }
 
     private gzipPartSizesIfWorthIt(bytes: Uint8Array, target: string): number[] | undefined {
-        const compressed = gzipSync(bytes, {level: GZIP_LEVEL_MAX});
-        if (compressed.length > bytes.length * (1 - MIN_GZIP_SAVING_FRACTION)) return undefined;
-        const parts: number[] = [];
-        for (let offset = 0; offset < compressed.length; offset += GZIP_PART_BYTES) {
-            const part = compressed.subarray(offset, offset + GZIP_PART_BYTES);
-            writeFileSync(gzipPartPath(target, parts.length), part);
-            parts.push(part.length);
-        }
-        return parts;
-    }
-
-    private shouldGzip(file: AssetManifestFile): boolean {
-        return this.options.prod && file.size >= MIN_GZIP_BYTES && !PRECOMPRESSED_EXTENSIONS.has(extname(file.path).toLowerCase());
+        return gzipPartsIfWorthIt(gzipSync(bytes, {level: GZIP_LEVEL_MAX}), bytes.length)?.map((part, index) => {
+            writeFileSync(gzipPartPath(target, index), part);
+            return part.length;
+        });
     }
 
     private shippedBytes(source: string): Uint8Array {
-        const bytes = readFileSync(source);
-        const isCompacted = this.options.prod && extname(source).toLowerCase() === JSON_EXTENSION;
-        return isCompacted ? Buffer.from(JSON.stringify(JSON.parse(bytes.toString("utf8")))) : bytes;
+        const bytes = new Uint8Array(readFileSync(source));
+        return this.options.prod ? compactedAsset(source, bytes) : bytes;
     }
 
     private async projectAssetManifest(project: SiteProject): Promise<ProjectAssetManifest> {
@@ -441,7 +365,7 @@ class WebSiteBuild {
             const target = this.projectFileTarget(project, sourceFile.path, source);
             const bytes = this.shippedBytes(source);
             const file: AssetManifestFile = {...sourceFile, size: bytes.length};
-            if (this.shouldGzip(file)) {
+            if (this.options.prod && isWorthCompressing(file.path, file.size)) {
                 const gzipParts = this.gzipPartSizesIfWorthIt(bytes, target);
                 if (gzipParts !== undefined) {
                     written.push(...gzipParts.map((_, part) => this.siteRelative(gzipPartPath(target, part))));

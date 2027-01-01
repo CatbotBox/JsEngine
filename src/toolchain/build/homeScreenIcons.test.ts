@@ -1,9 +1,10 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {decodePng, encodePng} from "../../engine/assets/image/png";
+import {encodePng} from "../../engine/assets/image/png";
 import type {DecodedImage} from "../../engine/assets/image/decodedImage";
 import {nodeDeflate, nodePlatform} from "../../hosts/terminal";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import {ProjectFixture} from "../testing/projectFixture";
 import {homeScreenIconFiles} from "./homeScreenIcons";
 
@@ -32,7 +33,7 @@ function iconsOf(files: IconSources): Map<string, DecodedImage> {
             mkdirSync(join(project.folder, "icon"), {recursive: true});
             writeFileSync(join(project.folder, path), bytes);
         }
-        return new Map(homeScreenIconFiles(project.folder).map(({file, png}) => [file, decodePng(png, nodePlatform())]));
+        return new Map(homeScreenIconFiles(project.folder, {fileSystem: DISK_FILE_SYSTEM, inflate: nodePlatform().inflate}).map(({file, image: {sizePx, rgba}}) => [file, {width: sizePx, height: sizePx, rgba}]));
     } finally {
         project.dispose();
     }

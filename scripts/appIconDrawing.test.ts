@@ -28,7 +28,7 @@ import {
     ICO_ENTRY_IMAGE_OFFSET_OFFSET,
     ICO_HEADER_BYTES,
 } from "./iconFiles";
-import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE, PROJECT_ICON_FOLDER} from "../src/toolchain/build/windowBuild";
+import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE, PROJECT_ICON_FOLDER} from "../src/toolchain/build/projectIcon";
 import {REPO_ROOT} from "../src/toolchain/repoPaths";
 
 const LITTLE_ENDIAN = true;

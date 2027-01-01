@@ -39,6 +39,10 @@ class DiskFileSystem implements ToolchainFileSystem {
         return readFileSync(path, "utf8");
     }
 
+    public readBytes(path: string): Uint8Array<ArrayBuffer> {
+        return new Uint8Array(readFileSync(path));
+    }
+
     public writeText(path: string, text: string): void {
         mkdirSync(dirname(path), {recursive: true});
         writeFileSync(path, text);

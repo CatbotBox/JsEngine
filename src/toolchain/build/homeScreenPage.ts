@@ -1,5 +1,6 @@
-import {readFileSync} from "fs";
 import {join} from "path";
+import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {SOURCE_ROOT} from "../repoPaths";
 import {HOME_SCREEN_MANIFEST_FILE} from "./homeScreenApp";
 import {APPLE_TOUCH_ICON_FILE} from "./homeScreenIcons";
@@ -29,11 +30,11 @@ function withCoveringViewport(html: string, pageName: string): string {
     return VIEWPORT_FIT.test(tag) ? html : html.replace(tag, () => viewportTag(viewportContentOf(tag)));
 }
 
-export function withHomeScreenHead(html: string, pageName: string, projectName: string): string {
+export function withHomeScreenHead(html: string, pageName: string, projectName: string, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): string {
     const values: ReadonlyMap<string, string> = new Map([
         ["manifest", HOME_SCREEN_MANIFEST_FILE],
         ["touchIcon", APPLE_TOUCH_ICON_FILE],
         ["name", projectName],
     ]);
-    return withHeadLines(withCoveringViewport(html, pageName), pageName, filledHtml(readFileSync(HOME_SCREEN_HEAD, "utf8"), values, HOME_SCREEN_HEAD));
+    return withHeadLines(withCoveringViewport(html, pageName), pageName, filledHtml(fileSystem.readText(HOME_SCREEN_HEAD), values, HOME_SCREEN_HEAD));
 }

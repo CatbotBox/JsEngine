@@ -19,6 +19,8 @@ export interface ToolchainFileSystem {
 
     readText(path: string): string;
 
+    readBytes(path: string): Uint8Array<ArrayBuffer>;
+
     writeText(path: string, text: string): void;
 
     remove(path: string): void;

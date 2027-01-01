@@ -1,7 +1,7 @@
 import {join} from "path";
 import {LARGEST_ICON_SIZE_PX, PRIMARY_PNG_SIZE_PX, writeAppIconFiles} from "../appIconDrawing";
 import {downsampledIcon} from "../downsampledIcon";
-import {PROJECT_ICON_FOLDER} from "../../src/toolchain/build/windowBuild";
+import {PROJECT_ICON_FOLDER} from "../../src/toolchain/build/projectIcon";
 import {REPO_ROOT} from "../../src/toolchain/repoPaths";
 import {shopIconPicture} from "./shopIconPicture";
 

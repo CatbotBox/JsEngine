@@ -4,7 +4,7 @@ import {encodePng} from "../src/engine/assets/image/png";
 import {nodeDeflate} from "../src/hosts/terminal";
 import {encodeIcns, encodeIco, ICNS_PNG_TYPES_BY_SIZE_PX, ICO_MAX_DIMENSION_PX} from "./iconFiles";
 import type {PngIconImage} from "./iconFiles";
-import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE} from "../src/toolchain/build/windowBuild";
+import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE} from "../src/toolchain/build/projectIcon";
 import {REPO_ROOT} from "../src/toolchain/repoPaths";
 
 export type IconDrawing = (sizePx: number) => Uint8Array;

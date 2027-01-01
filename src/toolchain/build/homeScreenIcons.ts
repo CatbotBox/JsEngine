@@ -1,13 +1,13 @@
-import {existsSync, readFileSync} from "fs";
 import {dirname, join, posix} from "path";
-import {decodePng, encodePng} from "../../engine/assets/image/png";
+import {decodePng} from "../../engine/assets/image/png";
+import type {Inflate} from "../../engine/platform";
 import {Color} from "../../engine/rendering/color";
-import {nodeDeflate, nodePlatform} from "../../hosts/terminal";
 import {CliError} from "../cliArguments";
+import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {displayPath} from "../project";
 import {centredOnSquare, onOpaqueBackground, resizedSquare} from "./squareImage";
 import type {SquareImage} from "./squareImage";
-import {APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE, projectIconFilePath} from "./windowBuild";
+import {APP_ICON_MASKABLE_FILE, APP_ICON_PNG_FILE, projectIconFilePath} from "./projectIcon";
 
 export type HomeScreenIconPurpose = "any" | "maskable";
 
@@ -19,7 +19,7 @@ export interface HomeScreenIcon {
 
 export interface HomeScreenIconFile {
     readonly file: string;
-    readonly png: Uint8Array;
+    readonly image: SquareImage;
 }
 
 export const HOME_SCREEN_BACKGROUND = Color.hex("#05070b");
@@ -32,12 +32,17 @@ export const HOME_SCREEN_ICONS: readonly HomeScreenIcon[] = [
     {file: posix.join(HOME_SCREEN_ICON_FOLDER, "maskable-512.png"), sizePx: 512, purpose: "maskable"},
 ];
 
+export interface IconReading {
+    readonly fileSystem: ToolchainFileSystem;
+    readonly inflate: Inflate;
+}
+
 const DERIVED_MASKABLE_SIZE_PX = 512;
 const DERIVED_MASKABLE_ICON_FRACTION = 0.7;
 
-function decodedIcon(file: string): SquareImage {
+function decodedIcon(file: string, {fileSystem, inflate}: IconReading): SquareImage {
     try {
-        const {width, height, rgba} = decodePng(readFileSync(file), nodePlatform());
+        const {width, height, rgba} = decodePng(fileSystem.readBytes(file), {inflate});
         if (width === height) return {sizePx: width, rgba};
         throw new Error(`it is ${width} x ${height} px, and an icon has to be square`);
     } catch (error) {
@@ -50,21 +55,17 @@ function derivedMaskable(icon: SquareImage): SquareImage {
     return centredOnSquare(drawn, DERIVED_MASKABLE_SIZE_PX, HOME_SCREEN_BACKGROUND);
 }
 
-function maskableIcon(iconFile: string, icon: SquareImage): SquareImage {
+function maskableIcon(iconFile: string, icon: SquareImage, reading: IconReading): SquareImage {
     const maskableFile = join(dirname(iconFile), APP_ICON_MASKABLE_FILE);
-    return existsSync(maskableFile) ? onOpaqueBackground(decodedIcon(maskableFile), HOME_SCREEN_BACKGROUND) : derivedMaskable(icon);
+    return reading.fileSystem.exists(maskableFile) ? onOpaqueBackground(decodedIcon(maskableFile, reading), HOME_SCREEN_BACKGROUND) : derivedMaskable(icon);
 }
 
-function resizedPng(image: SquareImage, sizePx: number): Uint8Array {
-    return encodePng(sizePx, sizePx, resizedSquare(image, sizePx).rgba, nodeDeflate);
-}
-
-export function homeScreenIconFiles(projectFolder: string): HomeScreenIconFile[] {
-    const iconFile = projectIconFilePath(projectFolder, APP_ICON_PNG_FILE);
-    const any = decodedIcon(iconFile), maskable = maskableIcon(iconFile, any);
+export function homeScreenIconFiles(projectFolder: string, reading: IconReading): HomeScreenIconFile[] {
+    const iconFile = projectIconFilePath(projectFolder, APP_ICON_PNG_FILE, reading.fileSystem);
+    const any = decodedIcon(iconFile, reading), maskable = maskableIcon(iconFile, any, reading);
     return [
-        ...HOME_SCREEN_ICONS.map(({file, sizePx, purpose}) => ({file, png: resizedPng(purpose === "maskable" ? maskable : any, sizePx)})),
-        {file: APPLE_TOUCH_ICON_FILE, png: resizedPng(maskable, APPLE_TOUCH_ICON_SIZE_PX)},
+        ...HOME_SCREEN_ICONS.map(({file, sizePx, purpose}) => ({file, image: resizedSquare(purpose === "maskable" ? maskable : any, sizePx)})),
+        {file: APPLE_TOUCH_ICON_FILE, image: resizedSquare(maskable, APPLE_TOUCH_ICON_SIZE_PX)},
     ];
 }
 

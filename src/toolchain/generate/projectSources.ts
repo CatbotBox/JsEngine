@@ -11,9 +11,11 @@ import {PROJECT_COMPILER_SETTINGS} from "../compilerSettings";
 import {ProjectReach} from "../projectReach";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
 import type {GeneratedSource} from "./generatedHeader";
+import {compareText} from "../textOrder";
 import {compilerHostOf} from "./compilerHost";
 import {overlaidCompilerHost, ProgramOverlay} from "./programOverlay";
 
+export {compareText};
 export const SOURCE_EXTENSION_PATTERN = /\.tsx?$/;
 export const DEFAULT_EXPORT_NAME = "default";
 
@@ -79,10 +81,6 @@ export function toPosix(path: string): string {
 export function isInside(directory: string, target: string): boolean {
     const path = relative(directory, target);
     return path !== "" && !path.startsWith("..") && !isAbsolute(path);
-}
-
-export function compareText(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function isProjectSourceFile(name: string): boolean {

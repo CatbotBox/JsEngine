@@ -1,23 +1,15 @@
 import {join, relative} from "path";
-import {SCENE_FILE_SUFFIX} from "../engine/project/projectManifest";
-import {DATA_ASSET_FILE_SUFFIX, PREFAB_FILE_SUFFIX} from "../engine/scene";
 import {DISK_FILE_SYSTEM} from "./files/diskFileSystem";
 import type {ToolchainFileSystem} from "./files/toolchainFileSystem";
-import {compareText} from "./generate/projectSources";
 import {hasProjectManifest} from "./project";
+import {isProjectDocument, isSceneOrPrefab} from "./projectDocumentNames";
 import {GENERATED_FOLDER} from "./projectLayout";
 import {slashed} from "./repoPaths";
+import {compareText} from "./textOrder";
+
+export {isProjectDocument, isSceneOrPrefab};
 
 const SKIPPED_FOLDERS: ReadonlySet<string> = new Set([".jsengine", "node_modules", GENERATED_FOLDER]);
-
-export function isSceneOrPrefab(path: string): boolean {
-    const lower = path.toLowerCase();
-    return lower.endsWith(SCENE_FILE_SUFFIX) || lower.endsWith(PREFAB_FILE_SUFFIX);
-}
-
-export function isProjectDocument(path: string): boolean {
-    return isSceneOrPrefab(path) || path.toLowerCase().endsWith(DATA_ASSET_FILE_SUFFIX);
-}
 
 export function documentPathsUnder(folder: string, matches: (path: string) => boolean = isProjectDocument, fileSystem: ToolchainFileSystem = DISK_FILE_SYSTEM): string[] {
     return documentPathsIn(folder, folder, matches, fileSystem);
