@@ -2,6 +2,7 @@ import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/co
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
 import {clientReceiveLimitsOf, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
+import {MemorySavedWorldStore, SavedWorldPlace} from "../../src/engine/savedWorlds";
 import type {SchemaEntry} from "../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwork";
@@ -48,8 +49,9 @@ function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: files, inflate});
 }
 
-async function startServer(): Promise<{readonly world: World, readonly url: string}> {
+async function startServer(store: MemorySavedWorldStore): Promise<{readonly world: World, readonly url: string}> {
     const world = new App({platform: projectPlatform()}).createWorld();
+    world.resources.insert(new SavedWorldPlace(store));
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
     await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
@@ -90,7 +92,7 @@ function isOpenTile(world: World, {column, row}: typeof GATE): boolean {
 }
 
 async function main(): Promise<void> {
-    const server = await startServer(), gatherer = await startPlayer(server.url), builder = await startPlayer(server.url);
+    const store = new MemorySavedWorldStore(), server = await startServer(store), gatherer = await startPlayer(server.url), builder = await startPlayer(server.url);
     await until(server.world, NEVER, undefined, SETTLE_TICKS);
     expect(pipePlacesIn(builder.world).length === pipePlacesIn(server.world).length && pipeWorkIn(builder.world)?.stage === PipeWorkStage.Broken, `everybody sees the broken part, with ${FIRST_GATE_PIPES.length} gaps`);
     expect(!isOpenTile(server.world, GATE), "the way behind it is closed");
@@ -122,8 +124,16 @@ async function main(): Promise<void> {
     expect(shapesIn(builder.world) === shapesIn(server.world) && shapesIn(gatherer.world) === shapesIn(server.world), "every player sees the same pipes");
     const corrections = builder.world.resources.get(NetworkStats).mispredictionCount;
     expect(corrections <= CORRECTIONS_AT_MOST, `building at a round trip of 150 ms needed ${corrections} corrections`);
+    const shapes = shapesIn(server.world);
     for (const {world} of players) world.stop();
+    players.length = 0;
     server.world.stop();
+
+    const later = await startServer(store);
+    await until(later.world, NEVER, undefined, SETTLE_TICKS);
+    expect(pipeWorkIn(later.world)?.stage === PipeWorkStage.Awake && shapesIn(later.world) === shapes && isOpenTile(later.world, GATE), "after the server has started again the part is still awake, with its pipes and its bridge");
+    expect(pipePlacesIn(later.world).every(({isLocked}) => isLocked), "and still locked");
+    later.world.stop();
     finishTest("underworks pipes integration test");
 }
 

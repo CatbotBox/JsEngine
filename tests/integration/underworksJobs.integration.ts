@@ -2,6 +2,7 @@ import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/co
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
 import {clientReceiveLimitsOf, GhostOwner, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
+import {SavedWorld} from "../../src/engine/savedWorlds";
 import type {SchemaEntry} from "../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwork";
@@ -12,6 +13,7 @@ import {JobsConfig} from "../../demo/underworks/generated/resources";
 import {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
 import {Gathered, StrikeResult} from "../../demo/underworks/scripts/jobs/jobComponents";
 import {jobNumberOf} from "../../demo/underworks/scripts/jobs/jobList";
+import {SAVED_DIGGERS} from "../../demo/underworks/scripts/saving/savedDiggers";
 import {Saying} from "../../demo/underworks/scripts/talk/talkComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
@@ -127,6 +129,9 @@ async function main(): Promise<void> {
         expect(JSON.stringify(own.gathered) === JSON.stringify(there.gathered) && own.x === there.x && own.y === there.y, "a player's own screen and the server agree on the loot and the place");
         expect(mispredictionCount <= CORRECTIONS_AT_MOST, `working needed ${mispredictionCount} corrections in ${WORK_TICKS / TICKS_PER_SECOND} seconds`);
     }
+
+    const kept = [...server.world.resources.get(SavedWorld).entries(SAVED_DIGGERS)].map(([, {work}]) => work);
+    expect([calmWorker, eagerWorker].every(({gathered}) => kept.some(work => work.job === GATHERER && work.scrap === gathered.scrap && work.pipePieces === gathered.pipePieces)), "the job and what was gathered are kept for the next visit");
 
     const cheats = new EntityQuery(eager.world, [Gathered]);
     cheats.stream({write: {gathered: Gathered}}).forEach(({gathered}) => {

@@ -19,6 +19,10 @@
       "path": "assets/network.asset.json"
     },
     {
+      "type": "PlayerSettings",
+      "path": "assets/players.asset.json"
+    },
+    {
       "type": "JobsConfig",
       "path": "assets/jobs.asset.json"
     },
@@ -54,7 +58,10 @@
     },
     "terminal": {},
     "server": {
-      "port": 7795
+      "port": 7795,
+      "lastingWorld": {
+        "maxPlayers": 200
+      }
     }
   }
 }

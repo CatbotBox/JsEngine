@@ -57,6 +57,7 @@ export function sqliteWorldFile(folder: string, loadModule: LoadModule): SqliteW
     }
 
     let databaseOrNone: Sqlite.Database | undefined, storedIdentity: SavedWorldIdentity | undefined;
+    let heldFileId: number | undefined;
     let lastBackupDay: string | undefined, backupProblem: string | undefined, nextBackupTryMs = 0;
 
     function checksumOf(...parts: readonly (string | number)[]): number {
@@ -180,7 +181,7 @@ export function sqliteWorldFile(folder: string, loadModule: LoadModule): SqliteW
         database.query(KEEP_IDENTITY).run({game, version, checksum: checksumOf(game, version)});
     }
 
-    function createWorldFile(identity: SavedWorldIdentity): void {
+    function createWorldFile(identity: SavedWorldIdentity, firstBatchOrNone?: SavedBatch): void {
         mkdirSync(folder, {recursive: true, mode: PRIVATE_FOLDER_MODE});
         try {
             const database = new Database(NEW_WORLD_FILE, {readwrite: true, create: true, strict: true});
@@ -191,6 +192,7 @@ export function sqliteWorldFile(folder: string, loadModule: LoadModule): SqliteW
                 database.run("pragma synchronous = full");
                 database.run(CREATE_TABLES);
                 keepIdentity(database, identity);
+                if (firstBatchOrNone !== undefined) database.transaction(() => writeChanges(database, identity, firstBatchOrNone))();
             } finally {
                 database.close();
             }
@@ -233,8 +235,7 @@ export function sqliteWorldFile(folder: string, loadModule: LoadModule): SqliteW
         return explained(() => {
             if (databaseOrNone === undefined) createWorldFile(identity);
             const database = databaseOrNone ??= heldDatabase(), found = readIdentity(database), records = readRecords(database);
-            database.run("pragma journal_mode = wal");
-            database.run(`pragma journal_size_limit = ${LARGEST_IDLE_LOG_BYTES}`);
+            startLog(database);
             requireWritable(database, found);
             storedIdentity = found;
             return {version: found.version, records};
@@ -296,9 +297,51 @@ export function sqliteWorldFile(folder: string, loadModule: LoadModule): SqliteW
         if (database.inTransaction) database.run("rollback");
     }
 
+    function fileIdOf(path: string): number | undefined {
+        return statSync(path, {throwIfNoEntry: false})?.ino;
+    }
+
+    function requireHeldFile(batch: SavedBatch, identity: SavedWorldIdentity): boolean {
+        const fileId = fileIdOf(WORLD_FILE);
+        if (databaseOrNone !== undefined && fileId === heldFileId) return true;
+        if (fileId !== undefined && (databaseOrNone !== undefined || batch.isWholeWorld === true)) throw new Error("somebody put another file in its place; move that one away, and the world is written again");
+        letGo();
+        if (batch.isWholeWorld !== true) throw Object.assign(new Error(`${WORLD_FILE} was deleted or moved`), {isWorldGone: true});
+        rmSync(LOG_FILE, {force: true});
+        createWorldFile({game: identity.game, version: batch.version}, batch);
+        lastBackupDay = undefined;
+        nextBackupTryMs = 0;
+        databaseOrNone = heldDatabase();
+        startLog(databaseOrNone);
+        return false;
+    }
+
+    function letGo(): void {
+        const database = databaseOrNone;
+        databaseOrNone = undefined;
+        try {
+            database?.close();
+        } catch {
+            return;
+        }
+    }
+
+    function startLog(database: Sqlite.Database): void {
+        database.run("pragma journal_mode = wal");
+        database.run(`pragma journal_size_limit = ${LARGEST_IDLE_LOG_BYTES}`);
+        heldFileId = fileIdOf(WORLD_FILE);
+    }
+
     function save(batch: SavedBatch): string | undefined {
-        const database = databaseOrNone, identity = storedIdentity;
-        if (database === undefined || identity === undefined) throw new Error("the world isn't open");
+        const identity = storedIdentity;
+        if (identity === undefined) throw new Error("the world isn't open");
+        if (!requireHeldFile(batch, identity)) {
+            storedIdentity = {game: identity.game, version: batch.version};
+            backUpToday(databaseOrNone!, storedIdentity);
+            return backupProblem;
+        }
+        if (batch.changes.length === 0 && batch.version === identity.version) return backupProblem;
+        const database = databaseOrNone!;
         if (batch.version !== identity.version) backUpBeforeVersion(database, identity, batch.version);
         undoOpenStep(database);
         database.run("begin immediate");

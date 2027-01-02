@@ -7,7 +7,7 @@ import type {Platform} from "../../engine/platform";
 import {SavedWorld} from "../../engine/savedWorlds";
 import {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
 import {NodeWebSocketServerTransport} from "./nodeWebSocketServerTransport";
-import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopAfterSaving} from "./savedGameServer";
+import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopWithProcess} from "./savedGameServer";
 import type {WebSocketServerLimits} from "./webSocketServerLimits";
 
 export interface GameServerOptions {
@@ -57,8 +57,8 @@ export async function webSocketServerTransport(port: number, options: WebSocketL
     return hasFeature("bun") ? new BunWebSocketServerTransport(options) : await NodeWebSocketServerTransport.bind(port, options);
 }
 
-export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])}));
+export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string, allowedOriginsOrNoneForAll = allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {
@@ -67,7 +67,5 @@ export async function runGameServer(platform: Platform, name: string, options: G
     keepWorldInFolder(world, process.env[SAVED_WORLD_VARIABLE]);
     const server = await startGameServer(world, port, started => startWithSavedWorld(started, start)).catch(exitWhenNotOpened);
     console.log(`${name} server listening on port ${server.port}`);
-    const savedWorld = world.resources.tryGet(SavedWorld);
-    if (savedWorld === undefined) platform.onExit(() => server.stop());
-    else stopAfterSaving(server, savedWorld);
+    stopWithProcess(platform, server, world.resources.tryGet(SavedWorld));
 }

@@ -36,8 +36,8 @@ const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
     "demo/tanks": CO_OP,
     "demo/underworks": {
         page: ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"],
-        worker: ["installDefaultUiFontText", "installNetworkClient", "installPageHostCommands"],
-        terminal: ["installNetworkClient"],
+        worker: ["installDefaultUiFontText", "installNetworkClient", "installPageHostCommands", "installSaveData", "installWorldJoining"],
+        terminal: ["installNetworkClient", "installSaveData", "installWorldJoining"],
     },
     "demo/widgets": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE", "webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "src/editor/app": {

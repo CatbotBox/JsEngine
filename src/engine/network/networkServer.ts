@@ -2,6 +2,7 @@ import {Resource} from "../core/resource";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import type {InputMap} from "../input/inputMap";
+import {MS_PER_SECOND} from "../math/units";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {ConnectionInputCommands} from "./connectionInputCommands";
 import {encodedGameMessage, GameMessageReceivers} from "./gameMessageKinds";
@@ -65,6 +66,7 @@ const NO_REGISTRY = undefined;
 const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
 const NO_INPUTS = 0;
+const NO_SECONDS = 0;
 const NO_MS = 0;
 const NO_LIMIT = 0;
 const ANSWERS_PER_TICK = 16;
@@ -153,6 +155,7 @@ export class NetworkServer extends Resource {
     private readonly joined: JoinedConnection[] = [];
     private nextConnectionId = FIRST_CONNECTION_ID;
     private announcedScenePath = NO_SCENE_PATH;
+    private restartAtMs: number | undefined;
     private readonly codec = new NetworkMessageCodec();
     private readonly layouts = new ReplicationLayoutCache();
     private layout: ReplicationLayout = this.layouts.layoutFor(NO_REGISTRY);
@@ -261,6 +264,11 @@ export class NetworkServer extends Resource {
         const listener = transport.listen(port, connection => this.accept(connection));
         this.listener = listener;
         return listener;
+    }
+
+    public announceRestart(inSeconds: number): void {
+        this.restartAtMs = this.nowMs() + inSeconds * MS_PER_SECOND;
+        for (const {link} of this.joined) this.sendRestartNotice(link);
     }
 
     public receive<T>(kind: GameMessageKind<T>, receive: GameMessageReceiver<NetworkServerConnection, T>): void {
@@ -476,7 +484,14 @@ export class NetworkServer extends Resource {
 
     private welcome(connection: JoinedConnection, activeScenePath: string): void {
         connection.link.send(this.codec.encode({kind: NetworkMessageKind.Welcome, connectionId: connection.id, scenePath: activeScenePath}));
+        this.sendRestartNotice(connection.link);
         this.gameMessages?.joined(connection);
+    }
+
+    private sendRestartNotice(link: NetworkLink): void {
+        if (this.restartAtMs === undefined || link.state !== NetworkLinkState.Open) return;
+        const seconds = Math.max(Math.ceil((this.restartAtMs - this.nowMs()) / MS_PER_SECOND), NO_SECONDS);
+        link.send(this.codec.encode({kind: NetworkMessageKind.RestartNotice, seconds}));
     }
 
     private updateJoined(commands: EntityCommandBuffer, tick: number): void {

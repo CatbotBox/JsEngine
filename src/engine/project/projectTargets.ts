@@ -15,8 +15,13 @@ export interface WebTargetSettings extends ProjectTargetSettings {
 
 export type ServerTarget = "server";
 
+export interface LastingWorldSettings {
+    readonly maxPlayers: number;
+}
+
 export interface ServerTargetSettings {
     readonly port?: number;
+    readonly lastingWorld?: LastingWorldSettings;
 }
 
 export type ProjectTargets = Readonly<Partial<Record<ProjectTarget, ProjectTargetSettings>>> & {
@@ -38,6 +43,9 @@ export const DEFAULT_WEB_INSTALLABLE = true;
 export const PROJECT_TARGETS: readonly ProjectTarget[] = ["web", "window", "terminal"];
 export const SERVER_TARGET: ServerTarget = "server";
 export const SERVER_PORT_KEY = "port";
+export const SERVER_LASTING_WORLD_KEY = "lastingWorld";
+export const LASTING_WORLD_MAX_PLAYERS_KEY = "maxPlayers";
+export const LASTING_WORLD_PLAYER_LIMITS = {min: 1, max: 2000} as const;
 export const DEFAULT_GAME_SERVER_PORT = 7777;
 export const ANY_FREE_PORT = 0;
 export const MAX_PORT = 65535;
@@ -68,6 +76,10 @@ export function isPort(value: unknown): value is number {
 
 export function serverTargetOf(targets: ProjectTargets | undefined): ServerTargetSettings | undefined {
     return targets?.server;
+}
+
+export function lastingWorldOf(targets: ProjectTargets | undefined): LastingWorldSettings | undefined {
+    return targets?.server?.lastingWorld;
 }
 
 export function serverPortOf(settings: ServerTargetSettings): number {

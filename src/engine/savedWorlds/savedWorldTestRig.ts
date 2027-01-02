@@ -4,6 +4,7 @@ import {savedCollection} from "./savedCollection";
 import {SavedRecords} from "./savedRecords";
 import {SavedWorld} from "./savedWorld";
 import {savedWorldFormat} from "./savedWorldFormat";
+import {savedWorldGone} from "./savedWorldStore";
 import type {SavedBatch} from "./savedWorldStore";
 
 export const PLAYERS = savedCollection("players", savedRecord({x: SAVED_NUMBER, bag: savedMap(SAVED_COUNT)}));
@@ -15,6 +16,7 @@ const START_MS = 0;
 export class ScriptedStore extends MemorySavedWorldStore {
     public readonly batches: SavedBatch[] = [];
     public failureOrNone: string | undefined;
+    public isGoneOnce = false;
     private _letGo: (() => void) | undefined;
     private _held: Promise<void> | undefined;
 
@@ -32,6 +34,10 @@ export class ScriptedStore extends MemorySavedWorldStore {
     public override async save(batch: SavedBatch): Promise<void> {
         this.batches.push(batch);
         await this._held;
+        if (this.isGoneOnce) {
+            this.isGoneOnce = false;
+            throw savedWorldGone("deleted");
+        }
         if (this.failureOrNone !== undefined) throw new Error(this.failureOrNone);
         await super.save(batch);
     }

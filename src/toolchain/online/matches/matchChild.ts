@@ -18,6 +18,13 @@ export interface MatchChild {
     kill(): void;
 }
 
+const ChildOutput = {
+    Shown: "shown",
+    Kept: "kept",
+} as const;
+
+type ChildOutput = typeof ChildOutput[keyof typeof ChildOutput];
+
 export type StartMatchChild = (script: string, listener: MatchChildListener) => MatchChild;
 
 export const KEPT_ERROR_BYTES = 4096;
@@ -45,17 +52,25 @@ export async function lastTextOf(stream: AsyncIterable<Uint8Array>, read: (bytes
     return kept.toString().replace(CONTROL_CHARACTERS, NO_TEXT).trim();
 }
 
+export function startWorldChild(script: string, listener: MatchChildListener): MatchChild {
+    return startChild(script, listener, ChildOutput.Shown);
+}
+
 export function startMatchChild(script: string, listener: MatchChildListener): MatchChild {
+    return startChild(script, listener, ChildOutput.Kept);
+}
+
+function startChild(script: string, listener: MatchChildListener, output: ChildOutput): MatchChild {
     const child = Bun.spawn([process.execPath, ...BUN_FLAGS, script], {
         env: neededEnvironment(),
-        stdio: ["ignore", "ignore", "pipe"],
+        stdio: output === ChildOutput.Shown ? ["ignore", "inherit", "inherit"] : ["ignore", "ignore", "pipe"],
         ipc: report => listener.reported(report),
     });
     killWithThisProcess(child.pid, child.exited);
     void child.exited.then(() => listener.ended({exitCodeOrNull: child.exitCode, signalOrNull: child.signalCode}));
     const kill = (): void => child.kill(KILL_SIGNAL);
     return {
-        lastErrors: lastTextOf(child.stderr, bytes => listener.wroteErrors(bytes)).catch(() => NO_TEXT),
+        lastErrors: child.stderr instanceof ReadableStream ? lastTextOf(child.stderr, bytes => listener.wroteErrors(bytes)).catch(() => NO_TEXT) : Promise.resolve(NO_TEXT),
         send: request => {
             try {
                 child.send(request);

@@ -22,11 +22,13 @@ export type {ProjectSplash, ProjectSplashSetting} from "./projectSplash";
 export {DEFAULT_SPLASH_DURATION_MS, NO_SPLASH, SPLASH_DURATION_LIMITS_MS, SPLASH_MANIFEST_KEY} from "./projectSplash";
 export {PROJECTS_MANIFEST_KEY} from "./hostedProjectPaths";
 export {showProjectSplash} from "./splashScreen";
-export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, TargetRenderDefaults} from "./projectTargets";
+export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, LastingWorldSettings, TargetRenderDefaults} from "./projectTargets";
 export {
     declaredTargets,
     DEFAULT_GAME_SERVER_PORT,
     isProjectTarget,
+    LASTING_WORLD_PLAYER_LIMITS,
+    lastingWorldOf,
     PIXEL_SCALE_LIMITS,
     PROJECT_TARGETS,
     SERVER_TARGET,

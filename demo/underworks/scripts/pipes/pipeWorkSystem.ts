@@ -3,13 +3,16 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {ticksOf} from "@jsengine/engine/interaction";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PipesConfig} from "../../generated/resources";
 import type {PipeWorkPlan} from "../../generated/resources";
 import {CaveTiles} from "../cave/caveTiles";
+import {SavedCave} from "../saving/caveSavingSystem";
+import {SAVED_PIPE_WORKS} from "../saving/savedPipeWorks";
 import {isServing, playsAlone} from "../session";
-import {NEVER_TICK, PipePart, PipePlace, PipeWork, PipeWorkSite, PipeWorkStage} from "./pipeComponents";
+import {NEVER_TICK, PipePart, PipePlace, PipeShape, PipeWork, PipeWorkSite, PipeWorkStage} from "./pipeComponents";
 import {plannedPipesOf} from "./pipeWorkPlan";
 import {steamFlowOf} from "./steamFlow";
 
@@ -21,6 +24,8 @@ const PLACE_ROWS = {read: {place: PipePlace}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NOT_FOUND = -1;
 const LOCKED = true;
+const NO_PIECES = 0;
+const LONG_AGO_TICK = 1;
 
 interface SitePlace {
     readonly x: number;
@@ -49,6 +54,8 @@ export class PipeWorkSystem extends System {
 
     protected override onCreate(): void {
         this.requireResourceForUpdate(PipesConfig);
+        this.requireResourceForUpdate(SavedWorld);
+        this.requireResourceForUpdate(SavedCave);
         this.requireAnyForUpdate(this._sites);
     }
 
@@ -64,18 +71,30 @@ export class PipeWorkSystem extends System {
         this._built.add(site);
         const {resources} = this.world, config = resources.get(PipesConfig), number = config.works.findIndex(work => work.id === id), buffer = commandBufferOf(this.world), spawner = resources.get(PrefabSpawner);
         if (number === NOT_FOUND) throw new Error(`${PIPES_CONFIG_FILE} has no work "${id}", only ${config.works.map(work => work.id).join(", ")}`);
-        const plan = config.works[number], crate = spawner.spawn(buffer, requirePrefab(config.cratePrefab, "PipesConfig.cratePrefab", PIPES_CONFIG_FILE)), cratePosition = crate.rootComponent(LocalPosition);
+        const plan = config.works[number], savedOrNone = resources.get(SavedWorld).get(SAVED_PIPE_WORKS, id), isAwake = savedOrNone?.stage === PipeWorkStage.Awake, crate = spawner.spawn(buffer, requirePrefab(config.cratePrefab, "PipesConfig.cratePrefab", PIPES_CONFIG_FILE)), cratePosition = crate.rootComponent(LocalPosition);
         this._siteOf.set(number, {x, y});
-        crate.rootComponent(PipeWork).work = number;
+        Object.assign(crate.rootComponent(PipeWork), {work: number, stage: savedOrNone?.stage ?? PipeWorkStage.Broken, pieces: savedOrNone?.pieces ?? NO_PIECES});
         cratePosition.x = x + plan.crateXUnits;
         cratePosition.y = y + plan.crateYUnits;
         for (const {column, row, xUnits, yUnits, part, shape, turns} of plannedPipesOf(plan, config.letters, config.cellUnits)) {
             const prefab = part === PipePart.Gap ? config.gapPrefab : part === PipePart.Valve ? config.valvePrefab : config.fixedPrefab;
             const pipe = spawner.spawn(buffer, requirePrefab(prefab, "PipesConfig.gapPrefab, valvePrefab or fixedPrefab", PIPES_CONFIG_FILE)), position = pipe.rootComponent(LocalPosition);
-            Object.assign(pipe.rootComponent(PipePlace), {work: number, column, row, part, shape, turns, isLocked: part !== PipePart.Gap});
+            const kept = part === PipePart.Gap ? savedOrNone?.pipes.find(each => each.column === column && each.row === row) : undefined;
+            Object.assign(pipe.rootComponent(PipePlace), {work: number, column, row, part, shape: kept?.shape ?? shape, turns: kept?.turns ?? turns, isLocked: part !== PipePart.Gap || isAwake, steamTick: isAwake ? LONG_AGO_TICK : NEVER_TICK});
             position.x = x + xUnits;
             position.y = y + yUnits;
         }
+        if (isAwake) this.openWay(plan, {x, y});
+        this.keep(id, number, crate.root);
+    }
+
+    private keep(id: string, number: number, crate: Entity): void {
+        this.world.resources.get(SavedWorld).follow(SAVED_PIPE_WORKS, id, () => {
+            const work = this.entityManager.exists(crate) ? this.entityManager.getComponent<PipeWork>(crate, PipeWork) : undefined;
+            if (work === undefined) return undefined;
+            const pipes = this.placesOf(number).filter(({part, shape}) => part === PipePart.Gap && shape !== PipeShape.None).map(({column, row, shape, turns}) => ({column, row, shape, turns}));
+            return {stage: work.stage, pieces: work.pieces, pipes};
+        });
     }
 
     private placesOf(number: number): readonly PipePlace[] {
