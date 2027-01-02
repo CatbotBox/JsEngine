@@ -58,7 +58,7 @@ policy names the `Host` header's address, or the one of `--public-address`; it i
 
 A production build also writes the policy to `_headers` for hosts of plain files that read it, such as Cloudflare Pages. Set
 `JSENGINE_PUBLIC_ADDRESS` when you build for one. Without it the policy allows the whole site and not only the editor's folder. On a
-host that sends no policy, the editor runs only its examples and the visitor's own projects.
+host that sends no policy, the editor runs no games at all and says so on its start screen.
 
 ## Play together
 
