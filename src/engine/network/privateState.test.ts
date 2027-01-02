@@ -8,12 +8,14 @@ import {Purse, PurseThing, replicationRegistry} from "../testing/replicationComp
 import {ownedGhostsIn} from "../testing/inputCommandRig";
 import type {ClientSession} from "../testing/networkSessions";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
-import {GhostOwner} from "./ghostOwner";
+import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {NetworkClientState} from "./networkClient";
+import {NetworkId} from "./networkId";
 import {NetworkMessageKind} from "./networkMessages";
 import {NetworkSettings} from "./networkSettings";
 import {privateComponentsOf} from "./privateLayout";
 import {decodedPrivateState, encodedPrivateState} from "./privateState";
+import {PrivateViewers} from "./privateViewers";
 import {plainRecordOf, takeRecordChange, writeRecordChange, writeWholeRecord} from "./privateValues";
 import {ReplicationLayout} from "./replicationLayout";
 
@@ -44,6 +46,11 @@ function spawnOwned(rig: ReplicationRig, {client}: ClientSession) {
     const spawned = spawnPrefab(rig.server.world, PILOT_PREFAB_PATH);
     spawned.rootComponent(GhostOwner).connectionId = client.connectionId;
     return spawned;
+}
+
+function seenBy({world}: ClientSession, rig: ReplicationRig, entityOnServer: Entity): Entity {
+    const idOf = (each: World, entity: Entity): number | undefined => each.entityManager.getComponent<NetworkId>(entity, NetworkId)?.id, id = idOf(rig.server.world, entityOnServer);
+    return [...world.entities()].find(entity => idOf(world, entity) === id)!;
 }
 
 function rigWithOwner() {
@@ -92,7 +99,7 @@ describe("private state", () => {
         expect(privateBytes.length).toBe(before);
         purse.things[1].count = 19;
         rig.run(SETTLE_TICKS);
-        expect(privateBytes.slice(before)).toEqual([{connectionId: owner.client.connectionId, bytes: 1 + "[[1,1,1,{\"things\":{\"length\":2,\"at\":{\"1\":{\"count\":19}}}}]]".length}]);
+        expect(privateBytes.slice(before)).toEqual([{connectionId: owner.client.connectionId, bytes: 2 + "[[1,1,1,{\"things\":{\"length\":2,\"at\":{\"1\":{\"count\":19}}}}]]".length}]);
         expect(purseSeenBy(owner)!.things).toEqual([thing("pick", 1), thing("scrap", 19)]);
         purse.things.splice(0, 1);
         purse.things.push(thing("rope", 2), thing("nail", 9));
@@ -108,11 +115,73 @@ describe("private state", () => {
         expect([purseSeenBy(owner), purseSeenBy(other)!.note, purseSeenBy(other)!.coins]).toEqual([new Purse(), "only for the second one", 5]);
     });
 
-    test("too large for a message is named once, waits without harm, and comes whole when it fits", () => {
+    test("that changed while somebody else had the ghost for a moment comes whole, without what happened in between", () => {
+        const {rig, owner, other, purse, entity} = rigWithOwner(), ghostOwner = rig.server.world.entityManager.getComponent<GhostOwner>(entity, GhostOwner)!, payloads: string[] = [];
+        const {link} = rig.server.server.connectionWithId(owner.client.connectionId)!, send = link.send.bind(link);
+        link.send = payload => {
+            payloads.push(Buffer.from(payload).toString("latin1"));
+            send(payload);
+        };
+        for (let round = 0; round < 12; round++) {
+            ghostOwner.connectionId = round % 2 === 0 ? other.client.connectionId : NO_GHOST_OWNER;
+            purse.note = `hidden ${round}`;
+            rig.run(1 + round % 6);
+            purse.note = `shown ${round}`;
+            ghostOwner.connectionId = owner.client.connectionId;
+            rig.run(SETTLE_TICKS + round);
+            expect(purseSeenBy(owner)!.note).toBe(`shown ${round}`);
+        }
+        expect(payloads.filter(payload => payload.includes("hidden"))).toEqual([]);
+    });
+
+    test("larger than a message arrives in parts", () => {
+        const {rig, owner, purse, privateBytes} = rigWithOwner(), before = privateBytes.length;
+        purse.note = "ä".repeat(150_000);
+        purse.coins = 7;
+        rig.run(SETTLE_TICKS);
+        expect([purseSeenBy(owner)!.note === purse.note, purseSeenBy(owner)!.coins, privateBytes.length - before]).toEqual([true, 7, 19]);
+    });
+
+    test("stops in the middle when the one who gets it loses the right, and the next news are whole", () => {
+        const {rig, other, purse, entity, privateBytes} = rigWithOwner(), viewers = rig.server.world.resources.getOrCreate(PrivateViewers), connection = rig.server.server.connectionWithId(other.client.connectionId)!;
+        purse.note = "n".repeat(400_000);
+        rig.run(SETTLE_TICKS);
+        const before = privateBytes.length, partsSent = () => privateBytes.slice(before).filter(({connectionId}) => connectionId === connection.id);
+        viewers.show(connection, entity, Purse);
+        rig.run(5);
+        viewers.hide(connection, entity, Purse);
+        rig.run(SETTLE_TICKS);
+        expect([partsSent().filter(({bytes}) => bytes > 1000).length, partsSent().at(-1)!.bytes < 100, purseIn(other.world, seenBy(other, rig, entity)) === undefined]).toEqual([5, true, true]);
+        viewers.show(connection, entity, Purse);
+        rig.run(SETTLE_TICKS);
+        expect(purseIn(other.world, seenBy(other, rig, entity))!.note.length).toBe(400_000);
+    });
+
+    test("of their own that changed with a view that was broken off still arrives", () => {
+        const {rig, other, purse, entity} = rigWithOwner(), viewers = rig.server.world.resources.getOrCreate(PrivateViewers), connection = rig.server.server.connectionWithId(other.client.connectionId)!, {root} = spawnOwned(rig, other);
+        purse.note = "n".repeat(400_000);
+        rig.run(1);
+        const own = rig.server.world.entityManager.addTrackedComponent(root, new Purse());
+        rig.run(SETTLE_TICKS);
+        own.coins = 8;
+        viewers.show(connection, entity, Purse);
+        rig.run(3);
+        viewers.hide(connection, entity, Purse);
+        rig.run(SETTLE_TICKS);
+        expect([purseIn(other.world, seenBy(other, rig, root))?.coins, purseIn(other.world, seenBy(other, rig, entity))]).toEqual([8, undefined]);
+    });
+
+    test("is shown to a link, not to whoever has its number later", () => {
+        const {rig, owner, other, entity} = rigWithOwner(), viewers = new PrivateViewers(), [first, second] = [owner, other].map(({client}) => rig.server.server.connectionWithId(client.connectionId)!);
+        viewers.show(first, entity, Purse);
+        expect([viewers.viewsOf(first).length, viewers.viewsOf({id: first.id, link: second.link}).length]).toEqual([1, 0]);
+    });
+
+    test("larger than any private state may be is named once, waits without harm, and comes whole when it fits", () => {
         const {rig, owner, purse} = rigWithOwner();
-        purse.note = "a".repeat(300_000);
+        purse.note = "a".repeat(9_000_000);
         const errors = consoleMessagesDuring("error", () => rig.run(SETTLE_TICKS));
-        expect([errors.length, errors[0].includes("its owner doesn't see it until it is smaller"), owner.client.state]).toEqual([1, true, NetworkClientState.Connected]);
+        expect([errors.length, errors[0].includes("doesn't see it until it is smaller"), owner.client.state]).toEqual([1, true, NetworkClientState.Connected]);
         purse.note = "short again";
         purse.coins = 6;
         rig.run(SETTLE_TICKS);

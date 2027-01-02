@@ -9,7 +9,7 @@ import type {ReadonlyActionInput} from "../../src/engine/network";
 import {ComponentSchemaRegistry, DataAssets, FIRST_SCENE_ENTITY_ID, PrefabSpawner, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, SceneManager} from "../../src/engine/scene";
 import type {SpawnedPrefab} from "../../src/engine/scene";
 import {LocalPosition, LocalToWorldSystem} from "../../src/engine/translation";
-import {itemStepSystem, loadBag, loadItemKinds} from "./loadItems";
+import {itemStepSystem, loadBag, loadItemKinds, sharedChestSystem} from "./loadItems";
 import {halfSizeUnitsOf, LoadPlace, playerSpotSeed, POSITION_STEP_UNITS, thingSpotSeed, WALK_UNITS_PER_SECOND, within} from "./loadScenario";
 import type {LoadScenario, Spot} from "./loadScenario";
 import {spotIn} from "./spots";
@@ -118,8 +118,8 @@ function playerSystemWithin(halfSizeUnits: number, hasBags: boolean): SystemCtor
     };
 }
 
-export function startLoadWorld(world: World, {place, things, relevancyRadiusUnits, snapshotBudgetBytes, snapshotsPerSecond, ticksPerSecond, itemStepsPerPlayerPerSecond: itemSteps = 0}: LoadScenario): void {
-    const {resources} = world, settings = resources.getOrCreate(NetworkSettings), halfSizeUnits = halfSizeUnitsOf(place), hasBags = itemSteps > 0;
+export function startLoadWorld(world: World, {place, things, relevancyRadiusUnits, snapshotBudgetBytes, snapshotsPerSecond, ticksPerSecond, itemStepsPerPlayerPerSecond: itemSteps = 0, sharedPlaces = 0}: LoadScenario): void {
+    const {resources} = world, settings = resources.getOrCreate(NetworkSettings), halfSizeUnits = halfSizeUnitsOf(place), hasBags = itemSteps > 0, hasChest = sharedPlaces > 0;
     settings.maxConnections = 0;
     settings.positionQuantizeStep = POSITION_STEP_UNITS;
     settings.relevancyRadiusUnits = relevancyRadiusUnits;
@@ -127,8 +127,8 @@ export function startLoadWorld(world: World, {place, things, relevancyRadiusUnit
     settings.snapshotsPerSecond = snapshotsPerSecond;
     resources.getOrCreate(FrameLoopSettings).simulationTickRate = ticksPerSecond;
     resources.insert(walkInputMap());
-    if (hasBags) resources.insert(loadItemKinds());
+    if (hasBags || hasChest) resources.insert(loadItemKinds());
     new SceneManager(world, loadRegistry());
-    createSystems(world, [TickStartSystem, playerSystemWithin(halfSizeUnits, hasBags), walkSystemWithin(halfSizeUnits), ...hasBags ? [itemStepSystem(itemSteps), ...ITEM_SYSTEMS] : [], LocalToWorldSystem, TickEndSystem], NetworkRoles.Server);
+    createSystems(world, [TickStartSystem, playerSystemWithin(halfSizeUnits, hasBags), walkSystemWithin(halfSizeUnits), ...hasBags ? [itemStepSystem(itemSteps)] : [], ...hasChest ? [sharedChestSystem(spawnAt(world, THING_PREFAB_PATH, {x: 0, y: 0}).root, sharedPlaces)] : [], ...hasBags || hasChest ? ITEM_SYSTEMS : [], LocalToWorldSystem, TickEndSystem], NetworkRoles.Server);
     for (let index = 0; index < things; index++) spawnAt(world, THING_PREFAB_PATH, spotIn(halfSizeUnitsOf(LoadPlace.Spread), thingSpotSeed(index)));
 }

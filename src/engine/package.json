@@ -68,5 +68,6 @@
     "./ui/notice": "./ui/notice/index.ts",
     "./ui/richText": "./ui/richText/index.ts",
     "./ui/textArea": "./ui/textArea/index.ts"
-  }
+  },
+  "sideEffects": false
 }

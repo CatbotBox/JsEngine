@@ -119,7 +119,7 @@ function isConnected({client}: Player): boolean {
 
 async function leaveAll(): Promise<void> {
     for (const {client} of players) client.disconnect();
-    await until(() => server.visitors.length === 0);
+    await until(() => players.every(({client}) => client.state === NetworkClientState.Disconnected) && server.visitors.length === 0);
     for (const {world} of players.splice(0)) world.stop();
 }
 
@@ -210,7 +210,7 @@ async function checkOrigins(): Promise<void> {
     await server.kill();
     await server.start(0, {JSENGINE_ALLOWED_ORIGINS: OWN_PAGE});
     const own = await playerWith({Origin: OWN_PAGE}), foreign = await playerWith({Origin: FOREIGN_PAGE}), withoutPage = await playerWith();
-    expect(await until(() => isConnected(own) && isConnected(withoutPage) && foreign.client.state === NetworkClientState.Disconnected), "with JSENGINE_ALLOWED_ORIGINS only its own page and programs without a page may connect");
+    expect(await until(() => isConnected(own) && isConnected(withoutPage) && foreign.client.state === NetworkClientState.Disconnected && server.visitors.length === 2), "with JSENGINE_ALLOWED_ORIGINS only its own page and programs without a page may connect");
     await leaveAll();
 }
 
@@ -248,7 +248,7 @@ async function checkJoinFlood(): Promise<void> {
     const newcomer = await playerWith();
     expect(await until(() => isConnected(newcomer), STEP_MS), "a real newcomer joins through a flood of half-open connections from many made-up addresses");
     const returning = await playerWith({}, newcomer.browser);
-    expect(await until(() => isConnected(returning) || newcomer.client.rejectReason === NetworkRejectReason.PlayingElsewhere, STEP_MS), "a returning player gets through the flood too");
+    expect(await until(() => isConnected(returning) && newcomer.client.rejectReason === NetworkRejectReason.PlayingElsewhere, STEP_MS), "a returning player gets through the flood too");
     for (const socket of flood) socket.close();
     await leaveAll();
 }
@@ -259,7 +259,7 @@ async function checkOneKeyTwice(): Promise<void> {
     const {playerId} = server.visitors[0];
     const newer = await playerWith({}, browser);
     await until(() => isConnected(newer) && server.visitors.length === 1);
-    expect(server.visitors.length === 1 && server.visitors[0].playerId === playerId, "two joins with one key at once play one character, not two");
+    expect(server.visitors.length === 1 && server.visitors[0].playerId === playerId, `two joins with one key at once play one character, not two (${playerId} became ${JSON.stringify(server.visitors)})`);
     expect(older.client.rejectReason === NetworkRejectReason.PlayingElsewhere, "the older window is told it plays elsewhere");
     await leaveAll();
 }

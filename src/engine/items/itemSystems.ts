@@ -3,13 +3,18 @@ import {Unchanged} from "../core/entityQueryStream";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
-import {NetworkClient} from "../network/networkClient";
+import {NetworkClient, NetworkClientState} from "../network/networkClient";
 import {NetworkServer} from "../network/networkServer";
 import {NetworkClientSystem, NetworkServerSystem} from "../network/networkSystems";
+import {PrivateSendSystem} from "../network/privateSystems";
 import {ItemContainer, WornItems} from "./itemContainer";
 import {itemKindsOf, NO_KIND_INDEX} from "./itemKinds";
-import {ITEM_ANSWER, ItemAnswers, receiveItemRequests} from "./itemRequests";
+import {CONTAINER_END, endViewsWithoutRight} from "./containerRequests";
+import {ItemAnswers} from "./itemAnswers";
+import {ItemPart} from "./itemPart";
+import {ITEM_ANSWER, receiveItemRequests} from "./itemRequests";
 import {Items} from "./items";
+import {openContainersOf} from "./openContainers";
 import {isEmptyPlace} from "./itemStack";
 import {SHOWN_PLACES, ShownItem, ShownWornItems} from "./shownItem";
 
@@ -18,6 +23,7 @@ export const ITEM_CHECK_INTERVAL_MS = 10_000;
 const REPEATED_ALARM_MS = 60_000;
 const NEVER = Number.NEGATIVE_INFINITY;
 const NO_ALARM = "";
+const NO_SESSION = 0;
 const SHOWN_ROWS = {read: {container: ItemContainer}, write: {shown: ShownItem}};
 const SHOWN_WORN_ROWS = {read: {worn: WornItems}, write: {shown: ShownWornItems}};
 const LIST_GAP = ", ";
@@ -47,6 +53,7 @@ export class ItemRequestSystem extends System {
 
 export class ItemAnswerSystem extends System {
     private receiving: NetworkClient | undefined;
+    private session = NO_SESSION;
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -61,10 +68,38 @@ export class ItemAnswerSystem extends System {
     }
 
     public onUpdate(): void {
-        const client = this.world.resources.get(NetworkClient);
+        const client = this.world.resources.get(NetworkClient), opened = openContainersOf(this.world), isSameSession = client.session === this.session && client.state === NetworkClientState.Connected;
+        opened.keepOnly(({entity, isLocal}) => (isLocal || isSameSession) && this.world.entityManager.exists(entity));
+        this.session = client.session;
         if (client === this.receiving) return;
         this.receiving = client;
-        client.receive(ITEM_ANSWER, ({request, refusal}) => this.world.resources.getOrCreate(ItemAnswers).take(request, refusal));
+        client.receive(ITEM_ANSWER, ({request, refusal}) => {
+            this.world.resources.getOrCreate(ItemAnswers).take(request, refusal);
+            opened.takeAnswer(request, refusal);
+        });
+        client.receive(CONTAINER_END, ({at, part = ItemPart.Bag, text}) => opened.takeEnd(at, part, text));
+    }
+}
+
+export class ItemViewSystem extends System {
+    public override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
+
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [NetworkServerSystem];
+    }
+
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [PrivateSendSystem];
+    }
+
+    protected override onCreate(): void {
+        this.requireResourceForUpdate(NetworkServer);
+    }
+
+    public onUpdate(): void {
+        endViewsWithoutRight(this.world, this.world.resources.get(NetworkServer));
     }
 }
 
@@ -158,4 +193,4 @@ export function alarmOf(items: Items): string {
     return `THE ITEMS DON'T ADD UP: ${differences.join(LIST_GAP) || "the sums are right"}.${twice}${where} What was made minus what was used must be what exists; otherwise items were copied or lost.`;
 }
 
-export const ITEM_SYSTEMS: readonly SystemCtor<System>[] = [ItemRequestSystem, ItemAnswerSystem, ShownItemSystem, ShownWornItemsSystem, ItemCheckSystem];
+export const ITEM_SYSTEMS: readonly SystemCtor<System>[] = [ItemRequestSystem, ItemViewSystem, ItemAnswerSystem, ShownItemSystem, ShownWornItemsSystem, ItemCheckSystem];

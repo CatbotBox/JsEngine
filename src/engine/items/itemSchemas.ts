@@ -26,7 +26,7 @@ function itemStackType(): StructFieldType {
 }
 
 function itemTextFields(): readonly FieldSchema[] {
-    return structFields<ItemTexts>().string("notHere").string("notEnough").string("noRoom").string("tooHeavy").string("doesNotFit").string("notAllowed").string("cannotDrop").build();
+    return structFields<ItemTexts>().string("notHere").string("notEnough").string("fewerThere").string("noRoom").string("tooHeavy").string("doesNotFit").string("notAllowed").string("cannotDrop").string("tooManyOpen").build();
 }
 
 function itemPlaceType(): StructFieldType {

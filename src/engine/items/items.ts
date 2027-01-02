@@ -6,6 +6,7 @@ import {containerAccepts, NOT_OPEN, placeAccepts, placesWithin} from "./itemCont
 import type {ItemContainer} from "./itemContainer";
 import {itemKindsOf, mostInPlace} from "./itemKinds";
 import type {ItemKinds} from "./itemKinds";
+import type {ItemPart} from "./itemPart";
 import {itemRefusal} from "./itemRefusal";
 import type {ItemRefusal} from "./itemRefusal";
 import {EMPTY_PLACE, isEmptyPlace, isSameItem, itemStack, LOWEST_TIER, NO_MAKER, withCount} from "./itemStack";
@@ -57,9 +58,10 @@ export interface ItemDifference {
     readonly found: number;
 }
 
-export type ItemUseRule = (connection: NetworkServerConnection, entity: Entity) => string | undefined;
+export type ItemUseRule = (connection: NetworkServerConnection, entity: Entity, part: ItemPart) => string | undefined;
 export type ItemDropPlace = (connection: NetworkServerConnection, stack: ReadonlyItemStack) => ItemContainer | undefined;
 
+const DEFAULT_MOST_OPEN = 4;
 const NONE = 0;
 const ONE = 1;
 const ADDED = 1;
@@ -96,6 +98,7 @@ function placesOfKept(stacks: readonly KeptStack[], size: number): Places {
 export class Items extends Resource {
     public mayUse: ItemUseRule | undefined;
     public dropPlace: ItemDropPlace | undefined;
+    public mostOpenForEach = DEFAULT_MOST_OPEN;
     private readonly openByKey = new Map<string, OpenContainer>();
     private readonly closed = new ItemTally();
     private readonly counts = new Map<string, KeptCounts>();
@@ -266,7 +269,7 @@ export class Items extends Resource {
             const stack = this.entryOf(from).places[place] ?? EMPTY_PLACE, target = toPlace === undefined ? undefined : this.entryOf(to).places[toPlace], isSame = from.key === to.key;
             if (isEmptyPlace(stack)) return this.refusal("notHere");
             const moved = count ?? stack.count;
-            if (!isCount(moved) || moved > stack.count) return this.refusal("notEnough", stack.kind, moved);
+            if (!isCount(moved) || moved > stack.count) return this.refusal("fewerThere");
             if (isSame && (toPlace === undefined || toPlace === place)) return DONE;
             if (!isSame && !containerAccepts(to, this.kindsNow().kindOf(stack.kind))) return this.refusal("doesNotFit", stack.kind, moved);
             if (toPlace !== undefined && !placeAccepts(to, toPlace, this.kindsNow().kindOf(stack.kind)) && toPlace < to.placeCount) return this.refusal("doesNotFit", stack.kind, moved);

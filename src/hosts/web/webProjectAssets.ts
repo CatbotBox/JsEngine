@@ -53,7 +53,7 @@ export class WebProjectAssetFiles implements ProjectAssetFiles {
         const manifest = await fetchProjectAssetManifest(files, directory, listVersionOrNone);
         if (manifest.versions !== undefined) files.useVersions(manifest.versions);
         const assets = new WebProjectAssetFiles(files, directory, manifest, reportStatus);
-        const preloaded = assets.track(report => files.preloadListed(manifest.files, manifest.splashFiles ?? NO_SPLASH_FILES, report));
+        const preloaded = assets.track(report => files.preloadListed(manifest.files, manifest.splashFiles ?? NO_SPLASH_FILES, report, manifest.packs));
         return {assets, preloaded};
     }
 
