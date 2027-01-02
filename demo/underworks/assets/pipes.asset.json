@@ -90,8 +90,8 @@
     "works": [
       {
         "id": "streamCrossing",
-        "x": 872,
-        "y": 612,
+        "x": 876,
+        "y": 608,
         "rows": [
           "..oooI",
           "V-o...",
@@ -100,8 +100,8 @@
         "crateXUnits": -12,
         "crateYUnits": -10,
         "bridge": {
-          "leftUnits": 24,
-          "topUnits": -16,
+          "leftUnits": 20,
+          "topUnits": -12,
           "widthUnits": 20,
           "heightUnits": 8,
           "tile": "bridge"
