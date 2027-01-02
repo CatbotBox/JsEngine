@@ -59,7 +59,7 @@ if (hasFeature("bun")) describe("a load run", () => {
         expect(result.shownP50Ms).toBeGreaterThan(result.arrivalP50Ms);
     }, RUN_TIMEOUT_MS);
 
-    test("can run Underworks, where the bots find their way through the cave", async () => {
+    test("can run Underworks, where the bots find their way over the land", async () => {
         const result = await runLoad({...SMALL_SCENARIO, game: LoadGameName.Underworks}, {botProcesses: 2, watchers: PLAYERS, joinsPerSecond: 50, measuredSeconds: 1, settleMs: 500});
         expect([result.joined, result.lost, result.seenGhosts]).toEqual([PLAYERS, [], PLAYERS]);
     }, RUN_TIMEOUT_MS);

@@ -63,14 +63,14 @@ demo/tanks web pixels page: 98 modules, 110179 bytes minified
 demo/tanks web pixels worker: 963 modules, 1149346 bytes minified
 demo/tanks web gpu page: 99 modules, 110708 bytes minified
 demo/tanks web gpu worker: 1020 modules, 1243349 bytes minified
-demo/underworks terminal cells main: 514 modules, 565350 bytes minified
+demo/underworks terminal cells main: 577 modules, 646531 bytes minified
 demo/underworks web all bootstrap: 9 modules, 2887 bytes minified
 demo/underworks web cells page: 90 modules, 104877 bytes minified
-demo/underworks web cells worker: 514 modules, 572592 bytes minified
+demo/underworks web cells worker: 576 modules, 653702 bytes minified
 demo/underworks web pixels page: 90 modules, 98787 bytes minified
-demo/underworks web pixels worker: 538 modules, 595395 bytes minified
+demo/underworks web pixels worker: 600 modules, 676589 bytes minified
 demo/underworks web gpu page: 91 modules, 99325 bytes minified
-demo/underworks web gpu worker: 596 modules, 688990 bytes minified
+demo/underworks web gpu worker: 658 modules, 770223 bytes minified
 src/editor/app terminal cells main: 1855 modules, 2197576 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 81 modules, 80980 bytes minified
@@ -840,9 +840,6 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   demo/underworks/generated/systems.gpu.ts: 72
   demo/underworks/generated/systems.pixels.ts: 70
   demo/underworks/generated/systems.ts: 65,68,70,72
-  demo/underworks/scripts/cave/caveComponents.ts: 65,68,70,72
-  demo/underworks/scripts/cave/caveTiles.ts: 65,68,70,72
-  demo/underworks/scripts/cave/refusedTileSystem.ts: 65,68,70,72
   demo/underworks/scripts/diggers/clearingSystem.ts: 65,68,70,72
   demo/underworks/scripts/diggers/diggerComponents.ts: 65,68,70,72
   demo/underworks/scripts/diggers/diggerNames.ts: 65,68,70,72
@@ -854,6 +851,19 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   demo/underworks/scripts/diggers/nameTagSystem.ts: 65,68,70,72
   demo/underworks/scripts/joining/joiningComponents.ts: 65,68,70,72
   demo/underworks/scripts/joining/joiningSystem.ts: 65,68,70,72
+  demo/underworks/scripts/land/driftingAirSystem.ts: 65,68,70,72
+  demo/underworks/scripts/land/groundComponents.ts: 65,68,70,72
+  demo/underworks/scripts/land/landComponents.ts: 65,68,70,72
+  demo/underworks/scripts/land/landDepths.ts: 65,68,70,72
+  demo/underworks/scripts/land/landNoise.ts: 65,68,70,72
+  demo/underworks/scripts/land/landPainter.ts: 65,68,70,72
+  demo/underworks/scripts/land/landPixels.ts: 65,68,70,72
+  demo/underworks/scripts/land/landPlan.ts: 65,68,70,72
+  demo/underworks/scripts/land/landTiles.ts: 65,68,70,72
+  demo/underworks/scripts/land/landViewSystem.ts: 65,68,70,72
+  demo/underworks/scripts/land/landWindSystem.ts: 65,68,70,72
+  demo/underworks/scripts/land/overheadSystem.ts: 65,68,70,72
+  demo/underworks/scripts/land/refusedTileSystem.ts: 65,68,70,72
   demo/underworks/scripts/quitSystem.ts: 65,68,70,72
   demo/underworks/scripts/session.ts: 65,68,70,72
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts: 25,28,30,32
@@ -1904,9 +1914,9 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/editor/project/windowZoom.ts: 73,76,78,80
   src/editor/project/zipArchive.ts: 73,76,78,80
   src/engine/animation/asepriteSpriteAnimation.ts: 73,76,78,80
-  src/engine/animation/easeCurve.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/animation/easeCurveAssetType.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/animation/easeCurveFile.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64,73,76,78,80
+  src/engine/animation/easeCurve.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/animation/easeCurveAssetType.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/animation/easeCurveFile.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/animation/easing.ts: 25,28,30,32,41,44,46,48-49,52,54,56,65,68,70,72-73,76,78,80
   src/engine/animation/frameAnimation.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/animation/frameAnimatorComponent.ts: 49,52,54,56,65,68,70,72-73,76,78,80
@@ -1951,6 +1961,7 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/animation/tweenUiOffset.ts: 25,28,30,32,49,52,54,56,73,76,78,80
   src/engine/animation/tweenUiOffsetSystem.ts: 25,28,30,32,49,52,54,56,73,76,78,80
   src/engine/animation/tweenVec3Span.ts: 49,52,54,56,73,76,78,80
+  src/engine/assets/fontFile.ts: 65,68,70,72
   src/engine/assets/image/builtinDecoders.ts: 73,76,78,80
   src/engine/assets/image/decodedImage.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/assets/image/deflate.ts: 73,76,78,80
@@ -1962,27 +1973,28 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/assets/image/ppm.ts: 73,76,78,80
   src/engine/assets/image/zlibFormat.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/assets/index.ts: 73,76,78,80
-  src/engine/assets/meshCache.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/assets/mtlParser.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/audio/audioClip.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioClipFetchTask.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioClipSidecar.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioCommands.ts: 17,19-25,27-33,35-41,43-49,51-57,59-64,73,75-80
-  src/engine/audio/audioDefaults.ts: 17,19-25,27-33,35-41,43-49,51-57,59-64,73,75-80
-  src/engine/audio/audioListener.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioMixer.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioOneShot.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioPlayback.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioSource.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioSystem.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/audioSystems.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
+  src/engine/assets/meshCache.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/assets/mtlParser.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/assets/textFile.ts: 65,68,70,72
+  src/engine/audio/audioClip.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioClipFetchTask.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioClipSidecar.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioCommands.ts: 17,19-25,27-33,35-41,43-49,51-57,59-65,68,70,72-73,75-80
+  src/engine/audio/audioDefaults.ts: 17,19-25,27-33,35-41,43-49,51-57,59-65,68,70,72-73,75-80
+  src/engine/audio/audioListener.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioMixer.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioOneShot.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioPlayback.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioSource.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioSystem.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/audioSystems.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/audio/audioWhenNotLoaded.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48,57,60,62,64,73,76,78,80
   src/engine/audio/mp3LoopTags.ts: 19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,75,77,79
   src/engine/audio/music/musicPlayer.ts: 41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/audio/music/musicPlayerSystem.ts: 41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/audio/music/musicPlayerSystems.ts: 41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/audio/schemas.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/audio/spatialAudio.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
+  src/engine/audio/schemas.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/audio/spatialAudio.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/audio/variedSound.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
   src/engine/blueprints/blueprintDecoding.ts: 73,76,78,80
   src/engine/blueprints/blueprintDocument.ts: 73,76,78,80
@@ -2046,7 +2058,7 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/core/index.ts: 73,76,78,80
   src/engine/core/networkRoles.ts: 1,4,6,8,17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/core/ownership.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
-  src/engine/core/playSessions.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
+  src/engine/core/playSessions.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/core/presentationBarriers.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/core/presentationSystemGroup.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/core/presenterBacklogs.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
@@ -2201,7 +2213,7 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/math/shortestFloat32.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/math/trsLayout.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/math/types/vec.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
-  src/engine/math/types/vecArray.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/math/types/vecArray.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/math/units.ts: 1,4,6,8-9,12,14,16-17,19-25,28,30,32-33,36,38,40-41,43-49,51-57,59-65,67-73,76,78,80
   src/engine/math/wrappedIndex.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
   src/engine/motion/angularMotionSystem.ts: 9,12,14,16,41,44,46,48,73,76,78,80
@@ -2316,21 +2328,21 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/particles/facingPicture.ts: 41,44,46,48,73,76,78,80
   src/engine/particles/index.ts: 73,76,78,80
   src/engine/particles/particleAim.ts: 73,76,78,80
-  src/engine/particles/particleCrowd.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particleCrowdSystem.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particleEffect.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particleEffectFields.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particleEmitter.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
+  src/engine/particles/particleCrowd.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleCrowdSystem.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleEffect.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleEffectFields.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleEmitter.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/particles/particleMeshSystem.ts: 41,44,46,48,73,76,78,80
   src/engine/particles/particleMeshes.ts: 41,44,46,48,73,76,78,80
-  src/engine/particles/particleSchemas.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particleSpriteSystem.ts: 1,4,6,8,17,20,22,24,57,60,62,64,73,76,78,80
-  src/engine/particles/particleSprites.ts: 1,4,6,8,17,20,22,24,57,60,62,64,73,76,78,80
-  src/engine/particles/particleSystem.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/particles.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/shownEffect.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/shownPicture.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64,73,76,78,80
-  src/engine/particles/turnedPicture.ts: 1,4,6,8,17,20,22,24,57,60,62,64,73,76,78,80
+  src/engine/particles/particleSchemas.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleSpriteSystem.ts: 1,4,6,8,17,20,22,24,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleSprites.ts: 1,4,6,8,17,20,22,24,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particleSystem.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/particles.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/shownEffect.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/shownPicture.ts: 1,4,6,8,17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/particles/turnedPicture.ts: 1,4,6,8,17,20,22,24,57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/pathfinding/cellLayer.ts: 1,4,6,8,57,60,62,64
   src/engine/pathfinding/colliderGround.ts: 57,60,62,64
   src/engine/pathfinding/colliderPathSystem.ts: 57,60,62,64
@@ -2503,19 +2515,19 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/rendering/3d/lighting/spotLight.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/lighting/tubeAreaLight.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/lighting/vertexLighting.ts: 9,12,14,41,44,46,73,76,78,80
-  src/engine/rendering/3d/material.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/mesh.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/meshAssetType.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/meshBuilder.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/3d/material.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/rendering/3d/mesh.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/rendering/3d/meshAssetType.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/rendering/3d/meshBuilder.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/3d/meshCrowd.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/meshLod.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/3d/meshLod.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/3d/meshLodSelection.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/meshRenderSettings.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/meshRenderStats.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/objParser.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/3d/objParser.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/3d/renderMesh.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/renderMeshBoundsSystem.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/3d/schemas.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/3d/schemas.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/3d/screenProjectedBounds.ts: 9,12,14,16,41,44,46,48,73,76,78,80
   src/engine/rendering/3d/software/drawnCamera.ts: 9,12,14,41,44,46,73,76,78,80
   src/engine/rendering/3d/software/drawnMaterials.ts: 9,12,14,41,44,46,73,76,78,80
@@ -2532,7 +2544,7 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/rendering/3d/software/rasterWorkerPool.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/rendering/3d/software/softwareMeshPassSystem.ts: 9,12,14,41,44,46,73,76,78,80
   src/engine/rendering/3d/software/textureStore.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
-  src/engine/rendering/3d/texture.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/3d/texture.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/3d/viewSpaceMesh.ts: 9,12,14,41,44,46,73,76,78,80
   src/engine/rendering/aabbComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/rendering/camera.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
@@ -2558,8 +2570,8 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/rendering/screenSafeArea.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/rendering/screenSize.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/rendering/screenUnits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
-  src/engine/rendering/shaderAssetType.ts: 9,12,14,16,41,44,46,48,73,76,78,80
-  src/engine/rendering/shaderSource.ts: 9,12,14,16,41,44,46,48,73,76,78,80
+  src/engine/rendering/shaderAssetType.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
+  src/engine/rendering/shaderSource.ts: 9,12,14,16,41,44,46,48,65,68,70,72-73,76,78,80
   src/engine/rendering/text/asciiPixelFont.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/rendering/text/canvasFontFace.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72-73,76,78,80
   src/engine/rendering/text/fontFaceGlyphs.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72-73,76,78,80
@@ -2646,13 +2658,13 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/scene/spawnedPieceSchema.ts: 73,76,78,80
   src/engine/scene/unregisteredType.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/tasks/index.ts: 73,76,78,80
-  src/engine/tasks/runOptions.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,68,70,72-73,76,78,80
-  src/engine/tasks/runningTasks.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/tasks/startTask.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/tasks/taskComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/tasks/taskLimits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/tasks/taskSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
-  src/engine/tasks/taskSystems.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64,73,76,78,80
+  src/engine/tasks/runOptions.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/runningTasks.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/startTask.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/taskComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/taskLimits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/taskSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
+  src/engine/tasks/taskSystems.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/tileMaps/online/clientTileMap.ts: 65,68,70,72
   src/engine/tileMaps/online/clientTileMaps.ts: 65,68,70,72
   src/engine/tileMaps/online/networkTileMap.ts: 65,68,70,72-73,76,78,80

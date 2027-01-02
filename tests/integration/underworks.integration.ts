@@ -12,7 +12,7 @@ import {LocalPosition} from "../../src/engine/translation";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
 import {UnderworksConfig} from "../../demo/underworks/generated/resources";
-import {ArrivalArea} from "../../demo/underworks/scripts/cave/caveComponents";
+import {ArrivalArea} from "../../demo/underworks/scripts/land/groundComponents";
 import {Digger} from "../../demo/underworks/scripts/diggers/diggerComponents";
 import {nameTextOf} from "../../demo/underworks/scripts/diggers/diggerNames";
 import {JoiningNote} from "../../demo/underworks/scripts/joining/joiningComponents";
@@ -36,10 +36,11 @@ const WALKED_AT_LEAST_UNITS = 10;
 const TILE_UNITS = 4;
 const HALF = 0.5;
 const SOFT_ROCK = "softRock";
-const DUG_FLOOR = "pebbleFloor";
+const DUG_FLOOR = "underFloor";
 const BLOCK_TILES = 3;
 const NEXT_TILES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-const OPEN_TILES_AT_LEAST = 20_000;
+const OPEN_TILES_AT_LEAST = 90_000;
+const LAND_COLUMNS = 400;
 const CLOSED_TILES_AT_MOST = 700;
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 
@@ -108,31 +109,26 @@ async function startPlayer(urlOrNoneForAlone: string | undefined): Promise<Playe
     return player;
 }
 
-function checkCave(world: World): void {
+function checkLand(world: World): void {
     const maps = new EntityQuery(world, [TileMap]), arrivals = new EntityQuery(world, [ArrivalArea, LocalPosition]);
     const map = maps.tryGetSingleton({map: TileMap})!.map as TileMap, {x, y} = arrivals.tryGetSingleton({position: LocalPosition})!.position, {columns, rows} = map.extent;
-    const isOpen = (column: number, row: number): boolean => map.tileIn(column, row)?.solid === false, open: string[] = [], keyOf = (column: number, row: number): string => `${column},${row}`;
-    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) if (isOpen(column, row)) open.push(keyOf(column, row));
+    const isOpenAt = Array.from({length: columns * rows}, (_, index) => map.tileIn(index % columns, Math.floor(index / columns))?.solid === false), isOpen = (column: number, row: number): boolean => column >= 0 && column < columns && isOpenAt[row * columns + column];
     const isOpenBlock = (left: number, top: number): boolean => Array.from({length: BLOCK_TILES * BLOCK_TILES}, (_, index) => isOpen(left + index % BLOCK_TILES, top + Math.floor(index / BLOCK_TILES))).every(Boolean);
-    const hasRoom = open.every(key => {
-        const [column, row] = key.split(",").map(Number);
-        return Array.from({length: BLOCK_TILES * BLOCK_TILES}, (_, index) => isOpenBlock(column - index % BLOCK_TILES, row - Math.floor(index / BLOCK_TILES))).some(Boolean);
-    });
-    const reached = new Set<string>(), waiting: (readonly [number, number])[] = [[Math.floor(x / TILE_UNITS), Math.floor(y / TILE_UNITS)]];
-    for (let spot = waiting.pop(); spot !== undefined; spot = waiting.pop()) {
-        const [column, row] = spot;
-        if (reached.has(keyOf(column, row)) || !isOpen(column, row)) continue;
-        reached.add(keyOf(column, row));
-        for (const [right, down] of NEXT_TILES) waiting.push([column + right, row + down]);
+    const open = isOpenAt.flatMap((isOpenTile, index) => isOpenTile ? [index] : []), hasRoom = open.every(index => Array.from({length: BLOCK_TILES * BLOCK_TILES}, (_, offset) => isOpenBlock(index % columns - offset % BLOCK_TILES, Math.floor(index / columns) - Math.floor(offset / BLOCK_TILES))).some(Boolean));
+    const tileAt = (unitsX: number, unitsY: number): number => Math.floor(unitsY / TILE_UNITS) * columns + Math.floor(unitsX / TILE_UNITS), reached = new Set<number>(), waiting = [tileAt(x, y)];
+    for (let index = waiting.pop(); index !== undefined; index = waiting.pop()) {
+        if (reached.has(index) || !isOpenAt[index]) continue;
+        reached.add(index);
+        for (const [right, down] of NEXT_TILES) waiting.push(index + right + down * columns);
     }
     maps.dispose();
     arrivals.dispose();
-    expect(columns === 400 && rows === 400 && open.length > OPEN_TILES_AT_LEAST, `the cave has 400 x 400 tiles, ${open.length} of them open`);
+    expect(columns === LAND_COLUMNS && rows === LAND_COLUMNS && open.length > OPEN_TILES_AT_LEAST, `the land has 400 x 400 tiles, ${open.length} of them open`);
     expect(hasRoom, "every open tile lies in an open block of three by three, so nobody gets stuck in a gap");
     expect(open.length - reached.size > 0 && open.length - reached.size <= CLOSED_TILES_AT_MOST, `all but the ${open.length - reached.size} tiles behind the gate can be reached on foot`);
 }
 
-function caveIn(world: World): TileMap {
+function landIn(world: World): TileMap {
     const maps = new EntityQuery(world, [TileMap]), map = maps.tryGetSingleton({map: TileMap})!.map as TileMap;
     maps.dispose();
     return map;
@@ -157,7 +153,7 @@ function softRocksRightOfOpenGround(map: TileMap): (readonly [column: number, ro
 }
 
 async function checkDigging(server: World, digger: Player, watcher: Player): Promise<void> {
-    const truth = caveIn(server), own = caveIn(digger.world), seen = caveIn(watcher.world), [first, second] = softRocksRightOfOpenGround(truth), {connectionId} = digger.client;
+    const truth = landIn(server), own = landIn(digger.world), seen = landIn(watcher.world), [first, second] = softRocksRightOfOpenGround(truth), {connectionId} = digger.client;
     const standBeside = async ([column, row]: readonly [number, number]): Promise<void> => {
         for (const {client} of [digger, watcher]) placeDigger(server, client.connectionId, (column - HALF) * TILE_UNITS, (row + HALF) * TILE_UNITS);
         await run(SETTLE_TICKS);
@@ -169,7 +165,7 @@ async function checkDigging(server: World, digger: Player, watcher: Player): Pro
     const nameIn = (map: TileMap, [column, row]: readonly [number, number]): string | undefined => map.tileIn(column, row)?.name;
     await standBeside(first);
     const missesBefore = digger.world.resources.get(NetworkStats).mispredictionCount;
-    expect(own.pieceCount > 0 && own.pieceCount < truth.pieceCount / 4, `a client has ${own.pieceCount} of the cave's ${truth.pieceCount} pieces`);
+    expect(own.pieceCount > 0 && own.pieceCount < truth.pieceCount / 4, `a client has ${own.pieceCount} of the land's ${truth.pieceCount} pieces`);
     digger.keys.hold([Key.Space]);
     await run(2);
     expect(nameIn(own, first) === DUG_FLOOR && nameIn(truth, first) === SOFT_ROCK, "a rock is gone at once for the player who digs, before the server knows");
@@ -202,7 +198,7 @@ function noteIn(world: World): boolean {
 async function main(): Promise<void> {
     const server = await startServer();
     await run(SETTLE_TICKS);
-    checkCave(server.world);
+    checkLand(server.world);
     for (let count = 0; count < PLAYERS; count++) await startPlayer(server.url);
     await run(SETTLE_TICKS);
     const [first, second, third] = players, views = diggersIn(server.world);

@@ -101,7 +101,10 @@ open 'http://localhost:8080/underworks/?join=ws://localhost:7795'
 bun run test:network-load --game=underworks --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
 ```
 
-Without `?join=` you walk through the cave alone. For other devices in your network, serve with `--lan` and write your computer's
+Its land comes from a seed and its pictures from code: `bun scripts/underworks/generateArt.ts` draws them, and
+`bun scripts/underworks/generateLand.ts` lays out the map, whose size is a number at the top of the file.
+
+Without `?join=` you walk over the land alone. For other devices in your network, serve with `--lan` and write your computer's
 address in both places.
 
 ### Splash screen
