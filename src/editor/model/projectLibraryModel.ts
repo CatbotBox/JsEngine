@@ -19,6 +19,8 @@ export interface ProjectLibraryPlace {
     readonly client: ProjectLibraryClient;
     readonly examples: readonly ExampleProject[];
     readonly onPhone: boolean;
+    readonly gamesProblemOrNone?: string;
+    readonly drawingNoteOrNone?: string;
     readonly files: HostFileAccess;
     readonly prompts: EditorPrompts;
 }
@@ -40,6 +42,8 @@ export async function agreedToCode(prompts: EditorPrompts): Promise<"run" | "loo
 export class ProjectLibraryModel {
     public readonly examples: readonly ExampleProject[];
     public readonly onPhone: boolean;
+    public readonly gamesProblemOrNone: string | undefined;
+    public readonly drawingNoteOrNone: string | undefined;
     private library: ProjectLibrary | undefined;
     private shownProblem: string | undefined;
     private workingOn: string | undefined;
@@ -49,6 +53,8 @@ export class ProjectLibraryModel {
     public constructor(private readonly place: ProjectLibraryPlace) {
         this.examples = place.examples;
         this.onPhone = place.onPhone;
+        this.gamesProblemOrNone = place.gamesProblemOrNone;
+        this.drawingNoteOrNone = place.drawingNoteOrNone;
     }
 
     public get projects(): readonly LibraryProject[] {

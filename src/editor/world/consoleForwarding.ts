@@ -3,6 +3,7 @@ import {errorFrames, errorHeadline, stackFramesOrUndefined} from "../../engine/d
 import {originalConsole} from "../../engine/debugging/originalConsole";
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleEvent, EditorConsoleLevel} from "../editorProtocol";
+import {withScriptNames} from "../project/namedScripts";
 import {NO_BLUEPRINT_FAILURES} from "./blueprintFailures";
 import type {BlueprintFailureSources} from "./blueprintFailures";
 
@@ -101,7 +102,7 @@ export class ConsoleForwarder {
         try {
             const plain: EditorConsoleEvent = {kind: "console", level, text: consoleText(args), timeMs: Date.now()};
             const stack = consoleStack(level, args, [console[level] as ConsoleMethod, listenerMethod]);
-            const event = stack === undefined ? plain : {...plain, stack};
+            const event = stack === undefined ? plain : {...plain, stack: withScriptNames(stack)};
             const blueprint = this.failures.sourceIn(args);
             this.forward(blueprint === undefined ? event : {...event, blueprint});
         } catch {

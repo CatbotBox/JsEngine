@@ -76,6 +76,10 @@ export function spawnStartScreenLibrary(tree: DialogTree, parent: Entity): Start
     return {root, onPhone, none, slots, pages, newer, older, newProject, import: importing, examples, note, warning, busy, problem};
 }
 
+function joinedTexts(textsOrNone: readonly (string | undefined)[]): string {
+    return textsOrNone.filter(text => text !== undefined && text.length > 0).join(" ");
+}
+
 function showLine(world: World, entity: Entity, textOrNone: string | undefined): void {
     showText(world, entity, textOrNone ?? NO_TEXT);
     showEnabled(world, entity, textOrNone !== undefined && textOrNone.length > 0);
@@ -106,8 +110,8 @@ export function showStartScreenLibrary(world: World, shown: StartScreenLibrary, 
         showDisabled(world, button, !resting);
     }
     const storage = model.storage === undefined ? undefined : storageTexts(model.storage);
-    showLine(world, shown.note, storage?.note);
-    showLine(world, shown.warning, storage?.warningOrNone);
+    showLine(world, shown.note, joinedTexts([storage?.note, model.drawingNoteOrNone]));
+    showLine(world, shown.warning, joinedTexts([model.gamesProblemOrNone, storage?.warningOrNone]));
     showLine(world, shown.busy, model.busy);
     showLine(world, shown.problem, model.problem);
 }

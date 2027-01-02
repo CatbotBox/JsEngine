@@ -6,6 +6,7 @@ import {relayedFetchOver} from "../project/relayedFetch";
 import type {FetchRelayPort} from "../project/relayedFetch";
 import type {HttpFetch} from "../project/httpFetch";
 import type {ScriptWorkerSpawner} from "./fetchedBundleWorkers";
+import {GameIsolation, NOT_ISOLATED_TEXT, probedGameIsolation} from "./gameIsolation";
 import {isolatedBundleWorkers} from "./isolatedBundleWorkers";
 import type {ProjectWorldHost} from "./projectWorldSession";
 import {BundleStackMapper} from "./stackMapper";
@@ -13,6 +14,7 @@ import {BundleStackMapper} from "./stackMapper";
 export interface InPageProjects {
     readonly host: ProjectWorldHost;
     readonly examples: readonly ExampleProject[];
+    readonly gamesProblemOrNone: string | undefined;
 }
 
 export interface InPageProjectsPage {
@@ -42,8 +44,9 @@ export async function inPageProjectsOrNone(host: ProjectWorldHost, {baseUrl, fet
     const manifest = JSON.parse(await response.text()) as unknown;
     if (!isInPageProjectsManifest(manifest)) return undefined;
     const server = spawnScript(new URL(`${IN_PAGE_PROJECTS_FOLDER}/${manifest.serverUrl}`, baseUrl).href);
-    const fetch = relayedFetchOver(server as FetchRelayPort);
+    const fetch = relayedFetchOver(server as FetchRelayPort), isolation = await probedGameIsolation(spawnScript);
     return {
+        gamesProblemOrNone: isolation === GameIsolation.Missing ? NOT_ISOLATED_TEXT : undefined,
         examples: manifest.examples,
         host: {
             ...host,
@@ -51,7 +54,7 @@ export async function inPageProjectsOrNone(host: ProjectWorldHost, {baseUrl, fet
             fetchForGame: refusedToGames,
             serverOrigin: undefined,
             ownerRights: NO_SHARING,
-            spawnWorker: isolatedBundleWorkers(fetch, baseUrl, spawnScript),
+            spawnWorker: isolatedBundleWorkers(fetch, baseUrl, spawnScript, isolation),
             stackMapper: new BundleStackMapper(baseUrl, url => bundleText(fetch, url)),
         },
     };

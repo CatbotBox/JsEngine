@@ -119,6 +119,7 @@ import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
 import type {FramedViewId, SceneViewId} from "../project/dockPanelIds";
+import {withScriptNames} from "../project/namedScripts";
 import {PrefabLibrary} from "./prefabEditing";
 import type {UpdatedPrefabInstance} from "./prefabEditing";
 import {prefabPathsIn} from "./prefabMatching";
@@ -210,8 +211,13 @@ function warnDataAssetSchemaChanges(report: DataAssetSchemaChanges): void {
     for (const change of report.changes) console.warn(`Data asset ${report.path}: ${describeSchemaChange(change)}`);
 }
 
+function namedFramesOf(error: unknown): string | undefined {
+    const frames = errorFramesOf(error);
+    return frames === undefined ? undefined : withScriptNames(frames);
+}
+
 function failureMessage(requestId: number, text: string, cause: unknown): EditorFailureMessage {
-    const stack = errorFramesOf(cause);
+    const stack = namedFramesOf(cause);
     const failure: EditorFailureMessage = {type: EDITOR_MESSAGE_TYPE, requestId, ok: false, error: text};
     return stack === undefined ? failure : {...failure, stack};
 }
@@ -1221,7 +1227,7 @@ export class EditorWorldService {
             this.blueprints.beginTick(this.gameplayTicks + NEXT_TICK, "ignored");
             this.world.step();
         } catch (error) {
-            throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), errorFramesOf(error));
+            throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), namedFramesOf(error));
         } finally {
             this.stepping = false;
             this.gate.suspend();
@@ -1243,7 +1249,7 @@ export class EditorWorldService {
         if (this.stoppedError !== undefined) return;
         this.stoppedError = error === undefined ? PLAIN_STOP_TEXT : errorText(error);
         this.stopLoop();
-        const stack = errorFramesOf(error);
+        const stack = namedFramesOf(error);
         this.postEvent(stack === undefined ? {kind: "worldStopped", error: this.stoppedError} : {kind: "worldStopped", error: this.stoppedError, stack});
     }
 

@@ -10,6 +10,7 @@ export const KEPT_HERE_ONLY = "Your projects are kept in this browser only. Nobo
 export const MAY_BE_CLEARED = "The browser may also clear them by itself when it needs space or you don't come back for a while.";
 export const STORAGE_REFUSED = "This browser does not let the editor keep anything, for example in a private window. Your work is gone when you close or reload this page: export it before you leave.";
 export const STORAGE_FULL_NOW = "The browser's storage is full, so new changes cannot be kept. Export or delete a project, or free space on this computer.";
+export const DRAWN_WITHOUT_WEBGPU = "This browser offers no WebGPU here, so the editor and your games are drawn without the graphics card. That works, but 3D games run slower.";
 export const RUN_CODE_TITLE = "Run this project's code?";
 export const RUN_CODE_QUESTION = "This project contains code from someone else. It can't see your other projects or files. Run it?";
 export const RUN_CODE_TEXT = "Run It";

@@ -17,6 +17,7 @@ import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../mode
 import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWorldHost";
 import type {InPageProjects} from "../../model/inPageProjectWorldHost";
 import {agreedToCode, ProjectLibraryModel} from "../../model/projectLibraryModel";
+import {DRAWN_WITHOUT_WEBGPU} from "../../model/projectLibraryTexts";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
@@ -41,6 +42,8 @@ const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
 const IS_IN_LIBRARY = true;
 const NOT_OPENED = "";
 const HIDDEN_PAGE = "hidden";
+const BACKEND_PARAMETER = "backend";
+const FALLBACK_BACKEND: RenderBackendKind = "pixels";
 
 interface PageScope {
     readonly document?: {readonly visibilityState: string};
@@ -147,8 +150,13 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
     return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl, pairAgain}, sharedOriginOrNone: shared ? access.origin : undefined};
 }
 
-function libraryOf(world: World, project: EditorAppProject, {examples}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
-    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts});
+function drawingNoteOrNone(world: World): string | undefined {
+    const asked = world.resources.tryGet(LaunchParameters)?.get(BACKEND_PARAMETER);
+    return activeRenderBackend(world) === FALLBACK_BACKEND && asked !== FALLBACK_BACKEND ? DRAWN_WITHOUT_WEBGPU : undefined;
+}
+
+function libraryOf(world: World, project: EditorAppProject, {examples, gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
+    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, gamesProblemOrNone, drawingNoteOrNone: drawingNoteOrNone(world), onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts});
 }
 
 async function mayOpen(project: EditorAppProject, {fetch}: ProjectWorldHost, projectId: string): Promise<boolean> {

@@ -6,14 +6,22 @@ export interface RunningSystemScope {
     postMessage(message: unknown): void;
 }
 
+interface IsolationScope {
+    readonly crossOriginIsolated?: boolean;
+}
+
 type SystemClass = System["constructor"];
 
 function nameOf(systemClass: SystemClass): string {
     return systemClass.name;
 }
 
+function canShareMemory(): boolean {
+    return typeof SharedArrayBuffer === "function" && (globalThis as IsolationScope).crossOriginIsolated !== false;
+}
+
 export function markRunningSystem(world: DebugWorld, scope: RunningSystemScope): void {
-    const memory = optionalFeature("sharedMemory", () => typeof SharedArrayBuffer === "function" ? runningSystemMemory() : undefined);
+    const memory = optionalFeature("sharedMemory", () => canShareMemory() ? runningSystemMemory() : undefined);
     if (memory === undefined) return;
     const writer = new RunningSystemWriter<SystemClass>(memory, message => scope.postMessage(message));
     world.updatingSystemWatcher = systemOrNone => {

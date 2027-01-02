@@ -5,7 +5,8 @@ import {UiText, UiTextField} from "@jsengine/engine/ui";
 import {NEW_PROJECT_NAME_NEEDED, NEW_PROJECT_TITLE, NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import {ProjectLibraryModel} from "../../model/projectLibraryModel";
-import {KEPT_HERE_ONLY, STORAGE_FULL_NOW} from "../../model/projectLibraryTexts";
+import {NOT_ISOLATED_TEXT} from "../../model/gameIsolation";
+import {DRAWN_WITHOUT_WEBGPU, KEPT_HERE_ONLY, STORAGE_FULL_NOW} from "../../model/projectLibraryTexts";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
@@ -197,6 +198,14 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "opened", path: "space", name: "Space Race", isInLibrary: true});
         await app.settle();
         expect([opener.asked, app.modalCount, readRecentProjects(editorKeyValueStorage(editorAppStorageOf(app.world)))]).toEqual([["space"], 0, []]);
+    });
+
+    test("it says what this browser cannot do", async () => {
+        start("");
+        const kept = new FakeLibrary(), {prompts} = app.project;
+        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [], onPhone: false, files: kept, prompts, gamesProblemOrNone: NOT_ISOLATED_TEXT, drawingNoteOrNone: DRAWN_WITHOUT_WEBGPU});
+        await app.settle();
+        expect([text("storageWarning"), text("storageNote").endsWith(DRAWN_WITHOUT_WEBGPU)]).toEqual([NOT_ISOLATED_TEXT, true]);
     });
 
     test("an example is copied before it opens, and a zip is picked, imported and opened", async () => {
