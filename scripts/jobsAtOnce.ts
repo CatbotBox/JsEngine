@@ -1,7 +1,6 @@
-import {readFileSync} from "fs";
 import {availableParallelism, totalmem} from "os";
 import {join} from "path";
-import {CHECKS_FOLDER} from "./heavyJobQueue";
+import {CHECKS_FOLDER, positiveWholeNumberIn} from "./heavyJobQueue";
 
 export interface Machine {
     readonly cores: number;
@@ -15,17 +14,8 @@ const MOST_JOBS_AT_ONCE = 4;
 const CORES_PER_JOB = 2;
 const MEMORY_BYTES_PER_JOB = 3 * 1024 ** 3;
 
-export function mostJobsIn(file: string): number | undefined {
-    try {
-        const jobs = Number(readFileSync(file, "utf8"));
-        return Number.isInteger(jobs) && jobs >= ONE_JOB ? jobs : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
 function thisMachine(): Machine {
-    return {cores: availableParallelism(), memoryBytes: totalmem(), mostJobsOrNone: mostJobsIn(MOST_JOBS_FILE)};
+    return {cores: availableParallelism(), memoryBytes: totalmem(), mostJobsOrNone: positiveWholeNumberIn(MOST_JOBS_FILE)};
 }
 
 export function jobsAtOnceOn({cores, memoryBytes, mostJobsOrNone = MOST_JOBS_AT_ONCE}: Machine = thisMachine()): number {
