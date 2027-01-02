@@ -19,6 +19,7 @@ import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWo
 import type {InPageProjects} from "../../model/inPageProjectWorldHost";
 import {LibraryLeftovers} from "../../model/libraryLeftovers";
 import {agreedToCode, ProjectLibraryModel} from "../../model/projectLibraryModel";
+import {NO_GAMES_OPENED_TEXT} from "../../model/gameIsolation";
 import {DRAWN_WITHOUT_WEBGPU} from "../../model/projectLibraryTexts";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
@@ -162,7 +163,7 @@ function libraryOf(world: World, project: EditorAppProject, {examples, gamesProb
 }
 
 async function refusalToOpen(project: EditorAppProject, {gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost, projectId: string): Promise<string | undefined> {
-    if (gamesProblemOrNone !== undefined) return gamesProblemOrNone;
+    if (gamesProblemOrNone !== undefined) return NO_GAMES_OPENED_TEXT;
     const client = new ProjectLibraryClient(fetch), stored = (await client.library()).projects.find(each => each.id === projectId);
     if (stored === undefined || stored.mayRun) return undefined;
     const answer = await agreedToCode(project.prompts);

@@ -9,6 +9,8 @@ export enum GameIsolation {
 
 export const NOT_ISOLATED_TEXT = "A game could reach your other projects or other websites here, so the editor runs no games. Use a current version of Chrome, Edge, Firefox or Safari. If this is one, the website does not send the protection the editor needs.";
 
+export const NO_GAMES_OPENED_TEXT = "The project was not opened, because the editor runs no games here.";
+
 export const ISOLATION_ANSWER_DEADLINE_MS = 10_000;
 
 const ISOLATION_PROBE = `
