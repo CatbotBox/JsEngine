@@ -23,6 +23,7 @@ const PORT_ASSIGNMENT_PREFIX = "--port=";
 const MAX_PORT = 65535;
 const ALLOWED_ORIGINS_VARIABLE = "JSENGINE_ALLOWED_ORIGINS";
 const ORIGIN_SEPARATOR = ",";
+const LOOPBACK_HOSTNAMES: readonly string[] = ["127.0.0.1", "::1", "localhost"];
 const FIRST_USER_ARGUMENT_INDEX = 2;
 const NEXT_ARGUMENT_OFFSET = 1;
 
@@ -57,8 +58,12 @@ export async function webSocketServerTransport(port: number, options: WebSocketL
     return hasFeature("bun") ? new BunWebSocketServerTransport(options) : await NodeWebSocketServerTransport.bind(port, options);
 }
 
+export function reachableFromOutside(hostnameOrNoneForAll: string | undefined): boolean {
+    return hostnameOrNoneForAll === undefined || !LOOPBACK_HOSTNAMES.includes(hostnameOrNoneForAll);
+}
+
 export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])}));
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE]), warnWithoutClientAddress: reachableFromOutside(hostnameOrNoneForAll)}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {

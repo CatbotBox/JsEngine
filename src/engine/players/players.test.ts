@@ -266,6 +266,21 @@ describe("a crowd of new players", () => {
         await rig.run(JOIN_TICKS);
         expect(crowded.client.rejectReason).toBe(NetworkRejectReason.TooManyNewPlayers);
     });
+
+    test("from one IPv6 /48 are counted across its /64s, so it can't pose as endless networks, while another /48 still gets in", () => {
+        let clock = 0;
+        const store = new MemoryPlayerKeyStore(), settings = new PlayerSettings();
+        settings.newPlayersEachAddress = 2;
+        const players = new ServerPlayers(settings, () => store, () => clock), serverUrl = "memory://players:2";
+        const joinsFrom = (networkKey: string): boolean => {
+            const credential = playerCredentialFor(randomBytes(16), serverUrl), challenge = players.challengeFor(credential.tag);
+            return typeof players.admit(credential.tag, challenge, {proof: playerProofOf(credential, challenge.nonce), verifierOrNone: credential.verifier, moveCode: ""}, networkKey) !== "number";
+        };
+        let admitted = 0;
+        for (let sixtyFour = 0; sixtyFour < 100; sixtyFour++) if (joinsFrom(`2001:db8:1:${sixtyFour.toString(16)}::/64`)) admitted++;
+        expect(admitted).toBe(32);
+        expect(joinsFrom("2001:db8:2:0::/64")).toBe(true);
+    });
 });
 
 describe("a move code", () => {

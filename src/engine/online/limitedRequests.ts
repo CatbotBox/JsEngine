@@ -23,14 +23,24 @@ export class LimitedRequests {
     }
 
     public secondsToWaitOrCount(clientOrNone: string | undefined): number | undefined {
+        const wait = this.secondsToWait(clientOrNone);
+        if (wait !== undefined) return wait;
+        this.count(clientOrNone);
+        return undefined;
+    }
+
+    public secondsToWait(clientOrNone: string | undefined): number | undefined {
         const nowMs = this.now();
         this.forgetEnded(nowMs);
         const count = clientOrNone === undefined ? undefined : this.countByClient.get(clientOrNone);
         const waitMs = Math.max(this.waitMs(this.totalOrNone, this.allowance.total, nowMs), this.waitMs(count, this.allowance.perClient, nowMs));
-        if (waitMs > 0) return Math.ceil(waitMs / MS_PER_SECOND);
+        return waitMs > 0 ? Math.ceil(waitMs / MS_PER_SECOND) : undefined;
+    }
+
+    public count(clientOrNone: string | undefined): void {
+        const nowMs = this.now();
         this.totalOrNone = this.withOneMore(this.totalOrNone, nowMs);
-        if (clientOrNone !== undefined) this.remember(clientOrNone, this.withOneMore(count, nowMs));
-        return undefined;
+        if (clientOrNone !== undefined) this.remember(clientOrNone, this.withOneMore(this.countByClient.get(clientOrNone), nowMs));
     }
 
     public secondsToWaitOrCountFairly(clientOrNone: string | undefined): number | undefined {

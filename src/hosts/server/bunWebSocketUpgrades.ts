@@ -7,7 +7,7 @@ import {
 import type {NetworkTransportAcceptor, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network";
 import {WEBSOCKET_UNSUPPORTED_DATA_CODE} from "./webSocketFrames";
 import {clientKeyOf} from "./clientAddress";
-import {chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
+import {AddresslessConnectionWarning, chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
 import type {ChosenWebSocketServerLimits, WebSocketServerLimits} from "./webSocketServerLimits";
 
 export interface BunSocketData {
@@ -106,8 +106,10 @@ class BunWebSocketConnection implements NetworkTransportConnection {
 export class BunWebSocketUpgrades {
     public readonly handlers: BunWebSocketHandlers;
     private readonly connections = new Set<BunWebSocketConnection>();
+    private readonly addresslessWarning: AddresslessConnectionWarning;
 
     public constructor(private readonly limits: WebSocketServerLimits = {}) {
+        this.addresslessWarning = new AddresslessConnectionWarning(limits.warnWithoutClientAddress === true);
         const chosen = chosenWebSocketServerLimits(limits);
         this.handlers = {
             perMessageDeflate: PER_MESSAGE_DEFLATE,
@@ -127,6 +129,7 @@ export class BunWebSocketUpgrades {
     public accept(request: Request, server: BunUpgradingServer, accept: NetworkTransportAcceptor): Response | undefined {
         if (!isAllowedOrigin(request.headers.get(ORIGIN_HEADER), this.limits.allowedOriginsOrNoneForAll)) return new Response(FOREIGN_PAGE_BODY, {status: FOREIGN_PAGE_STATUS});
         const clientAddressOrNone = clientKeyOf(server.requestIP?.(request)?.address, request.headers);
+        this.addresslessWarning.noteClientKey(clientAddressOrNone);
         if (server.upgrade(request, {data: {accept, clientAddressOrNone, connection: undefined}})) return undefined;
         return new Response(UPGRADE_REQUIRED_BODY, {status: UPGRADE_REQUIRED_STATUS});
     }

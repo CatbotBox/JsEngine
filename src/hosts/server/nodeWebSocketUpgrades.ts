@@ -11,7 +11,7 @@ import {
 import type {NetworkTransportAcceptor, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network";
 import {webSocketCloseFrame, webSocketFrame, WebSocketFrameReader, WebSocketOpcode, WEBSOCKET_PROTOCOL_ERROR_CODE, WEBSOCKET_UNSUPPORTED_DATA_CODE} from "./webSocketFrames";
 import {clientKeyOf} from "./clientAddress";
-import {chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
+import {AddresslessConnectionWarning, chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
 import type {ChosenWebSocketServerLimits, WebSocketServerLimits} from "./webSocketServerLimits";
 
 const WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -145,11 +145,13 @@ export class NodeWebSocketUpgrades {
     private readonly allowedOriginsOrNoneForAll: readonly string[] | undefined;
     private readonly closeGraceMs: number;
     private readonly connections = new Set<NodeWebSocketConnection>();
+    private readonly addresslessWarning: AddresslessConnectionWarning;
 
     public constructor(limits: NodeWebSocketLimits = {}) {
         this.limits = chosenWebSocketServerLimits(limits);
         this.allowedOriginsOrNoneForAll = limits.allowedOriginsOrNoneForAll;
         this.closeGraceMs = limits.closeGraceMs ?? DEFAULT_CLOSE_GRACE_MS;
+        this.addresslessWarning = new AddresslessConnectionWarning(limits.warnWithoutClientAddress === true);
     }
 
     public accept(request: IncomingMessage, socket: Duplex, head: Uint8Array, accept: NetworkTransportAcceptor): void {
@@ -161,7 +163,9 @@ export class NodeWebSocketUpgrades {
         }
         const accepted = ["HTTP/1.1 101 Switching Protocols", "Upgrade: websocket", "Connection: Upgrade", `Sec-WebSocket-Accept: ${acceptKeyOf(headerText(request.headers, "sec-websocket-key"))}`];
         socket.write(accepted.join(HTTP_LINE_END) + HTTP_LINE_END + HTTP_LINE_END);
-        new NodeWebSocketConnection(socket, this.limits, this.closeGraceMs, this.connections, clientKeyOf(request.socket.remoteAddress, headers)).open(accept, head);
+        const clientAddressOrNone = clientKeyOf(request.socket.remoteAddress, headers);
+        this.addresslessWarning.noteClientKey(clientAddressOrNone);
+        new NodeWebSocketConnection(socket, this.limits, this.closeGraceMs, this.connections, clientAddressOrNone).open(accept, head);
     }
 
     public close(): void {

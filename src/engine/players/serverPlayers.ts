@@ -4,6 +4,7 @@ import type {PlayerProof} from "../network/clientIdentity";
 import {NetworkRejectReason} from "../network/networkMessages";
 import type {AdmittedPlayer, MoveCode, PlayerChallenge, ServerIdentity} from "../network/serverIdentity";
 import {LimitedRequests} from "../online/limitedRequests";
+import {widerNetworkKeyOf} from "../online/onlineAddress";
 import {MoveCodes} from "./moveCodes";
 import {bytesOfHex, firstPlayerIdOf, hexOf, PLAYER_HASH_BYTES, PLAYER_NONCE_BYTES, playerTagOf, provesPlayer, randomBytes, sameBytes} from "./playerCredential";
 import {MemoryPlayerKeyStore} from "./playerKeyStore";
@@ -17,8 +18,11 @@ const MOVE_WINDOW_MS = 10 * MINUTE_MS;
 const NEW_PLAYER_WINDOW_MS = 60 * MINUTE_MS;
 const NO_MOVE_CODE = "";
 const MOST_ACTIVE_PLAYERS = 4096;
+const WIDE_NETWORK_ALLOWANCE_FACTOR = 16;
 const HAS_MOVED = true;
 const STILL_PLAYS = false;
+const FAIR_SHARE = true;
+const HARD_TOTAL = false;
 
 interface PlayingPlayer {
     readonly verifier: string;
@@ -65,7 +69,9 @@ export class ServerPlayers extends Resource implements ServerIdentity {
     private readonly codes: MoveCodes;
     private readonly codeRequests: LimitedRequests;
     private readonly moveTries: LimitedRequests;
+    private readonly moveTriesEachWideNetwork: LimitedRequests;
     private readonly newPlayers: LimitedRequests;
+    private readonly newPlayersEachWideNetwork: LimitedRequests;
     private readonly active = new ActivePlayers(MOST_ACTIVE_PLAYERS);
 
     public constructor(settings: PlayerSettings, private readonly storeNow: () => PlayerKeyStore, now: () => number) {
@@ -74,7 +80,9 @@ export class ServerPlayers extends Resource implements ServerIdentity {
         this.codes = new MoveCodes(now, settings.moveCodeMinutes);
         this.codeRequests = new LimitedRequests({perClient: settings.moveCodesEachPlayer, total: Number.POSITIVE_INFINITY, windowMs: MOVE_WINDOW_MS}, now);
         this.moveTries = new LimitedRequests({perClient: settings.moveTriesEachAddress, total: settings.moveTriesInTotal, windowMs: MOVE_WINDOW_MS}, now);
+        this.moveTriesEachWideNetwork = new LimitedRequests({perClient: settings.moveTriesEachAddress * WIDE_NETWORK_ALLOWANCE_FACTOR, total: Number.POSITIVE_INFINITY, windowMs: MOVE_WINDOW_MS}, now);
         this.newPlayers = new LimitedRequests({perClient: settings.newPlayersEachAddress, total: settings.newPlayersInTotal, windowMs: NEW_PLAYER_WINDOW_MS}, now);
+        this.newPlayersEachWideNetwork = new LimitedRequests({perClient: settings.newPlayersEachAddress * WIDE_NETWORK_ALLOWANCE_FACTOR, total: Number.POSITIVE_INFINITY, windowMs: NEW_PLAYER_WINDOW_MS}, now);
     }
 
     public challengeFor(tag: Uint8Array): PlayerChallenge {
@@ -92,7 +100,7 @@ export class ServerPlayers extends Resource implements ServerIdentity {
             return typeof playerId === "number" ? playerId : {playerId, tag};
         }
         if (playing !== undefined) return {playerId: playing.playerId, tag};
-        if (this.newPlayers.secondsToWaitOrCountFairly(addressOrNone) !== undefined) return NetworkRejectReason.TooManyNewPlayers;
+        if (this.admitsRequest(this.newPlayers, this.newPlayersEachWideNetwork, addressOrNone, FAIR_SHARE) !== undefined) return NetworkRejectReason.TooManyNewPlayers;
         const playerId = firstPlayerIdOf(tag);
         this.active.keep(tagText, {verifier: hexOf(verifier), playerId});
         return {playerId, tag};
@@ -104,8 +112,17 @@ export class ServerPlayers extends Resource implements ServerIdentity {
         return this.codes.newCodeFor(tagText);
     }
 
+    private admitsRequest(eachAddress: LimitedRequests, eachWideNetwork: LimitedRequests, addressOrNone: string | undefined, shareTotalFairly: boolean): number | undefined {
+        const wideNetwork = widerNetworkKeyOf(addressOrNone), wideWait = eachWideNetwork.secondsToWait(wideNetwork);
+        if (wideWait !== undefined) return wideWait;
+        const addressWait = shareTotalFairly ? eachAddress.secondsToWaitOrCountFairly(addressOrNone) : eachAddress.secondsToWaitOrCount(addressOrNone);
+        if (addressWait !== undefined) return addressWait;
+        eachWideNetwork.count(wideNetwork);
+        return undefined;
+    }
+
     private movedPlayerId(destinationTag: string, destinationVerifier: Uint8Array, moveCode: string, addressOrNone: string | undefined): string | NetworkRejectReason {
-        if (this.moveTries.secondsToWaitOrCount(addressOrNone) !== undefined) return NetworkRejectReason.TooManyMoveTries;
+        if (this.admitsRequest(this.moveTries, this.moveTriesEachWideNetwork, addressOrNone, HARD_TOTAL) !== undefined) return NetworkRejectReason.TooManyMoveTries;
         const oldTag = this.codes.take(moveCode), source = oldTag === undefined ? undefined : this.recordThatPlays(oldTag);
         if (oldTag === undefined || source === undefined) return NetworkRejectReason.MoveCodeWrong;
         const store = this.storeNow();
