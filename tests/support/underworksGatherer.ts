@@ -59,9 +59,9 @@ export function gatherKeysIn(world: World, care: BotCare): readonly Key[] {
     const own = workerOf(world, localGhostOwnerOf(world)), {resources, loopTiming} = world;
     if (own === undefined) return [];
     const tick = resources.get(PredictionTick).tick, jobs = resources.get(JobsConfig), peg = pegOf(world, GATHERER);
-    const {x, y, uses} = gathererPush({
+    const obstacles = resources.getOrCreate(HeapPlaces).all, {x, y, uses} = gathererPush({
         tick, x: own.x, y: own.y, hasPick: own.job === jobNumberOf(jobs, GATHERER), pegX: peg.x, pegY: peg.y, bodyRadiusUnits: resources.get(UnderworksConfig).walk.bodyRadiusUnits,
-        bestTicks: gatherTicksOf(jobs.gathering, MS_PER_SECOND / loopTiming.tickDeltaMs).best, heaps: resources.getOrCreate(HeapPlaces).all.filter(({number}) => !isEmptied(own.emptied, number, tick)), chase: own.chase,
+        bestTicks: gatherTicksOf(jobs.gathering, MS_PER_SECOND / loopTiming.tickDeltaMs).best, obstacles, heaps: obstacles.filter(({number}) => !isEmptied(own.emptied, number, tick)), chase: own.chase,
     }, care);
     return [x > LEAST_PUSH && Key.D, x < -LEAST_PUSH && Key.A, y > LEAST_PUSH && Key.S, y < -LEAST_PUSH && Key.W, uses && Key.E].filter(key => key !== false);
 }

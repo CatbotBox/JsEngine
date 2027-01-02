@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {componentSchema} from "@jsengine/engine/scene";
 import {UNDERWORKS_CATEGORY} from "../../cave/caveComponents";
 
@@ -46,6 +47,7 @@ export class FlyingPiece extends Component {
     public static readonly schema = componentSchema(FlyingPiece, "FlyingPiece").category(UNDERWORKS_CATEGORY).build();
 
     public owner: Entity = NULL_ENTITY;
+    public picture: SpriteImage | undefined = undefined;
     public fromX = NOTHING;
     public fromY = NOTHING;
     public ageMs = NOTHING;

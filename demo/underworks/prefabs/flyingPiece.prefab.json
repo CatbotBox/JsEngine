@@ -15,14 +15,6 @@
           ]
         },
         "LocalToWorld": {},
-        "LocalRotation": {
-          "xyzw": [
-            0,
-            0,
-            0,
-            1
-          ]
-        },
         "InterpolatedTransform": {},
         "RenderBounds": {},
         "Sprite": {

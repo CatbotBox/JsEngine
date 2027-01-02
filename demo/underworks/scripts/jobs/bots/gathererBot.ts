@@ -19,6 +19,7 @@ export interface BotView {
     readonly bodyRadiusUnits: number;
     readonly bestTicks: number;
     readonly heaps: readonly HeapPlace[];
+    readonly obstacles: readonly HeapPlace[];
     readonly chase: Readonly<Pick<GlintChase, "heap" | "direction" | "shownTick">>;
 }
 
@@ -34,10 +35,18 @@ const AT_GLINT_UNITS = 1;
 const AT_HEAP_UNITS = 1.5;
 const FURTHEST_STEP_RAD = 0.5;
 const EVERY_SECOND_TICK = 2;
+const KEEPS_AWAY_UNITS = 1;
 
 function pushTowards({x, y}: BotView, toX: number, toY: number, closeUnits: number): BotPush {
     const distance = Math.hypot(toX - x, toY - y);
     return distance <= closeUnits ? STANDS : {x: (toX - x) / distance, y: (toY - y) / distance, uses: false};
+}
+
+function pastObstacles(view: BotView, push: BotPush): BotPush {
+    const blocking = view.obstacles.find(({x, y, coreUnits}) => Math.hypot(x - view.x, y - view.y) < coreUnits + view.bodyRadiusUnits + KEEPS_AWAY_UNITS && (x - view.x) * push.x + (y - view.y) * push.y > 0);
+    if (blocking === undefined) return push;
+    const awayX = view.x - blocking.x, awayY = view.y - blocking.y, distance = Math.hypot(awayX, awayY), side = awayX * push.y - awayY * push.x >= 0 ? 1 : -1;
+    return {...push, x: -awayY / distance * side, y: awayX / distance * side};
 }
 
 function pushAround(view: BotView, heap: HeapPlace, toX: number, toY: number): BotPush {
@@ -49,12 +58,12 @@ function pushAround(view: BotView, heap: HeapPlace, toX: number, toY: number): B
 export function gathererPush(view: BotView, care: BotCare): BotPush {
     if (!view.hasPick) {
         const way = pushTowards(view, view.pegX, view.pegY, AT_PEG_UNITS);
-        return way === STANDS ? {...STANDS, uses: view.tick % EVERY_SECOND_TICK === 0} : way;
+        return way === STANDS ? {...STANDS, uses: view.tick % EVERY_SECOND_TICK === 0} : pastObstacles(view, way);
     }
     const heap = view.heaps.find(({number}) => number === view.chase.heap);
     if (heap === undefined) {
         const distanceTo = (place: HeapPlace): number => Math.hypot(place.x - view.x, place.y - view.y), nearest = [...view.heaps].sort((a, b) => distanceTo(a) - distanceTo(b))[0];
-        return nearest === undefined ? STANDS : pushTowards(view, nearest.x, nearest.y, nearest.coreUnits + view.bodyRadiusUnits + AT_HEAP_UNITS);
+        return nearest === undefined ? STANDS : pastObstacles(view, pushTowards(view, nearest.x, nearest.y, nearest.coreUnits + view.bodyRadiusUnits + AT_HEAP_UNITS));
     }
     if (care === BotCare.HoldsTheButton) return {...STANDS, uses: true};
     const glint = glintFromHeap(view.chase, heap.coreUnits);

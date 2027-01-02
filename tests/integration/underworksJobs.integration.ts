@@ -98,18 +98,21 @@ async function main(): Promise<void> {
     const server = await startServer(), calm = await startPlayer(server.url, BotCare.HoldsTheButton), eager = await startPlayer(server.url, BotCare.HitsTheGlint);
     await run(server.world, SETTLE_TICKS);
     const lastStrike = new Map<number, number>(), tallies = new Map<number, Tally>();
-    await run(server.world, WORK_TICKS, () => {
-        for (const {world, keys, care, client: {connectionId}} of players) {
-            gatherAStep(world, keys, care);
+    const countStrikes = (): void => {
+        for (const {client: {connectionId}} of players) {
             const strike = workerOf(server.world, connectionId)?.strike;
             if (strike === undefined || strike.tick === (lastStrike.get(connectionId) ?? 0)) continue;
             lastStrike.set(connectionId, strike.tick);
             const {strikes, perfect} = tallies.get(connectionId) ?? {strikes: 0, perfect: 0};
             tallies.set(connectionId, {strikes: strikes + 1, perfect: perfect + (strike.result === StrikeResult.Perfect ? 1 : 0)});
         }
+    };
+    await run(server.world, WORK_TICKS, () => {
+        for (const {world, keys, care} of players) gatherAStep(world, keys, care);
+        countStrikes();
     });
     for (const {keys} of players) keys.hold([]);
-    await run(server.world, SETTLE_TICKS);
+    await run(server.world, SETTLE_TICKS, countStrikes);
 
     const {gathering, jobs} = server.world.resources.get(JobsConfig), job = jobNumberOf(server.world.resources.get(JobsConfig), GATHERER), {bestBonus} = jobs[job - 1];
     const calmId = calm.client.connectionId, eagerId = eager.client.connectionId, calmTally = tallies.get(calmId)!, eagerTally = tallies.get(eagerId)!;

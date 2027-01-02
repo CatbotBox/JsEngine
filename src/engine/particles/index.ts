@@ -9,4 +9,4 @@ export {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "./par
 export {PARTICLE_MESH_SYSTEMS, ParticleMeshSystem} from "./particleMeshSystem";
 export {PARTICLE_SPRITE_SYSTEMS, ParticleSpriteSystem} from "./particleSpriteSystem";
 export {emitFrom, PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
-export {drawTurnsOf} from "./turnedPicture";
+export {drawTurnsOf, turnedPicture} from "./turnedPicture";

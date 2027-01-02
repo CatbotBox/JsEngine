@@ -1,8 +1,9 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner} from "@jsengine/engine/network";
+import {turnedPicture} from "@jsengine/engine/particles";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
+import {LocalPosition} from "@jsengine/engine/translation";
 import {JobLook} from "../../../generated/resources";
 import {Worker} from "../jobComponents";
 import {FlyingPiece, GainText} from "./lookComponents";
@@ -10,7 +11,7 @@ import {ownWorkerIn} from "./ownWorker";
 import {playHeard} from "./strikeEffects";
 import {StrikeEffectsSystem} from "./strikeEffectsSystem";
 
-const PIECE_ROWS = {write: {piece: FlyingPiece, position: LocalPosition, rotation: LocalRotation}};
+const PIECE_ROWS = {write: {piece: FlyingPiece, position: LocalPosition, sprite: Sprite}};
 const TEXT_ROWS = {write: {text: GainText, position: LocalPosition, sprite: Sprite}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const WHOLE = 1;
@@ -19,7 +20,7 @@ const HALF_TURN_RAD = Math.PI;
 const HEARD_HERE = 0;
 
 export class FlyingGainsSystem extends System {
-    private readonly _pieces = this.createEntityQuery([FlyingPiece, LocalPosition, LocalRotation]);
+    private readonly _pieces = this.createEntityQuery([FlyingPiece, LocalPosition, Sprite]);
     private readonly _texts = this.createEntityQuery([GainText, LocalPosition, Sprite]);
     private readonly _workers = this.createEntityQuery([Worker, GhostOwner]);
 
@@ -48,7 +49,7 @@ export class FlyingGainsSystem extends System {
 
     private flyPieces(): void {
         const world = this.world, {flyingPiece: {fliesMs, arcUnits, turnsRad}, sounds} = world.resources.get(JobLook), own = ownWorkerIn(world, this._workers);
-        this._pieces.stream(PIECE_ROWS, WITH_ENTITIES).consume(({entity, piece, position, rotation}) => {
+        this._pieces.stream(PIECE_ROWS, WITH_ENTITIES).consume(({entity, piece, position, sprite}) => {
             const to = this.entityManager.getComponent<LocalPosition>(piece.owner, LocalPosition), share = Math.min(WHOLE, piece.ageMs / fliesMs);
             if (to === undefined || share === WHOLE) {
                 if (piece.owner === own) playHeard(world, sounds.pieceCaught, {isOwn: true, distanceUnits: HEARD_HERE});
@@ -58,8 +59,8 @@ export class FlyingGainsSystem extends System {
             const along = share * share;
             position.x = piece.fromX + (to.x - piece.fromX) * along;
             position.y = piece.fromY + (to.y - piece.fromY) * along - arcUnits * Math.sin(share * HALF_TURN_RAD);
-            rotation.z = Math.sin(share * turnsRad * HALF);
-            rotation.w = Math.cos(share * turnsRad * HALF);
+            piece.picture ??= sprite.image;
+            if (piece.picture !== undefined) sprite.image = turnedPicture(piece.picture, share * turnsRad);
             piece.ageMs += world.loopTiming.tickDeltaMs;
         });
     }
