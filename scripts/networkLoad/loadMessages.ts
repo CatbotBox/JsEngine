@@ -65,6 +65,10 @@ export interface BotsReport {
     readonly lostConnections: readonly string[];
     readonly worstBotLatenessMs: number;
     readonly cpuMs: number;
+    readonly viewsWithHoles: number;
+    readonly views: number;
+    readonly mapBytesPerSecond: readonly number[];
+    readonly walkedUnitsPerSecond: readonly number[];
 }
 
 export type LoadReport = ServerListening | ServerReport | BotsJoined | BotsReport;

@@ -10,6 +10,8 @@ const NO_VALUE = 0;
 const ONE_UNIT = 1;
 const LOWEST_WALK_COST = 1;
 
+export const CANNOT_BE_CLEARED = "";
+
 export class TileNumber {
     public name = "";
     public value = NO_VALUE;
@@ -24,6 +26,7 @@ export class TileKind {
     public edges = false;
     public solid = false;
     public walkCost = LOWEST_WALK_COST;
+    public clearsTo = CANNOT_BE_CLEARED;
     public numbers: TileNumber[] = [];
 
     public numberOf(name: string): number | undefined {

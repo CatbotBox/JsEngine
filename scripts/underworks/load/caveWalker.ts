@@ -72,11 +72,26 @@ export class CaveWalker implements LoadWalker {
     private _restSecondsLeft = 0;
     private _secondsToNext = 0;
 
-    public constructor(private readonly _cave: CaveMap, private readonly _random: Random) {
+    private readonly _walked: WalkDirection[] = [];
+
+    public constructor(private readonly _cave: CaveMap, private readonly _random: Random, private readonly _unitsPerSecond: number) {
     }
 
-    public step(seconds: number, seenSpotOrNone: Spot | undefined): WalkDirection {
+    public step(seconds: number, seenSpotOrNone: Spot | undefined, unansweredTicks: number): WalkDirection {
         if (seenSpotOrNone === undefined) return STANDING;
+        const walked = this._walked;
+        walked.splice(0, walked.length - unansweredTicks);
+        const spot = {x: seenSpotOrNone.x, y: seenSpotOrNone.y};
+        for (const {x, y} of walked) {
+            spot.x += x * this._unitsPerSecond * seconds;
+            spot.y += y * this._unitsPerSecond * seconds;
+        }
+        const direction = this.towardsGoal(seconds, spot, seenSpotOrNone);
+        walked.push(direction);
+        return direction;
+    }
+
+    private towardsGoal(seconds: number, spot: Spot, seenSpot: Spot): WalkDirection {
         if (this._restSecondsLeft > 0) {
             this._restSecondsLeft -= seconds;
             return STANDING;
@@ -84,14 +99,14 @@ export class CaveWalker implements LoadWalker {
         this._secondsToNext += seconds;
         const goal = this._way[this._next];
         if (goal === undefined || this._secondsToNext > LONGEST_SECONDS_FOR_A_TILE) {
-            this.startNextWalk(seenSpotOrNone);
+            this.startNextWalk(seenSpot);
             return STANDING;
         }
-        const x = goal.x - seenSpotOrNone.x, y = goal.y - seenSpotOrNone.y, distance = Math.hypot(x, y);
+        const x = goal.x - spot.x, y = goal.y - spot.y, distance = Math.hypot(x, y);
         if (distance > ARRIVED_TILES * this._cave.tileUnits) return {x: x / distance, y: y / distance};
         this._next++;
         this._secondsToNext = 0;
-        return this._next < this._way.length ? this.step(0, seenSpotOrNone) : STANDING;
+        return this._next < this._way.length ? this.towardsGoal(0, spot, seenSpot) : STANDING;
     }
 
     private startNextWalk(from: Spot): void {
