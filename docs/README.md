@@ -25,4 +25,6 @@ JsEngine is a TypeScript game engine. Its games run in a terminal, a browser or 
 - [Edit a project together](guides/edit-together.md): share a project from the editor, and what the others can then do.
 - [Players who come back](guides/players-who-return.md): the same character tomorrow and after a lost connection, and limits for an online game.
 - [Serve games to friends](guides/serve-to-friends.md): let others play in their browser, together and with online scores.
+- [What only one player sees](guides/private-state.md): a bag, money or progress that no other player can find out.
+- [Items and bags](guides/items.md): kinds of items, bags, worn things and tools, with a server that notices copied items.
 - [A world that stays](guides/saved-worlds.md): keep the world of a game server after a restart or a crash.

@@ -52,6 +52,8 @@
           {"address": "guides/edit-together", "title": "Edit a project together", "text": {"path": "guides/edit-together.md"}},
           {"address": "guides/players-who-return", "title": "Players who come back", "text": {"path": "guides/players-who-return.md"}},
           {"address": "guides/serve-to-friends", "title": "Serve games to friends", "text": {"path": "guides/serve-to-friends.md"}},
+          {"address": "guides/private-state", "title": "What only one player sees", "text": {"path": "guides/private-state.md"}},
+          {"address": "guides/items", "title": "Items and bags", "text": {"path": "guides/items.md"}},
           {"address": "guides/saved-worlds", "title": "A world that stays", "text": {"path": "guides/saved-worlds.md"}}
         ]
       }

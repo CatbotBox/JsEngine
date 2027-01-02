@@ -129,6 +129,12 @@ describe("a player who asks for a step", () => {
             await rig.rig.run(ANSWER_TICKS);
         }
         expect([bundles.map(bundle => bundle.countOf("gem")), shownBag(mia), answers.refusal?.reason, items.openKeys.filter(key => key.startsWith("ground")), items.differences()]).toEqual([[1, 0], "-, 1 gem, -", "notHere", ["ground/0"], []]);
+        const chest = Object.assign(new ItemContainer(), {size: 1, accepts: ["tool"]});
+        items.open(chest, "chest");
+        items.dropPlace = () => chest;
+        askToDropItems(mia.world, {from: ownShip(mia), place: 1});
+        await rig.rig.run(ANSWER_TICKS);
+        expect([answers.refusal?.reason, items.isOpen(chest), shownBag(mia)]).toEqual(["doesNotFit", true, "-, 1 gem, -"]);
     });
 
     test("has the bag again after a lost connection, and a new owner of the ghost sees only what is in it then", async () => {

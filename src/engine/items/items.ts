@@ -111,6 +111,10 @@ export class Items extends Resource {
         return key !== NOT_OPEN && this.openByKey.has(key);
     }
 
+    public get openCount(): number {
+        return this.openByKey.size;
+    }
+
     public get openKeys(): readonly string[] {
         return [...this.openByKey.keys()];
     }

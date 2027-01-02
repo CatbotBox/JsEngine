@@ -85,10 +85,10 @@ function usableContainer(world: World, items: Items, connection: NetworkServerCo
 }
 
 function drop(items: Items, connection: NetworkServerConnection, from: ItemContainer, {place, count}: ItemRequest): ItemRefusal | undefined {
-    const stack = from.at(place), to = items.dropPlace === undefined || from.at(place).count === 0 ? undefined : items.dropPlace(connection, stack);
+    const stack = from.at(place), openBefore = items.openCount, to = items.dropPlace === undefined || stack.count === 0 ? undefined : items.dropPlace(connection, stack);
     if (to === undefined) return items.refusal(stack.count === 0 ? "notHere" : "cannotDrop");
     const refusal = items.move({from, place, to, count});
-    if (refusal !== undefined && to.isEmpty) items.discard(to);
+    if (refusal !== undefined && items.openCount > openBefore) items.discard(to);
     return refusal;
 }
 
