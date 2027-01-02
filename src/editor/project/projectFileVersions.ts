@@ -1,4 +1,4 @@
-import {sha256} from "./sha256";
+import {sha256} from "../../engine/util/sha256";
 
 export type ProjectFileVersion = string;
 

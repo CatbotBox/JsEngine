@@ -39,6 +39,7 @@ import * as particles from "../../engine/particles";
 import * as tileMaps from "../../engine/tileMaps";
 import * as pathfinding from "../../engine/pathfinding";
 import * as physics from "../../engine/physics";
+import * as players from "../../engine/players";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
 import * as rendering3d from "../../engine/rendering/3d";
@@ -147,6 +148,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
+    {entryPoint: "engine/players", exports: players},
     {entryPoint: "engine/leaderboards/menu", exports: leaderboardsMenu},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -227,6 +229,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
+    {entryPoint: "engine/players", exports: players},
     {entryPoint: "engine/leaderboards/menu", exports: leaderboardsMenu},
     {entryPoint: "engine/network", exports: network},
     {entryPoint: "engine/coop", exports: coop},
@@ -535,8 +538,13 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             network.GHOST_SCHEMA_ENTRY,
             network.GHOST_OWNER_SCHEMA_ENTRY,
             network.ACTION_INPUT_SCHEMA_ENTRY,
+            players.PLAYER_SETTINGS_SCHEMA_ENTRY,
         ],
         broughtByCode: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
+    },
+    {
+        systems: players.PLAYER_SYSTEMS,
+        broughtBy: [players.PLAYER_SETTINGS_SCHEMA_ENTRY],
     },
     {
         systems: network.LAG_COMPENSATION_SYSTEMS,
@@ -719,6 +727,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiFont.UI_FONTS_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, coop.COOP_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, leaderboards.LEADERBOARD_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, players.PLAYER_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

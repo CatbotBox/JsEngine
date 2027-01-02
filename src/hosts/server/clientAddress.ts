@@ -21,6 +21,10 @@ const HEXADECIMAL = 16;
 const BITS_PER_BYTE = 8;
 const BYTE_MASK = 0xff;
 
+export interface HeaderReader {
+    get(name: string): string | null;
+}
+
 interface ClientAddress {
     readonly key: string;
     readonly isThisMachine: boolean;
@@ -59,12 +63,16 @@ function clientAddressOf(address: string): ClientAddress | undefined {
     return {key: names.slice(0, IPV6_NETWORK_GROUPS).join(IPV6_SEPARATOR) + IPV6_NETWORK_SUFFIX, isThisMachine: text === IPV6_LOOPBACK};
 }
 
-function lastForwardedAddress(headers: Headers): string {
+function lastForwardedAddress(headers: HeaderReader): string {
     const entries = headers.get(FORWARDED_FOR_HEADER) ?? "", entry = entries.slice(entries.lastIndexOf(ENTRY_SEPARATOR) + ENTRY_SEPARATOR.length).trim();
     return BRACKETED_ADDRESS.exec(entry)?.[1] ?? IPV4_WITH_PORT.exec(entry)?.[1] ?? entry;
 }
 
-export function clientKeyOf(peerAddress: string | undefined, headers: Headers): string | undefined {
+export function forwardedForHeaders(clientKeyOrNone: string | undefined): Readonly<Record<string, string>> {
+    return clientKeyOrNone === undefined ? {} : {[FORWARDED_FOR_HEADER]: clientKeyOrNone.replace(IPV6_NETWORK_SUFFIX, IPV6_ZERO_RUN)};
+}
+
+export function clientKeyOf(peerAddress: string | undefined, headers: HeaderReader): string | undefined {
     const peer = peerAddress === undefined ? undefined : clientAddressOf(peerAddress);
     const client = peer?.isThisMachine === true ? clientAddressOf(lastForwardedAddress(headers)) : peer;
     return client?.isThisMachine === true ? undefined : client?.key;

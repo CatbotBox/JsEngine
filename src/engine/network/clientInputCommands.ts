@@ -1,6 +1,6 @@
 import {Resource} from "../core/resource";
 import {FIRST_INPUT_TICK, NO_VIEW_TICK} from "./inputCommandCodec";
-import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
+import {NO_NETWORK_CONNECTION_ID, NO_NETWORK_SESSION} from "./networkConnection";
 import {NO_REPORTED_INPUT_TICK} from "./networkMessages";
 
 export const TARGET_INPUT_MARGIN_TICKS = 2;
@@ -27,6 +27,7 @@ export function predictedTickLeadTicks(roundTripMs: number, tickDeltaMs: number)
 
 export class ClientInputCommands extends Resource {
     private _connectionId = NO_NETWORK_CONNECTION_ID;
+    private _session = NO_NETWORK_SESSION;
     private _predictedTick = NO_PREDICTED_TICK;
     private _ticksAdvanced = HOLD_TICKS_ADVANCED;
     private _marginTicks = Number.NaN;
@@ -42,6 +43,10 @@ export class ClientInputCommands extends Resource {
 
     public get connectionId(): number {
         return this._connectionId;
+    }
+
+    public get session(): number {
+        return this._session;
     }
 
     public get hasPredictedTick(): boolean {
@@ -103,8 +108,9 @@ export class ClientInputCommands extends Resource {
         return tick !== NO_PREDICTED_TICK && this.viewTickReadTick === tick;
     }
 
-    public reset(connectionId: number): void {
+    public reset(connectionId: number, session: number = NO_NETWORK_SESSION): void {
         this._connectionId = connectionId;
+        this._session = session;
         this._predictedTick = NO_PREDICTED_TICK;
         this._ticksAdvanced = HOLD_TICKS_ADVANCED;
         this._marginTicks = Number.NaN;

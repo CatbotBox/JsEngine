@@ -9,10 +9,10 @@ const SCENE_PATH = "scenes/arène.scene.json";
 const CONNECTION_ID = 0xfffffffe;
 const REPLICATION_HASH = 0xfedcba98;
 const INPUT_COMMAND_HASH = 0x0badcafe;
-const UNKNOWN_KIND = 9;
+const UNKNOWN_KIND = 99;
 const UNKNOWN_REJECT_REASON = 200;
 const KIND_BYTES = 1;
-const HELLO_BYTES = 11;
+const HELLO_BYTES = 12;
 const HELLO_BEFORE_INPUT_HASH_BYTES = 7;
 const EMPTY_INPUT_REPORT_BYTES = 2;
 const REPORTED_INPUT_TICK = 300;
@@ -40,6 +40,14 @@ const MESSAGES: readonly NetworkMessage[] = [
     {kind: NetworkMessageKind.LoadScene, scenePath: SCENE_PATH},
     {kind: NetworkMessageKind.InputCommands, payload: new Uint8Array([4, 5])},
     {kind: NetworkMessageKind.GameMessage, payload: new Uint8Array([6])},
+    {kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: REPLICATION_HASH, inputCommandHash: INPUT_COMMAND_HASH, playerTagOrNone: new Uint8Array([1, 2, 3])},
+    {kind: NetworkMessageKind.PlayerChallenge, nonce: new Uint8Array([4, 5]), isKnown: true},
+    {kind: NetworkMessageKind.PlayerProof, proof: new Uint8Array([6]), verifierOrNone: new Uint8Array([7, 8]), moveCode: "ABCD2345"},
+    {kind: NetworkMessageKind.PlayerProof, proof: new Uint8Array([6]), verifierOrNone: undefined, moveCode: ""},
+    {kind: NetworkMessageKind.Leave},
+    {kind: NetworkMessageKind.MoveCodeRequest},
+    {kind: NetworkMessageKind.MoveCode, code: "ABCD-2345", validMs: 600_000},
+    {kind: NetworkMessageKind.KindMessage, number: 255, payload: new Uint8Array([9])},
     snapshotWithoutInputReport(new Uint8Array(0)),
 ];
 
@@ -55,7 +63,7 @@ describe("network messages", () => {
     test("byte 0 is the kind and numbers are little-endian", () => {
         const codec = new NetworkMessageCodec();
         const hello = codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: 0x04030201, inputCommandHash: 0x08070605});
-        expect(Array.from(hello)).toEqual([NetworkMessageKind.Hello, NETWORK_PROTOCOL_VERSION, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+        expect(Array.from(hello)).toEqual([NetworkMessageKind.Hello, NETWORK_PROTOCOL_VERSION, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0]);
         const welcome = codec.encode({kind: NetworkMessageKind.Welcome, connectionId: 0x04030201, scenePath: "ab"});
         expect(Array.from(welcome)).toEqual([NetworkMessageKind.Welcome, 1, 2, 3, 4, 2, 0, 0, 0, 97, 98]);
         const inputs = codec.encode({kind: NetworkMessageKind.InputCommands, payload: new Uint8Array([4, 5])});
@@ -104,7 +112,7 @@ describe("network messages", () => {
         expect(malformedMessageOf(() => codec.decode(new Uint8Array(0)))).toBe("received an empty message");
         const hello = codec.encode(MESSAGES[0]);
         expect(hello.length).toBe(HELLO_BYTES);
-        expect(malformedMessageOf(() => codec.decode(hello.subarray(0, HELLO_BYTES - 1)))).toBe("a 10-byte Hello message is truncated in inputCommandHash");
+        expect(malformedMessageOf(() => codec.decode(hello.subarray(0, HELLO_BYTES - 1)))).toBe("a 11-byte Hello message is truncated in the length of playerTag");
         expect(malformedMessageOf(() => codec.decode(hello.subarray(0, HELLO_BEFORE_INPUT_HASH_BYTES - 1)))).toBe("a 6-byte Hello message is truncated in replicationHash");
         expect(malformedMessageOf(() => codec.decode(hello.subarray(0, KIND_BYTES + 1)))).toBe("a 2-byte Hello message is truncated in protocolVersion");
         const welcome = codec.encode(MESSAGES[1]).slice();

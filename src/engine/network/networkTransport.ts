@@ -7,6 +7,8 @@ export interface NetworkTransportHandlers {
 }
 
 export interface NetworkTransportConnection {
+    readonly clientAddressOrNone?: string;
+
     send(message: Uint8Array): void;
     close(): void;
 }

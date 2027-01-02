@@ -66,7 +66,7 @@ class GhostConnectionState {
     public settledSnapshot = NO_SNAPSHOT;
     public seenTick = 0;
 
-    public constructor(public readonly connectionId: number) {
+    public constructor(public readonly connectionId: number, public readonly link: NetworkLink) {
     }
 }
 
@@ -186,10 +186,10 @@ export class ServerGhosts extends Resource {
     public trackConnections(connections: readonly NetworkServerConnection[], tick: number): void {
         this.trackedTick = tick;
         for (let i = 0; i < connections.length; i++) {
-            const id = connections[i].id;
+            const {id, link} = connections[i];
             let state = this.connectionStates.get(id);
-            if (state === undefined) {
-                state = new GhostConnectionState(id);
+            if (state?.link !== link) {
+                state = new GhostConnectionState(id, link);
                 this.connectionStates.set(id, state);
             }
             state.seenTick = tick;

@@ -6,11 +6,13 @@ import {
 } from "../../engine/network";
 import type {NetworkTransportAcceptor, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network";
 import {WEBSOCKET_UNSUPPORTED_DATA_CODE} from "./webSocketFrames";
-import {chosenWebSocketServerLimits, LISTENER_CLOSED_DETAIL, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
+import {clientKeyOf} from "./clientAddress";
+import {chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
 import type {ChosenWebSocketServerLimits, WebSocketServerLimits} from "./webSocketServerLimits";
 
 export interface BunSocketData {
     readonly accept: NetworkTransportAcceptor;
+    readonly clientAddressOrNone: string | undefined;
     connection: BunWebSocketConnection | undefined;
 }
 
@@ -23,6 +25,8 @@ export interface BunSocket {
 
 export interface BunUpgradingServer {
     upgrade(request: Request, options: {data: BunSocketData}): boolean;
+
+    requestIP?(request: Request): {readonly address: string} | null;
 }
 
 export interface BunWebSocketHandlers {
@@ -45,6 +49,10 @@ class BunWebSocketConnection implements NetworkTransportConnection {
     private finished = false;
 
     public constructor(private readonly socket: BunSocket, private readonly limits: ChosenWebSocketServerLimits, private readonly connections: Set<BunWebSocketConnection>) {
+    }
+
+    public get clientAddressOrNone(): string | undefined {
+        return this.socket.data.clientAddressOrNone;
     }
 
     public open(accept: NetworkTransportAcceptor): void {
@@ -99,7 +107,7 @@ export class BunWebSocketUpgrades {
     public readonly handlers: BunWebSocketHandlers;
     private readonly connections = new Set<BunWebSocketConnection>();
 
-    public constructor(limits: WebSocketServerLimits = {}) {
+    public constructor(private readonly limits: WebSocketServerLimits = {}) {
         const chosen = chosenWebSocketServerLimits(limits);
         this.handlers = {
             perMessageDeflate: PER_MESSAGE_DEFLATE,
@@ -117,7 +125,9 @@ export class BunWebSocketUpgrades {
     }
 
     public accept(request: Request, server: BunUpgradingServer, accept: NetworkTransportAcceptor): Response | undefined {
-        if (server.upgrade(request, {data: {accept, connection: undefined}})) return undefined;
+        if (!isAllowedOrigin(request.headers.get(ORIGIN_HEADER), this.limits.allowedOriginsOrNoneForAll)) return new Response(FOREIGN_PAGE_BODY, {status: FOREIGN_PAGE_STATUS});
+        const clientAddressOrNone = clientKeyOf(server.requestIP?.(request)?.address, request.headers);
+        if (server.upgrade(request, {data: {accept, clientAddressOrNone, connection: undefined}})) return undefined;
         return new Response(UPGRADE_REQUIRED_BODY, {status: UPGRADE_REQUIRED_STATUS});
     }
 

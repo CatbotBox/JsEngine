@@ -1,4 +1,4 @@
-import {describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../testing/harness";
 import {sha256} from "./sha256";
 
 const HEX_RADIX = 16;
