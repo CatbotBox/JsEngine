@@ -155,9 +155,10 @@ The controls lie over the picture. `"placement": "Beside"` keeps room for them n
 `"placement": "OverlayInLandscape"` lies over the picture on a sideways phone and keeps room below it on an upright one.
 
 The left stick starts where the thumb lands, so nobody has to look for its middle. Over the picture it takes a thumb in most of the left
-half of the screen. While your interface shows something to tap, the sticks keep to their corners and leave the rest to it. Those corners
-still take taps, so turn `leftStick` and `rightStick` off while a menu that reaches into them is open. The right stick stays in its place: touch it above
-its middle and it points up at once, which is what aiming needs. Without a right stick, the `South` button is drawn bigger.
+half of the screen. A touch that begins on a button of your interface goes to the button, and one that begins beside it goes to the stick.
+
+A menu takes every touch if its root fills the screen and has the component `UiBlocksGameInput`, or if it is a modal. While another kind of
+menu is open, turn `leftStick` and `rightStick` off.
 
 A tank can have two levers instead of a stick, one for each track. Write `"leftStickStyle": "TrackLevers"`. Both levers up drives
 ahead, one up and one down turns on the spot. Your game still reads the left stick, so its code stays the same. A thumb that slides from

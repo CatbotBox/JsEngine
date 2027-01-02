@@ -94,6 +94,20 @@ const {x, y} = slide.move(map, position.x, position.y, alongX, alongY, radiusUni
 
 `isFree` says whether a circle fits somewhere, for example before you put a character there.
 
+## Show one tile by its name
+
+`tilePicture` gives you the picture of a tile, for a `Sprite` or a `UiImage`, such as the thing a player holds or a button for it:
+
+```ts
+import {TileNeighbours, tilePicture} from "@jsengine/engine/tileMaps";
+
+sprite.image = tilePicture(tileSet, "rubble");
+icon.image = tilePicture(tileSet, "rock", TileNeighbours.NoneTheSame);
+```
+
+A tile with `edges` has 16 pictures. You get the one from the middle of its kind, or with `NoneTheSame` the one that stands alone. An
+animated tile gives its first picture. On a server there are no pictures, so the answer is `undefined` there.
+
 ## Find a way over tiles
 
 Entities that find their own way can also walk over the empty ground around the tiles, up to 16 tiles and more from the outermost one.

@@ -1,7 +1,8 @@
+import {areaWithoutHoles, clipPathOf} from "./areaWithoutHoles";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import type {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEventSink} from "../../engine/input/inputEvent";
-import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
+import type {ScreenShare, TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchGyroMode} from "../../engine/input/touchControlsGyro";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
@@ -50,8 +51,8 @@ const CAPTURE_PASSIVE: DomListenerOptions = {capture: true, passive: true};
 const CANCELABLE: DomListenerOptions = {passive: false};
 const SHOWN = true;
 const HIDDEN = false;
-const SHARES_WITH_UI: boolean = true;
-const HAS_THE_SCREEN: boolean = false;
+const NO_INTERFACE: readonly ScreenShare[] = [];
+const WHOLE_ZONE = "none";
 const PRESSED = true;
 const RELEASED = false;
 const PREVENT_SCROLL = {preventScroll: true} as const;
@@ -181,7 +182,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tiltUnusable = false;
     private tiltHelpShown = false;
     private concealed = false;
-    private sharesWithUi = HAS_THE_SCREEN;
+    private interfaceRects: readonly ScreenShare[] = NO_INTERFACE;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
     private tiltHelp: E | undefined = undefined;
@@ -238,11 +239,9 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case "reveal":
                 this.reveal();
                 return;
-            case "shareWithUi":
-                this.shareWithUi(SHARES_WITH_UI);
-                return;
-            case "stopSharingWithUi":
-                this.shareWithUi(HAS_THE_SCREEN);
+            case "interfaceRects":
+                this.interfaceRects = command.rects;
+                this.leaveInterfaceOut();
                 return;
         }
     }
@@ -257,7 +256,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     public removeLayout(): void {
         this.layout = undefined;
         this.concealed = false;
-        this.sharesWithUi = HAS_THE_SCREEN;
+        this.interfaceRects = NO_INTERFACE;
         this.refresh();
     }
 
@@ -272,13 +271,17 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.root?.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, HIDDEN);
     }
 
-    private shareWithUi(sharesWithUi: boolean): void {
-        this.sharesWithUi = sharesWithUi;
-        if (this.root !== undefined) this.showReach(this.root);
-    }
-
-    private showReach(root: E): void {
-        root.classList.toggle(TOUCH_CONTROLS_CLASSES.wideReach, !this.sharesWithUi && sameReservedArea(this.reserved, NO_RESERVED_AREA));
+    private leaveInterfaceOut(): void {
+        const screen = this.page.container.getBoundingClientRect();
+        for (const zone of [...this.sticks.map(stick => stick.zone), ...this.levers?.zones ?? []]) {
+            const rect = zone.getBoundingClientRect(), holes = this.interfaceRects.map(({left, top, width, height}) => ({
+                left: screen.left + left * screen.width - rect.left,
+                top: screen.top + top * screen.height - rect.top,
+                width: width * screen.width,
+                height: height * screen.height,
+            }));
+            zone.style.setProperty("clip-path", holes.length === 0 ? WHOLE_ZONE : clipPathOf(areaWithoutHoles(rect.width, rect.height, holes)));
+        }
     }
 
     public hideUntilTouch(): void {
@@ -354,6 +357,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, this.concealed);
         this.positionRoot(root, layout);
         page.mountOverlay(root);
+        this.leaveInterfaceOut();
     }
 
     private buttonGroupClass(layout: TouchControlsLayout): string {
@@ -476,7 +480,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         else this.placeBeside(root, layout, full);
         const overPicture = sameReservedArea(this.reserved, NO_RESERVED_AREA);
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltAboveStick, overPicture && layout.leftStick && !hasTrackLevers(layout));
-        this.showReach(root);
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.wideReach, overPicture);
+        this.leaveInterfaceOut();
     }
 
     private fullArea(): TouchOverlayRect {

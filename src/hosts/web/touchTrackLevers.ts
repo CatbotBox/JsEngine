@@ -58,6 +58,10 @@ export class TouchTrackLevers<E extends TouchOverlayElement> {
         this.right = this.builtLever(root, RIGHT_SIDE, rightLabel);
     }
 
+    public get zones(): readonly E[] {
+        return [this.left.zone, this.right.zone];
+    }
+
     public held(): boolean {
         return this.left.pointerId !== NO_POINTER || this.right.pointerId !== NO_POINTER;
     }
