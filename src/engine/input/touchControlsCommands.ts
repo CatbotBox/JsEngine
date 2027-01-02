@@ -9,6 +9,8 @@ export const TOUCH_CONTROLS_OPCODES = {
     recalibrateTilt: 4,
     conceal: 5,
     reveal: 6,
+    shareWithUi: 7,
+    stopSharingWithUi: 8,
 } as const;
 
 export const SHOW_LAYOUT_FIELDS = {
