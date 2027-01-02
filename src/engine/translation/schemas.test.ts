@@ -16,6 +16,7 @@ describe("transform schemas", () => {
         expect(marked).toEqual({
             "GhostOwner.connectionId": NO_REPLICATION_OPTIONS,
             "GhostTeleport.count": NO_REPLICATION_OPTIONS,
+            "Interactor.wasHeld": {},
             "LocalPosition.xyz": INTERPOLATED_MARK,
             "LocalRotation.xyzw": INTERPOLATED_MARK,
             "LocalScale.xyz": INTERPOLATED_MARK,

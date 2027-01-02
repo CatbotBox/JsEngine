@@ -33,7 +33,7 @@ const STEPPED: ReplicatedFieldOptions = {quantizeStep: STEP};
 const INTERPOLATED: ReplicatedFieldOptions = {interpolate: true};
 const COUNT_TYPE_NAME = "Count";
 const POSITION_STEP = 0.03125;
-const ENGINE_LOCAL_SCALE_INDEX = 4;
+const ENGINE_LOCAL_SCALE_INDEX = 5;
 
 class Everything extends Component {
     public amount = 0;
@@ -124,7 +124,7 @@ describe("ReplicationLayout", () => {
 
     test("the engine layout holds the ghost owner, the teleport count and the transform, interpolated", () => {
         const layout = replicationLayoutOf(engineRegistry());
-        expect(layout.canonicalText).toBe("GhostOwner(connectionId:integer)|GhostTeleport(count:integer)|LocalPosition(xyz:vec3~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)|ShownItem(kindIndex:integer;count:integer)|ShownWornItems(place0:integer;place1:integer;place2:integer;place3:integer;place4:integer;place5:integer;place6:integer;place7:integer)|private|ItemContainer(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])|WornItems(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])");
+        expect(layout.canonicalText).toBe("GhostOwner(connectionId:integer)|GhostTeleport(count:integer)|Interactor(wasHeld:boolean)|LocalPosition(xyz:vec3~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)|ShownItem(kindIndex:integer;count:integer)|ShownWornItems(place0:integer;place1:integer;place2:integer;place3:integer;place4:integer;place5:integer;place6:integer;place7:integer)|private|ItemContainer(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])|WornItems(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])");
         expect(layout.componentOf(ComponentType.of(GhostOwner))?.fields[0].blend).toBe(ReplicatedSlotBlend.Hold);
         expect(layout.componentOf(ComponentType.of(LocalPosition))?.fields[0].blend).toBe(ReplicatedSlotBlend.Lerp);
         expect(layout.componentOf(ComponentType.of(LocalRotation))?.fields[0].blend).toBe(ReplicatedSlotBlend.NormalizedLerp);
@@ -179,7 +179,7 @@ describe("NetworkSettings.positionQuantizeStep in the layout", () => {
     test("0 keeps LocalPosition.xyz exact f32; a step quantizes that field only, like a quantizeStep mark", () => {
         expect(engineLayout(NO_STEP).canonicalText).toBe(engineLayout().canonicalText);
         const stepped = engineLayout(POSITION_STEP);
-        expect(stepped.canonicalText).toBe(`GhostOwner(connectionId:integer)|GhostTeleport(count:integer)|LocalPosition(xyz:vec3@${POSITION_STEP}~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)|ShownItem(kindIndex:integer;count:integer)|ShownWornItems(place0:integer;place1:integer;place2:integer;place3:integer;place4:integer;place5:integer;place6:integer;place7:integer)|private|ItemContainer(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])|WornItems(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])`);
+        expect(stepped.canonicalText).toBe(`GhostOwner(connectionId:integer)|GhostTeleport(count:integer)|Interactor(wasHeld:boolean)|LocalPosition(xyz:vec3@${POSITION_STEP}~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)|ShownItem(kindIndex:integer;count:integer)|ShownWornItems(place0:integer;place1:integer;place2:integer;place3:integer;place4:integer;place5:integer;place6:integer;place7:integer)|private|ItemContainer(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])|WornItems(size:integer;accepts:[string];named:[{name:string;accepts:[string]}];mostWeight:number;places:[{kind:string;tier:integer;quality:integer;count:integer;usesLeft:integer;id:string;maker:string}])`);
         const position = stepped.componentOf(ComponentType.of(LocalPosition))!.fields[0];
         expect([position.encoding, position.quantizeStep, position.blend]).toEqual([ReplicatedFieldEncoding.QuantizedVarint, POSITION_STEP, ReplicatedSlotBlend.Lerp]);
         expect(stepped.componentOf(ComponentType.of(LocalScale))!.fields[0].encoding).toBe(ReplicatedFieldEncoding.Float32);
