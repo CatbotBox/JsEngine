@@ -237,12 +237,12 @@ function flax(seed: number, stem: HexColorText, tip: HexColorText, bloom: HexCol
     return paper.outline(PLANT_OUTLINE);
 }
 
-function veined(stone: Paper, seed: number, vein: HexColorText, shine: HexColorText, spikes: boolean): Paper {
+function veined(stone: Paper, seed: number, vein: HexColorText, shine: HexColorText, look: Vein): Paper {
     const paper = new Paper(stone.widthPx, stone.heightPx + 12).paste(stone, 0, 12);
     for (let vertex = 0; vertex < 7; vertex++) {
         const x = Math.round(stone.widthPx * (0.24 + hashed(vertex, 1, seed) * 0.5)), y = Math.round(12 + stone.heightPx * (0.16 + hashed(vertex, 2, seed) * 0.42));
         if (stone.alphaAt(x, y - 12) < 255) continue;
-        if (spikes) for (let step = 0; step < 15; step++) paper.rect(x - Math.ceil((15 - step) / 4), y - step, Math.ceil((15 - step) / 2), 1, rgbOf(vein)).rect(x - Math.ceil((15 - step) / 4), y - step, Math.max(1, Math.ceil((15 - step) / 6)), 1, rgbOf(shine));
+        if (look === Vein.Crystals) for (let step = 0; step < 15; step++) paper.rect(x - Math.ceil((15 - step) / 4), y - step, Math.ceil((15 - step) / 2), 1, rgbOf(vein)).rect(x - Math.ceil((15 - step) / 4), y - step, Math.max(1, Math.ceil((15 - step) / 6)), 1, rgbOf(shine));
         else paper.ellipse(x, y, 5, 3.4, rgbOf(STONE_SEAM)).ellipse(x, y, 4, 2.6, rgbOf(vein)).rect(x - 2, y - 2, 3, 1, rgbOf(shine));
     }
     return paper;
