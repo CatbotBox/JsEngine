@@ -7,8 +7,10 @@ import type {World} from "../core/world";
 import {ConnectionGhost} from "./connectionGhost";
 import type {ConnectionInputCommands} from "./connectionInputCommands";
 import {FIRST_GHOST_SPAWN_ORDINAL} from "./ghost";
+import {GhostGrid} from "./ghostGrid";
+import {GhostMarks, NO_MARK} from "./ghostMarks";
 import {GhostOwner} from "./ghostOwner";
-import {distanceWeightOf, isGhostRelevant, ViewpointPosition} from "./ghostRelevancy";
+import {distanceWeightOf, isGhostRelevant, NO_RELEVANCY_RADIUS, ViewpointPosition} from "./ghostRelevancy";
 import {NetworkLinkState} from "./networkLink";
 import type {NetworkLink} from "./networkLink";
 import {NetworkMessageCodec} from "./networkMessageCodec";
@@ -17,8 +19,9 @@ import type {NetworkServerConnection} from "./networkServer";
 import {NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import type {SnapshotBandwidthSettings} from "./networkSettings";
 import {replicatedValuesDiffer} from "./replicatedValueDiff";
-import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
-import {ServerGhost} from "./serverGhost";
+import type {ReplicationLayout} from "./replicationLayout";
+import {NOT_LISTED, ServerGhost} from "./serverGhost";
+import {SharedGhostChanges} from "./sharedGhostChanges";
 import {CandidateKind, NO_PREFAB_DEFINITION} from "./snapshotCandidate";
 import type {SnapshotCandidate} from "./snapshotCandidate";
 import {SnapshotCandidates} from "./snapshotCandidates";
@@ -26,11 +29,13 @@ import {SnapshotWriter} from "./snapshotCodec";
 
 export const FIRST_GHOST_ID = 1;
 export const NO_SNAPSHOT = 0;
-export const NO_CHANGE_STAMP = 0;
 
 const NO_BYTES = 0;
 const NO_PRIORITY = 0;
 const NO_GHOSTS = 0;
+const FIRST_INDEX = 0;
+const NEXT = 1;
+const EVERY_GHOST = undefined;
 const PREVIOUS = 1;
 const NEXT_SPAWN_ORDINAL = 1;
 const NO_CREATION_ORDER = -1;
@@ -58,10 +63,15 @@ class GhostConnectionState {
     public readonly priorities = new Map<number, number>();
     public readonly viewpoint = new ViewpointPosition();
     public oversizeReported = false;
+    public settledSnapshot = NO_SNAPSHOT;
     public seenTick = 0;
 
     public constructor(public readonly connectionId: number) {
     }
+}
+
+function forgetState(record: ConnectionGhost): void {
+    record.forgetState();
 }
 
 function clearViewpoint(state: GhostConnectionState): void {
@@ -74,16 +84,17 @@ export class ServerGhosts extends Resource {
     private readonly ghostsById = new Map<number, ServerGhost>();
     private readonly connectionStates = new Map<number, GhostConnectionState>();
     private readonly writer = new SnapshotWriter();
+    private readonly sharedChanges = new SharedGhostChanges();
     private readonly codec = new NetworkMessageCodec();
     private readonly candidates = new SnapshotCandidates();
     private snapshot = NO_SNAPSHOT;
-    private snapshotChangeStamp = NO_CHANGE_STAMP;
-    private _changedSinceStamp = NO_CHANGE_STAMP;
     private trackedTick = 0;
-    private _comparedGhosts = 0;
-    private _stampSkippedGhosts = 0;
+    private _changedGhosts = NO_GHOSTS;
     private _deferredGhosts = NO_GHOSTS;
     private _lastSnapshotBytes = NO_BYTES;
+    private readonly grid = new GhostGrid();
+    private readonly marks = new GhostMarks();
+    private gridSnapshot = NO_SNAPSHOT;
     private readonly despawnedIds: number[] = [];
     private readonly keyedSpawns: ServerGhost[] = [];
     private readonly ghostOwnerType = ComponentType.of(GhostOwner);
@@ -106,16 +117,8 @@ export class ServerGhosts extends Resource {
         return this.snapshot;
     }
 
-    public get changedSinceStamp(): number {
-        return this._changedSinceStamp;
-    }
-
-    public get comparedGhosts(): number {
-        return this._comparedGhosts;
-    }
-
-    public get stampSkippedGhosts(): number {
-        return this._stampSkippedGhosts;
+    public get changedGhosts(): number {
+        return this._changedGhosts;
     }
 
     public get deferredGhosts(): number {
@@ -154,6 +157,7 @@ export class ServerGhosts extends Resource {
     public register(entity: Entity, prefabPath: string, tick: number, layout: ReplicationLayout): number {
         const id = this.nextGhostId++;
         const ghost = new ServerGhost(id, entity, prefabPath, tick, layout);
+        ghost.index = this.ghosts.length;
         this.ghosts.push(ghost);
         this.ghostsById.set(id, ghost);
         return id;
@@ -206,21 +210,31 @@ export class ServerGhosts extends Resource {
         let kept = 0;
         for (let i = 0; i < ghosts.length; i++) {
             const ghost = ghosts[i];
-            if (entities.exists(ghost.entity)) ghosts[kept++] = ghost;
-            else this.ghostsById.delete(ghost.id);
+            if (entities.exists(ghost.entity)) {
+                ghost.index = kept;
+                ghosts[kept++] = ghost;
+                continue;
+            }
+            ghost.index = NOT_LISTED;
+            this.ghostsById.delete(ghost.id);
         }
         ghosts.length = kept;
     }
 
-    public beginSnapshot(changeStamp: number): number {
-        this._changedSinceStamp = this.snapshotChangeStamp;
-        this.snapshotChangeStamp = changeStamp;
+    public beginSnapshot(): number {
+        const ghosts = this.ghosts;
+        for (let i = 0; i < ghosts.length; i++) ghosts[i].keepPreviousValues();
+        this.sharedChanges.clear();
         return ++this.snapshot;
     }
 
-    public settleComponents(snapshot: number): void {
-        const ghosts = this.ghosts;
-        for (let i = 0; i < ghosts.length; i++) ghosts[i].settleComponents(snapshot);
+    public settle(snapshot: number, layout: ReplicationLayout): void {
+        const ghosts = this.ghosts, ownerOrNone = layout.componentOf(this.ghostOwnerType);
+        this._changedGhosts = NO_GHOSTS;
+        for (let i = 0; i < ghosts.length; i++) {
+            ghosts[i].settle(snapshot, layout, ownerOrNone);
+            if (ghosts[i].hasChanged) this._changedGhosts++;
+        }
     }
 
     public sendSnapshots(
@@ -230,27 +244,41 @@ export class ServerGhosts extends Resource {
         snapshot: number,
         bandwidth: SnapshotBandwidthSettings,
     ): void {
-        this._comparedGhosts = 0;
-        this._stampSkippedGhosts = 0;
         this._deferredGhosts = NO_GHOSTS;
         let largestBody = NO_BYTES;
-        const owner = layout.componentOf(this.ghostOwnerType);
         for (let i = 0; i < connections.length; i++) {
             const connection = connections[i];
             const link = connection.link;
             const state = this.connectionStates.get(connection.id);
             if (link.state !== NetworkLinkState.Open || state === undefined) continue;
-            this.collectDespawned(state);
-            this.classifyGhosts(state, tick, layout, owner, snapshot, bandwidth.relevancyRadiusUnits);
+            if (state.settledSnapshot !== snapshot - PREVIOUS) state.ghosts.forEach(forgetState);
+            state.settledSnapshot = snapshot;
+            const marksOrAll = this.marksFor(state, bandwidth.relevancyRadiusUnits, snapshot);
+            this.collectDespawned(state, marksOrAll);
+            this.classifyGhosts(state, marksOrAll, tick, layout, snapshot, bandwidth.relevancyRadiusUnits);
             const message = this.budgetedMessage(connection, state, tick, layout, snapshot, bandwidth);
+            this.keepBaselinesOfDeferred();
             this._deferredGhosts += this.candidates.deferredCount;
-            if (message === undefined) continue;
+            if (message === undefined) {
+                this.keepBaselinesOfUnsentDespawns(state);
+                continue;
+            }
             link.send(message);
             connection.inputs.clearReport();
-            this.commit(state, snapshot);
+            this.commit(state);
             largestBody = Math.max(largestBody, this.writer.length);
         }
         this._lastSnapshotBytes = largestBody;
+    }
+
+    private marksFor({viewpoint, connectionId}: GhostConnectionState, radiusUnits: number, snapshot: number): GhostMarks | undefined {
+        if (!(radiusUnits > NO_RELEVANCY_RADIUS && Number.isFinite(radiusUnits)) || !viewpoint.isResolved) return EVERY_GHOST;
+        const {ghosts, grid, marks} = this;
+        if (this.gridSnapshot !== snapshot) grid.fill(ghosts, radiusUnits, snapshot);
+        this.gridSnapshot = snapshot;
+        marks.clear(ghosts.length);
+        grid.markPossiblyRelevant(viewpoint, connectionId, marks);
+        return marks;
     }
 
     private budgetedMessage(
@@ -262,7 +290,7 @@ export class ServerGhosts extends Resource {
         bandwidth: SnapshotBandwidthSettings,
     ): Uint8Array | undefined {
         const candidates = this.candidates, link = connection.link, inputs = connection.inputs;
-        const message = this.encodeSnapshot(state, inputs, tick, layout);
+        const message = this.encodeSnapshot(state, inputs, tick, layout, snapshot);
         const budgetBytes = snapshotBudgetBytesOf(link, bandwidth.snapshotBudgetBytes);
         if (message.length <= budgetBytes) return message;
         const bodyBytes = this.writer.length, headerBytes = message.length - bodyBytes;
@@ -276,10 +304,10 @@ export class ServerGhosts extends Resource {
         candidates.selectWithin(budgetBytes - fixedBytes, link.maxPayloadBytes - fixedBytes);
         const unsendable = candidates.unsendable;
         if (unsendable !== undefined) this.reportUnsendable(connection, state, unsendable);
-        return this.encodeSnapshot(state, inputs, tick, layout);
+        return this.encodeSnapshot(state, inputs, tick, layout, snapshot);
     }
 
-    private encodeSnapshot(state: GhostConnectionState, inputs: ConnectionInputCommands, tick: number, layout: ReplicationLayout): Uint8Array {
+    private encodeSnapshot(state: GhostConnectionState, inputs: ConnectionInputCommands, tick: number, layout: ReplicationLayout, snapshot: number): Uint8Array {
         this.candidates.fillSections();
         this.assignPrefabIndices(state);
         return this.codec.encode({
@@ -287,11 +315,11 @@ export class ServerGhosts extends Resource {
             reportedInputTick: inputs.reportedInputTick,
             inputMarginTicks: inputs.reportedMarginTicks,
             lateInputCount: inputs.lateInputCount,
-            payload: this.writeSnapshot(state, tick, layout),
+            payload: this.writeSnapshot(state, tick, layout, snapshot),
         });
     }
 
-    private writeSnapshot(state: GhostConnectionState, tick: number, layout: ReplicationLayout): Uint8Array {
+    private writeSnapshot(state: GhostConnectionState, tick: number, layout: ReplicationLayout, snapshot: number): Uint8Array {
         const writer = this.writer, candidates = this.candidates;
         writer.begin(tick);
         const defined = this.definedPrefabPaths;
@@ -317,8 +345,9 @@ export class ServerGhosts extends Resource {
         const deltas = candidates.deltas;
         writer.deltas(deltas.length);
         for (let i = 0; i < deltas.length; i++) {
-            const start = writer.length, candidate = deltas[i], ghost = candidate.ghost;
-            writer.ghostDelta(ghost.id, layout, ghost.carried, ghost.values, candidate.record!.baseline);
+            const start = writer.length, candidate = deltas[i], ghost = candidate.ghost, baseline = candidate.record!.baselineWhenBehind;
+            if (baseline === undefined) this.sharedChanges.writeTo(writer, ghost, layout, snapshot);
+            else writer.ghostDelta(ghost.id, layout, ghost.carried, ghost.values, baseline);
             candidate.bytes = writer.length - start;
         }
         return writer.finish();
@@ -341,20 +370,20 @@ export class ServerGhosts extends Resource {
 
     private classifyGhosts(
         state: GhostConnectionState,
+        marksOrAll: GhostMarks | undefined,
         tick: number,
         layout: ReplicationLayout,
-        owner: ReplicatedComponentLayout | undefined,
         snapshot: number,
         radiusUnits: number,
     ): void {
         const candidates = this.candidates, despawned = this.despawnedIds, viewpoint = state.viewpoint, priorities = state.priorities;
-        const records = state.ghosts, ghosts = this.ghosts, previousSnapshot = snapshot - PREVIOUS, connectionId = state.connectionId;
+        const records = state.ghosts, ghosts = this.ghosts, connectionId = state.connectionId;
         candidates.clear();
-        for (let i = 0; i < ghosts.length; i++) {
+        for (let i = this.nextVisited(FIRST_INDEX, marksOrAll); i !== NO_MARK; i = this.nextVisited(i + NEXT, marksOrAll)) {
             const ghost = ghosts[i];
             if (ghost.registeredTick >= tick) continue;
             const record = records.get(ghost.id);
-            const isOwned = ghost.ownerOf(owner) === connectionId;
+            const isOwned = ghost.ownerId === connectionId;
             if (!isOwned && !isGhostRelevant(ghost, viewpoint, radiusUnits, record !== undefined, snapshot)) {
                 if (record !== undefined) despawned.push(ghost.id);
                 if (priorities.size > NO_GHOSTS) priorities.delete(ghost.id);
@@ -368,19 +397,20 @@ export class ServerGhosts extends Resource {
                 candidates.add(ghost, CandidateKind.FullState, record, isOwned);
                 continue;
             }
-            if (record.baselineSnapshot === previousSnapshot && !ghost.wasChangedIn(snapshot)) {
-                record.confirm(snapshot);
-                this._stampSkippedGhosts++;
-                continue;
-            }
-            this._comparedGhosts++;
-            if (replicatedValuesDiffer(layout, ghost.carried, ghost.values, record.baseline)) {
+            const baseline = record.baselineWhenBehind;
+            if (baseline === undefined ? ghost.hasChanged : replicatedValuesDiffer(layout, ghost.carried, ghost.values, baseline)) {
                 candidates.add(ghost, CandidateKind.Delta, record, isOwned);
                 continue;
             }
-            record.confirm(snapshot);
+            if (baseline === undefined) continue;
+            record.catchUp();
             if (priorities.size > NO_GHOSTS) priorities.delete(ghost.id);
         }
+    }
+
+    private nextVisited(index: number, marksOrAll: GhostMarks | undefined): number {
+        if (marksOrAll !== EVERY_GHOST) return marksOrAll.firstFrom(index);
+        return index < this.ghosts.length ? index : NO_MARK;
     }
 
     private prioritize(state: GhostConnectionState, snapshot: number, radiusUnits: number): void {
@@ -392,15 +422,18 @@ export class ServerGhosts extends Resource {
         }
     }
 
-    private collectDespawned(state: GhostConnectionState): void {
+    private collectDespawned(state: GhostConnectionState, marksOrAll: GhostMarks | undefined): void {
         const despawned = this.despawnedIds, ghostsById = this.ghostsById, priorities = state.priorities;
         despawned.length = 0;
-        for (const id of state.ghosts.keys()) {
-            if (!ghostsById.has(id)) despawned.push(id);
+        for (const {ghost} of state.ghosts.values()) {
+            if (ghost.index === NOT_LISTED) despawned.push(ghost.id);
+            else marksOrAll?.mark(ghost.index);
         }
         if (priorities.size === NO_GHOSTS) return;
         for (const id of priorities.keys()) {
-            if (!ghostsById.has(id)) priorities.delete(id);
+            const ghost = ghostsById.get(id);
+            if (ghost === undefined) priorities.delete(id);
+            else marksOrAll?.mark(ghost.index);
         }
     }
 
@@ -428,13 +461,27 @@ export class ServerGhosts extends Resource {
         return index;
     }
 
-    private commit(state: GhostConnectionState, snapshot: number): void {
+    private keepBaselinesOfDeferred(): void {
+        const candidates = this.candidates;
+        if (candidates.deferredCount === NO_GHOSTS) return;
+        for (let k = 0; k < candidates.count; k++) {
+            const candidate = candidates.at(k);
+            if (candidate.kind === CandidateKind.Delta && !candidate.isSelected) candidate.record!.fallBehind();
+        }
+    }
+
+    private keepBaselinesOfUnsentDespawns({ghosts}: GhostConnectionState): void {
+        const despawned = this.despawnedIds;
+        for (let i = 0; i < despawned.length; i++) ghosts.get(despawned[i])!.fallBehind();
+    }
+
+    private commit(state: GhostConnectionState): void {
         const records = state.ghosts, despawned = this.despawnedIds, candidates = this.candidates;
         const spawned = candidates.spawned, fullStates = candidates.fullStates, deltas = candidates.deltas;
         for (let i = 0; i < despawned.length; i++) records.delete(despawned[i]);
-        for (let i = 0; i < spawned.length; i++) records.set(spawned[i].ghost.id, new ConnectionGhost(spawned[i].ghost, snapshot));
-        for (let i = 0; i < fullStates.length; i++) records.get(fullStates[i].ghost.id)!.rebase(snapshot);
-        for (let i = 0; i < deltas.length; i++) deltas[i].record!.rebase(snapshot);
+        for (let i = 0; i < spawned.length; i++) records.set(spawned[i].ghost.id, new ConnectionGhost(spawned[i].ghost));
+        for (let i = 0; i < fullStates.length; i++) records.get(fullStates[i].ghost.id)!.catchUp();
+        for (let i = 0; i < deltas.length; i++) deltas[i].record!.catchUp();
         const defined = this.definedPrefabPaths;
         const firstDefinedIndex = state.prefabIndexByPath.size;
         for (let i = 0; i < defined.length; i++) state.prefabIndexByPath.set(defined[i], firstDefinedIndex + i);

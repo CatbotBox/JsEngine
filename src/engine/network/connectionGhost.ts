@@ -1,31 +1,35 @@
 import type {ServerGhost} from "./serverGhost";
 
-export class ConnectionGhost {
-    public readonly baseline: Float64Array;
-    private _componentSetVersion: number;
-    private _baselineSnapshot: number;
+const UNKNOWN_COMPONENT_SET_VERSION = -1;
+const NOT_BEHIND = undefined;
 
-    public constructor(public readonly ghost: ServerGhost, snapshot: number) {
-        this.baseline = ghost.values.slice();
+export class ConnectionGhost {
+    private _baselineWhenBehind: Float64Array | undefined = NOT_BEHIND;
+    private _componentSetVersion: number;
+
+    public constructor(public readonly ghost: ServerGhost) {
         this._componentSetVersion = ghost.componentSetVersion;
-        this._baselineSnapshot = snapshot;
     }
 
-    public get baselineSnapshot(): number {
-        return this._baselineSnapshot;
+    public get baselineWhenBehind(): Float64Array | undefined {
+        return this._baselineWhenBehind;
     }
 
     public hasGhostComponentSet(): boolean {
         return this._componentSetVersion === this.ghost.componentSetVersion;
     }
 
-    public confirm(snapshot: number): void {
-        this._baselineSnapshot = snapshot;
+    public catchUp(): void {
+        this._baselineWhenBehind = NOT_BEHIND;
+        this._componentSetVersion = this.ghost.componentSetVersion;
     }
 
-    public rebase(snapshot: number): void {
-        this.baseline.set(this.ghost.values);
-        this._componentSetVersion = this.ghost.componentSetVersion;
-        this._baselineSnapshot = snapshot;
+    public fallBehind(): void {
+        this._baselineWhenBehind ??= this.ghost.previousValues.slice();
+    }
+
+    public forgetState(): void {
+        this._baselineWhenBehind = NOT_BEHIND;
+        this._componentSetVersion = UNKNOWN_COMPONENT_SET_VERSION;
     }
 }

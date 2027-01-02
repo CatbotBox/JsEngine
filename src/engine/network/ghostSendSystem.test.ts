@@ -289,21 +289,20 @@ describe("GhostSendSystem deltas", () => {
         expect(probe.valuesOf(FIRST_ID).Beacon).toEqual([RAISED_LEVEL]);
     });
 
-    test("change stamps let an untouched ghost skip the comparison, and a stamped ghost is compared even when its values did not change", () => {
+    test("a ghost that is written without a new value, or not at all, costs nothing", () => {
         const rig = new ReplicationRig();
         const {probe} = spawnedDroneProbe(rig);
-        const ghosts = serverGhostsOf(rig);
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect([ghosts.stampSkippedGhosts, ghosts.comparedGhosts]).toEqual([1, 0]);
-        const mover = ghostMoverOf(rig);
-        mover.stepXUnits = NO_STEP;
-        mover.writesLeft = Number.POSITIVE_INFINITY;
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect([ghosts.stampSkippedGhosts, ghosts.comparedGhosts]).toEqual([0, 1]);
-        expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
+        const ghosts = serverGhostsOf(rig), mover = ghostMoverOf(rig);
+        for (const writesLeft of [0, Number.POSITIVE_INFINITY]) {
+            mover.stepXUnits = NO_STEP;
+            mover.writesLeft = writesLeft;
+            runSnapshots(rig, [probe], ONE_SNAPSHOT);
+            expect(ghosts.changedGhosts).toBe(0);
+            expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
+        }
     });
 
-    test("a delta that was not sent is sent at the next snapshot, though the ghost did not change since: a stale baseline is always compared", () => {
+    test("a delta that was not sent is sent at the next snapshot, though the ghost did not change since, and the connection's own baseline is dropped once it has caught up", () => {
         const settings: MutableLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS};
         const rig = new ReplicationRig(undefined, settings);
         const {probe} = spawnedDroneProbe(rig);
@@ -316,9 +315,10 @@ describe("GhostSendSystem deltas", () => {
         const errors = consoleMessagesDuring("error", () => runSnapshots(rig, [probe], ONE_SNAPSHOT));
         expect(errors.length).toBe(1);
         expect(probe.snapshots.length).toBe(sent);
+        expect(ghosts.connectionGhostOf(probe.connectionId, FIRST_ID)!.baselineWhenBehind === undefined).toBe(false);
         settings.maxMessageBytes = DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
         runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect([ghosts.stampSkippedGhosts, ghosts.comparedGhosts]).toEqual([0, 1]);
+        expect([ghosts.changedGhosts, ghosts.connectionGhostOf(probe.connectionId, FIRST_ID)!.baselineWhenBehind]).toEqual([0, undefined]);
         expect(probe.latest().deltas.map(delta => delta.id)).toEqual([FIRST_ID]);
         expect(probe.valuesOf(FIRST_ID).LocalPosition).toEqual([DRONE_X + STEP_X_UNITS, 0, 0]);
     });

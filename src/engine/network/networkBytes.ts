@@ -99,6 +99,11 @@ export class NetworkByteWriter {
         this.varuint(zigzagOf(value));
     }
 
+    public copyFrom(source: NetworkByteWriter, start: number, end: number): void {
+        this.reserve(end - start);
+        for (let i = start; i < end; i++) this.buffer[this.offset++] = source.buffer[i];
+    }
+
     public string(text: string): void {
         const utf8 = this.encoder.encode(text);
         this.varuint(utf8.length);
