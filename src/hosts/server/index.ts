@@ -19,3 +19,4 @@ export {BunWebSocketUpgrades} from "./bunWebSocketUpgrades";
 export type {BunUpgradingServer, BunWebSocketHandlers} from "./bunWebSocketUpgrades";
 export {saveAndStop, SAVED_WORLD_VARIABLE} from "./savedGameServer";
 export {SAVING_NEEDS_BUN, SqliteSavedWorldStore} from "./sqliteSavedWorldStore";
+export {serverOnlyFolderOf, ServerOnlyFiles} from "./serverOnlyFiles";
