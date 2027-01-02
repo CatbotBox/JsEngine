@@ -21,7 +21,13 @@ export interface WalkActionNames {
 }
 
 export interface LoadWalker {
-    step(seconds: number, seenSpotOrNone: Spot | undefined): WalkDirection;
+    step(seconds: number, seenSpotOrNone: Spot | undefined, unansweredTicks: number): WalkDirection;
+}
+
+export interface ViewedMap {
+    readonly pieceUnits: number;
+    readonly halfViewWidthUnits: number;
+    readonly halfViewHeightUnits: number;
 }
 
 export interface LoadGameRules {
@@ -30,6 +36,7 @@ export interface LoadGameRules {
     readonly walkActions: WalkActionNames;
     readonly positionStepUnits: number;
     readonly walksBySight: boolean;
+    readonly viewedMapOrNone?: ViewedMap;
     walkerFor(connectionId: number, random: Random): LoadWalker;
 }
 

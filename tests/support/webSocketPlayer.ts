@@ -4,12 +4,17 @@ import {Input, NO_MODIFIERS} from "../../src/engine/input";
 import type {Key} from "../../src/engine/input";
 import {NetworkClient, WebSocketClientTransport} from "../../src/engine/network";
 import type {WebSocketConstructor} from "../../src/engine/network";
+import type {Platform} from "../../src/engine/platform";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {startCellsDemo} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
+
+export interface PlayerPage extends Pick<Platform, "site" | "reloadForUpdate"> {
+    readonly install?: (world: DebugWorld) => unknown;
+}
 
 export class WebSocketPlayer {
     private steppedAtMs = performance.now();
@@ -18,10 +23,12 @@ export class WebSocketPlayer {
     private constructor(public readonly world: DebugWorld, public readonly client: NetworkClient, private readonly terminal: MemoryTerminal) {
     }
 
-    public static async start(project: DemoProject, socketConstructor: WebSocketConstructor = WebSocket): Promise<WebSocketPlayer> {
+    public static async start(project: DemoProject, socketConstructor: WebSocketConstructor = WebSocket, page: PlayerPage = {}): Promise<WebSocketPlayer> {
         const platform = nodePlatform(), terminal = new MemoryTerminal(TERMINAL_SIZE);
-        const world = new App({platform: new MemoryPlatform({fileSource: platform.files, inflate: platform.inflate})}).createDebugWorld();
+        const memory = new MemoryPlatform({fileSource: platform.files, inflate: platform.inflate, site: page.site});
+        const world = new App({platform: Object.assign(memory, {reloadForUpdate: page.reloadForUpdate})}).createDebugWorld();
         const client = world.resources.insert(new NetworkClient(new WebSocketClientTransport(socketConstructor), platform.now));
+        page.install?.(world);
         await startCellsDemo(world, new AnsiCellPresenter(terminal), project);
         return new WebSocketPlayer(world, client, terminal);
     }

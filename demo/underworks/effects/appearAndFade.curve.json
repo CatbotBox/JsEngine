@@ -1,0 +1,30 @@
+{
+  "format": "jsengine-ease-curve",
+  "version": 1,
+  "keys": [
+    {
+      "time": 0,
+      "value": 0,
+      "inTangent": 0,
+      "outTangent": 6.666666666666667
+    },
+    {
+      "time": 0.15,
+      "value": 1,
+      "inTangent": 6.666666666666667,
+      "outTangent": -0.44444444444444436
+    },
+    {
+      "time": 0.6,
+      "value": 0.8,
+      "inTangent": -0.44444444444444436,
+      "outTangent": -2
+    },
+    {
+      "time": 1,
+      "value": 0,
+      "inTangent": -2,
+      "outTangent": 0
+    }
+  ]
+}

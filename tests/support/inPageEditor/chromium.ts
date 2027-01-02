@@ -54,6 +54,8 @@ const LISTENING = /DevTools listening on (ws:\S+)/;
 const START_DEADLINE_MS = 20_000;
 const TABS_TO_RESTORE = ["Default", "Sessions"];
 const CLOSE_DEADLINE_MS = 10_000;
+const ANSWER_DEADLINE_MS = 120_000;
+const SHOWN_PARAMETER_CHARACTERS = 200;
 const POLL_MS = 50;
 const EVERY_PAGE = "";
 const CONTROL_KEY = 2;
@@ -199,7 +201,20 @@ class Chromium implements TestBrowser {
     private call(method: string, params: Parameters = {}, sessionId?: string): Promise<Answer> {
         const id = ++this.lastCall;
         return new Promise((resolve, reject) => {
-            this.calls.set(id, {resolve, reject});
+            const deadline = setTimeout(() => {
+                this.calls.delete(id);
+                reject(new Error(`the browser did not answer ${method} ${JSON.stringify(params).slice(0, SHOWN_PARAMETER_CHARACTERS)} within ${ANSWER_DEADLINE_MS} ms`));
+            }, ANSWER_DEADLINE_MS);
+            this.calls.set(id, {
+                resolve: answer => {
+                    clearTimeout(deadline);
+                    resolve(answer);
+                },
+                reject: error => {
+                    clearTimeout(deadline);
+                    reject(error);
+                },
+            });
             this.socket.send(JSON.stringify({id, method, params, sessionId}));
         });
     }
@@ -293,9 +308,15 @@ class Chromium implements TestBrowser {
         if (method === "Runtime.consoleAPICalled") this.consoleLines.push(consoleText(params.args));
         if (method === "Runtime.exceptionThrown") this.errors.push(JSON.stringify(params.exceptionDetails));
         if (method === "Log.entryAdded") this.noteLog(params.entry as {readonly level: string, readonly text: string});
+        if (method === "Page.javascriptDialogOpening") this.leaveThePage(String(params.type));
         if (method === "Page.fileChooserOpened") void this.call("DOM.setFileInputFiles", {files: [this.pickedPath], backendNodeId: params.backendNodeId});
         if (method === "Target.attachedToTarget") this.follow(String(params.sessionId), (params.targetInfo as {readonly url: string}).url);
         if (method === "Target.detachedFromTarget") this.workers.delete(String(params.sessionId));
+    }
+
+    private leaveThePage(dialogType: string): void {
+        log(`the browser asked before it left the page (${dialogType}); the test leaves it`);
+        this.call("Page.handleJavaScriptDialog", {accept: true}).catch(() => undefined);
     }
 
     private noteLog({level, text}: {readonly level: string, readonly text: string}): void {

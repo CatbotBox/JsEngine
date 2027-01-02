@@ -44,6 +44,7 @@ export interface MatchSiteOptions {
     readonly startChild?: StartMatchChild;
     readonly openSocket?: OpenMatchSocket;
     readonly bodyDeadlineMs?: number;
+    readonly hasLastingWorld?: (game: string) => boolean;
 }
 
 interface MatchVisitor {
@@ -72,21 +73,23 @@ export class MatchSite {
     private readonly bodyDeadlineMs: number;
     private readonly headers: HeaderValues;
     private readonly publicAddresses: readonly string[];
+    private readonly hasLastingWorld: (game: string) => boolean;
     private readonly reportedFailures = new Set<string>();
     private cancelSweep: () => void;
 
-    public constructor({siteFolder, headers, publicAddresses = [], keepTeamScore, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS}: MatchSiteOptions) {
+    public constructor({siteFolder, headers, publicAddresses = [], keepTeamScore, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS, hasLastingWorld = () => false}: MatchSiteOptions) {
         this.servers = new MatchServers(siteFolder);
         this.matches = new SiteMatches({currentVersionOf: game => this.readFilesOf(game)?.version, startChild, openSocket, clock, keepTeamScore});
         this.clock = clock;
         this.bodyDeadlineMs = bodyDeadlineMs;
         this.headers = headers;
+        this.hasLastingWorld = hasLastingWorld;
         this.publicAddresses = publicAddresses;
         this.cancelSweep = this.sweepLater();
     }
 
     public games(): string[] {
-        return this.servers.games();
+        return this.servers.games().filter(game => !this.hasLastingWorld(game));
     }
 
     public takes(request: Request): boolean {
@@ -183,7 +186,7 @@ export class MatchSite {
 
     private readFilesOf(game: string): MatchServerFiles | undefined {
         try {
-            return this.servers.filesOf(game);
+            return this.hasLastingWorld(game) ? undefined : this.servers.filesOf(game);
         } catch (error) {
             this.reportOnce(errorText(error));
             return undefined;

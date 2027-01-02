@@ -11,7 +11,8 @@ import type {OptionSpec} from "./cliArguments";
 export type Target = "web" | "window" | "terminal" | "editor";
 export type RunTarget = ProjectTarget | ServerTarget;
 export const HOSTED_SERVER_TARGET = "hosted server";
-export type CheckedTarget = RunTarget | typeof HOSTED_SERVER_TARGET;
+export const LASTING_WORLD_TARGET = "lasting world";
+export type CheckedTarget = RunTarget | typeof HOSTED_SERVER_TARGET | typeof LASTING_WORLD_TARGET;
 export type HostTarget = "web" | "window";
 export type EditTarget = HostTarget | "terminal";
 
@@ -55,6 +56,7 @@ export const TARGET_FEATURES: Readonly<Record<CheckedTarget, readonly PlatformFe
     terminal: ["node", "workers", "sharedMemory"],
     server: ["node", "bun"],
     [HOSTED_SERVER_TARGET]: ["node", "sharedMemory"],
+    [LASTING_WORLD_TARGET]: ["node", "bun", "sharedMemory"],
 };
 
 export function featureConstantValues(target: CheckedTarget): ReadonlyMap<string, boolean> {

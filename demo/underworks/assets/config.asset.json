@@ -28,9 +28,15 @@
     "JoiningConfig": {
       "connecting": "string",
       "lost": "string",
-      "refused": "string",
+      "full": "string",
+      "nowhere": "string",
       "outdated": "string",
-      "retryMs": "number"
+      "restarting": "string"
+    },
+    "ClearingConfig": {
+      "reachUnits": "number",
+      "cooldownMs": "number",
+      "refusedPrefab": "asset<prefab>?"
     }
   },
   "schema": {
@@ -41,7 +47,8 @@
     ],
     "names": "NamesConfig",
     "camera": "FollowConfig",
-    "joining": "JoiningConfig"
+    "joining": "JoiningConfig",
+    "clearing": "ClearingConfig"
   },
   "fields": {
     "diggerPrefab": {
@@ -176,9 +183,17 @@
     "joining": {
       "connecting": "Joining the others...",
       "lost": "Connection lost. Trying again...",
-      "refused": "Nobody answers there. Trying again...",
-      "outdated": "This page is older than the game. Please reload it.",
-      "retryMs": 3000
+      "nowhere": "This page has no world of its own. Open the game on a site where the world is running.",
+      "full": "The world is full. Trying again...",
+      "outdated": "The game was updated. If this page doesn't reload, please do it yourself.",
+      "restarting": "The game gets an update in {seconds} s. You come back to the same place."
+    },
+    "clearing": {
+      "reachUnits": 3,
+      "cooldownMs": 350,
+      "refusedPrefab": {
+        "path": "prefabs/refusedTile.prefab.json"
+      }
     }
   }
 }

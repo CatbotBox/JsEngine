@@ -3,6 +3,7 @@ import {NULL_ENTITY} from "../core/entity";
 import type {Entity} from "../core/entity";
 import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import type {InputMap} from "../input/inputMap";
+import {MS_PER_SECOND} from "../math/units";
 import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {SceneLoader} from "../scene/sceneLoader";
 import {InputCommandLayoutCache} from "./inputCommandLayout";
@@ -62,6 +63,7 @@ const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
 const CONNECTED_COUNT = 1;
 const DISCONNECTED_COUNT = 0;
+const NO_TIME_MS = 0;
 const NO_TRIES = 0;
 const REJOIN_WAITS_MS: readonly number[] = [0, 500, 1000, 2000, 4000, 8000];
 const SHORTEST_WAIT_SHARE = 0.5;
@@ -77,6 +79,7 @@ export class NetworkClient extends Resource {
     private _closeDetail = NO_DETAIL;
     private requestedUrl: string | undefined;
     private _latestUrl: string | undefined;
+    private restartAtMs: number | undefined;
     private _session = NO_TRIES;
     private credentialOrNone: ClientCredential | undefined;
     private saidHello = false;
@@ -97,6 +100,7 @@ export class NetworkClient extends Resource {
     private inputLayout: InputCommandLayout = this.inputLayouts.layoutFor(NO_REGISTRY, NO_INPUT_MAP);
     private readonly snapshots: Uint8Array[] = [];
     private readonly snapshotMessages: SnapshotMessage[] = [];
+    private readonly tilePieces: Uint8Array[] = [];
     private retiredSentBytes = NO_BYTES;
     private retiredReceivedBytes = NO_BYTES;
 
@@ -129,6 +133,10 @@ export class NetworkClient extends Resource {
         return this._latestUrl;
     }
 
+    public get restartInMsOrNone(): number | undefined {
+        return this.restartAtMs === undefined ? undefined : Math.max(this.restartAtMs - this.nowMs(), NO_TIME_MS);
+    }
+
     public get session(): number {
         return this._session;
     }
@@ -147,6 +155,10 @@ export class NetworkClient extends Resource {
 
     public get receivedSnapshotMessages(): readonly SnapshotMessage[] {
         return this.snapshotMessages;
+    }
+
+    public get receivedTilePieces(): readonly Uint8Array[] {
+        return this.tilePieces;
     }
 
     public get roundTripMs(): number {
@@ -231,6 +243,7 @@ export class NetworkClient extends Resource {
     ): void {
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.tilePieces.length = 0;
         this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
         this.inputLayout = this.inputLayouts.layoutFor(registry, inputMap);
         if (this.disconnectRequested) {
@@ -343,8 +356,15 @@ export class NetworkClient extends Resource {
                 this.snapshots.push(message.payload);
                 this.snapshotMessages.push(message);
                 return true;
+            case NetworkMessageKind.TilePieces:
+                if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received TilePieces while ${this._state}`);
+                this.tilePieces.push(message.payload);
+                return true;
             case NetworkMessageKind.GameMessage:
                 this.gameMessages!.received(message.payload);
+                return true;
+            case NetworkMessageKind.RestartNotice:
+                this.restartAtMs = this.nowMs() + message.seconds * MS_PER_SECOND;
                 return true;
             case NetworkMessageKind.Hello:
                 return this.closeMalformed(link, "received Hello, which only clients send");
@@ -423,7 +443,9 @@ export class NetworkClient extends Resource {
             this.retiredReceivedBytes += link.receivedPayloadBytes;
         }
         this.link = undefined;
+        this.restartAtMs = undefined;
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.tilePieces.length = 0;
     }
 }

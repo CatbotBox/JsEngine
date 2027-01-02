@@ -34,11 +34,30 @@ export function sampleCellOf({cell, edges}: TileKind): number {
 }
 
 export class TilePictures {
+    private static readonly _ofTileSets = new WeakMap<TileSet, TilePictures>();
+
     private readonly _byCell = new Map<number, SpriteImage>();
     private readonly _sheetColumns: number;
+    private readonly _tileWidthPx: number;
+    private readonly _tileHeightPx: number;
 
     public constructor(private readonly tileSet: TileSet, public readonly sheet: SpriteImage) {
+        this._tileWidthPx = tileSet.tileWidthPx;
+        this._tileHeightPx = tileSet.tileHeightPx;
         this._sheetColumns = Math.max(1, Math.floor(sheet.sizeX / tileSet.tileWidthPx));
+    }
+
+    public static of(tileSet: TileSet): TilePictures | undefined {
+        const {image} = tileSet, known = TilePictures._ofTileSets.get(tileSet);
+        if (image === undefined) return undefined;
+        if (known?.fits(tileSet) === true) return known;
+        const pictures = new TilePictures(tileSet, image);
+        TilePictures._ofTileSets.set(tileSet, pictures);
+        return pictures;
+    }
+
+    private fits({image, tileWidthPx, tileHeightPx}: TileSet): boolean {
+        return this.sheet === image && this._tileWidthPx === tileWidthPx && this._tileHeightPx === tileHeightPx;
     }
 
     public pictureOf(cell: number): SpriteImage {

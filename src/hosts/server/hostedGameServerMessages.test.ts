@@ -4,11 +4,8 @@ import {HostedServerReach, isHostedGameServerReport, isHostedGameServerRequest, 
 const START = {kind: "start", port: 7790, directory: "/game/web/tanks"};
 
 describe("isHostedGameServerRequest", () => {
-    test("takes a start for either reach, with or without the site's own pages, a stop and the question for a sign of life", () => {
+    test("takes a start for either reach, a stop and the question for a sign of life", () => {
         for (const reach of Object.values(HostedServerReach)) expect([reach, isHostedGameServerRequest({...START, reach})]).toEqual([reach, true]);
-        const reach = HostedServerReach.ThisComputer;
-        expect(isHostedGameServerRequest({...START, reach, allowedOrigins: ["https://games.example"]})).toBe(true);
-        expect(isHostedGameServerRequest({...START, reach, allowedOrigins: []})).toBe(true);
         for (const kind of ["stop", "signOfLife"]) expect([kind, isHostedGameServerRequest({kind})]).toEqual([kind, true]);
     });
 
@@ -16,11 +13,9 @@ describe("isHostedGameServerRequest", () => {
         for (const reach of [undefined, null, "", "everyone", "LocalNetwork", 0]) expect([reach, isHostedGameServerRequest({...START, reach})]).toEqual([reach, false]);
     });
 
-    test("refuses a start without a usable port or folder, or with pages that are not a list of text", () => {
+    test("refuses a start without a usable port or folder", () => {
         const reach = HostedServerReach.ThisComputer;
-        for (const wrong of [{port: 80}, {port: "7790"}, {directory: undefined}, {kind: "restart"}, {allowedOrigins: "https://games.example"}, {allowedOrigins: [7]}]) {
-            expect([wrong, isHostedGameServerRequest({...START, reach, ...wrong})]).toEqual([wrong, false]);
-        }
+        for (const wrong of [{port: 80}, {port: "7790"}, {directory: undefined}, {kind: "restart"}]) expect([wrong, isHostedGameServerRequest({...START, reach, ...wrong})]).toEqual([wrong, false]);
     });
 });
 

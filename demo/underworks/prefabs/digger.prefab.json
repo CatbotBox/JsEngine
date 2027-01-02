@@ -39,7 +39,8 @@
         },
         "ActionInput": {},
         "Digger": {},
-        "DiggerPose": {}
+        "DiggerPose": {},
+        "GroundTool": {}
       }
     },
     {
@@ -65,6 +66,31 @@
           "opacity": 1
         },
         "NameTag": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "seenThrough",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.56
+          ]
+        },
+        "LocalToWorld": {},
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "SeenThrough": {}
       }
     }
   ]

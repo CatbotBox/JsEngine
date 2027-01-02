@@ -1,6 +1,6 @@
 {
-  "name": "Underworks",
-  "startScene": "scenes/cave.scene.json",
+  "name": "MMO Game",
+  "startScene": "scenes/land.scene.json",
   "resources": [
     {
       "type": "InputMap",
@@ -15,8 +15,16 @@
       "path": "assets/config.asset.json"
     },
     {
+      "type": "LandLook",
+      "path": "assets/landLook.asset.json"
+    },
+    {
       "type": "NetworkSettings",
       "path": "assets/network.asset.json"
+    },
+    {
+      "type": "PlayerSettings",
+      "path": "assets/players.asset.json"
     }
   ],
   "targets": {
@@ -30,7 +38,10 @@
     },
     "terminal": {},
     "server": {
-      "port": 7795
+      "port": 7795,
+      "lastingWorld": {
+        "maxPlayers": 200
+      }
     }
   }
 }

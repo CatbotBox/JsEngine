@@ -7,7 +7,7 @@ import type {Platform} from "../../engine/platform";
 import {SavedWorld} from "../../engine/savedWorlds";
 import {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
 import {NodeWebSocketServerTransport} from "./nodeWebSocketServerTransport";
-import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopAfterSaving} from "./savedGameServer";
+import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopWithProcess} from "./savedGameServer";
 import type {WebSocketServerLimits} from "./webSocketServerLimits";
 
 export interface GameServerOptions {
@@ -30,11 +30,6 @@ const NEXT_ARGUMENT_OFFSET = 1;
 export function allowedOriginsIn(textOrNone: string | undefined): readonly string[] | undefined {
     const origins = (textOrNone ?? "").split(ORIGIN_SEPARATOR).map(origin => origin.trim().toLowerCase()).filter(origin => origin.length > 0);
     return origins.length === 0 ? undefined : origins;
-}
-
-export function allowedOrigins(fromHostOrNone: readonly string[] | undefined): readonly string[] | undefined {
-    const combined = [...fromHostOrNone ?? [], ...allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE]) ?? []].map(origin => origin.trim().toLowerCase()).filter(origin => origin.length > 0);
-    return combined.length === 0 ? undefined : combined;
 }
 
 function parsePort(text: string | undefined): number {
@@ -67,8 +62,8 @@ export function reachableFromOutside(hostnameOrNoneForAll: string | undefined): 
     return hostnameOrNoneForAll === undefined || !LOOPBACK_HOSTNAMES.includes(hostnameOrNoneForAll);
 }
 
-export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string, allowedOriginsFromHostOrNone?: readonly string[]): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOrigins(allowedOriginsFromHostOrNone), warnWithoutClientAddress: reachableFromOutside(hostnameOrNoneForAll)}));
+export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string, allowedOriginsOrNoneForAll = allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll, warnWithoutClientAddress: reachableFromOutside(hostnameOrNoneForAll)}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {
@@ -77,7 +72,5 @@ export async function runGameServer(platform: Platform, name: string, options: G
     keepWorldInFolder(world, process.env[SAVED_WORLD_VARIABLE]);
     const server = await startGameServer(world, port, started => startWithSavedWorld(started, start)).catch(exitWhenNotOpened);
     console.log(`${name} server listening on port ${server.port}`);
-    const savedWorld = world.resources.tryGet(SavedWorld);
-    if (savedWorld === undefined) platform.onExit(() => server.stop());
-    else stopAfterSaving(server, savedWorld);
+    stopWithProcess(platform, server, world.resources.tryGet(SavedWorld));
 }

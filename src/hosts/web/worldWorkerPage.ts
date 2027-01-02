@@ -38,6 +38,7 @@ export interface WorldWorkerPageOptions {
     readonly onFramesSettled?: () => void;
     readonly onQuit?: () => void;
     readonly onForgetQueryParameter?: (name: string) => void;
+    readonly onReloadForUpdate?: (version: string) => void;
     readonly onGpuDeviceLost?: (message: string) => void;
     readonly onGpuStartupFailure?: (message: string) => void;
     readonly uiHost?: PageUiHost;
@@ -215,6 +216,9 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 break;
             case "forgetQueryParameter":
                 options.onForgetQueryParameter?.(message.name);
+                break;
+            case "reloadForUpdate":
+                options.onReloadForUpdate?.(message.version);
                 break;
             case "writeClipboard":
                 void writeClipboard(message);

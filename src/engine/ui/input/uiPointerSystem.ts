@@ -18,6 +18,8 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiPointerDowns} from "./uiPointerDowns";
+import {Camera} from "../../rendering/camera";
+import {ScreenSize} from "../../rendering/screenSize";
 import {UiTouchTargets} from "./uiTouchTargets";
 import {
     NO_HIT,
@@ -93,7 +95,11 @@ function withinDoubleClickDistance(fromScreen: number, toScreen: number, scale: 
 export class UiPointerSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _states = this.createEntityQuery([UiState]);
+    private readonly _cameras = this.createEntityQuery([Camera, ScreenSize]);
     private readonly _pointerNodes = new UiPointerNodes();
+    private readonly _touchRects: number[] = [];
+    private _targetsScreenWidth = 0;
+    private _targetsScreenHeight = 0;
     private _gatheredVersion = NEVER_GATHERED;
     private _gatheredCount = 0;
     private _gatheredStamp = 0;
@@ -200,7 +206,9 @@ export class UiPointerSystem extends System {
         const trap = resources.tryGet(UiFocus)?.trap ?? NULL_ENTITY;
         const trapMoved = trap !== this._trap;
         this._trap = trap;
-        if ((this.refreshNodes() || trapMoved) && this._pointerKnown) this.rehover();
+        const nodesChanged = this.refreshNodes();
+        this.tellTouchTargets(nodesChanged || trapMoved);
+        if ((nodesChanged || trapMoved) && this._pointerKnown) this.rehover();
         this.applyInput(input);
         if (this._dragOverStale) this.dragTo();
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
@@ -213,6 +221,19 @@ export class UiPointerSystem extends System {
     override onDisable(): void {
         const host = this.world.resources.tryGet(UiHost);
         if (host !== undefined && host.showsPointerShape) this.showPointerShape(host, DEFAULT_POINTER_SHAPE);
+    }
+
+    private tellTouchTargets(haveChanged: boolean): void {
+        const screen = this._cameras.tryGetSingleton({screenSize: ScreenSize})?.screenSize, targets = this.world.resources.getOrCreate(UiTouchTargets);
+        if (screen === undefined || this._tree === undefined || !haveChanged && screen.x === this._targetsScreenWidth && screen.y === this._targetsScreenHeight) return;
+        this._targetsScreenWidth = screen.x;
+        this._targetsScreenHeight = screen.y;
+        if (this._trap !== NULL_ENTITY) {
+            targets.takeWholeScreen();
+            return;
+        }
+        this._pointerNodes.writeTouchRects(this._tree, screen.x, screen.y, this._touchRects);
+        targets.show(this._touchRects);
     }
 
     private updatePointerShape(): void {
@@ -284,7 +305,6 @@ export class UiPointerSystem extends System {
             });
             nodes.ignoreHitsWithinIgnoringNodes(tree);
         }
-        this.world.resources.getOrCreate(UiTouchTargets).anyShown = nodes.takesTouchAnywhere();
         this._gatheredVersion = tree?.version ?? NO_TREE_VERSION;
         this._gatheredCount = this._nodes.entityCountIncludingDisabled();
         this._gatheredStamp = this.world.changeStamps.advance();

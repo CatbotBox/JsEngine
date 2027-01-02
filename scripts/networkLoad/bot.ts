@@ -21,6 +21,9 @@ import {
 } from "../../src/engine/network";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers, ReplicationLayout, SnapshotMessage} from "../../src/engine/network";
 import {MS_PER_SECOND, Random} from "../../src/engine/math";
+import {PLAYER_KEY_BYTES, playerCredentialFor, playerProofOf, randomBytes} from "../../src/engine/players/playerCredential";
+import type {PlayerCredential} from "../../src/engine/players/playerCredential";
+import {BotTiles} from "./botTiles";
 import type {LoadGameRules, LoadWalker} from "./loadGame";
 import type {LoadScenario} from "./loadScenario";
 import type {SeenTick} from "./loadMessages";
@@ -81,6 +84,7 @@ export class Bot {
     public readonly arrivals: SeenTick[] = [];
     public readonly shown: SeenTick[] = [];
     public joinedAfterMs: number | undefined;
+    public readonly tiles = new BotTiles();
     private readonly link = new NetworkLink(() => performance.now());
     private readonly codec = new NetworkMessageCodec();
     private readonly reader = new SnapshotReader();
@@ -95,10 +99,12 @@ export class Bot {
     private connectionId = 0;
     private ticks = 0;
     private saidHello = false;
+    private readonly credential: PlayerCredential;
 
     public constructor(private readonly rules: BotRules, private readonly attention: BotAttention, private readonly random: Random, transport: NetworkClientTransport, url: string) {
         this.seen = new SeenGhosts(rules.layout);
         this.arrivalTimes = new ArrivalTimes(transport);
+        this.credential = playerCredentialFor(randomBytes(PLAYER_KEY_BYTES), url);
         this.link.connect(this.arrivalTimes, url);
     }
 
@@ -131,12 +137,14 @@ export class Bot {
         link.update();
         if (link.state === NetworkLinkState.Open && !this.saidHello) {
             this.saidHello = true;
-            link.send(codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.rules.layout.hash, inputCommandHash: this.rules.inputHash}));
+            link.send(codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.rules.layout.hash, inputCommandHash: this.rules.inputHash, playerTagOrNone: this.credential.tag}));
         }
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
             const arrivedAtMs = this.arrivalTimes.waitingMs.shift()!, message = codec.decode(payload);
             if (message.kind === NetworkMessageKind.Reject) throw new Error(`the server turned a bot away: ${message.detail}`);
+            if (message.kind === NetworkMessageKind.PlayerChallenge) link.send(codec.encode({kind: NetworkMessageKind.PlayerProof, proof: playerProofOf(this.credential, message.nonce), verifierOrNone: message.isKnown ? undefined : this.credential.verifier, moveCode: ""}));
             if (message.kind === NetworkMessageKind.Welcome) this.welcome(message.connectionId);
+            if (message.kind === NetworkMessageKind.TilePieces) this.tiles.receive(message.payload);
             if (message.kind === NetworkMessageKind.Snapshot) this.receive(message, arrivedAtMs);
         }
         if (this.clock.hasServerTick && link.state === NetworkLinkState.Open) this.play();
@@ -164,8 +172,10 @@ export class Bot {
         const {rules, clock, commands} = this, ownGhostId = this.seen.ownGhostId;
         clock.advanceClock(clock.newestServerTick - DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS * rules.ticksPerSnapshot, CLOCK_SNAP_THRESHOLD_SNAPSHOTS * rules.ticksPerSnapshot, CLOCK_CORRECTION_PER_TICK);
         if (this.watches && this.ticks++ % TICKS_BETWEEN_SHOWN_SAMPLES === 0) this.shown.push({tick: clock.clockTick, atMs: wallClockMs()});
+        const {ownSpot} = this.seen, {viewedMapOrNone} = rules.game;
+        if (ownSpot !== undefined && viewedMapOrNone !== undefined) this.tiles.look(ownSpot, viewedMapOrNone);
         if (ownGhostId !== undefined) {
-            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND, this.seen.ownSpot));
+            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND, ownSpot, Math.max(0, commands.predictedTick - clock.newestServerTick)));
             if (commands.isSendDue) this.send(ownGhostId, commands.predictedTick);
         }
         commands.advance(clock.newestServerTick, this.link.roundTripMs, rules.tickMs);

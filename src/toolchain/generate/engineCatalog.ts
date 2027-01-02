@@ -37,6 +37,7 @@ import * as motion from "../../engine/motion";
 import * as network from "../../engine/network";
 import * as particles from "../../engine/particles";
 import * as tileMaps from "../../engine/tileMaps";
+import * as onlineTileMaps from "../../engine/tileMaps/online";
 import * as pathfinding from "../../engine/pathfinding";
 import * as physics from "../../engine/physics";
 import * as players from "../../engine/players";
@@ -154,6 +155,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/tileMaps", exports: tileMaps},
+    {entryPoint: "engine/tileMaps/online", exports: onlineTileMaps},
     {entryPoint: "engine/pathfinding", exports: pathfinding},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
@@ -211,6 +213,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/tileMaps", exports: tileMaps},
+    {entryPoint: "engine/tileMaps/online", exports: onlineTileMaps},
     {entryPoint: "engine/pathfinding", exports: pathfinding},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
@@ -539,9 +542,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             network.GHOST_OWNER_SCHEMA_ENTRY,
             network.ACTION_INPUT_SCHEMA_ENTRY,
             players.PLAYER_SETTINGS_SCHEMA_ENTRY,
+            onlineTileMaps.NETWORK_TILE_MAP_SCHEMA_ENTRY,
         ],
         broughtByCode: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
     },
+    {systems: onlineTileMaps.NETWORK_TILE_MAP_SYSTEMS, broughtBy: [onlineTileMaps.NETWORK_TILE_MAP_SCHEMA_ENTRY]},
     {
         systems: players.PLAYER_SYSTEMS,
         broughtBy: [players.PLAYER_SETTINGS_SCHEMA_ENTRY],

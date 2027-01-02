@@ -35,6 +35,8 @@ function kindName(kind: number): string {
             return "Snapshot";
         case NetworkMessageKind.InputCommands:
             return "InputCommands";
+        case NetworkMessageKind.RestartNotice:
+            return "RestartNotice";
         case NetworkMessageKind.PlayerChallenge:
             return "PlayerChallenge";
         case NetworkMessageKind.PlayerProof:
@@ -47,6 +49,8 @@ function kindName(kind: number): string {
             return "MoveCode";
         case NetworkMessageKind.KindMessage:
             return "KindMessage";
+        case NetworkMessageKind.TilePieces:
+            return "TilePieces";
         default:
             return `kind ${kind}`;
     }
@@ -113,10 +117,13 @@ export class NetworkMessageCodec {
                 const scenePath = this.encoder.encode(message.scenePath);
                 return new PayloadWriter(message.kind, stringBytes(scenePath)).string(scenePath).payload;
             }
+            case NetworkMessageKind.RestartNotice:
+                return new PayloadWriter(message.kind, U16_BYTES).u16(requireUnsigned(message.seconds, MAX_U16, "RestartNotice.seconds")).payload;
             case NetworkMessageKind.Snapshot:
                 return encodeSnapshot(message);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.TilePieces:
                 return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
             case NetworkMessageKind.KindMessage:
                 return new PayloadWriter(message.kind, U8_BYTES + message.payload.length).u8(requireUnsigned(message.number, MAX_U8, "KindMessage.number")).bytes(message.payload).payload;
@@ -191,10 +198,13 @@ export class NetworkMessageCodec {
                 return {kind, reason: rejectReasonOf(reader.u8("reason")), detail: reader.string("detail")};
             case NetworkMessageKind.LoadScene:
                 return {kind, scenePath: reader.string("scenePath")};
+            case NetworkMessageKind.RestartNotice:
+                return {kind, seconds: reader.u16("seconds")};
             case NetworkMessageKind.Snapshot:
                 return this.decodeSnapshot(reader);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.TilePieces:
                 return {kind, payload: reader.rest()};
             case NetworkMessageKind.KindMessage:
                 return {kind, number: reader.u8("number"), payload: reader.rest()};

@@ -6,6 +6,10 @@
     "maxMessageBytes": 65536,
     "maxClientBytesPerSecond": 8192,
     "maxClientMessagesPerSecond": 120,
+    "maxConnections": 200,
+    "maxConnectionsPerAddress": 16,
+    "maxJoining": 256,
+    "joinTimeoutMs": 10000,
     "pingIntervalMs": 1000,
     "timeoutMs": 10000,
     "snapshotsPerSecond": 20,
@@ -14,6 +18,10 @@
     "relevancyRadiusUnits": 96,
     "snapshotBudgetBytes": 0,
     "correctionSmoothingMs": 100,
-    "correctionSnapDistanceUnits": 10
+    "correctionSnapDistanceUnits": 10,
+    "maxConnections": 200,
+    "maxConnectionsPerAddress": 16,
+    "maxJoining": 256,
+    "joinTimeoutMs": 10000
   }
 }

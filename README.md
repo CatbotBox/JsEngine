@@ -90,19 +90,25 @@ terminal has to be at least 160 columns by 45 rows.
 Over the internet no address is needed: `jsengine serve --prod` finds matches for the players of its web pages.
 [Serve games to friends](docs/guides/serve-to-friends.md#play-together) explains it.
 
-`demo/underworks` is one world for everybody and has no menu for joining yet. Start its server, and open its page with the server's
-address behind `?join=`:
+`demo/underworks` is one world for everybody that is always there. The site starts it, and its page walks in by itself:
+
+```sh
+bun run jsengine build --target web --prod --project demo/underworks
+bun run jsengine serve --prod --no-build        # open http://localhost:8080/underworks/
+bun run jsengine online                         # shows how the world does
+```
+
+[A world that is always there](docs/guides/lasting-worlds.md) explains it. To try it without the site, start its server alone and open the
+page with the server's address behind `?join=`:
 
 ```sh
 bun run demo --project demo/underworks --target server                                         # listens on port 7795
-bun run jsengine build --target web --prod --project demo/underworks
-bun run jsengine serve --prod --no-build                                                       # serves the page
 open 'http://localhost:8080/underworks/?join=ws://localhost:7795'
 bun run test:network-load --game=underworks --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
 ```
 
-Without `?join=` you walk through the cave alone. For other devices in your network, serve with `--lan` and write your computer's
-address in both places.
+Its land comes from a seed and its pictures from code: `bun scripts/underworks/generateArt.ts` draws them, and
+`bun scripts/underworks/generateLand.ts` lays out the map, whose size is a number at the top of the file.
 
 ### Splash screen
 
