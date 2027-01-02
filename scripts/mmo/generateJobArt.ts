@@ -4,6 +4,7 @@ import {writePicture, writeSheet} from "../shopkeeper/art/sheets";
 import {chip, dust, glint, glintRing, pick, pipeIcon, pipePiece, scrapHeaps, scrapIcon, spark, toolRack, wrench} from "./art/jobThings";
 import {bridge, pipeBend, pipeCrate, pipeGap, pipeInlet, pipeStraight, pipeTee, pipeValve} from "./art/pipeThings";
 import {figureClips} from "./art/diggers";
+import {gateMachineClips} from "./art/gateMachine";
 import {barBack, barPart, workbench, boots, bootsOn, hammer, jacket, jacketOn, plate, smelter, steelHammer, steelPick, steelWrench} from "./art/gear";
 import {PIXELS_PER_UNIT} from "./art/palette";
 
@@ -14,3 +15,4 @@ for (const [name, draw] of Object.entries({pick, wrench, toolRack, pipePiece, pi
 scrapHeaps().forEach((heap, index) => writePicture(SPRITES_FOLDER, `scrapHeap${index + FIRST_HEAP}`, heap, PIXELS_PER_UNIT));
 writeSheet(SPRITES_FOLDER, "jacketOn", figureClips(jacketOn), PIXELS_PER_UNIT);
 writeSheet(SPRITES_FOLDER, "bootsOn", figureClips(bootsOn), PIXELS_PER_UNIT);
+writeSheet(SPRITES_FOLDER, "gateMachine", gateMachineClips(), PIXELS_PER_UNIT);

@@ -24,6 +24,7 @@ export const PIPES_CONFIG_FILE = "assets/pipes.asset.json";
 const WORK_ROWS = {write: {work: PipeWork}};
 const PLACE_ROWS = {read: {place: PipePlace}};
 const WITH_ENTITIES = {includeEntity: true} as const;
+const NO_TILE = "";
 const LOCKED = true;
 const OPEN_FOR_WORK = false;
 const NOT_OPENED = false;
@@ -159,6 +160,7 @@ export class PipeWorkSystem extends System {
     }
 
     private openWay({x, y, bridge: {leftUnits, topUnits, widthUnits, heightUnits, tile}}: PipeWorkPlan): void {
+        if (tile === NO_TILE) return;
         const tiles = this.world.resources.getOrCreate(LandTiles);
         if (tiles.find(this.world)) tiles.pave(this.world, x + leftUnits, y + topUnits, widthUnits, heightUnits, tile);
     }

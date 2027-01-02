@@ -11,6 +11,7 @@ import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPla
 import {TileMap} from "../../src/engine/tileMaps";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
+import {CRAFTS} from "../../demo/mmo/scripts/jobs/gatherSystem";
 import {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
 import {PipesConfig} from "../../demo/mmo/generated/resources";
 import {ItemId} from "../../demo/mmo/scripts/belongings/itemNames";
@@ -19,7 +20,7 @@ import {PipeHand, PipePart, PipeShape, PipeWorkStage} from "../../demo/mmo/scrip
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, MMO_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
-import {buildAStep, CROSSING_PIPES, pipePlacesIn, pipeWorkIn} from "../support/mmoBuilder";
+import {buildAStep, CROSSING_PIPES, GATE_PIPES, GATE_WORK, pipePlacesIn, pipeWorkIn} from "../support/mmoBuilder";
 import {BUILDER_JOB, gatherAStep, GATHERER_JOB, workerOf} from "../support/mmoGatherer";
 import {workSpotsOf} from "../support/mmoPlaces";
 import {sleep} from "../support/waiting";
@@ -174,6 +175,13 @@ async function main(): Promise<void> {
     builder.keys.hold([]);
     await until(server.world, NEVER, undefined, SETTLE_TICKS);
     expect(pipeWorkIn(gatherer.world)?.stage === PipeWorkStage.Awake && steamHelps(server.world, crossingPlan.helps), `and repairs it in ${Math.round(repairTicks / TICKS_PER_SECOND)} seconds`);
+    await walkTo(server.world, builder, rack);
+    expect(server.world.resources.get(Items).make(builderBag, {kind: ItemId.PipePiece, count: GATE_PIPES.length}) === undefined, "the Builder carries pipe pieces to the town gate");
+    const gateTicks = await until(server.world, () => pipeWorkIn(server.world, GATE_WORK)?.stage === PipeWorkStage.Awake, () => buildAStep(builder.world, builder.keys, GATE_PIPES, GATE_WORK));
+    builder.keys.hold([]);
+    await until(server.world, NEVER, undefined, SETTLE_TICKS);
+    expect([server.world, gatherer.world, builder.world].every(world => pipeWorkIn(world, GATE_WORK)?.stage === PipeWorkStage.Awake && steamHelps(world, CRAFTS)), `the town gate wakes in ${Math.round(gateTicks / TICKS_PER_SECOND)} seconds, right beside the tool rack, and helps the Crafters`);
+    expect(pipeWorkIn(server.world)?.stage === PipeWorkStage.Awake, "and leaves the other part as it was");
     const corrections = builder.world.resources.get(NetworkStats).mispredictionCount;
     expect(corrections <= CORRECTIONS_AT_MOST, `building at a round trip of 150 ms needed ${corrections} corrections`);
     const shapes = shapesIn(server.world);

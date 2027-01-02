@@ -116,6 +116,31 @@
         "helps": "gatherScrap",
         "breaksAfterMs": 1200000,
         "breaksPipes": 2
+      },
+      {
+        "id": "townGate",
+        "x": 800,
+        "y": 829,
+        "rows": [
+          "V-o..oI",
+          "..oooo."
+        ],
+        "crateXUnits": 17,
+        "crateYUnits": 7,
+        "bridge": {
+          "leftUnits": 0,
+          "topUnits": 0,
+          "widthUnits": 0,
+          "heightUnits": 0,
+          "tile": ""
+        },
+        "shutter": [
+          "gate.png",
+          "gateTop.png"
+        ],
+        "helps": "craft",
+        "breaksAfterMs": 1200000,
+        "breaksPipes": 2
       }
     ]
   }

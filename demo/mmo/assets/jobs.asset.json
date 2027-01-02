@@ -83,6 +83,13 @@
         },
         "x": 844,
         "y": 862
+      },
+      {
+        "prefab": {
+          "path": "prefabs/gateMachine.prefab.json"
+        },
+        "x": 800,
+        "y": 818.2
       }
     ],
     "jobs": [
