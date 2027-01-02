@@ -1,0 +1,98 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 7,
+    "maxPerLayer": 600,
+    "layers": [
+      {
+        "image": {
+          "path": "sprites/spark.png"
+        },
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 5,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 100,
+          "max": 220
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            0,
+            -1,
+            0
+          ],
+          "spreadRad": 3.14159,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0.3
+          },
+          "speedUnitsPerSecond": {
+            "min": 7,
+            "max": 14
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": {
+          "gravityUnitsPerSecondSquared": [
+            0,
+            10,
+            0
+          ],
+          "dragPerSecond": 4,
+          "landsBelowUnits": null
+        },
+        "turn": {
+          "angleRad": {
+            "min": 0,
+            "max": 0
+          },
+          "spinRadiansPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "alongFlight": true
+        },
+        "scale": {
+          "min": 0.5,
+          "max": 0.9
+        },
+        "scaleOverLife": {
+          "path": "effects/shrink.curve.json"
+        },
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [
+          "#fff6d8",
+          "#ffd23f"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

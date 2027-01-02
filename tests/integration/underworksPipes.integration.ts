@@ -1,0 +1,130 @@
+import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
+import type {DebugWorld, World} from "../../src/engine/core";
+import {Input, Key} from "../../src/engine/input";
+import {clientReceiveLimitsOf, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
+import type {SchemaEntry} from "../../src/engine/scene";
+import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
+import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwork";
+import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
+import {TileMap} from "../../src/engine/tileMaps";
+import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
+import {backendTypeNames} from "../../src/toolchain/generate/reachability";
+import {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
+import {PipePart, PipeShape, PipeWorkStage} from "../../demo/underworks/scripts/pipes/pipeComponents";
+import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
+import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
+import {buildAStep, FIRST_GATE_PIPES, keysTowards, pipePlacesIn, pipeWorkIn} from "../support/underworksBuilder";
+import {gatherAStep, workerOf} from "../support/underworksGatherer";
+
+const NETWORK_SEED = 20270104;
+const TICKS_PER_SECOND = 60;
+const TICK_MS = 1000 / TICKS_PER_SECOND;
+const ROUND_TRIP_150_MS: MemoryNetworkConditions = {oneWayLatencyMs: 75, jitterMs: 10, lossFraction: 0, retransmitDelayMs: 0};
+const TERMINAL_SIZE = {columns: 80, rows: 24};
+const ANY_FREE_PORT = 0;
+const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
+const MOST_TICKS = 120 * TICKS_PER_SECOND;
+const LEAK_TICKS = 3 * TICKS_PER_SECOND;
+const AT_CRATE_UNITS = 2;
+const CORRECTIONS_AT_MOST = 3;
+const GATE = {column: 199, row: 203};
+const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
+
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
+
+interface Player {
+    readonly world: DebugWorld;
+    readonly client: NetworkClient;
+    readonly keys: ScriptedInput;
+    readonly terminal: MemoryTerminal;
+}
+
+const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: ROUND_TRIP_150_MS});
+const players: Player[] = [];
+
+function projectPlatform(): MemoryPlatform {
+    const {files, inflate} = nodePlatform();
+    return new MemoryPlatform({fileSource: files, inflate});
+}
+
+async function startServer(): Promise<{readonly world: World, readonly url: string}> {
+    const world = new App({platform: projectPlatform()}).createWorld();
+    createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
+    await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
+    return {world, url: memoryNetworkUrl(listener.port)};
+}
+
+async function startPlayer(url: string): Promise<Player> {
+    const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE), client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    client.connect(url);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
+    const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal};
+    players.push(player);
+    return player;
+}
+
+async function step(server: World): Promise<void> {
+    network.advance(TICK_MS);
+    for (const world of [server, ...players.map(({world: each}) => each)]) world.step(TICK_MS);
+    for (const {terminal} of players) terminal.clear();
+    await pendingWorkSettled();
+}
+
+async function until(server: World, isDone: () => boolean, eachTick: () => void = () => undefined, mostTicks: number = MOST_TICKS): Promise<number> {
+    for (let tick = 0; tick < mostTicks; tick++) {
+        if (isDone()) return tick;
+        eachTick();
+        await step(server);
+    }
+    return mostTicks;
+}
+
+const NEVER = (): boolean => false;
+
+function isOpenTile(world: World, {column, row}: typeof GATE): boolean {
+    const maps = new EntityQuery(world, [TileMap]), map = maps.tryGetSingleton({map: TileMap})!.map as TileMap, isOpen = map.tileIn(column, row)?.solid === false;
+    maps.dispose();
+    return isOpen;
+}
+
+async function main(): Promise<void> {
+    const server = await startServer(), gatherer = await startPlayer(server.url), builder = await startPlayer(server.url);
+    await until(server.world, NEVER, undefined, SETTLE_TICKS);
+    expect(pipePlacesIn(builder.world).length === pipePlacesIn(server.world).length && pipeWorkIn(builder.world)?.stage === PipeWorkStage.Broken, `everybody sees the broken part, with ${FIRST_GATE_PIPES.length} gaps`);
+    expect(!isOpenTile(server.world, GATE), "the way behind it is closed");
+
+    const needed = FIRST_GATE_PIPES.length, piecesOf = (): number => workerOf(server.world, workerId())?.gathered.pipePieces ?? 0, workerId = (): number => gatherer.client.connectionId;
+    const gatherTicks = await until(server.world, () => piecesOf() >= needed, () => gatherAStep(gatherer.world, gatherer.keys, BotCare.HitsTheGlint));
+    expect(piecesOf() >= needed, `a Gatherer found ${piecesOf()} pipe pieces in ${Math.round(gatherTicks / TICKS_PER_SECOND)} seconds`);
+    await until(server.world, () => piecesOf() === 0, () => {
+        const crate = pipeWorkIn(gatherer.world)!, {x, y} = workerOf(gatherer.world, workerId())!, isThere = Math.hypot(crate.x - x, crate.y - y) < AT_CRATE_UNITS;
+        gatherer.keys.hold(isThere ? [Key.E] : keysTowards({x: (crate.x - x) / Math.hypot(crate.x - x, crate.y - y), y: (crate.y - y) / Math.hypot(crate.x - x, crate.y - y)}));
+    });
+    gatherer.keys.hold([]);
+    expect((pipeWorkIn(server.world)?.pieces ?? 0) >= needed, `and put them into the crate for others: ${pipeWorkIn(server.world)?.pieces}`);
+
+    const wrong = FIRST_GATE_PIPES.map(pipe => pipe.shape === PipeShape.Bend ? {...pipe, turns: 2} : pipe);
+    const buildTicks = await until(server.world, () => pipeWorkIn(server.world)?.stage === PipeWorkStage.Steaming, () => buildAStep(builder.world, builder.keys, wrong));
+    builder.keys.hold([]);
+    await until(server.world, NEVER, undefined, LEAK_TICKS);
+    expect(pipeWorkIn(server.world)?.stage === PipeWorkStage.Steaming, `a Builder laid them from the crate and opened the valve in ${Math.round(buildTicks / TICKS_PER_SECOND)} seconds; two bends leak, so it doesn't wake`);
+    expect(pipePlacesIn(server.world).some(({part, steamTick}) => part === PipePart.Inlet && steamTick !== 0) === false, "no steam gets past a bend that is turned the wrong way");
+
+    await until(server.world, () => pipeWorkIn(server.world)?.stage === PipeWorkStage.Awake, () => buildAStep(builder.world, builder.keys));
+    builder.keys.hold([]);
+    await until(server.world, NEVER, undefined, SETTLE_TICKS);
+    expect([server.world, gatherer.world, builder.world].every(world => pipeWorkIn(world)?.stage === PipeWorkStage.Awake), "with the leaks closed the part wakes, for everybody");
+    expect([server.world, gatherer.world, builder.world].every(world => isOpenTile(world, GATE)), "its bridge opens the way for everybody");
+    expect(pipePlacesIn(server.world).every(({isLocked}) => isLocked), "finished work is locked");
+    const shapesIn = (world: World): string => pipePlacesIn(world).map(({column, row, shape, turns}) => [column, row, shape, turns].join()).sort().join(";");
+    expect(shapesIn(builder.world) === shapesIn(server.world) && shapesIn(gatherer.world) === shapesIn(server.world), "every player sees the same pipes");
+    const corrections = builder.world.resources.get(NetworkStats).mispredictionCount;
+    expect(corrections <= CORRECTIONS_AT_MOST, `building at a round trip of 150 ms needed ${corrections} corrections`);
+    for (const {world} of players) world.stop();
+    server.world.stop();
+    finishTest("underworks pipes integration test");
+}
+
+void main();

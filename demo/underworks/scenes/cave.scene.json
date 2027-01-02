@@ -1203,6 +1203,24 @@
         "LocalToWorld": {},
         "WorkYard": {}
       }
+    },
+    {
+      "id": 35,
+      "name": "first gate pipes",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            800,
+            832,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "PipeWorkSite": {
+          "work": "firstGate"
+        }
+      }
     }
   ]
 }

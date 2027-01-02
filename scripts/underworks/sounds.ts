@@ -53,6 +53,33 @@ function toolTaken(): SoundCanvas {
         .noise({mode: FilterMode.BandPass, from: 1400, to: 700, bend: 0.03, gain: 0.8, attack: 0.002, decay: 0.03});
 }
 
+function pipeLaid(seed: number, pitch: number): SoundCanvas {
+    return new SoundCanvas(0.3, seed)
+        .add(noise => struckModes({...HOLLOW_PIPE, lowestHz: 440 * pitch, decaySeconds: 0.09}, noise), {gain: 1.3})
+        .noise({mode: FilterMode.BandPass, from: 1900 * pitch, to: 900, bend: 0.02, gain: 1.1, attack: 0.0005, decay: 0.014})
+        .add(noise => struckModes({...SCRAP_IRON, lowestHz: 620 * pitch}, noise), {gain: 0.5, start: 0.05});
+}
+
+function leak(): SoundCanvas {
+    return new SoundCanvas(0.35, 2171).noise({mode: FilterMode.HighPass, from: 3200, to: 2400, bend: 0.1, gain: 1, attack: 0.02, decay: 0.07});
+}
+
+function valve(): SoundCanvas {
+    return new SoundCanvas(1, 2181)
+        .add(noise => struckModes({...SCRAP_IRON, lowestHz: 330, decaySeconds: 0.09}, noise), {gain: 0.9})
+        .noise({mode: FilterMode.BandPass, from: 500, to: 2600, bend: 0.3, gain: 1.4, attack: 0.15, decay: 0.25, resonance: 0.8, start: 0.06});
+}
+
+function awake(): SoundCanvas {
+    return new SoundCanvas(2.6, 2191)
+        .tone({from: 48, to: 65, bend: 0.8, gain: 1, attack: 0.25, hold: 0.9, decay: 0.45})
+        .tone({from: 98, to: 131, bend: 0.8, gain: 0.5, attack: 0.3, hold: 0.9, decay: 0.45})
+        .noise({from: 300, to: 1800, bend: 0.6, gain: 1.1, attack: 0.3, decay: 0.5})
+        .add(noise => struckModes({...SCRAP_IRON, lowestHz: 110, decaySeconds: 0.35}, noise), {gain: 1.6, start: 1.1})
+        .tone({from: 523, to: 523, bend: 1, gain: 0.3, attack: 0.01, hold: 0.1, decay: 0.3, start: 1.2})
+        .tone({from: 784, to: 784, bend: 1, gain: 0.3, attack: 0.01, hold: 0.1, decay: 0.45, start: 1.35});
+}
+
 function phrase(): SoundCanvas {
     return new SoundCanvas(0.2, 2151).tone({from: 420, to: 640, bend: 0.03, gain: 0.7, attack: 0.003, decay: 0.035}).tone({from: 840, to: 1280, bend: 0.03, gain: 0.2, attack: 0.003, decay: 0.025});
 }
@@ -63,5 +90,10 @@ export const UNDERWORKS_SOUNDS: readonly Sound[] = [
     {file: "pieceFreed", shape: Mono, loudness: -18, draw: pieceFreed},
     {file: "pieceCaught", shape: Mono, loudness: -20, draw: pieceCaught},
     {file: "toolTaken", shape: Mono, loudness: -20, draw: toolTaken},
+    {file: "pipeLaid", shape: Mono, loudness: -20, draw: () => pipeLaid(2161, 1)},
+    {file: "pipeLaid2", shape: Mono, loudness: -20, draw: () => pipeLaid(2162, 1.12)},
+    {file: "leak", shape: Mono, loudness: -27, draw: leak},
+    {file: "valve", shape: Mono, loudness: -19, draw: valve},
+    {file: "awake", shape: Mono, loudness: -15, draw: awake},
     {file: "phrase", shape: Mono, loudness: -23, draw: phrase},
 ];

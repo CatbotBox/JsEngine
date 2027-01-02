@@ -1,0 +1,127 @@
+import {System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {InteractionRules, InteractionSystem, Interactor, ticksOf} from "@jsengine/engine/interaction";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {ActionInput, actionInputHeld, GhostOwner, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
+import {projectInputActionsOf} from "../../generated/inputActions";
+import type {ProjectInputActions} from "../../generated/inputActions";
+import {JobsConfig, PipesConfig} from "../../generated/resources";
+import {GatheredItem, giveGathered} from "../jobs/gathering";
+import {Gathered, Worker} from "../jobs/jobComponents";
+import {jobOf} from "../jobs/jobList";
+import {isServing, playsAlone} from "../session";
+import {PipeHand, PipePart, PipePlace, PipeShape, PipeWork, PipeWorkStage} from "./pipeComponents";
+import {laidPipeAt, placeNumberOf} from "./pipePlaces";
+import {shapeAfter, TURNS_AROUND} from "./pipeShapes";
+
+export const LAYS_PIPES = "layPipes";
+const ONE_PIECE = 1;
+const ONE_TURN = 1;
+const NO_PIECES = 0;
+const WORKER_ROWS = {read: {interactor: Interactor, input: ActionInput, worker: Worker, owner: GhostOwner}, write: {hand: PipeHand, gathered: Gathered}};
+const WORK_ROWS = {read: {work: PipeWork}};
+const WITH_ENTITIES = {includeEntity: true} as const;
+
+interface Laying {
+    readonly hand: PipeHand;
+    readonly gathered: Gathered;
+    readonly connectionId: number;
+}
+
+export class LayPipesSystem extends System {
+    private readonly _workers = this.createEntityQuery([Interactor, ActionInput, Worker, GhostOwner, PipeHand, Gathered], [InterpolatedGhost]);
+    private readonly _works = this.createEntityQuery([PipeWork]);
+    private _actions!: ProjectInputActions;
+    private _tick = 0;
+    private _decides = false;
+
+    protected override systemGroup() {
+        return PredictedSimulationGroup;
+    }
+
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [InteractionSystem];
+    }
+
+    protected override onCreate(): void {
+        this.requireResourceForUpdate(JobsConfig);
+        this.requireResourceForUpdate(PipesConfig);
+        this.requireAnyForUpdate(this._workers);
+        this._actions = projectInputActionsOf(this.world);
+        this.world.resources.getOrCreate(InteractionRules).add((person, spot) => this.mayUse(person, spot));
+    }
+
+    public onUpdate(): void {
+        const {resources} = this.world, jobs = resources.get(JobsConfig);
+        this._tick = resources.get(PredictionTick).tick;
+        this._decides = isServing(this.world) || playsAlone(this.world);
+        this._workers.stream(WORKER_ROWS).consume(({interactor, input, worker, owner: {connectionId}, hand, gathered}) => {
+            const choosesNow = actionInputHeld(input, this._actions.pipeShape), chooses = choosesNow && !hand.wasChoosing, laying = {hand, gathered, connectionId};
+            hand.wasChoosing = choosesNow;
+            if (interactor.isPressed) this.useSpot(interactor.spot, laying);
+            if (jobOf(jobs, worker.job)?.activity !== LAYS_PIPES) return;
+            const place = this.entityManager.getComponent<PipePlace>(interactor.spot, PipePlace), isGap = place?.part === PipePart.Gap;
+            if (chooses) hand.chosen = shapeAfter(hand.chosen);
+            if (place === undefined || !isGap) return;
+            const laid = laidPipeAt(place, hand);
+            if (chooses && laid.shape !== PipeShape.None) this.lay(place, hand.chosen, laid.turns, laying);
+            else if (interactor.isPressed && laid.shape !== PipeShape.None) this.lay(place, laid.shape, (laid.turns + ONE_TURN) % TURNS_AROUND, laying);
+            else if (interactor.isPressed && this.takesPiece(place.work, gathered)) this.lay(place, hand.chosen, hand.turns, laying);
+        });
+    }
+
+    private useSpot(spot: Entity, {gathered}: Laying): void {
+        const crate = this.entityManager.getComponent<PipeWork>(spot, PipeWork), place = this.entityManager.getComponent<PipePlace>(spot, PipePlace);
+        if (crate !== undefined) {
+            if (this._decides) crate.pieces += gathered.pipePieces;
+            giveGathered(gathered, GatheredItem.PipePiece, -gathered.pipePieces);
+        }
+        if (place?.part !== PipePart.Valve || !this._decides) return;
+        const work = this.workNumbered(place.work);
+        if (work?.stage !== PipeWorkStage.Broken) return;
+        work.stage = PipeWorkStage.Steaming;
+        work.stageTick = this._tick;
+    }
+
+    private takesPiece(workNumber: number, gathered: Gathered): boolean {
+        if (gathered.pipePieces > NO_PIECES) {
+            giveGathered(gathered, GatheredItem.PipePiece, -ONE_PIECE);
+            return true;
+        }
+        const crate = this.workNumbered(workNumber);
+        if (crate === undefined || crate.pieces <= NO_PIECES) return false;
+        if (this._decides) crate.pieces -= ONE_PIECE;
+        return true;
+    }
+
+    private lay(place: PipePlace, shape: PipeShape, turns: number, {hand, connectionId}: Laying): void {
+        hand.place = placeNumberOf(place);
+        hand.shape = shape;
+        hand.turns = turns;
+        hand.changedTick = this._tick;
+        if (!this._decides) return;
+        const {resources, loopTiming} = this.world;
+        place.shape = shape;
+        place.turns = turns;
+        place.changedTick = this._tick;
+        place.worker = connectionId;
+        place.heldUntilTick = this._tick + ticksOf(resources.get(PipesConfig).heldForMs, MS_PER_SECOND / loopTiming.tickDeltaMs);
+    }
+
+    private mayUse(person: Entity, spot: Entity): boolean {
+        const entities = this.entityManager, place = entities.getComponent<PipePlace>(spot, PipePlace);
+        if (entities.hasComponent(spot, PipeWork)) return (entities.getComponent<Gathered>(person, Gathered)?.pipePieces ?? NO_PIECES) > NO_PIECES;
+        if (place === undefined) return true;
+        if (place.part === PipePart.Valve) return this.workNumbered(place.work)?.stage === PipeWorkStage.Broken;
+        const isOthers = place.worker !== entities.getComponent<GhostOwner>(person, GhostOwner)?.connectionId;
+        return !place.isLocked && !(isOthers && this.world.resources.get(PredictionTick).tick < place.heldUntilTick);
+    }
+
+    private workNumbered(number: number): PipeWork | undefined {
+        let found: Entity | undefined;
+        this._works.stream(WORK_ROWS, WITH_ENTITIES).consume(({entity, work}) => {
+            if (work.work === number) found = entity;
+        });
+        return found === undefined ? undefined : this.entityManager.getComponent<PipeWork>(found, PipeWork);
+    }
+}

@@ -91,6 +91,19 @@
         "taps": false
       },
       {
+        "name": "pipeShape",
+        "keys": [
+          "R"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "talk",
         "keys": [
           "Q"

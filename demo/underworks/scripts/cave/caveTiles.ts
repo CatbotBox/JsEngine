@@ -44,6 +44,13 @@ export class CaveTiles extends Resource {
         return true;
     }
 
+    public pave(world: World, left: number, top: number, width: number, height: number, tile: string): void {
+        const ground = this.ground(), {tileSet} = ground;
+        if (tileSet === undefined) return;
+        const {tileWidthUnits, tileHeightUnits} = tileSet, firstColumn = Math.round((left - ground.leftUnits) / tileWidthUnits), firstRow = Math.round((top - ground.topUnits) / tileHeightUnits);
+        for (let row = 0; row < Math.round(height / tileHeightUnits); row++) for (let column = 0; column < Math.round(width / tileWidthUnits); column++) putTile(world, ground, firstColumn + column, firstRow + row, tile);
+    }
+
     public hasRoomAt(x: number, y: number, radiusUnits: number): boolean {
         return this.slide.isFree(this.ground(), x, y, radiusUnits);
     }

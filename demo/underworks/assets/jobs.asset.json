@@ -68,7 +68,7 @@
           "path": "sprites/wrench.png"
         },
         "rgb": "#8fd8e8",
-        "activity": "none",
+        "activity": "layPipes",
         "bestBonus": 0.25
       },
       {

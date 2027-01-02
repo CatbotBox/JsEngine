@@ -1,0 +1,43 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "pipe gap",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2.2
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pipeGap.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": false
+        },
+        "PipePlace": {},
+        "PipeLook": {},
+        "InteractionSpot": {
+          "kind": "pipePlace",
+          "action": "Place",
+          "tool": "wrench",
+          "exceptTool": "",
+          "reachUnits": 3
+        }
+      }
+    }
+  ]
+}

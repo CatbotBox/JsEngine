@@ -33,6 +33,14 @@
     {
       "type": "ScreensConfig",
       "path": "assets/screens.asset.json"
+    },
+    {
+      "type": "PipesConfig",
+      "path": "assets/pipes.asset.json"
+    },
+    {
+      "type": "PipeLooks",
+      "path": "assets/pipeLooks.asset.json"
     }
   ],
   "targets": {

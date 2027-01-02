@@ -16,7 +16,7 @@ import type {HeapPlace} from "./heapPlaces";
 import {EmptiedHeaps, Gathered, GlintChase, NO_HEAP, Strike, StrikeResult, Worker} from "./jobComponents";
 import {jobOf} from "./jobList";
 
-const GATHERS_SCRAP = "gatherScrap";
+export const GATHERS_SCRAP = "gatherScrap";
 const AT_THE_HEAP = 0;
 const NO_BONUS = 0;
 const NO_PIECES = 0;
