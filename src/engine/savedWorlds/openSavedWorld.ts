@@ -10,9 +10,16 @@ import {requireLoadableWorld} from "./savedWorldStore";
 import type {SavedWorldStore, StoredRecord, StoredWorld} from "./savedWorldStore";
 import {UnmigratedRecords} from "./unmigratedRecords";
 
-const NO_OPENING: Promise<SavedWorld | undefined> = Promise.resolve(undefined);
+const NOT_OPENED = "SavedWorldNotOpened";
 
-export class SavedWorldNotOpened extends Error {
+function notOpened(message: string): Error {
+    const error = new Error(message);
+    error.name = NOT_OPENED;
+    return error;
+}
+
+export function isSavedWorldNotOpened(error: unknown): boolean {
+    return error instanceof Error && error.name === NOT_OPENED;
 }
 
 export class SavedWorldPlace extends Resource {
@@ -22,7 +29,7 @@ export class SavedWorldPlace extends Resource {
 }
 
 class SavedWorldOpening extends Resource {
-    public opened = NO_OPENING;
+    public openedOrNone: Promise<SavedWorld> | undefined;
 }
 
 function every(intervalMs: number, tick: () => void): () => void {
@@ -68,7 +75,7 @@ async function opened(world: World, format: SavedWorldFormat, store: SavedWorldS
         records = await loadedRecords(store, format);
     } catch (error) {
         await store.close().catch(() => undefined);
-        throw new SavedWorldNotOpened(`The saved world in ${store.location} can't be used, and it was left as it is: ${errorText(error)}`);
+        throw notOpened(`The saved world in ${store.location} can't be used, and it was left as it is: ${errorText(error)}`);
     }
     const savedWorld = world.resources.insert(new SavedWorld(format, records, store, clock));
     if (hasStopped) savedWorld.abandon();
@@ -78,12 +85,12 @@ async function opened(world: World, format: SavedWorldFormat, store: SavedWorldS
 
 export function openSavedWorld(world: World, format: SavedWorldFormat): void {
     const opening = world.resources.getOrCreate(SavedWorldOpening);
-    if (opening.opened !== NO_OPENING) throw new Error("This world already has a saved world; list all collections in one format");
+    if (opening.openedOrNone !== undefined) throw new Error("This world already has a saved world; list all collections in one format");
     const {store} = world.resources.getOrCreate(SavedWorldPlace);
-    opening.opened = opened(world, format, store, {now: world.platform.now, every});
-    opening.opened.catch(error => console.error(errorText(error)));
+    opening.openedOrNone = opened(world, format, store, {now: world.platform.now, every});
+    opening.openedOrNone.catch(error => console.error(errorText(error)));
 }
 
-export function savedWorldReady(world: World): Promise<SavedWorld | undefined> {
-    return world.resources.getOrCreate(SavedWorldOpening).opened;
+export async function savedWorldReady(world: World): Promise<SavedWorld | undefined> {
+    return await world.resources.tryGet(SavedWorldOpening)?.openedOrNone;
 }

@@ -1,7 +1,8 @@
 import {resolve} from "path";
 import type {World} from "../../engine/core";
 import type {RunningLocalGameServer, ServedWorldStart} from "../../engine/network";
-import {SavedWorld, SavedWorldNotOpened, SavedWorldPlace, savedWorldReady} from "../../engine/savedWorlds";
+import {isSavedWorldNotOpened, SavedWorldPlace, savedWorldReady} from "../../engine/savedWorlds";
+import type {SavedWorld} from "../../engine/savedWorlds";
 import {SqliteSavedWorldStore} from "./sqliteSavedWorldStore";
 
 export const SAVED_WORLD_VARIABLE = "JSENGINE_SAVED_WORLD";
@@ -27,7 +28,7 @@ export async function startWithSavedWorld(world: World, start: ServedWorldStart)
 }
 
 export function exitWhenNotOpened(error: unknown): never {
-    if (error instanceof SavedWorldNotOpened) process.exit(UNSAVED_EXIT_CODE);
+    if (isSavedWorldNotOpened(error)) process.exit(UNSAVED_EXIT_CODE);
     throw error;
 }
 
