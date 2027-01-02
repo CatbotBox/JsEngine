@@ -29,6 +29,7 @@ function documentsOf({sceneTabs = [], blueprints = [], dataAssets = [], settings
             workspace,
             blueprints: {changesToKeep: () => blueprints} as unknown as BlueprintEditors,
             dataAssets: {changesToKeep: () => dataAssets} as unknown as DataAssetsPanel,
+            code: undefined,
             settings: {changesToKeep: () => settings},
         }),
         saveAll: nothing,
@@ -67,7 +68,7 @@ describe("unsaved documents that use a file", () => {
         const graph = (canUndo: boolean) => ({undo: {canUndo}}), graphs = new Map([["a.blueprint.json", graph(true)], ["b.blueprint.json", graph(false)], ["c.blueprint.json", graph(true)]]);
         const workspace = {scenes: {tabs: {tabs: [tab("a", "a.scene.json", true), tab("b", "b.scene.json", false), tab("c", "c.scene.json", true), tab("Untitled", null, true)]}}} as unknown as EditorWorkspace;
         const blueprints = {paths: [...graphs.keys()], editorOf: (path: string) => graphs.get(path)} as unknown as BlueprintEditors;
-        const documents: OpenDocuments = {changed: () => ({workspace, blueprints, dataAssets: undefined, settings: undefined}), saveAll: async () => undefined};
+        const documents: OpenDocuments = {changed: () => ({workspace, blueprints, dataAssets: undefined, code: undefined, settings: undefined}), saveAll: async () => undefined};
         expect(documentsLosingSteps(documents, ["a.scene.json", "b.scene.json", "a.blueprint.json", "b.blueprint.json"])).toEqual(["a", "a.blueprint.json"]);
     });
 });

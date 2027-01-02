@@ -1,4 +1,4 @@
-import {insertableCodePoints, replaceCodePoints, storeCodePoints} from "./codePoints";
+import {insertableCodePoints, replaceCodePoints, storeCodePoints, textOfCodePoints} from "./codePoints";
 import {classRunEnd, classRunStart, wordEndAfter, wordStartBefore} from "./textBoundaries";
 import {BACKSPACE_RUN, DELETE_RUN, NO_RUN, TextEditHistory, TextSnapshot, TYPING_RUN} from "./textEditHistory";
 import {UNLIMITED_LENGTH} from "./textLength";
@@ -10,7 +10,8 @@ const SINGLE_CODE_POINT = 1;
 
 export class TextEditing {
     public maxLength = UNLIMITED_LENGTH;
-    private readonly _codePoints: number[] = [];
+    public ownsLayout = false;
+    protected readonly _codePoints: number[] = [];
     private readonly _history = new TextEditHistory();
     private _caret = 0;
     private _anchor = 0;
@@ -19,11 +20,8 @@ export class TextEditing {
 
     public get text(): string {
         if (!this._textStale) return this._text;
-        let text = "";
-        for (const codePoint of this._codePoints) text += String.fromCodePoint(codePoint);
-        this._text = text;
         this._textStale = false;
-        return text;
+        return this._text = textOfCodePoints(this._codePoints, 0, this.length);
     }
 
     public get length(): number {
@@ -51,9 +49,7 @@ export class TextEditing {
     }
 
     public get selectedText(): string {
-        let selected = "";
-        for (let i = this.selectionStart; i < this.selectionEnd; i++) selected += String.fromCodePoint(this._codePoints[i]);
-        return selected;
+        return textOfCodePoints(this._codePoints, this.selectionStart, this.selectionEnd);
     }
 
     public get codePoints(): readonly number[] {
@@ -199,11 +195,11 @@ export class TextEditing {
         return true;
     }
 
-    private recordEdit(run: number): void {
+    protected recordEdit(run: number): void {
         if (!this._history.continues(run)) this._history.push(this.snapshot(), run);
     }
 
-    private editedTo(caret: number): void {
+    protected editedTo(caret: number): void {
         this._caret = this._anchor = caret;
         this._textStale = true;
     }

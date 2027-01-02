@@ -17,6 +17,12 @@ export function storeCodePoints(text: string, into: number[]): void {
     }
 }
 
+export function textOfCodePoints(codePoints: readonly number[], start: number, end: number): string {
+    let text = "";
+    for (let i = start; i < end; i++) text += String.fromCodePoint(codePoints[i]);
+    return text;
+}
+
 export function insertableCodePoints(text: string): number[] {
     const codePoints: number[] = [];
     storeCodePoints(text, codePoints);

@@ -36,6 +36,7 @@ export class EditorAppProjectPanelSystem extends EditorAppSystem {
                 prompts: project.prompts,
                 documents: openDocumentsOf(project, workspace),
                 openBlueprint: path => project.blueprints.open(path),
+                openCode: path => project.code.open(path),
             });
             this.follow(panel, shown);
         }

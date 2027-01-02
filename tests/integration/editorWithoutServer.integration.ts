@@ -12,6 +12,7 @@ import {projectSlug} from "../../src/toolchain/projectLayout";
 import {editorAppFolder} from "../../src/toolchain/projectSites";
 import {webDistOf} from "../../src/toolchain/repoPaths";
 import {Chromium, installedChromiumOrNone} from "../support/inPageEditor/chromium";
+import {checkCodePanel} from "../support/inPageEditor/codePanel";
 import {EditorPage, GAME_VIEW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
 import {HOSTILE_ATTEMPTS, HOSTILE_RESULT, hostileScript} from "../support/inPageEditor/hostileProject";
 import {checkACrashBreaksNothing, checkFullStorage, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
@@ -259,6 +260,7 @@ async function main(): Promise<void> {
                 () => checkFirstGame(browser, editor),
                 () => checkBlueprintGame(browser, editor),
                 () => checkPainting(browser, editor),
+                () => checkCodePanel(kept),
                 () => checkWorkIsKept(kept),
                 () => checkTwoTabs(kept),
                 () => checkZips(kept),

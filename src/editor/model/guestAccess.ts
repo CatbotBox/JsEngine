@@ -1,5 +1,5 @@
 import type {EditorOp, EditorRequest, EditorResultOf} from "../editorProtocol";
-import {LOOKING_ONLY_NOTICE} from "./projectLibraryTexts";
+import {BROKEN_CODE_NOTICE, LOOKING_ONLY_NOTICE} from "./projectLibraryTexts";
 import type {EditorRequester} from "./undoStack";
 
 export const READ_ONLY_GUEST_REASON = "Read-only guest";
@@ -15,6 +15,7 @@ export interface ReadOnlyTexts {
 
 export const GUEST_TEXTS: ReadOnlyTexts = {reason: READ_ONLY_GUEST_REASON, refusal: GUEST_EDIT_REFUSED, notice: GUEST_JOINED_NOTICE};
 export const WITHOUT_CODE_TEXTS: ReadOnlyTexts = {reason: "The project's code does not run", refusal: LOOKING_ONLY_NOTICE, notice: LOOKING_ONLY_NOTICE};
+export const BROKEN_CODE_TEXTS: ReadOnlyTexts = {reason: "The project's code does not build", refusal: BROKEN_CODE_NOTICE, notice: BROKEN_CODE_NOTICE};
 
 const GUEST_WRITING_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
     "setField", "setFields", "paintTiles", "addComponent", "removeComponent", "createEntity", "destroyEntity", "setEnabled", "renameEntity", "setParent", "renumberSubtree",

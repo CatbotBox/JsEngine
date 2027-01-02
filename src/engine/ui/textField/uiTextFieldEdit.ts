@@ -101,7 +101,7 @@ export class UiTextFieldEdit {
         const state = this._state!, editing = this._editing!;
         state.caretIndex = editing.caret;
         state.anchorIndex = editing.anchor;
-        state.scrollUnits = this.focused() ? this.revealedScroll(state, editing.text) : NO_SCROLL;
+        state.scrollUnits = this.focused() && !editing.ownsLayout ? this.revealedScroll(state, editing.text) : NO_SCROLL;
         this._field = undefined;
         this._state = undefined;
         this._editing = undefined;

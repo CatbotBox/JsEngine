@@ -1,7 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
-import type {UiAlign} from "@jsengine/engine/ui";
+import type {UiAlign, UiScroll} from "@jsengine/engine/ui";
+import type {CodeAreaColors} from "@jsengine/engine/ui/codeArea";
 import type {UiCurveGraph} from "@jsengine/engine/ui/curve";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
@@ -106,6 +107,11 @@ export interface EditorAppSettingsFormLook {
     readonly sectionGap: number;
 }
 
+export interface EditorAppCodeLook {
+    readonly colors: CodeAreaColors;
+    readonly scrollbarOrNone: Pick<UiScroll, "trackColor" | "thumbColor"> | undefined;
+}
+
 export interface EditorAppLook {
     readonly kind: EditorAppLookKind;
     readonly baseUiScale: number;
@@ -143,6 +149,7 @@ export interface EditorAppLook {
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
     readonly blueprint: EditorAppBlueprintLook;
+    readonly code: EditorAppCodeLook;
     readonly curveGraphColors: EditorAppCurveGraphColors;
     hierarchyCountText(entityCount: number): string;
 }

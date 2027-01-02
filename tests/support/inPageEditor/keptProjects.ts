@@ -30,9 +30,21 @@ const NOTES = "notes/long.txt";
 const LONG_NOTE_BYTES = 3_000_000;
 const WRITES_BEFORE_THE_CRASH = 6;
 const SAVES_MEASURED = 20;
-const NO_QUOTA_BYTES = 3_000_000;
+const NO_QUOTA_BYTES = 1;
 const BIG_FILE_BYTES = 4_000_000;
-const QUOTA_NOTICED_MS = 11_000;
+const QUOTA_DEADLINE_MS = 90_000;
+const PLAIN_WRITE = `new Promise(done => {
+    const opening = indexedDB.open("plain-write", 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore("texts");
+    opening.onerror = () => done(opening.error.name);
+    opening.onsuccess = () => {
+        const database = opening.result, writing = database.transaction("texts", "readwrite", {durability: "strict"});
+        writing.objectStore("texts").put(crypto.randomUUID().repeat(3000), "text");
+        const end = answer => { database.close(); done(answer); };
+        writing.oncomplete = () => end("written");
+        writing.onabort = () => end(writing.error.name);
+    };
+})`;
 const DIALOG_MS = 1200;
 const DOWNLOAD_DEADLINE_MS = 10_000;
 const SPACE_BYTES = 1;
@@ -74,6 +86,7 @@ export async function checkACrashBreaksNothing(executable: string, sites: Record
     while (answered < WRITES_BEFORE_THE_CRASH) await sleep(5);
     const profile = await first.killed(), answeredBefore = answered;
     const second = await Chromium.start(executable, profile), reading = new EditorPage(second, sites.site);
+    await second.closeOtherTabs();
     await reading.open("first-game", "pixels");
     const note = await reading.fileText(NOTES), version = Number(note.split("\n")[1]?.split(" ")[0]);
     expect(isWhole(note), `a browser killed in the middle of a write leaves a whole file (version ${version}, ${answeredBefore} were answered)`);
@@ -173,10 +186,9 @@ export async function checkStrangersCodeWaits({browser, editor, sites, workFolde
 }
 
 export async function checkFullStorage({browser, editor, sites, picture}: KeptProjectsPlace): Promise<void> {
-    await editor.start();
-    await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site, quotaSize: NO_QUOTA_BYTES});
-    await sleep(QUOTA_NOTICED_MS);
     await editor.open("first-game", "pixels");
+    await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site, quotaSize: NO_QUOTA_BYTES});
+    expect(await editor.until(async () => await browser.evaluate<string>(PLAIN_WRITE) === "QuotaExceededError", QUOTA_DEADLINE_MS), "the browser itself has no room left for a plain write");
     const before = await editor.fileText(MAIN_SCENE), answer = await editor.ask("PUT", "file/big.txt", randomBytes(BIG_FILE_BYTES).toString("hex"));
     expect(!answer.ok && answer.text.includes("storage is full"), "a save that does not fit says that the storage is full");
     expect(!(await editor.ask("GET", "file/big.txt")).ok, "it leaves every file as it was");
@@ -187,7 +199,7 @@ export async function checkFullStorage({browser, editor, sites, picture}: KeptPr
     expect(await editor.fileText(MAIN_SCENE) === before, "a scene that could not be saved is still the old one on disk");
     expect((await editor.library()).storage.trouble === StorageTrouble.Full, "the start screen warns about it");
     await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site});
-    await sleep(QUOTA_NOTICED_MS);
+    await editor.until(async () => await browser.evaluate<string>(PLAIN_WRITE) === "written", QUOTA_DEADLINE_MS);
     await editor.save();
     expect(await editor.until(async () => await editor.fileText(MAIN_SCENE) !== before), "the unsaved change was kept and is saved once there is room");
 }

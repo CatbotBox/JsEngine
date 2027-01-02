@@ -95,8 +95,8 @@ function requiredSpecifiers(found: Set<string>): ts.TransformerFactory<ts.Source
     };
 }
 
-function syntaxErrorText(source: string, {start, messageText}: ts.Diagnostic): string {
-    return `:${lineOf(source, start ?? 0)} ${ts.flattenDiagnosticMessageText(messageText, MESSAGE_CHAIN_SEPARATOR)}`;
+function syntaxErrorText(source: string, {start = 0, messageText}: ts.Diagnostic): string {
+    return `:${lineOf(source, start)}:${start - source.lastIndexOf(LINE_BREAK, start - 1)} ${ts.flattenDiagnosticMessageText(messageText, MESSAGE_CHAIN_SEPARATOR)}`;
 }
 
 function compiledJson(source: string): CompiledModule {

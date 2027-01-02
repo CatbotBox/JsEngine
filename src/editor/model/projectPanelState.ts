@@ -19,6 +19,8 @@ export interface ProjectPanelServices {
     readonly documents: OpenDocuments;
 
     openBlueprint(path: string): void;
+
+    openCode(path: string): void;
 }
 
 const NO_SEARCH = "";

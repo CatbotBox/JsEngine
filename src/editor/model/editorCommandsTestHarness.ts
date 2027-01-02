@@ -221,6 +221,7 @@ export function fakeEditor(): FakeEditor {
         duplicate: (paths: readonly string[]) => calls.push(`duplicate ${paths.join(",")}`),
         remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
         open: (path: string) => calls.push(`open ${path}`),
+        openExternally: (path: string) => calls.push(`open externally ${path}`),
         importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
     } as unknown as ProjectOperations;
     const registry = new CommandRegistry();
@@ -234,7 +235,7 @@ export function fakeEditor(): FakeEditor {
             openProjectSettings: () => calls.push("openProjectSettings"),
             openBuildWindow: () => calls.push("openBuildWindow"),
             closeProject: () => calls.push("closeProject"),
-            otherDocuments: {focused: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
+            otherDocuments: {focused: () => false, repairing: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
             buildUnavailableReason: () => undefined,
             exportZip: () => undefined,
             exportZipProblem: () => undefined,

@@ -27,7 +27,7 @@ function isKeptRecord(data: unknown): data is KeptRecord {
     if (typeof data !== "object" || data === null) return false;
     const {keptAtMs, changes} = data as Partial<KeptRecord>;
     return typeof keptAtMs === "number" && typeof changes === "object" && changes !== null
-        && Array.isArray(changes.sceneTabs) && Array.isArray(changes.blueprints) && Array.isArray(changes.dataAssets);
+        && Array.isArray(changes.sceneTabs) && Array.isArray(changes.blueprints) && Array.isArray(changes.dataAssets) && Array.isArray(changes.code);
 }
 
 function recordDocument(key: string): SaveDocument<KeptRecord | undefined> {

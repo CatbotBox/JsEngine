@@ -6,6 +6,7 @@ import {WINDOW_SHAPES_PX, WINDOW_SHAPES} from "./windowShapes";
 import {pxAcross} from "./windowLengths";
 import {WINDOW_SPACING as spacing} from "./windowSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
+import {WINDOW_CODE_COLORS} from "./windowCodeColors";
 import {WINDOW_BLUEPRINT_LOOK} from "./windowBlueprintLook";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
 import {pictureBoxOf} from "./projectItemLook";
@@ -154,6 +155,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: pxAcross(WINDOW_SHAPES_PX.hairline),
     blueprint: WINDOW_BLUEPRINT_LOOK,
+    code: {colors: WINDOW_CODE_COLORS, scrollbarOrNone: {trackColor: colors.background, thumbColor: colors.border}},
     curveGraphColors: {curveColor: colors.accent, disabledColor: colors.muted, guideColor: EDITOR_CURVE_COLORS.guide, keyColor: colors.text, selectedKeyColor: EDITOR_CURVE_COLORS.selectedKey, handleColor: EDITOR_CURVE_COLORS.handle},
     hierarchyCountText: hierarchyCaptionText,
 };

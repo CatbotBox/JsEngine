@@ -203,7 +203,12 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         report,
         onEvent: event => project.receive(event),
         onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-        onGameCodeBuilt: build => project.gameCode.built(build),
+        onGameCodeBuilt: build => {
+            project.gameCode.built(build);
+            project.code.report(build.typeDiagnostics ?? []);
+        },
+        onGameCodeFailed: errors => project.code.report(errors),
+        onGameCodeRepaired: () => project.code.repaired = true,
         prompts: project.prompts,
         loadEditorExtensions: async bundleUrlOrNone => {
             if (bundleUrlOrNone !== undefined) shareEditorModules();

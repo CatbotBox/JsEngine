@@ -18,11 +18,12 @@ export interface ProjectPanelFixture {
     readonly workspace: EditorWorkspace;
     readonly panel: ProjectPanel;
     readonly openedBlueprints: readonly string[];
+    readonly openedCode: readonly string[];
 }
 
 function sceneDocumentsOf(workspace: EditorWorkspace): OpenDocuments {
     return {
-        changed: () => ({workspace, blueprints: undefined, dataAssets: undefined, settings: undefined}),
+        changed: () => ({workspace, blueprints: undefined, dataAssets: undefined, code: undefined, settings: undefined}),
         saveAll: async () => {
             await workspace.scenes.saveAll();
         },
@@ -37,9 +38,9 @@ export async function projectPanelFixture(texts: Readonly<Record<string, string>
     const prompts = new RecordingEditorPrompts();
     const session = editorSessionOf({client: new FakeEditorWorld().client, events: NO_EVENTS}, {files, project: PROJECT});
     const workspace = new EditorWorkspace(session, {storage: new MemoryEditorStorage(), prompts});
-    const openedBlueprints: string[] = [];
-    const panel = new ProjectPanel(workspace, {prompts, documents: sceneDocumentsOf(workspace), openBlueprint: path => openedBlueprints.push(path)});
+    const openedBlueprints: string[] = [], openedCode: string[] = [];
+    const panel = new ProjectPanel(workspace, {prompts, documents: sceneDocumentsOf(workspace), openBlueprint: path => openedBlueprints.push(path), openCode: path => openedCode.push(path)});
     panel.bind();
     await panel.reload();
-    return {files, prompts, workspace, panel, openedBlueprints};
+    return {files, prompts, workspace, panel, openedBlueprints, openedCode};
 }

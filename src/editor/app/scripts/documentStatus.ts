@@ -14,6 +14,7 @@ export const EDITOR_TITLE = "JsEngine editor";
 export const NOT_SAVED_YET_TOOLTIP = "Not saved yet";
 
 const NO_TEXT = "";
+const LINE_BREAK = "\n";
 const LINE_COMPONENTS = {write: {text: UiText, tooltip: UiTooltip}};
 
 function titleOf(workspace: EditorWorkspace): string {
@@ -45,11 +46,11 @@ export class EditorAppDocumentStatusSystem extends EditorAppSystem {
             tooltip.text = path;
             return undefined;
         });
-        const notice = project.notices.latest, message = notice?.text ?? NO_TEXT, look = editorAppLookOf(this.world);
+        const notice = project.notices.latest, message = notice?.text ?? NO_TEXT, onOneLine = message.replaceAll(LINE_BREAK, " "), look = editorAppLookOf(this.world);
         const foreground = notice === undefined || notice.level === "info" ? look.note : look.consoleLevels[notice.level];
         this._messages.stream(LINE_COMPONENTS).consume(({text, tooltip}) => {
-            if (text.text === message && text.foreground === foreground) return Unchanged;
-            text.text = message;
+            if (tooltip.text === message && text.foreground === foreground) return Unchanged;
+            text.text = onOneLine;
             text.foreground = foreground;
             tooltip.text = message;
             return undefined;

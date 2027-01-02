@@ -115,7 +115,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
         session.services = projectServerServicesOf(client, {id: opened.id, path: folder, name: PROJECT_NAME}, VISITOR);
         await app.settle();
         const workspace = app.project.workspace!, prompts = app.project.prompts;
-        panel = new ProjectPanel(workspace, {prompts, documents: openDocumentsOf(app.project, workspace), openBlueprint: path => app.project.blueprints.open(path)});
+        panel = new ProjectPanel(workspace, {prompts, documents: openDocumentsOf(app.project, workspace), openBlueprint: path => app.project.blueprints.open(path), openCode: path => app.project.code.open(path)});
         panel.bind();
         const creating = panel.createBlueprint(FOLDER);
         const asked = await appWaitsFor(app, () => prompts.pending.length > 0, REPORT_TIMEOUT_MS);

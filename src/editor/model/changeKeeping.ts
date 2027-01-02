@@ -22,6 +22,7 @@ function together(first: KeptChanges, second: KeptChanges): KeptChanges {
         sceneTabs: [...first.sceneTabs, ...second.sceneTabs],
         blueprints: [...first.blueprints, ...second.blueprints],
         dataAssets: [...first.dataAssets, ...second.dataAssets],
+        code: [...first.code, ...second.code],
         settings: first.settings ?? second.settings,
     };
 }
@@ -123,8 +124,8 @@ export class ChangeKeeping {
         if (this.records.failure !== undefined) this.tellFailure(this.records.failure);
     }
 
-    private due({workspace, blueprints, dataAssets, settings}: ChangedDocuments): boolean {
-        const unsaved = workspace.scenes.dirty || blueprints?.anyDirty === true || dataAssets?.dirty === true || settings?.changesToKeep() !== undefined;
+    private due({workspace, blueprints, dataAssets, code, settings}: ChangedDocuments): boolean {
+        const unsaved = workspace.scenes.dirty || blueprints?.anyDirty === true || dataAssets?.dirty === true || code?.anyDirty === true || settings?.changesToKeep() !== undefined;
         return unsaved ? this.now() >= this.notBeforeMs : holdsChanges(this.kept);
     }
 

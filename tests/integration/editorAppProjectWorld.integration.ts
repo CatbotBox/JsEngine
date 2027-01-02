@@ -246,7 +246,7 @@ async function answerChoice(prompts: EditorAppPrompts, value: unknown): Promise<
 }
 
 async function verifyProjectFileOperations(project: EditorAppProject, workspace: EditorWorkspace, folder: string): Promise<void> {
-    const panel = new ProjectPanel(workspace, {prompts: project.prompts, documents: openDocumentsOf(project, workspace), openBlueprint: path => project.blueprints.open(path)});
+    const panel = new ProjectPanel(workspace, {prompts: project.prompts, documents: openDocumentsOf(project, workspace), openBlueprint: path => project.blueprints.open(path), openCode: path => project.code.open(path)});
     const created = join(folder, CREATED_FOLDER), renamed = join(folder, RENAMED_FOLDER);
     try {
         panel.bind();

@@ -106,6 +106,12 @@ export class Chromium {
         return await Chromium.following(this.child, this.profile, this.port, await Chromium.pageOf(this.port, String(targetId)));
     }
 
+    public async closeOtherTabs(): Promise<void> {
+        const own = (await this.call("Target.getTargetInfo") as unknown as {readonly targetInfo: {readonly targetId: string}}).targetInfo.targetId;
+        const {targetInfos} = await this.call("Target.getTargets") as unknown as {readonly targetInfos: readonly {readonly targetId: string, readonly type: string}[]};
+        for (const {targetId, type} of targetInfos) if (type === "page" && targetId !== own) await this.call("Target.closeTarget", {targetId});
+    }
+
     public async killed(): Promise<string> {
         const ended = new Promise(done => this.child.once("exit", done));
         this.child.kill("SIGKILL");

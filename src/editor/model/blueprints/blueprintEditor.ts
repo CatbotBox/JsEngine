@@ -1,6 +1,7 @@
+import {writeAskingOnConflict} from "../fileConflicts";
 import type {KeptText} from "../keptChanges";
 import {normalizeProjectPath} from "../projectFiles";
-import {blueprintStateOf, readBlueprint, savedTextOf, writeBlueprint, writeUnchangedBlueprint} from "./blueprintFileAccess";
+import {blueprintStateOf, readBlueprint, savedTextOf, writeUnchangedBlueprint} from "./blueprintFileAccess";
 import type {BlueprintSave, BlueprintWrite, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {errorText} from "../../../engine/debugging/errorText";
@@ -50,7 +51,7 @@ export class BlueprintEditor extends BlueprintGraphEditing {
     }
 
     public save(): Promise<boolean> {
-        return this.saveWith(writeBlueprint);
+        return this.saveWith(writeAskingOnConflict);
     }
 
     public saveUnlessChangedOnDisk(): Promise<boolean> {

@@ -1,7 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import {importAsepriteAnimation} from "./asepriteImport";
-import {opensExternally, opensInEditor} from "./projectFiles";
+import {opensInEditor} from "./projectFiles";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
@@ -14,12 +14,13 @@ export function openProjectFile(panel: ProjectPanelState, path: string, kind: Pr
     if (kind === "scene" || kind === "prefab") void workspace.scenes.open(path);
     else if (kind === "dataAsset") workspace.openDataAsset(path);
     else if (kind === "blueprint") panel.services.openBlueprint(path);
+    else if (kind === "code" || kind === "other") panel.services.openCode(path);
     else void openProjectFileExternally(panel, path);
 }
 
 export function activateProjectItem(panel: ProjectPanelState, path: string, kind: ProjectItemKind): void {
     if (kind === "folder") panel.openFolder(path);
-    else if (opensInEditor(kind) || opensExternally(kind)) openProjectFile(panel, path, kind);
+    else if (opensInEditor(kind)) openProjectFile(panel, path, kind);
 }
 
 export async function openProjectFileExternally(panel: ProjectPanelState, path: string): Promise<void> {

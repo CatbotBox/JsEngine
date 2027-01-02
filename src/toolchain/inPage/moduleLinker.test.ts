@@ -89,7 +89,7 @@ describe("linking a project's modules", () => {
 
     test("syntax errors and awaiting outside a function are reported with their place", () => {
         const [syntaxError] = errorsOf({"main.ts": "export const fine = 1;\nexport const = 2;"});
-        expect(syntaxError.includes("main.ts:2 ")).toBe(true);
+        expect(syntaxError.includes("main.ts:2:14 ")).toBe(true);
         expect(errorsOf({"main.ts": "await Promise.resolve();"})[0].endsWith(TOP_LEVEL_AWAIT_ERROR)).toBe(true);
         expect(errorsOf({"main.ts": "export const run = async () => await Promise.resolve();\nexport class A { async b() { for await (const c of []) void c; } }"})).toEqual([]);
     });

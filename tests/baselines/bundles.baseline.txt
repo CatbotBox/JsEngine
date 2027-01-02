@@ -63,14 +63,14 @@ demo/tanks web pixels page: 94 modules, 105327 bytes minified
 demo/tanks web pixels worker: 954 modules, 1127652 bytes minified
 demo/tanks web gpu page: 95 modules, 105856 bytes minified
 demo/tanks web gpu worker: 1011 modules, 1221736 bytes minified
-src/editor/app terminal cells main: 1812 modules, 2143138 bytes minified
+src/editor/app terminal cells main: 1845 modules, 2185370 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 79 modules, 78442 bytes minified
-src/editor/app web cells worker: 1814 modules, 2142293 bytes minified
+src/editor/app web cells worker: 1847 modules, 2184549 bytes minified
 src/editor/app web pixels page: 81 modules, 72688 bytes minified
-src/editor/app web pixels worker: 1831 modules, 2161149 bytes minified
+src/editor/app web pixels worker: 1864 modules, 2203426 bytes minified
 src/editor/app web gpu page: 83 modules, 73337 bytes minified
-src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
+src/editor/app web gpu worker: 1963 modules, 2342561 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
@@ -1130,7 +1130,6 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/editor/app/scripts/blueprintPinMarkers.ts: 65,68,70,72
   src/editor/app/scripts/blueprintShownNodes.ts: 65,68,70,72
   src/editor/app/scripts/blueprintStatusLine.ts: 65,68,70,72
-  src/editor/app/scripts/blueprintTabStrip.ts: 65,68,70,72
   src/editor/app/scripts/blueprintTabs.ts: 65,68,70,72
   src/editor/app/scripts/blueprintVariableCommits.ts: 65,68,70,72
   src/editor/app/scripts/blueprintViewPanel.ts: 65,68,70,72
@@ -1146,6 +1145,14 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/editor/app/scripts/choicePromptModal.ts: 65,68,70,72
   src/editor/app/scripts/clientGameViews.ts: 65,68,70,72
   src/editor/app/scripts/clipDrawer.ts: 65,68,70,72
+  src/editor/app/scripts/codeComponents.ts: 65,68,70,72
+  src/editor/app/scripts/codeFinding.ts: 65,68,70,72
+  src/editor/app/scripts/codeKeys.ts: 65,68,70,72
+  src/editor/app/scripts/codeOpening.ts: 65,68,70,72
+  src/editor/app/scripts/codeRepairing.ts: 65,68,70,72
+  src/editor/app/scripts/codeStatus.ts: 65,68,70,72
+  src/editor/app/scripts/codeTabs.ts: 65,68,70,72
+  src/editor/app/scripts/codeView.ts: 65,68,70,72
   src/editor/app/scripts/collaboratorColors.ts: 65,68,70,72
   src/editor/app/scripts/colorDrawer.ts: 65,68,70,72
   src/editor/app/scripts/commandKeys.ts: 65,68,70,72
@@ -1180,9 +1187,12 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/editor/app/scripts/dockPanelTitle.ts: 65,68,70,72
   src/editor/app/scripts/dockTabMenu.ts: 65,68,70,72
   src/editor/app/scripts/documentStatus.ts: 65,68,70,72
+  src/editor/app/scripts/documentTabStrip.ts: 65,68,70,72
+  src/editor/app/scripts/documentTabs.ts: 65,68,70,72
   src/editor/app/scripts/draftAssetLoader.ts: 65,68,70,72
   src/editor/app/scripts/dropdownChevrons.ts: 65,68,70,72
   src/editor/app/scripts/editorAppBlueprints.ts: 65,68,70,72
+  src/editor/app/scripts/editorAppCode.ts: 65,68,70,72
   src/editor/app/scripts/editorAppCommands.ts: 65,68,70,72
   src/editor/app/scripts/editorAppComponent.ts: 65,68,70,72
   src/editor/app/scripts/editorAppDialogs.ts: 65,68,70,72
@@ -1411,6 +1421,7 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/editor/app/scripts/windowAppLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBlueprintLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBoxPaints.ts: 65,68,70,72
+  src/editor/app/scripts/windowCodeColors.ts: 65,68,70,72
   src/editor/app/scripts/windowColors.ts: 65,68,70,72
   src/editor/app/scripts/windowConsoleLook.ts: 65,68,70,72
   src/editor/app/scripts/windowControlThemes.ts: 65,68,70,72
@@ -1503,6 +1514,10 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/editor/model/changedControlsQuestion.ts: 65,68,70,72
   src/editor/model/clipSettingsFiles.ts: 65,68,70,72
   src/editor/model/closedFoldouts.ts: 65,68,70,72
+  src/editor/model/code/codeDocument.ts: 65,68,70,72
+  src/editor/model/code/codeDocuments.ts: 65,68,70,72
+  src/editor/model/code/codeMarks.ts: 65,68,70,72
+  src/editor/model/code/codePlaces.ts: 65,68,70,72
   src/editor/model/codeOutline.ts: 65,68,70,72
   src/editor/model/collabChat.ts: 65,68,70,72
   src/editor/model/collabConnector.ts: 65,68,70,72
@@ -2645,6 +2660,24 @@ src/editor/app web gpu worker: 1930 modules, 2300287 bytes minified
   src/engine/ui/checkbox/uiCheckboxSystem.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxTheme.ts: 22,24,30,32,41,44,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiSwitchPainter.ts: 22,24,30,32,46,48,62,64-65,68,70,72
+  src/engine/ui/codeArea/codeBrackets.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeDocument.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeEditing.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeLayout.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeSearch.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeTokens.ts: 65,68,70,72
+  src/engine/ui/codeArea/typeScriptLanguage.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeArea.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDraw.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDrawer.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDrawerSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaKeys.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaPointer.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaSchema.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaState.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaTabSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaViewSystem.ts: 65,68,70,72
   src/engine/ui/controlHint/controlHintText.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controlHint/controlHintTextSchema.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controlHint/controlHintTextSystem.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72

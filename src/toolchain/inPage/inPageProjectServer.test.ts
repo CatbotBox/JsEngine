@@ -4,6 +4,7 @@ import {ProjectFileConflictError, projectFileVersionOf} from "../../editor/proje
 import {ProjectServerClient} from "../../editor/project/projectServerClient";
 import type {HttpFetch} from "../../editor/project/httpFetch";
 import type {ServerEventStream, StreamingFetch} from "../../editor/project/serverEvents";
+import {errorText} from "../../engine/debugging/errorText";
 import {nextTask} from "../../engine/testing/promises";
 import {MemoryFileSystem} from "../files/memoryFileSystem";
 import {InPageProjectServer, LOOKED_AT_ONLY, NOT_IN_A_BROWSER} from "./inPageProjectServer";
@@ -148,6 +149,13 @@ describe("the project server inside a page", () => {
         expect(await problemOf(files.remove("scripts"))).toBe("Could not remove scripts: scripts does not exist in the project");
     }));
 
+    test("refuses a manifest the project would not open with", () => withGame(async ({files}) => {
+        const before = await files.readText(MANIFEST), broken = await files.write(MANIFEST, "{").then(() => "written", errorText);
+        expect([broken.includes("would not open"), await files.readText(MANIFEST)]).toEqual([true, before]);
+        await files.write(MANIFEST, JSON.stringify({name: "Renamed", startScene: SCENE}));
+        expect((await files.readText(MANIFEST)).includes("Renamed")).toBe(true);
+    }));
+
     test("keeps every path inside the project", async () => {
         const tab = new Browser().tab(), ask = (method: string, route: string, body?: string) => tab.ask(method, route, body);
         tab.fileSystem.writeText("/jsengine-secret.ts", "secret");
@@ -194,6 +202,21 @@ describe("the project server inside a page", () => {
         await files.write(SCRIPT, FILES[SCRIPT]);
         await game.settle();
         expect(events.slice(-4)).toEqual(["files-changed", "build-failed", "files-changed", "rebuilt"]);
+    }));
+
+    test("a project whose code does not build opens without it when the editor asks for that, and its repair is announced", () => withGame(async game => {
+        const {client, files, toolchain, events} = game;
+        toolchain.failing = true;
+        expect(await client.build(GAME, WEB_PIXELS)).toEqual({errors: ["scripts/a.ts:1 broken"]});
+        const opened = await client.buildOrLatest(GAME, WEB_PIXELS);
+        expect(["workerUrl" in opened, "codeErrors" in opened && opened.codeErrors]).toEqual([true, ["scripts/a.ts:1 broken"]]);
+        await files.write(SCRIPT, "still broken");
+        await game.settle();
+        expect(events.slice(-1)).toEqual(["build-failed"]);
+        toolchain.failing = false;
+        await files.write(SCRIPT, FILES[SCRIPT]);
+        await game.settle();
+        expect(events.slice(-1)).toEqual(["rebuilt"]);
     }));
 
     test("keeps the chosen game target with the project", () => withGame(async ({client}) => {
