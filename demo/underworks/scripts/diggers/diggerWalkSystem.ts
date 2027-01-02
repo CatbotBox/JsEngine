@@ -5,7 +5,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {UnderworksConfig} from "../../generated/resources";
-import {CaveTiles} from "../cave/caveTiles";
+import {LandTiles} from "../land/landTiles";
 import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 
 const STILL = 0;
@@ -36,7 +36,7 @@ export class DiggerWalkSystem extends System {
     }
 
     public onUpdate(): void {
-        const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(CaveTiles);
+        const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(LandTiles);
         if (!tiles.find(this.world)) return;
         const {unitsPerSecond, bodyRadiusUnits} = resources.get(UnderworksConfig).walk, step = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
         const actions = this._actions, unitsPerTick = unitsPerSecond * loopTiming.tickDeltaMs / MS_PER_SECOND;

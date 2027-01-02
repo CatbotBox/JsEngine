@@ -2,7 +2,7 @@ import {Component} from "@jsengine/engine/core";
 
 export const UNDERWORKS_CATEGORY = "Underworks";
 
-export class CaveGround extends Component {
+export class LandGround extends Component {
     public static readonly category = UNDERWORKS_CATEGORY;
 }
 

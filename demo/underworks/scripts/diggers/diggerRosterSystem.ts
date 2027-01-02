@@ -6,8 +6,8 @@ import {GhostOwner, NetworkServer, NetworkViewpoint, NO_GHOST_OWNER, PredictedSi
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {UnderworksConfig} from "../../generated/resources";
-import {ArrivalArea} from "../cave/caveComponents";
-import {CaveTiles} from "../cave/caveTiles";
+import {ArrivalArea} from "../land/groundComponents";
+import {LandTiles} from "../land/landTiles";
 import {isServing, playsAlone, UNDERWORKS_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
@@ -55,7 +55,7 @@ export class DiggerRosterSystem extends System {
             if (wanted.delete(owner.connectionId)) this._names.push({firstName: digger.firstName, secondName: digger.secondName});
             else this._buffer.destroyEntity(entity);
         });
-        const tiles = this.world.resources.getOrCreate(CaveTiles);
+        const tiles = this.world.resources.getOrCreate(LandTiles);
         if (wanted.size === 0 || !tiles.find(this.world) || tiles.isEmpty) return;
         for (const ownerId of wanted) {
             const digger = this.spawnFor(ownerId), connection = server?.connectionWithId(ownerId);
@@ -77,7 +77,7 @@ export class DiggerRosterSystem extends System {
     }
 
     private place(position: LocalPosition, middle: Readonly<Pick<LocalPosition, "x" | "y">>, {halfWidthUnits, halfHeightUnits}: Readonly<ArrivalArea>, random: Random, radiusUnits: number): void {
-        const tiles = this.world.resources.get(CaveTiles);
+        const tiles = this.world.resources.get(LandTiles);
         for (let attempt = 0; attempt < MOST_SPOT_TRIES; attempt++) {
             position.x = Math.round(middle.x + random.between(-halfWidthUnits, halfWidthUnits));
             position.y = Math.round(middle.y + random.between(-halfHeightUnits, halfHeightUnits));

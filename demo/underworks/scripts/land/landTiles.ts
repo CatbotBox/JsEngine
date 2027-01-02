@@ -3,15 +3,15 @@ import type {World} from "@jsengine/engine/core";
 import {CANNOT_BE_CLEARED, pieceAlong, TileMap, TileSlide} from "@jsengine/engine/tileMaps";
 import type {TileKnowledge} from "@jsengine/engine/tileMaps";
 import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
-import {CaveGround} from "./caveComponents";
+import {LandGround} from "./groundComponents";
 
-export class CaveTiles extends Resource {
+export class LandTiles extends Resource {
     public readonly slide = new TileSlide();
-    private _grounds: EntityQuery<[typeof CaveGround, typeof TileMap]> | undefined;
+    private _grounds: EntityQuery<[typeof LandGround, typeof TileMap]> | undefined;
     private _ground: TileMap | undefined;
 
     public find(world: World): boolean {
-        this._grounds ??= new EntityQuery(world, [CaveGround, TileMap]);
+        this._grounds ??= new EntityQuery(world, [LandGround, TileMap]);
         this._ground = this._grounds.tryGetSingleton({map: TileMap})?.map as TileMap | undefined;
         return this._ground !== undefined;
     }
@@ -42,7 +42,7 @@ export class CaveTiles extends Resource {
     }
 
     private ground(): TileMap {
-        if (this._ground === undefined) throw new Error("CaveTiles: the scene has no CaveGround; call find first and wait until it returns true");
+        if (this._ground === undefined) throw new Error("LandTiles: the scene has no LandGround; call find first and wait until it returns true");
         return this._ground;
     }
 }

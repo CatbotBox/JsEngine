@@ -5,7 +5,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {UnderworksConfig} from "../../generated/resources";
-import {CaveTiles} from "../cave/caveTiles";
+import {LandTiles} from "../land/landTiles";
 import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 import {DiggerWalkSystem} from "./diggerWalkSystem";
 
@@ -36,7 +36,7 @@ export class ClearingSystem extends System {
     }
 
     public onUpdate(): void {
-        const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(CaveTiles), {tick} = resources.get(PredictionTick);
+        const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(LandTiles), {tick} = resources.get(PredictionTick);
         if (!tiles.find(this.world)) return;
         const {reachUnits, cooldownMs} = resources.get(UnderworksConfig).clearing, cooldownTicks = Math.ceil(cooldownMs / loopTiming.tickDeltaMs);
         this._diggers.stream(CLEARING_ROWS).consume(({input, owner, position, tool}) => {
