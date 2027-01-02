@@ -4,6 +4,10 @@ import {GhostOwner} from "../network/ghostOwner";
 import {NetworkClientState} from "../network/networkClient";
 import {NetworkMessageKind} from "../network/networkMessages";
 import {NetworkId} from "../network/networkId";
+import {NetworkSettings} from "../network/networkSettings";
+import {NetworkViewpoint} from "../network/networkViewpoint";
+import {LocalPosition} from "../translation/localPosition";
+import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {itemKindsForTests} from "../testing/itemKindsForTests";
 import {ItemRig, ownShip, seen} from "../testing/itemRig";
 import type {RigPlayer} from "../testing/playerRig";
@@ -154,6 +158,7 @@ describe("a container that isn't a player's own", () => {
         await rig.opens(mia);
         mia.transport.cut();
         await rig.rig.run(3);
+        expect(openContainersOf(mia.world).all.length).toBe(0);
         const bytes: Uint8Array[] = [];
         await rig.rig.run(ANSWER_TICKS * 6);
         bytes.push(...rig.privateBytesTo(mia));
@@ -172,9 +177,34 @@ describe("a container that isn't a player's own", () => {
         await rig.opens(mia, market);
         const whole = sent.reduce((sum, {length}) => sum + length, 0), parts = sent.length, shown = openedContainer(mia.world, seen(mia, market, rig))!;
         expect([shown.places.length, shown.at(399).maker, itemRows(shown, KINDS)[399].shareOfUsesLeft, parts > 2, whole > 40_000]).toEqual([LARGE_CHEST_PLACES, "maker 399", 1, true, true]);
+        askToCloseContainer(mia.world, seen(mia, market, rig));
+        await rig.rig.run(ANSWER_TICKS);
+        askToOpenContainer(mia.world, seen(mia, market, rig));
+        const placesSeen = new Set<number | undefined>();
+        for (let tick = 0; tick < ANSWER_TICKS; tick++) {
+            await rig.rig.run(1);
+            placesSeen.add(openedContainer(mia.world, seen(mia, market, rig))?.places.length);
+        }
+        expect([...placesSeen]).toEqual([undefined, LARGE_CHEST_PLACES]);
+        const before = sent.length;
         rig.items.wear(stall, 200);
         await rig.rig.run(ANSWER_TICKS);
-        expect([sent.length - parts, sent.at(-1)!.length < 100, openedContainer(mia.world, seen(mia, market, rig))!.at(200).usesLeft]).toEqual([1, true, 2]);
+        expect([sent.length - before, sent.at(-1)!.length < 100, openedContainer(mia.world, seen(mia, market, rig))!.at(200).usesLeft]).toEqual([1, true, 2]);
+    });
+
+    test("closes when it is too far away for the player to have it at all, and then can't be told from one that isn't there", async () => {
+        const rig = new ChestRig(), mia = await rig.nearPlayer(), {world, server} = rig.rig.server, chestId = world.entityManager.getComponent<NetworkId>(rig.chest, NetworkId)!.id;
+        world.getOrCreateSystem(LocalToWorldSystem);
+        world.resources.getOrCreate(NetworkSettings).relevancyRadiusUnits = 50;
+        world.entityManager.addComponent(server.connectionWithId(mia.client.connectionId)!.entity, new NetworkViewpoint(rig.shipOf(mia.client.connectionId)));
+        await rig.opens(mia);
+        expect(rig.sees(mia)).toBe("-, -");
+        world.entityManager.getComponent<LocalPosition>(rig.chest, LocalPosition)!.x = 5000;
+        await rig.rig.run(ANSWER_TICKS);
+        expect([openContainersOf(mia.world).all.length, server.connectionWithId(mia.client.connectionId) === undefined]).toEqual([0, false]);
+        mia.client.send(CONTAINER_REQUEST, {request: 90, wish: "open", at: chestId, part: undefined});
+        await rig.rig.run(ANSWER_TICKS);
+        expect(answersOf(mia).refusal?.text).toBe("You can't use that.");
     });
 
     test("is one of only a few, and asking again and again is not answered without end", async () => {

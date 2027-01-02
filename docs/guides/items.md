@@ -86,6 +86,9 @@ const {refusal} = this.world.resources.getOrCreate(ItemAnswers);
 if (refusal !== undefined) this.show(refusal.text);
 ```
 
+The server also compares what lies in that place with what the player saw there. When somebody else
+was faster, the answer is "That isn't there any more.", and nobody gets a different item by accident.
+
 Players may only use containers on their own ghost. Your game can allow more, for example a chest within reach:
 
 ```ts
@@ -101,7 +104,41 @@ items.dropPlace = (connection, stack) => this.newBundleAt(connection);
 The function spawns a bundle, opens its container with a new key such as `ground/17` and returns it. When somebody has emptied it, call
 `items.discard(bundle)`. `discard` counts what is still in there as used.
 
-A player sees only what is in containers of their own ghost. Looking into a shared chest isn't built in yet.
+## Look into a chest, a cart or a market
+
+What is in a container reaches only the owner of its ghost. Somebody else has to open it first:
+
+```ts
+askToOpenContainer(this.world, chest);
+```
+
+The server asks `items.mayUse`, the same rule as for moving. Without that rule nobody can open anything. It asks again on every tick, so
+the container closes at once when the player walks away, when your game changes its mind, or when the chest is gone. Keep the rule quick.
+
+While the container is open, its contents are on the page and change with everything that anybody does to it:
+
+```ts
+const container = openedContainer(this.world, chest);
+if (container !== undefined) for (const {place, text, kindOrNone} of itemRows(container, itemKindsOf(this.world))) this.draw(place, text, kindOrNone?.picture);
+```
+
+`openedContainer` is `undefined` until everything has arrived. `itemRows` is a plain list, one row for each place, and works for the
+player's own bag too. Move things in and out with `askToMoveItems` as above.
+
+To close it, call `askToCloseContainer(this.world, chest)`. When the server closes it, `openContainersOf(this.world).lastEnd` has the
+text of your rule:
+
+```ts
+const {lastEnd} = openContainersOf(this.world);
+if (lastEnd?.textOrNone !== undefined) this.show(lastEnd.textOrNone);
+```
+
+- Several players can look into the same container. All of them see every change.
+- Each player can have four open at once. Change `items.mostOpenForEach` for more.
+- A container can have several hundred places. It arrives in parts, and after that only what changed is sent.
+- After a lost connection all of them are closed. Ask again if the player still stands there.
+- `mayUse` gets a third value, `part`: `ItemPart.Bag` or `ItemPart.Worn`. Look at it if your rule allows other players' ghosts.
+
 
 ## Keep them on the disk
 

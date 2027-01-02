@@ -70,6 +70,7 @@ export function sharedChestSystem(chest: Entity, places: number): SystemCtor<Sys
         }
 
         public onUpdate(): void {
+            if (!this.entityManager.exists(chest)) return;
             const items = openItems(this.world), container = this.containerOrNone ?? this.filled();
             items.mayUse = () => undefined;
             for (const connection of this.world.resources.get(NetworkServer).connections) this.world.resources.getOrCreate(PrivateViewers).show(connection, chest, ItemContainer);
