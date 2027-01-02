@@ -44,7 +44,9 @@ export type TouchControlsCommand =
     | {readonly kind: "switchedFromTouch"}
     | {readonly kind: "recalibrateTilt"}
     | {readonly kind: "conceal"}
-    | {readonly kind: "reveal"};
+    | {readonly kind: "reveal"}
+    | {readonly kind: "shareWithUi"}
+    | {readonly kind: "stopSharingWithUi"};
 
 const FIRST_BUTTON = 0;
 
@@ -113,6 +115,10 @@ export function readTouchControlsCommand(reader: HostCommandReader): TouchContro
             return {kind: "conceal"};
         case TOUCH_CONTROLS_OPCODES.reveal:
             return {kind: "reveal"};
+        case TOUCH_CONTROLS_OPCODES.shareWithUi:
+            return {kind: "shareWithUi"};
+        case TOUCH_CONTROLS_OPCODES.stopSharingWithUi:
+            return {kind: "stopSharingWithUi"};
         default:
             throw new Error(`readTouchControlsCommand: ${reader.opcode} is not a touch controls opcode`);
     }

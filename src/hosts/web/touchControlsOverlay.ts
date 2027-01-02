@@ -50,6 +50,8 @@ const CAPTURE_PASSIVE: DomListenerOptions = {capture: true, passive: true};
 const CANCELABLE: DomListenerOptions = {passive: false};
 const SHOWN = true;
 const HIDDEN = false;
+const SHARES_WITH_UI: boolean = true;
+const HAS_THE_SCREEN: boolean = false;
 const PRESSED = true;
 const RELEASED = false;
 const PREVENT_SCROLL = {preventScroll: true} as const;
@@ -179,6 +181,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tiltUnusable = false;
     private tiltHelpShown = false;
     private concealed = false;
+    private sharesWithUi = HAS_THE_SCREEN;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
     private tiltHelp: E | undefined = undefined;
@@ -235,6 +238,12 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case "reveal":
                 this.reveal();
                 return;
+            case "shareWithUi":
+                this.shareWithUi(SHARES_WITH_UI);
+                return;
+            case "stopSharingWithUi":
+                this.shareWithUi(HAS_THE_SCREEN);
+                return;
         }
     }
 
@@ -248,6 +257,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     public removeLayout(): void {
         this.layout = undefined;
         this.concealed = false;
+        this.sharesWithUi = HAS_THE_SCREEN;
         this.refresh();
     }
 
@@ -260,6 +270,15 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     public reveal(): void {
         this.concealed = false;
         this.root?.classList.toggle(TOUCH_CONTROLS_CLASSES.concealed, HIDDEN);
+    }
+
+    private shareWithUi(sharesWithUi: boolean): void {
+        this.sharesWithUi = sharesWithUi;
+        if (this.root !== undefined) this.showReach(this.root);
+    }
+
+    private showReach(root: E): void {
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.wideReach, !this.sharesWithUi && sameReservedArea(this.reserved, NO_RESERVED_AREA));
     }
 
     public hideUntilTouch(): void {
@@ -457,6 +476,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         else this.placeBeside(root, layout, full);
         const overPicture = sameReservedArea(this.reserved, NO_RESERVED_AREA);
         root.classList.toggle(TOUCH_CONTROLS_CLASSES.tiltAboveStick, overPicture && layout.leftStick && !hasTrackLevers(layout));
+        this.showReach(root);
     }
 
     private fullArea(): TouchOverlayRect {
