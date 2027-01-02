@@ -99,11 +99,12 @@ describe("ProjectPanel listing", () => {
         expect([fixture.openedBlueprints, openedExternally, fixture.openedCode]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH, README_PATH], [SCRIPT_PATH]]);
     });
 
-    test("a file that the computer would run opens in the Code panel instead", async () => {
+    test("only files that every computer shows as text open outside, others that it might run open in the Code panel", async () => {
         const fixture = await opened(), openedExternally: string[] = [];
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
-        for (const path of ["tools/setup.bat", "tools/Setup.COMMAND", "tools/notes.txt"]) fixture.panel.activate(path, projectFileKind(path));
-        expect([fixture.openedCode, openedExternally]).toEqual([["tools/setup.bat", "tools/Setup.COMMAND"], ["tools/notes.txt"]]);
+        const mightRun = ["tools/setup.bat", "tools/Setup.COMMAND", "tools/build.js", "tools/play.py", "tools/page.html", "tools/run"], texts = ["tools/notes.txt", "scripts/coin.TS"];
+        for (const path of [...mightRun, ...texts]) fixture.panel.activate(path, projectFileKind(path));
+        expect([fixture.openedCode, openedExternally]).toEqual([mightRun, texts]);
     });
 
     test("an external editor that does not open is told, and the Code panel is offered instead", async () => {

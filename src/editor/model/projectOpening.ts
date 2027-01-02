@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import {errorText} from "../../engine/debugging/errorText";
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import {importAsepriteAnimation} from "./asepriteImport";
-import {isRunnableFile, isTextKind, opensInEditor, projectFileKind} from "./projectFiles";
+import {isTextKind, opensAsTextOutside, opensInEditor, projectFileKind} from "./projectFiles";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
@@ -18,7 +18,7 @@ export function openProjectFile(panel: ProjectPanelState, path: string, kind: Pr
     if (kind === "scene" || kind === "prefab") void workspace.scenes.open(path);
     else if (kind === "dataAsset") workspace.openDataAsset(path);
     else if (kind === "blueprint") panel.services.openBlueprint(path);
-    else if (isTextKind(kind) && (workspace.session.files.openExternally === undefined || isRunnableFile(path))) panel.services.openCode(path);
+    else if (isTextKind(kind) && (workspace.session.files.openExternally === undefined || !opensAsTextOutside(path))) panel.services.openCode(path);
     else void openProjectFileExternally(panel, path);
 }
 

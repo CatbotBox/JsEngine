@@ -220,15 +220,15 @@ export function sceneAndPrefabPaths(entries: readonly ProjectEntry[]): string[] 
 }
 
 const EDITOR_DOCUMENT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["scene", "prefab", "dataAsset", "blueprint", "code", "other"]);
-const RUNNABLE_FILE = /\.(?:app|bat|cmd|com|command|desktop|exe|hta|jar|lnk|msi|pif|ps1|reg|scr|sh|tool|vbs|workflow|wsf)$/i;
+const TEXT_OPENED_OUTSIDE = /\.(?:[cm]?tsx?|css|csv|frag|glsl|ini|json|jsonc|log|md|toml|txt|vert|wgsl|xml|ya?ml)$/i;
 const TEXT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["code", "other"]);
 
 export function opensInEditor(kind: ProjectFileKind): boolean {
     return EDITOR_DOCUMENT_KINDS.has(kind);
 }
 
-export function isRunnableFile(path: string): boolean {
-    return RUNNABLE_FILE.test(path);
+export function opensAsTextOutside(path: string): boolean {
+    return TEXT_OPENED_OUTSIDE.test(path);
 }
 
 export function isTextKind(kind: ProjectFileKind): boolean {
