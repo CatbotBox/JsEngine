@@ -10,6 +10,7 @@ export const PIXEL_RENDER_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
         .number("pixelsPerScreenUnitX")
         .number("fitWidthUnits")
         .number("fitHeightUnits")
+        .number("fitAreaSquareUnits")
         .category(ENGINE_COMPONENT_CATEGORIES.settings)
         .build(),
 };

@@ -20,8 +20,8 @@ bun run editor                                    # project editor
 bun run jsengine help                             # every command
 ```
 
-Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game), and `demo/libraryOnly` (using the
-engine without the editor or a project manifest).
+Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game), `demo/underworks` (an online world seen from
+above), and `demo/libraryOnly` (using the engine without the editor or a project manifest).
 
 Keys in `demo/2d`: arrows move the cross, WASD moves the camera, Space spawns a thousand fading pixels, H switches half-block
 cells, Enter switches rendering, Backspace switches the sprites, Tab shows the HUD, G logs the system order.
@@ -89,6 +89,20 @@ terminal has to be at least 160 columns by 45 rows.
 
 Over the internet no address is needed: `jsengine serve --prod` finds matches for the players of its web pages.
 [Serve games to friends](docs/guides/serve-to-friends.md#play-together) explains it.
+
+`demo/underworks` is one world for everybody and has no menu for joining yet. Start its server, and open its page with the server's
+address behind `?join=`:
+
+```sh
+bun run demo --project demo/underworks --target server                                         # listens on port 7795
+bun run jsengine build --target web --prod --project demo/underworks
+bun run jsengine serve --prod --no-build                                                       # serves the page
+open 'http://localhost:8080/underworks/?join=ws://localhost:7795'
+bun run test:network-load --game=underworks --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
+```
+
+Without `?join=` you walk through the cave alone. For other devices in your network, serve with `--lan` and write your computer's
+address in both places.
 
 ### Splash screen
 

@@ -25,6 +25,7 @@ function recordIn(data: unknown, place: string): Readonly<Record<string, unknown
 
 export const SAVED_TEXT: SavedShape<string> = {read: (data, place) => fitting(data, typeof data === "string", place, "a text"), write: unchanged};
 export const SAVED_FLAG: SavedShape<boolean> = {read: (data, place) => fitting(data, typeof data === "boolean", place, "true or false"), write: unchanged};
+export const SAVED_NUMBER: SavedShape<number> = {read: (data, place) => fitting(data, Number.isFinite(data), place, "a number"), write: unchanged};
 export const SAVED_AMOUNT: SavedShape<number> = {read: (data, place) => fitting(data, typeof data === "number" && data >= NOTHING, place, "a number from 0 up"), write: unchanged};
 export const SAVED_COUNT: SavedShape<number> = {read: (data, place) => fitting(data, Number.isInteger(data) && Number(data) >= NOTHING, place, "a whole number from 0 up"), write: unchanged};
 

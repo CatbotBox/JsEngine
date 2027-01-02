@@ -129,11 +129,10 @@ describe("the entity list in changes", () => {
     }
 
     test("an entity destroyed with the last use of its component set is followed", async () => {
-        const {entityManager, archetypes} = harnessed.world, rock = named("Rock");
+        const {entityManager} = harnessed.world, rock = named("Rock");
         entityManager.addComponent(rock, new PrefabInstance("prefabs/rock.prefab.json"));
         await followsTheWorld();
         entityManager.destroyEntity(rock);
-        expect(archetypes.prune() > 0).toBe(true);
         expect((await followsTheWorld()).removed).toEqual([rock]);
     });
 

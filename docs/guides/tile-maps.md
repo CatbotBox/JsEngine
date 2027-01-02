@@ -81,6 +81,18 @@ changes, so you can remember it.
 
 To change many tiles at once, pass them all to `change`. It returns what was there before, in the form `change` takes.
 
+## Walk along walls without physics
+
+`TileSlide` moves a circle over a map and keeps it out of solid tiles. It slides along walls and round corners, and a long step never
+jumps over a wall. It needs no body and no `TileCollider`, and the same walk always ends at the same place, so it suits a character
+that is predicted in an online game.
+
+```ts
+const {x, y} = slide.move(map, position.x, position.y, alongX, alongY, radiusUnits);
+```
+
+`isFree` says whether a circle fits somewhere, for example before you put a character there.
+
 ## Find a way over tiles
 
 Entities that find their own way can also walk over the empty ground around the tiles, up to 16 tiles and more from the outermost one.

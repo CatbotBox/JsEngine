@@ -1,0 +1,184 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UnderworksConfig",
+  "types": {
+    "WalkConfig": {
+      "unitsPerSecond": "number",
+      "bodyRadiusUnits": "number"
+    },
+    "NamesConfig": {
+      "first": [
+        "string"
+      ],
+      "second": [
+        "string"
+      ],
+      "pixelsPerUnit": "number",
+      "mostShown": "integer",
+      "fadeMs": "number",
+      "rgb": "rgb",
+      "ownRgb": "rgb",
+      "outlineRgb": "rgb"
+    },
+    "FollowConfig": {
+      "followMs": "number",
+      "jumpBeyondUnits": "number"
+    },
+    "JoiningConfig": {
+      "connecting": "string",
+      "lost": "string",
+      "refused": "string",
+      "outdated": "string",
+      "retryMs": "number"
+    }
+  },
+  "schema": {
+    "diggerPrefab": "asset<prefab>?",
+    "walk": "WalkConfig",
+    "suits": [
+      "asset<spriteAnimation>"
+    ],
+    "names": "NamesConfig",
+    "camera": "FollowConfig",
+    "joining": "JoiningConfig"
+  },
+  "fields": {
+    "diggerPrefab": {
+      "path": "prefabs/digger.prefab.json"
+    },
+    "walk": {
+      "unitsPerSecond": 20,
+      "bodyRadiusUnits": 1.25
+    },
+    "suits": [
+      {
+        "path": "sprites/digger1.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger2.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger3.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger4.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger5.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger6.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger7.spriteanim.json"
+      },
+      {
+        "path": "sprites/digger8.spriteanim.json"
+      }
+    ],
+    "names": {
+      "first": [
+        "Rusty",
+        "Brassy",
+        "Sooty",
+        "Dusty",
+        "Mossy",
+        "Foggy",
+        "Amber",
+        "Copper",
+        "Cobalt",
+        "Silver",
+        "Golden",
+        "Scarlet",
+        "Quiet",
+        "Loud",
+        "Lucky",
+        "Plucky",
+        "Nimble",
+        "Sturdy",
+        "Merry",
+        "Jolly",
+        "Sleepy",
+        "Hasty",
+        "Clever",
+        "Gentle",
+        "Brave",
+        "Bright",
+        "Curly",
+        "Fuzzy",
+        "Tiny",
+        "Giant",
+        "Swift",
+        "Steady",
+        "Wobbly",
+        "Zippy",
+        "Cosy",
+        "Misty",
+        "Stormy",
+        "Sunny",
+        "Frosty",
+        "Toasty"
+      ],
+      "second": [
+        "Bolt",
+        "Cog",
+        "Gear",
+        "Rivet",
+        "Piston",
+        "Valve",
+        "Crank",
+        "Lever",
+        "Spring",
+        "Anvil",
+        "Hammer",
+        "Wrench",
+        "Pulley",
+        "Lantern",
+        "Ladder",
+        "Kettle",
+        "Bucket",
+        "Barrel",
+        "Shovel",
+        "Pebble",
+        "Flint",
+        "Quartz",
+        "Marble",
+        "Badger",
+        "Mole",
+        "Beetle",
+        "Otter",
+        "Newt",
+        "Gecko",
+        "Magpie",
+        "Ferret",
+        "Weasel",
+        "Turnip",
+        "Radish",
+        "Muffin",
+        "Biscuit",
+        "Pickle",
+        "Teapot",
+        "Button",
+        "Thimble"
+      ],
+      "pixelsPerUnit": 12,
+      "mostShown": 12,
+      "fadeMs": 150,
+      "rgb": "#ffffff",
+      "ownRgb": "#ffe27a",
+      "outlineRgb": "#20141a"
+    },
+    "camera": {
+      "followMs": 120,
+      "jumpBeyondUnits": 40
+    },
+    "joining": {
+      "connecting": "Joining the others...",
+      "lost": "Connection lost. Trying again...",
+      "refused": "Nobody answers there. Trying again...",
+      "outdated": "This page is older than the game. Please reload it.",
+      "retryMs": 3000
+    }
+  }
+}

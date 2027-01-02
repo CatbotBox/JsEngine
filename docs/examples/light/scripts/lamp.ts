@@ -77,6 +77,10 @@ export class LampMovingSystem extends System {
 export class LampColorSystem extends System {
     private readonly _lamps = this.createEntityQuery([Lamp, PointLight, RenderMesh]);
 
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
     onUpdate(): void {
         this._lamps.stream({read: {light: PointLight}, write: {mesh: RenderMesh}})
             .forEach(({light, mesh}) => {

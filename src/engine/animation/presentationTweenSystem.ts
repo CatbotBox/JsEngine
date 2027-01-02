@@ -2,7 +2,7 @@ import type {Component} from "../core/component";
 import type {Entity} from "../core/entity";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {Unchanged} from "../core/entityQueryStream";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import type {System, SystemCtor} from "../core/system";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
@@ -22,7 +22,7 @@ interface TweenRow<Tween, Target> {
 
 export abstract class PresentationTweenSystem<Tween extends TweenComponent, Target extends Component> extends TweenSystem<Tween, Target> {
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

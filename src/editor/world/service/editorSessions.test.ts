@@ -385,7 +385,7 @@ describe("editor snapshots", () => {
         expect(resources.find(resource => resource.typeName === "FrameLoopSettings")?.fields.map(field => [field.key, field.kind])).toEqual([
             ["simulationTickRate", "number"], ["renderRate", "number"], ["matchDisplay", "boolean"], ["cpuRenderRateLimit", "number"], ["maxCatchUpTicks", "integer"],
         ]);
-        const fieldListed = new Set(["ParticleEffect", "TileSet", "InputMap", "GamepadLayouts", "TouchControls", "AudioMixer", "NetworkSettings", "FrameLoopSettings"]);
+        const fieldListed = new Set(["ParticleEffect", "TileSet", "InputMap", "GamepadLayouts", "TouchControls", "AudioMixer", "NetworkSettings", "PlayerSettings", "FrameLoopSettings"]);
         expect(resources.filter(resource => !fieldListed.has(resource.typeName))).toEqual([
             {typeName: "PhysicsSettings", category: "Physics", fields: [
                 {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverSubsteps", kind: "integer", options: {min: 1}},

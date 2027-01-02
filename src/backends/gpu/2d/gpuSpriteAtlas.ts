@@ -153,13 +153,13 @@ export class GpuSpriteAtlas {
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        for (const [image, entry] of this.entries) {
-            if (frame - entry.lastUsedFrame <= maxUnusedFrames) continue;
+        this.entries.forEach((entry, image) => {
+            if (frame - entry.lastUsedFrame <= maxUnusedFrames) return;
             this.entries.delete(image);
             const page = entry.page;
             page.release(entry);
             if (page.liveImages === EMPTY) this.destroyPage(page);
-        }
+        });
     }
 
     public dispose(): void {

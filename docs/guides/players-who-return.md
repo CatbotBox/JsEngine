@@ -140,13 +140,24 @@ whether picture 4 exists and the player may use it is for your game to check. `s
 ## Keep the players when the server restarts
 
 A `playerId` stays the same by itself. Only moved characters need more: without a place for the keys, a restarted server has forgotten the
-moves, and the old device has the character again. Give the server a store before players join:
+moves, and the old device has the character again. [A world that stays](saved-worlds.md) can keep the keys too. List `PLAYER_KEYS` in its
+collections, and tell the engine when the world is loaded:
 
 ```ts
-world.resources.insert(new PlayerKeyPlace(myStore));
+export const MINE = savedWorldFormat({game: "my-mine", collections: [PLAYERS, PLAYER_KEYS]});
 ```
 
-A `PlayerKeyStore` has `get(tag)` and `set(tag, record)`. Save its records together with the world.
+```ts
+public onUpdate(): void {
+    keepPlayerKeys(this.world, this.world.resources.get(SavedWorld));
+}
+```
+
+Each new player adds about 170 bytes there. The server keeps a hash of the key and the id, no address and no time. You may remove the
+record of a player who has never moved: they come back with the same id. Keep those with `hasMoved`, or an old device gets its character
+back.
+
+To keep the keys somewhere else, insert a `PlayerKeyPlace` with your own `PlayerKeyStore`, which has `get(tag)` and `set(tag, record)`.
 
 ## How safe it is
 

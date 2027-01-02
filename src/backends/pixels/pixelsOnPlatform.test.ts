@@ -172,6 +172,22 @@ describe("PixelRenderSystemGroup frames", () => {
         expect(screenUnitAndSizeAt(200, 120)).toEqual([8, 25, 7.5]);
     });
 
+    test("a view fitted to an area shows about as much of the world on a wide, an upright and a small screen", () => {
+        const presenter = presenterOf(1920, 1080), {camera, update, resources, screenSizeOf} = rendering(presenter);
+        resources.insert(Object.assign(new PixelRenderSettings(), {fitWidthUnits: 40, fitHeightUnits: 20, fitAreaSquareUnits: 3600}));
+        const entity = camera();
+        const screenUnitAndAreaAt = (widthPx: number, heightPx: number) => {
+            presenter.resize(widthPx, heightPx);
+            update();
+            const [columns, rows] = screenSizeOf(entity);
+            return [presenter.lastFrame!.pixelsPerScreenUnitX, Math.round(columns * rows * 2)];
+        };
+        expect(screenUnitAndAreaAt(1920, 1080)).toEqual([24, 3600]);
+        expect(screenUnitAndAreaAt(960, 540)).toEqual([12, 3600]);
+        expect(screenUnitAndAreaAt(1170, 2532)).toEqual([28, 3779]);
+        expect(screenUnitAndAreaAt(2532, 1170)).toEqual([28, 3779]);
+    });
+
     test("the camera is sized in screen units, fractional when the surface is, and follows resizes, a changed screen unit and a replaced camera", () => {
         const presenter = presenterOf(640, 384), {camera, update, resources, screenSizeOf, em} = rendering(presenter);
         const settings = resources.insert(new PixelRenderSettings());

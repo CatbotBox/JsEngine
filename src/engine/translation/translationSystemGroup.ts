@@ -1,6 +1,6 @@
 ﻿import {EntityCommandBufferSystem, SystemGroup} from "../core";
 import type {System, SystemCtor} from "../core";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {ParentTransform} from "./parent";
 
 const DEFAULT_MAX_CASCADE_ITERATIONS = 1000;
@@ -10,7 +10,7 @@ export class TranslationSystemGroup extends SystemGroup {
     private _parentQuery = this.createEntityQuery([ParentTransform])
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

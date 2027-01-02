@@ -1,5 +1,4 @@
 import {Input} from "../../src/engine/input";
-import type {InputMap} from "../../src/engine/input";
 import {
     ActionInput,
     CLOCK_CORRECTION_PER_TICK,
@@ -21,22 +20,17 @@ import {
     writeActionInputValue,
 } from "../../src/engine/network";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers, ReplicationLayout, SnapshotMessage} from "../../src/engine/network";
-import type {ComponentSchemaRegistry} from "../../src/engine/scene";
 import {MS_PER_SECOND, Random} from "../../src/engine/math";
-import {halfSizeUnitsOf, playerSpotSeed, POSITION_STEP_UNITS} from "./loadScenario";
+import type {LoadGameRules, LoadWalker} from "./loadGame";
 import type {LoadScenario} from "./loadScenario";
 import type {SeenTick} from "./loadMessages";
-import {WALK_ACTIONS} from "./loadWorld";
 import {SeenGhosts} from "./seenGhosts";
-import {spotIn} from "./spots";
 import {wallClockMs} from "./tickTimes";
-import {Walker} from "./walker";
 import type {WalkDirection} from "./walker";
 
 const ONE_SECTION = 1;
 const ONE_ENTRY = 1;
 const DATA_FRAME_KIND = 0;
-const FULL_VALUE = 1;
 const NO_VALUE = 0;
 const TICKS_BETWEEN_SHOWN_SAMPLES = 15;
 
@@ -54,15 +48,14 @@ export class BotRules {
     public readonly inputHash: number;
     public readonly ticksPerSnapshot: number;
     public readonly tickMs: number;
-    public readonly halfSizeUnits: number;
 
-    public constructor(registry: ComponentSchemaRegistry, inputMap: InputMap, scenario: LoadScenario) {
+    public constructor(public readonly game: LoadGameRules, scenario: LoadScenario) {
+        const {registry, inputMap, positionStepUnits} = game;
         this.order.bind(this.input, inputMap);
-        this.layout = replicationLayoutOf(registry, POSITION_STEP_UNITS);
+        this.layout = replicationLayoutOf(registry, positionStepUnits);
         this.inputHash = inputCommandLayoutOf(registry, inputMap).hash;
         this.tickMs = MS_PER_SECOND / scenario.ticksPerSecond;
         this.ticksPerSnapshot = ticksPerSnapshot(this.tickMs, scenario.snapshotsPerSecond);
-        this.halfSizeUnits = halfSizeUnitsOf(scenario.place);
     }
 }
 
@@ -98,7 +91,7 @@ export class Bot {
     private readonly seen: SeenGhosts;
     private readonly arrivalTimes: ArrivalTimes;
     private readonly startedAtMs = performance.now();
-    private walker: Walker | undefined;
+    private walker: LoadWalker | undefined;
     private connectionId = 0;
     private ticks = 0;
     private saidHello = false;
@@ -153,7 +146,7 @@ export class Bot {
         const {random, rules} = this;
         this.connectionId = connectionId;
         this.commands.reset(connectionId);
-        this.walker = new Walker(spotIn(rules.halfSizeUnits, playerSpotSeed(connectionId)), rules.halfSizeUnits, random);
+        this.walker = rules.game.walkerFor(connectionId, random);
     }
 
     private receive(snapshot: SnapshotMessage, arrivedAtMs: number): void {
@@ -162,7 +155,7 @@ export class Bot {
         const tick = reader.begin(snapshot.payload);
         clock.recordNewestServerTick(tick);
         if (this.watches) this.arrivals.push({tick, atMs: arrivedAtMs});
-        if (!this.watches && this.seen.ownGhostId !== undefined) return;
+        if (!this.watches && !this.rules.game.walksBySight && this.seen.ownGhostId !== undefined) return;
         this.seen.read(reader, this.connectionId);
         if (this.seen.ownGhostId !== undefined) this.joinedAfterMs ??= performance.now() - this.startedAtMs;
     }
@@ -172,19 +165,19 @@ export class Bot {
         clock.advanceClock(clock.newestServerTick - DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS * rules.ticksPerSnapshot, CLOCK_SNAP_THRESHOLD_SNAPSHOTS * rules.ticksPerSnapshot, CLOCK_CORRECTION_PER_TICK);
         if (this.watches && this.ticks++ % TICKS_BETWEEN_SHOWN_SAMPLES === 0) this.shown.push({tick: clock.clockTick, atMs: wallClockMs()});
         if (ownGhostId !== undefined) {
-            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND));
+            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND, this.seen.ownSpot));
             if (commands.isSendDue) this.send(ownGhostId, commands.predictedTick);
         }
         commands.advance(clock.newestServerTick, this.link.roundTripMs, rules.tickMs);
     }
 
     private steer({x, y}: WalkDirection): void {
-        const {input} = this.rules;
-        const press = (action: string, isPressed: boolean): void => void writeActionInputValue(this.actionInput, input.action(action), isPressed ? FULL_VALUE : NO_VALUE);
-        press(WALK_ACTIONS.left, x < 0);
-        press(WALK_ACTIONS.right, x > 0);
-        press(WALK_ACTIONS.up, y < 0);
-        press(WALK_ACTIONS.down, y > 0);
+        const {input, game: {walkActions}} = this.rules;
+        const push = (action: string, value: number): void => void writeActionInputValue(this.actionInput, input.action(action), Math.max(NO_VALUE, value));
+        push(walkActions.left, -x);
+        push(walkActions.right, x);
+        push(walkActions.up, -y);
+        push(walkActions.down, y);
     }
 
     private send(ownGhostId: number, tick: number): void {

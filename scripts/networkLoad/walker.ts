@@ -1,6 +1,7 @@
 import type {Random} from "../../src/engine/math";
 import {spotIn} from "./spots";
 import {WALK_UNITS_PER_SECOND, within} from "./loadScenario";
+import type {LoadWalker} from "./loadGame";
 import type {Spot} from "./loadScenario";
 
 const STROLL_UNITS = 25;
@@ -24,7 +25,7 @@ function directionAlong(distanceUnits: number): number {
     return Math.abs(distanceUnits) < ARRIVED_UNITS ? STILL : Math.sign(distanceUnits);
 }
 
-export class Walker {
+export class Walker implements LoadWalker {
     private x: number;
     private y: number;
     private goal: Spot;

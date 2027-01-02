@@ -1,6 +1,6 @@
 import {spawn} from "child_process";
 import type {ChildProcess} from "child_process";
-import {readFileSync} from "fs";
+import {readdirSync, readFileSync} from "fs";
 import {join, resolve} from "path";
 import {App, createSystems, NetworkRoles} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
@@ -14,7 +14,8 @@ import {bunExecutable, HAS_PROCESS_GROUPS, killProcessGroup, printedPort} from "
 import {expect, finishTest} from "../support/integrationReport";
 import {startProject} from "../support/playersProject/generated/game";
 import {WAVE} from "../support/playersProject/scripts/visitors";
-import {sleep, waitUntil} from "../support/waiting";
+import {inTemporaryFolder} from "../support/temporaryFolder";
+import {waitUntil} from "../support/waiting";
 
 const ROOT = resolve(__dirname, "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -34,6 +35,9 @@ const HOME = "203.0.113.7";
 const ELSEWHERE = "198.51.100.1";
 const PER_ADDRESS = 3;
 const PLACES = 6;
+const SAVED_AFTER_MS = 2500;
+const KEY_DIGITS = 32;
+const FOLDER_PREFIX = "jsengine-players-";
 
 interface Visitor {
     readonly id: number;
@@ -67,6 +71,7 @@ class PlayersServer {
     public async kill(): Promise<void> {
         const {child} = this;
         if (child === undefined) return;
+        this.child = undefined;
         const ended = new Promise<void>(done => child.on("exit", () => done()));
         killProcessGroup(child, "SIGKILL");
         await ended;
@@ -174,6 +179,30 @@ async function checkHalfOpen(): Promise<void> {
     await leaveAll();
 }
 
+async function checkSavedKeys(folder: string): Promise<void> {
+    const environment = {JSENGINE_SAVED_WORLD: folder};
+    await server.kill();
+    await server.start(0, environment);
+    const old = await playerWith(), phone = await playerWith();
+    await until(() => isConnected(old) && isConnected(phone) && server.visitors.length === 2);
+    const playerId = server.visitors[0].playerId;
+    askForMoveCode(old.world);
+    await until(() => playerKeyringOf(old.world).moveCode !== undefined);
+    moveCharacterHere(phone.world, playerKeyringOf(old.world).moveCode ?? "");
+    await until(() => old.client.rejectReason === NetworkRejectReason.PlayerMoved && isConnected(phone));
+    await until(() => false, SAVED_AFTER_MS);
+    const {port} = server;
+    await server.kill();
+    await server.start(port, environment);
+    expect(await until(() => isConnected(phone) && server.visitors.length === 1, START_MS) && server.visitors[0].playerId === playerId, "a moved character is still on the new device after the server was killed");
+    old.client.reconnect();
+    expect(await until(() => old.client.rejectReason === NetworkRejectReason.PlayerMoved && old.client.state === NetworkClientState.Disconnected), "and the old device stays out");
+    const keys = [old, phone].map(({browser}) => (JSON.parse(browser.texts.get("playerKey")!) as {data: {key: string}}).data.key), files = readdirSync(folder).filter(name => name.startsWith("world.")).map(name => readFileSync(join(folder, name), "latin1")).join("");
+    expect(files.includes(playerId) && keys.every(key => key.length === KEY_DIGITS && !files.includes(key)), "the world's file has the player id and no key");
+    await leaveAll();
+    await server.kill();
+}
+
 async function checkOrigins(): Promise<void> {
     await server.kill();
     await server.start(0, {JSENGINE_ALLOWED_ORIGINS: OWN_PAGE});
@@ -207,7 +236,7 @@ async function main(): Promise<void> {
     await server.start(0);
     try {
         for (const check of [checkPlayer, checkMove, checkAddresses, checkHalfOpen, checkWaiting, checkOrigins]) await check();
-        await sleep(0);
+        await inTemporaryFolder(FOLDER_PREFIX, checkSavedKeys);
     } finally {
         await server.kill();
     }

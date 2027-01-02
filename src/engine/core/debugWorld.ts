@@ -5,7 +5,7 @@ import {World} from "./world";
 import type {ResimulatedSystem, WorldOptions} from "./world";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {QuitSystemGroup} from "./quitSystemGroup";
-import {GcSystem} from "./gcSystem";
+import {BeforeTranslationSystemGroup} from "./beforeTranslationSystemGroup";
 import {InputSystem} from "../input/inputSystem";
 import type {RerunSystem} from "./rerunSystem";
 
@@ -61,7 +61,7 @@ export class DebugWorld extends World {
         super(options);
         this._rootSystemGroup.destroy();
         this._rootSystemGroup = this.createSystem(RootSystemGroup);
-        this.ensureSystemExists(GcSystem)
+        this.ensureSystemExists(BeforeTranslationSystemGroup)
         this.ensureSystemExists(InputSystem)
     }
 

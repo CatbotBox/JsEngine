@@ -1,5 +1,4 @@
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {HostCommands} from "../hostCommands/hostCommands";
@@ -92,7 +91,7 @@ export class TouchControlsSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     public onUpdate(): void {

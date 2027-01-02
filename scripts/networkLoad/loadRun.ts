@@ -9,6 +9,8 @@ const BOTS_SCRIPT = join(__dirname, "loadBots.ts");
 const BUN_FLAGS: readonly string[] = ["--no-orphans"];
 const SETTLE_MS = 4000;
 const END_SIGNAL = "SIGTERM";
+const KILL_SIGNAL = "SIGKILL";
+const LONGEST_END_MS = 5000;
 
 export interface LoadRunOptions {
     readonly botProcesses: number;
@@ -52,7 +54,9 @@ class LoadProcess {
 
     public async end(): Promise<void> {
         this.child.kill(END_SIGNAL);
+        const killing = setTimeout(() => this.child.kill(KILL_SIGNAL), LONGEST_END_MS);
         await this.child.exited;
+        clearTimeout(killing);
     }
 }
 
@@ -64,25 +68,43 @@ function partsOf(total: number, parts: number): number[] {
     return Array.from({length: parts}, (_, index) => Math.floor((total + index) / parts));
 }
 
+async function joinBots(scenario: LoadScenario, url: string, {botProcesses, watchers, joinsPerSecond}: LoadRunOptions, groups: LoadProcess[]): Promise<readonly BotsJoined[]> {
+    const usedProcesses = Math.min(botProcesses, scenario.players), watchersPerProcess = partsOf(Math.min(watchers, scenario.players), usedProcesses);
+    return await Promise.all(partsOf(scenario.players, usedProcesses).map((bots, index) => {
+        const group = new LoadProcess(BOTS_SCRIPT);
+        groups.push(group);
+        return group.ask({
+            kind: "startBots",
+            scenario,
+            url,
+            bots,
+            watchers: watchersPerProcess[index],
+            joinIntervalMs: usedProcesses * MS_PER_SECOND / joinsPerSecond,
+            seed: index,
+        }, "joined");
+    }));
+}
+
+export async function walkOnServer(scenario: LoadScenario, url: string, options: LoadRunOptions): Promise<readonly string[]> {
+    const groups: LoadProcess[] = [];
+    try {
+        const joins = await joinBots(scenario, url, options, groups);
+        console.log(`${joins.reduce((sum, {joinMs}) => sum + joinMs.length, 0)} of ${scenario.players} bots walk on ${url}`);
+        for (const group of groups) group.tell({kind: "measure"});
+        await Bun.sleep(options.measuredSeconds * MS_PER_SECOND);
+        const reports = await Promise.all(groups.map(group => group.ask({kind: "report"}, "botsReport")));
+        return reports.flatMap(({lostConnections}) => lostConnections);
+    } finally {
+        for (const group of groups) await group.end();
+    }
+}
+
 export async function runLoad(scenario: LoadScenario, options: LoadRunOptions): Promise<LoadResult> {
-    const {botProcesses, watchers, joinsPerSecond, measuredSeconds, settleMs = SETTLE_MS, profileFolderOrNone} = options;
+    const {measuredSeconds, settleMs = SETTLE_MS, profileFolderOrNone} = options;
     const server = new LoadProcess(SERVER_SCRIPT, profileFlags(profileFolderOrNone, scenario)), groups: LoadProcess[] = [];
     try {
         const {port}: ServerListening = await server.ask({kind: "startServer", scenario}, "listening");
-        const usedProcesses = Math.min(botProcesses, scenario.players), watchersPerProcess = partsOf(Math.min(watchers, scenario.players), usedProcesses);
-        const joins: BotsJoined[] = await Promise.all(partsOf(scenario.players, usedProcesses).map((bots, index) => {
-            const group = new LoadProcess(BOTS_SCRIPT);
-            groups.push(group);
-            return group.ask({
-                kind: "startBots",
-                scenario,
-                url: `ws://127.0.0.1:${port}`,
-                bots,
-                watchers: watchersPerProcess[index],
-                joinIntervalMs: usedProcesses * MS_PER_SECOND / joinsPerSecond,
-                seed: index,
-            }, "joined");
-        }));
+        const joins = await joinBots(scenario, `ws://127.0.0.1:${port}`, options, groups);
         await Bun.sleep(settleMs);
         for (const measured of [server, ...groups]) measured.tell({kind: "measure"});
         await Bun.sleep(measuredSeconds * MS_PER_SECOND);

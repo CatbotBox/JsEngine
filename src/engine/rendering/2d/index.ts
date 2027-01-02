@@ -1,6 +1,8 @@
 export {Sprite} from "./sprite";
 export {DEFAULT_PIXELS_PER_UNIT} from "./pixelsPerUnit";
 export {SpriteImage} from "./spriteImage";
+export {pixelTextImage} from "./pixelTextImage";
+export type {PixelTextLook} from "./pixelTextImage";
 export {
     isSpriteImageSidecarFile,
     parseSpriteImageSidecar,

@@ -352,7 +352,7 @@ describe("SceneManager membership in saved worlds", () => {
     });
 });
 
-describe("SceneManager activation and archetypes", () => {
+describe("SceneManager activation", () => {
     test("a scene activated on command-buffer playback exists disabled until the next playback, and authored-disabled entities stay disabled", () => {
         const {world, scenes} = setup();
         const document = familyOf("late");
@@ -364,16 +364,5 @@ describe("SceneManager activation and archetypes", () => {
         commandBufferOf(world).playback(entityManager);
         expect(loaded.entities.map(entity => entityManager.isEnabled(entity))).toEqual([true, true, false]);
         expect(scenes.sceneOf(loaded.entities[1])).toBe(loaded.handle);
-    });
-
-    test("a load prunes the archetypes it created and emptied, and keeps empty archetypes that existed before", () => {
-        const {world, scenes} = setup();
-        const before = persistentEntity(world, "before");
-        world.entityManager.destroyEntity(before);
-        const emptyBefore = [...world.archetypes.values()].filter(archetype => archetype.entityCountIncludingDisabled === 0 && archetype.componentTypes.length > 0);
-        expect(emptyBefore.length).toBeGreaterThan(0);
-        scenes.loadDocument(familyOf("tidy"));
-        const empty = [...world.archetypes.values()].filter(archetype => archetype.entityCountIncludingDisabled === 0 && archetype.componentTypes.length > 0);
-        expect(empty).toEqual(emptyBefore);
     });
 });

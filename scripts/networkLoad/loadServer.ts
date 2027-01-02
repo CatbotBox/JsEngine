@@ -1,12 +1,10 @@
 import {App} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {NetworkServer, NetworkStats} from "../../src/engine/network";
-import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {startGameServer} from "../../src/hosts/server";
-import {nodePlatform} from "../../src/hosts/terminal";
+import {loadGameOf} from "./loadGames";
 import {onRequest, tellParent} from "./loadMessages";
 import type {LoadScenario} from "./loadScenario";
-import {loadWorldFiles, startLoadWorld} from "./loadWorld";
 import {TickTimes} from "./tickTimes";
 
 const LOOPBACK_HOSTNAME = "127.0.0.1";
@@ -29,16 +27,18 @@ function inputsOf(server: NetworkServer): Inputs {
 }
 
 class LoadServer {
-    private readonly world: World = new App({platform: {...nodePlatform(), files: new MemoryPlatform({files: loadWorldFiles()}).files}}).createWorld();
+    private world!: World;
     private measuredFromMs = 0;
     private processorFromMs = 0;
     private inputsFrom: Inputs = {received: 0, late: 0};
 
     public async start(scenario: LoadScenario): Promise<void> {
+        const game = await loadGameOf(scenario.game);
+        this.world = new App({platform: game.platform()}).createWorld();
         this.world.onStopped.add(({error}) => {
             if (error !== undefined) console.error("the server's world stopped", error);
         });
-        const {port} = await startGameServer(this.world, ANY_FREE_PORT, async world => startLoadWorld(world, scenario), LOOPBACK_HOSTNAME);
+        const {port} = await startGameServer(this.world, ANY_FREE_PORT, world => game.startServer(world, scenario), LOOPBACK_HOSTNAME);
         tellParent({kind: "listening", port});
     }
 

@@ -1,6 +1,4 @@
 import {System} from "../core/system";
-import type {SystemCtor} from "../core/system";
-import {GcSystem} from "../core/gcSystem";
 import {Input} from "./input";
 import {InputMap} from "./inputMap";
 
@@ -9,10 +7,6 @@ const NO_LINGER_MS = 0;
 
 export class InputSystem extends System {
     private _lingerLeftMs = NO_LINGER_MS;
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [GcSystem];
-    }
 
     protected onCreate(): void {
         this.world.resources.getOrCreate(Input).onEnqueued(() => this.world.wake());

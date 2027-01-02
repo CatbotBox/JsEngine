@@ -22,7 +22,7 @@ import {AudioSource, NO_AUDIO_REQUEST, PLAY_AUDIO_REQUEST, STOP_AUDIO_REQUEST} f
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 
@@ -80,7 +80,7 @@ export class AudioSystem extends System {
     private _commandBuffer: EntityCommandBuffer | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

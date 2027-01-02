@@ -95,6 +95,16 @@ hostWindow.requestOrientation("portrait");
 
 There is no setting for the player: the game decides.
 
+## Show as much of the world as on a desktop
+
+`PixelRenderSettings` in a scene says how much of a 2D world the screen shows. With `fitWidthUnits` and `fitHeightUnits`, that part is
+always in view. A screen of another shape then shows more than that, an upright phone much more. With `fitAreaSquareUnits`, every screen
+shows about the same area: a wide one more to the sides, an upright one more above and below. That is fair in a game against others.
+
+```json
+"PixelRenderSettings": {"fitAreaSquareUnits": 3600}
+```
+
 ## Keep clear of the notch
 
 The picture fills the whole screen, also under the notch, the round corners and the home bar. Your user interface stays clear of

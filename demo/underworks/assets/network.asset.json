@@ -1,0 +1,19 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "NetworkSettings",
+  "fields": {
+    "maxMessageBytes": 65536,
+    "maxClientBytesPerSecond": 8192,
+    "maxClientMessagesPerSecond": 120,
+    "pingIntervalMs": 1000,
+    "timeoutMs": 10000,
+    "snapshotsPerSecond": 20,
+    "interpolationDelaySnapshots": 2,
+    "positionQuantizeStep": 0.015625,
+    "relevancyRadiusUnits": 96,
+    "snapshotBudgetBytes": 0,
+    "correctionSmoothingMs": 100,
+    "correctionSnapDistanceUnits": 10
+  }
+}
