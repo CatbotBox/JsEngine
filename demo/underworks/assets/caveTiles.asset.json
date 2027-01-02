@@ -18,6 +18,7 @@
         "edges": true,
         "solid": true,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -29,6 +30,7 @@
         "edges": true,
         "solid": true,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -40,6 +42,7 @@
         "edges": false,
         "solid": true,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -51,6 +54,7 @@
         "edges": false,
         "solid": false,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -62,6 +66,7 @@
         "edges": false,
         "solid": false,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -73,6 +78,7 @@
         "edges": false,
         "solid": false,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -84,6 +90,7 @@
         "edges": false,
         "solid": false,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -95,6 +102,7 @@
         "edges": false,
         "solid": false,
         "walkCost": 1,
+        "clearsTo": "",
         "numbers": []
       },
       {
@@ -106,8 +114,8 @@
         "edges": true,
         "solid": true,
         "walkCost": 1,
-        "numbers": [],
-        "clearsTo": "pebbleFloor"
+        "clearsTo": "pebbleFloor",
+        "numbers": []
       }
     ]
   }

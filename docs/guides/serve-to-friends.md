@@ -210,3 +210,16 @@ Build it and leave out the build of the others:
 bun run jsengine build --target web --prod --project ../my-game
 bun run jsengine serve --prod --no-build
 ```
+
+### Keep secrets out of the project
+
+Everybody who opens your game can download its scenes, prefabs, data assets and pictures, also the ones no page ever shows. A game server
+that the site starts for a match reads the same files from the same public folder, so a file "only for the server" isn't one. Don't put
+passwords, keys, answers or hidden places into them.
+
+There is one exception. The tiles of a map with the component `NetworkTileMap` are left out of the public files, and only the server gets
+them, in a folder beside its script. The rest of that scene is public, such as the objects that stand on the map. In a desktop app that
+can host the game, the server's files are in the app, where its owner can read them.
+
+What a player may not know has to be made by the server while it runs, or come from a place outside the project, such as a
+[saved world](saved-worlds.md) or an environment variable. Your scripts are public too. Send a player only what they may see.
