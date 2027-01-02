@@ -36,11 +36,13 @@ export class ItemKind {
 export class ItemTexts {
     public notHere = "That isn't there any more.";
     public notEnough = "You don't have {items}.";
+    public fewerThere = "There aren't that many there any more.";
     public noRoom = "There is no room for {items}.";
     public tooHeavy = "{items} would be too heavy.";
     public doesNotFit = "{items} can't go in there.";
     public notAllowed = "You can't use that.";
     public cannotDrop = "You can't drop that here.";
+    public tooManyOpen = "You can't look into more at once.";
 }
 
 export class ItemKinds extends Resource {

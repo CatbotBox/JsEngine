@@ -46,7 +46,7 @@ describe("items in containers", () => {
             items.make(bag, {kind: "pipe", count: 1}), items.move({from: bag, place: 2, to: chest}), items.move({from: bag, place: 1, to: chest, count: 6}), items.move({from: chest, place: 0, to: bag}),
             items.move({from: bag, place: 0, to: chest, toPlace: 7}), items.useUp(bag, {kind: "scrap", count: 26}), items.move({from: bag, place: 1, to: bag, toPlace: 2, count: 1}),
         ];
-        expect(refusals.map(refusal => refusal?.text)).toEqual(["There is no room for a pipe.", "A pick can't go in there.", "You don't have 6 pieces of scrap.", "That isn't there any more.", "There is no room for 20 pieces of scrap.", "You don't have 26 pieces of scrap.", "There is no room for a piece of scrap."]);
+        expect(refusals.map(refusal => refusal?.text)).toEqual(["There is no room for a pipe.", "A pick can't go in there.", "There aren't that many there any more.", "That isn't there any more.", "There is no room for 20 pieces of scrap.", "You don't have 26 pieces of scrap.", "There is no room for a piece of scrap."]);
         expect([contentOf(bag), contentOf(chest)]).toEqual(["20 scrap, 5 scrap, 1 pick/3", "-, -"]);
         expect([items.move({from: bag, place: 0, to: chest, count: 8}), items.move({from: bag, place: 1, to: chest, toPlace: 0, count: 5})]).toEqual([undefined, undefined]);
         expect([contentOf(bag), contentOf(chest)]).toEqual(["12 scrap, -, 1 pick/3", "13 scrap, -"]);
@@ -106,7 +106,7 @@ describe("items in containers", () => {
         expect(() => items.move({from: container(), place: 0, to: bag})).toThrow("is not open");
         expect(() => items.make(bag, {kind: "sword", count: 1})).toThrow("There is no item kind \"sword\"");
         for (const count of [0, -1, 1.5, Number.NaN]) expect(() => items.make(bag, {kind: "gem", count})).toThrow("can't be made");
-        for (const count of [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(items.move({from: bag, place: 0, to: bag, toPlace: 1, count})?.reason).toBe("notEnough");
+        for (const count of [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(items.move({from: bag, place: 0, to: bag, toPlace: 1, count})?.reason).toBe("fewerThere");
     });
 
     test("are worn in places with names, each for what fits, and say what they give", () => {

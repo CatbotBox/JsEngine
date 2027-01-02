@@ -1,80 +1,21 @@
 import {describe, expect, test} from "../testing/harness";
 import {createSystems, NetworkRoles} from "../core";
-import type {Entity} from "../core";
 import {GhostOwner} from "../network/ghostOwner";
 import {NetworkClientState} from "../network/networkClient";
-import {NetworkId} from "../network/networkId";
 import {NetworkMessageKind} from "../network/networkMessages";
 import {capturedConsole, consoleMessagesDuring} from "../testing/consoleCapture";
-import {ownedGhostsIn} from "../testing/inputCommandRig";
-import {itemKindsForTests} from "../testing/itemKindsForTests";
-import {PlayerRig} from "../testing/playerRig";
+import {ItemRig, ownShip, seen} from "../testing/itemRig";
 import type {RigPlayer} from "../testing/playerRig";
-import {DRONE_PREFAB_PATH} from "../testing/replicationPrefabs";
-import {spawnPrefab} from "../testing/replicationRig";
 import {ItemContainer, WornItems} from "./itemContainer";
-import {ItemAnswers, ITEM_REQUEST, askToDropItems, askToMoveItems, ItemPart} from "./itemRequests";
-import {Items, openItems} from "./items";
-import {ITEM_SYSTEMS, ItemCheckSystem} from "./itemSystems";
+import {ItemAnswers} from "./itemAnswers";
+import {ItemPart} from "./itemPart";
+import {ITEM_REQUEST, askToDropItems, askToMoveItems} from "./itemRequests";
+import {ItemCheckSystem} from "./itemSystems";
 import {ShownItem, ShownWornItems} from "./shownItem";
 
 const JOIN_TICKS = 40;
 const ANSWER_TICKS = 20;
 const TRIES = 300;
-
-class ItemRig {
-    public readonly rig = new PlayerRig(settings => settings.mostRejoinTries = 2);
-    public readonly items: Items;
-    public readonly chest: Entity;
-
-    public constructor() {
-        const {world} = this.rig.server;
-        world.resources.insert(itemKindsForTests());
-        this.items = openItems(world);
-        createSystems(world, ITEM_SYSTEMS, NetworkRoles.Server);
-        this.chest = this.spawnContainer("chest", 2);
-    }
-
-    public async player(): Promise<RigPlayer> {
-        const player = await this.rig.player();
-        player.world.resources.insert(itemKindsForTests());
-        createSystems(player.world, ITEM_SYSTEMS, NetworkRoles.Client);
-        await this.rig.run(JOIN_TICKS);
-        const id = player.client.connectionId, ship = this.shipOf(id), bag = this.rig.server.world.entityManager.addComponent(ship, Object.assign(new ItemContainer(), {size: 3})) as ItemContainer;
-        this.items.open(this.bagOf(id) ?? bag, `bag/${id}`);
-        await this.rig.run(ANSWER_TICKS);
-        return player;
-    }
-
-    public shipOf(connectionId: number): Entity {
-        return ownedGhostsIn(this.rig.server.world).find(({ownerId}) => ownerId === connectionId)!.entity;
-    }
-
-    public bagOf(connectionId: number): ItemContainer {
-        return this.containerOn(this.shipOf(connectionId));
-    }
-
-    public containerOn(entity: Entity): ItemContainer {
-        return this.rig.server.world.entityManager.getComponent<ItemContainer>(entity, ItemContainer)!;
-    }
-
-    public spawnContainer(key: string, size: number): Entity {
-        const {world} = this.rig.server, {root} = spawnPrefab(world, DRONE_PREFAB_PATH);
-        world.step();
-        world.entityManager.addComponents(root, [Object.assign(new ItemContainer(), {size}), new ShownItem()]);
-        this.items.open(this.containerOn(root), key);
-        return root;
-    }
-}
-
-function seen({world}: RigPlayer, entityOnServer: Entity, {rig}: ItemRig): Entity {
-    const id = rig.server.world.entityManager.getComponent<NetworkId>(entityOnServer, NetworkId)!.id;
-    return [...world.entities()].find(entity => world.entityManager.getComponent<NetworkId>(entity, NetworkId)?.id === id)!;
-}
-
-function ownShip({world, client}: RigPlayer): Entity {
-    return ownedGhostsIn(world).find(({ownerId}) => ownerId === client.connectionId)!.entity;
-}
 
 function shownBag(player: RigPlayer): string {
     const places = player.world.entityManager.getComponent<ItemContainer>(ownShip(player), ItemContainer)?.places;
@@ -161,7 +102,7 @@ describe("a player who asks for a step", () => {
         items.mayUse = () => undefined;
         const ids = [0, 1, 2, 3, 99, 2 ** 40].map(id => id);
         for (let i = 0; i < TRIES; i++) {
-            client.send(ITEM_REQUEST, {request: random(9), step: random(2) === 0 ? "move" : "drop", from: ids[random(6)], fromPart: random(3) === 0 ? "worn" : undefined, toPart: random(3) === 0 ? "bag" : undefined, place: random(5), to: random(3) === 0 ? undefined : ids[random(6)], toPlace: random(3) === 0 ? undefined : random(5), count: random(2) === 0 ? undefined : random(40)});
+            client.send(ITEM_REQUEST, {request: random(9), step: random(2) === 0 ? "move" : "drop", from: ids[random(6)], fromPart: random(3) === 0 ? "worn" : undefined, toPart: random(3) === 0 ? "bag" : undefined, place: random(5), to: random(3) === 0 ? undefined : ids[random(6)], toPlace: random(3) === 0 ? undefined : random(5), count: random(2) === 0 ? undefined : random(40), seen: undefined});
             await rig.rig.run(7);
         }
         expect([items.differences(), items.madeAndUsed("scrap"), items.changedFromOutside(), client.state]).toEqual([[], {made: 30, used: 0}, [], NetworkClientState.Connected]);
