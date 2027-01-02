@@ -125,10 +125,11 @@ describe("NetworkClient", () => {
 
     test("a refused connection ends Disconnected with Refused, and the client can connect again", () => {
         const sessions = new NetworkSessions();
-        const {client} = sessions.clientWorld();
-        client.connect(memoryNetworkUrl(UNUSED_PORT));
+        const {client} = sessions.clientWorld(), unusedUrl = memoryNetworkUrl(UNUSED_PORT);
+        expect(client.latestUrlOrNone).toBe(undefined);
+        client.connect(unusedUrl);
         sessions.run(HANDSHAKE_MS);
-        expect([client.state, client.closeReason]).toEqual([NetworkClientState.Disconnected, NetworkCloseReason.Refused]);
+        expect([client.state, client.closeReason, client.latestUrlOrNone]).toEqual([NetworkClientState.Disconnected, NetworkCloseReason.Refused, unusedUrl]);
         client.connect(sessions.serverWorld().url);
         sessions.run(HANDSHAKE_MS);
         expect([client.state, client.closeReason, client.connectionId]).toEqual([NetworkClientState.Connected, undefined, FIRST_ID]);

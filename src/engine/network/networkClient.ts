@@ -55,6 +55,7 @@ export class NetworkClient extends Resource {
     private _rejectReason: NetworkRejectReason | undefined;
     private _closeDetail = NO_DETAIL;
     private requestedUrl: string | undefined;
+    private _latestUrl: string | undefined;
     private disconnectRequested = false;
     private link: NetworkLink | undefined;
     private entity: Entity = NULL_ENTITY;
@@ -90,6 +91,10 @@ export class NetworkClient extends Resource {
 
     public get closeDetail(): string {
         return this._closeDetail;
+    }
+
+    public get latestUrlOrNone(): string | undefined {
+        return this._latestUrl;
     }
 
     public get replicationLayout(): ReplicationLayout {
@@ -132,7 +137,7 @@ export class NetworkClient extends Resource {
         this._closeReason = undefined;
         this._rejectReason = undefined;
         this._closeDetail = NO_DETAIL;
-        this.requestedUrl = url;
+        this.requestedUrl = this._latestUrl = url;
         this.disconnectRequested = false;
     }
 
