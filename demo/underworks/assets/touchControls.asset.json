@@ -10,7 +10,7 @@
     "leftStickLabel": "WALK",
     "rightStickLabel": "",
     "buttons": [],
-    "opacity": 0.9,
+    "opacity": 0.6,
     "gyroMode": "Off",
     "gyroFullTiltDegrees": 25,
     "gyroDeadzoneDegrees": 3,
