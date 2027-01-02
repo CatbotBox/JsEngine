@@ -26,6 +26,7 @@ Tick **SharedArrayBuffer support** as well: the game then uses several processor
 
 **GitHub Pages**: unpack the zip, put the files into a repository and turn on Pages in its settings. Add them with
 `git add --all`. The zip has files and folders that start with a dot, and your computer may hide them. The game needs them.
+A player's first visit may run on one processor core. Later visits use several.
 
 **Cloudflare Pages and Netlify**: unpack the zip and upload the folder. They read its file `_headers`, which turns on the use of
 several processor cores from the first visit.

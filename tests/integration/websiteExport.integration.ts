@@ -43,6 +43,7 @@ const GAMES: readonly Game[] = [
     {name: "marble", folder: "demo/marble", holdsStill: false, keys: [DOWN, ENTER]},
 ];
 const BACKENDS_WITH_HEADERS: readonly RenderBackendKind[] = ["pixels"];
+const FIRST_VISIT = 1, MOST_VISITS_WITHOUT_HEADERS = 5;
 const HOSTILE = "hostile";
 const SCORE_SCRIPT = "scripts/scoreText.ts";
 const NORMAL = "normal", EXPORTED = "exported", FRAMED = "framed";
@@ -119,19 +120,27 @@ async function gameStarted(browser: Chromium, backend: RenderBackendKind): Promi
     return await browser.evaluate<boolean>(`document.documentElement.dataset.renderBackend === ${JSON.stringify(backend)} && document.querySelector("#status.error") === null`);
 }
 
-async function playedAt(browser: Chromium, editor: EditorPage, game: Game, address: string, backend: RenderBackendKind): Promise<string> {
-    browser.errors.splice(0);
-    await browser.open(`${address}?backend=${backend}`);
-    await sleep(GAME_START_MS);
+async function visitsUntilIsolated(browser: Chromium, address: string, mostVisits: number): Promise<number | undefined> {
+    for (let visit = FIRST_VISIT; visit <= mostVisits; visit++) {
+        browser.errors.splice(0);
+        await browser.open(address);
+        await sleep(GAME_START_MS);
+        if (await browser.evaluate<boolean>("crossOriginIsolated")) return visit;
+    }
+    return undefined;
+}
+
+async function playedAt(browser: Chromium, editor: EditorPage, game: Game, address: string, backend: RenderBackendKind, mostVisits: number): Promise<string> {
+    const visits = await visitsUntilIsolated(browser, `${address}?backend=${backend}`, mostVisits);
     expect(await editor.until(() => gameStarted(browser, backend)), `${address}: ${game.name} starts on ${backend}`);
-    expect(await editor.until(() => browser.evaluate<boolean>("crossOriginIsolated")), `${address}: the page is isolated, so the game can share memory`);
+    expect(visits !== undefined, `${address}: the page is isolated, so the game can share memory, on visit ${visits ?? `${mostVisits} or later`}`);
     return game.holdsStill ? await editor.stillPicture(WHOLE_PAGE) : await browser.picture(WHOLE_PAGE);
 }
 
-async function checkPlays(browser: Chromium, editor: EditorPage, game: Game, host: PlainWebHost, backends: readonly RenderBackendKind[]): Promise<void> {
+async function checkPlays(browser: Chromium, editor: EditorPage, game: Game, host: PlainWebHost, backends: readonly RenderBackendKind[], mostVisits: number): Promise<void> {
     for (const backend of backends) {
-        const expected = await playedAt(browser, editor, game, `${host.address}/${NORMAL}/${game.name}/`, backend);
-        const shown = await playedAt(browser, editor, game, `${host.address}/${EXPORTED}/${game.name}/`, backend);
+        const expected = await playedAt(browser, editor, game, `${host.address}/${NORMAL}/${game.name}/`, backend, mostVisits);
+        const shown = await playedAt(browser, editor, game, `${host.address}/${EXPORTED}/${game.name}/`, backend, mostVisits);
         if (game.holdsStill) expect(shown === expected, `${game.name} on ${backend}: the first picture is the one of the normal build`);
         await browser.click(WHOLE_PAGE.width / 2, WHOLE_PAGE.height / 2);
         for (const key of game.keys) await browser.press(key, WALK_MS);
@@ -223,7 +232,7 @@ async function main(): Promise<void> {
             await attempt(checkErrorsNameTheirPlace(editor));
             await attempt(checkHostileListing(browser, editor, sites));
             for (const host of [withoutHeaders, withHeaders]) {
-                for (const game of GAMES) await attempt(checkPlays(browser, editor, game, host, host === withoutHeaders ? backends : BACKENDS_WITH_HEADERS));
+                for (const game of GAMES) await attempt(checkPlays(browser, editor, game, host, host === withoutHeaders ? backends : BACKENDS_WITH_HEADERS, host === withoutHeaders ? MOST_VISITS_WITHOUT_HEADERS : FIRST_VISIT));
                 const missing = host.missing.filter(path => path.startsWith(`/${EXPORTED}/`) && !path.includes(ONLINE_QUESTION));
                 expect(missing.length === 0, `no file of a website is missing${missing.length === 0 ? "" : `, except ${missing.join(", ")}`}`);
             }
