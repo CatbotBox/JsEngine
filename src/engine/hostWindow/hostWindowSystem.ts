@@ -1,7 +1,6 @@
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {Input} from "../input/input";
 import {InputSystem} from "../input/inputSystem";
@@ -15,7 +14,7 @@ export class HostWindowSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

@@ -28,7 +28,6 @@ import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {InputCommandSendSystem} from "../network/inputCommandSendSystem";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "../network/predictionCorrectionSystems";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 import {PredictedMotionSystem} from "../network/predictedMotionSystem";
@@ -211,7 +210,7 @@ export class AdvanceLog extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

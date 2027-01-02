@@ -25,7 +25,7 @@ import {NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 import {ticksPerSnapshotOf} from "./snapshotCadence";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 
@@ -57,7 +57,7 @@ export class GhostSendSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

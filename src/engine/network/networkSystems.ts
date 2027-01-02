@@ -25,7 +25,6 @@ import {PredictedSimulationGroup} from "./predictedSimulationGroup";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {InputSystem} from "../input/inputSystem";
-import {GcSystem} from "../core/gcSystem";
 
 const NO_SCENE_PATH = "";
 const NOT_RESTRICTED = -1;
@@ -48,7 +47,7 @@ export class NetworkServerSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup, GcSystem];
+        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {
@@ -77,7 +76,7 @@ export class NetworkClientSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup, GcSystem];
+        return [GhostReceiveSystem, GhostInterpolationSystem, InputCommandApplySystem, ActionInputSystem, BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

@@ -29,11 +29,6 @@ export interface ArchetypeVisits {
     readonly changedBlocks: ArchetypeVisit;
 }
 
-interface StreamedArchetype {
-    readonly archetype: EntityArchetype<AnyCT>;
-    readonly visitsOrNoneIfIncomplete: ArchetypeVisits | undefined;
-}
-
 const NO_COMPONENTS: CompMap = {};
 const NOTHING_IGNORED: readonly TokenOrCtor[] = [];
 
@@ -69,7 +64,7 @@ export class StreamColumns {
     private readonly writes: ComponentList;
     private readonly optionals: ComponentList;
     private readonly ignored: ReadonlySet<AnyCT>;
-    private readonly streamed: StreamedArchetype[] = [];
+    private readonly visits: (ArchetypeVisits | null)[] = [];
 
     public constructor(components: StreamedComponents, private readonly ignoredChanges: readonly TokenOrCtor[] = NOTHING_IGNORED) {
         this.reads = new ComponentList(components.read);
@@ -94,25 +89,19 @@ export class StreamColumns {
         return this.reads.lists(components.read) && this.writes.lists(components.write) && this.optionals.lists(components.optional) && sameTypes(this.ignoredChanges, ignoredChanges);
     }
 
-    public visitsOf(archetype: EntityArchetype<AnyCT>, position: number): ArchetypeVisits | undefined {
-        let streamed = this.streamed[position];
-        if (streamed === undefined || streamed.archetype !== archetype) {
-            this.streamed[position] = streamed = {archetype, visitsOrNoneIfIncomplete: this.visitsIn(archetype)};
-        }
-        return streamed.visitsOrNoneIfIncomplete;
+    public visitsOrNullIfIncomplete(archetype: EntityArchetype<AnyCT>, position: number): ArchetypeVisits | null {
+        let visits = this.visits[position];
+        if (visits === undefined) this.visits[position] = visits = this.visitsIn(archetype);
+        return visits;
     }
 
-    public forgetArchetypeAt(position: number): void {
-        this.streamed.splice(position, 1);
-    }
-
-    private visitsIn(archetype: EntityArchetype<AnyCT>): ArchetypeVisits | undefined {
+    private visitsIn(archetype: EntityArchetype<AnyCT>): ArchetypeVisits | null {
         const columns = this.columnsIn(archetype);
-        if (columns === undefined) return undefined;
+        if (columns === null) return null;
         return {everyBlock: {columns, visitEveryBlock: true}, changedBlocks: {columns, visitEveryBlock: false}};
     }
 
-    private columnsIn(archetype: EntityArchetype<AnyCT>): ArchetypeColumns | undefined {
+    private columnsIn(archetype: EntityArchetype<AnyCT>): ArchetypeColumns | null {
         const read: Store[] = [], write: Store[] = [], watched: Store[] = [];
         const collect = (tokens: readonly AnyCT[], stores: Store[]): boolean => tokens.every(token => {
             const store = archetype.getColumn(token);
@@ -121,7 +110,7 @@ export class StreamColumns {
             if (!this.ignored.has(token)) watched.push(store);
             return true;
         });
-        if (!collect(this.reads.tokens, read) || !collect(this.writes.tokens, write)) return undefined;
+        if (!collect(this.reads.tokens, read) || !collect(this.writes.tokens, write)) return null;
         const optional = this.optionals.tokens.map(token => {
             const store = archetype.getColumn(token);
             if (store !== undefined && !this.ignored.has(token)) watched.push(store);

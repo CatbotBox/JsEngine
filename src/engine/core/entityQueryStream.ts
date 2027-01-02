@@ -46,8 +46,8 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
         for (let position = 0; position < arches.length; position++) {
             const arch = arches[position];
             if (arch.entityCountIncludingDisabled === NO_ENTITIES) continue;
-            const archetypeVisits = this.columns.visitsOf(arch, position);
-            if (archetypeVisits === undefined) continue;
+            const archetypeVisits = this.columns.visitsOrNullIfIncomplete(arch, position);
+            if (archetypeVisits === null) continue;
             const structureChanged = (additionsOnly ? arch.lastEntityAddedStamp : arch.lastStructuralChangeStamp) >= since;
             if (filtering && !structureChanged && !anyChangedSince(archetypeVisits.everyBlock.columns.watched, since)) continue;
             visits.push(!filtering || (structureChanged && !additionsOnly) ? archetypeVisits.everyBlock : archetypeVisits.changedBlocks);

@@ -336,7 +336,6 @@ const SCENARIO_ACTIONS: readonly ScenarioAction[] = [
         if (target !== undefined) runtime.entityManager.removeComponent(target, type);
     },
     runtime => pick(runtime.random, runtime.toggles).toggle(),
-    runtime => runtime.world.archetypes.prune(),
 ];
 
 class ScenarioRuntime {

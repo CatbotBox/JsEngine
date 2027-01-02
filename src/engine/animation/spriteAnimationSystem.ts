@@ -10,7 +10,7 @@ import {SpriteAnimator} from "./spriteAnimator";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 const NO_STEP_MS = 0;
@@ -33,7 +33,7 @@ export class SpriteAnimationSystem extends System {
     private updateStepMs = NO_STEP_MS;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

@@ -25,7 +25,6 @@ import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup
 import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputSystem} from "../input/inputSystem";
-import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 interface OwnedActionInputRow {
@@ -68,7 +67,7 @@ export class InputCommandApplySystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

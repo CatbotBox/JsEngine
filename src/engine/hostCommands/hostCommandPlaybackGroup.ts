@@ -4,12 +4,12 @@ import {HostCommands} from "./hostCommands";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 
 export class HostCommandPlaybackGroup extends PresentationSystemGroup {
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, TransformInterpolationCaptureSystem, RenderingSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, TransformInterpolationCaptureSystem, RenderingSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

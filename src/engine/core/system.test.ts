@@ -62,17 +62,6 @@ describe("running list: enabled and requirements", () => {
         expect(stepLog()).toEqual(["any"]);
     });
 
-    test("pruning an empty matching archetype keeps the system idle and it resumes on a new entity", () => {
-        const requirer = world.createSystem(probe(log, "requirer", {all: [[Position]]}));
-        em.destroyEntity(em.createEntity("e", [new Position(), new Velocity()]));
-        expect(world.archetypes.prune()).toBeGreaterThan(0);
-        expect(requirer.requirementsMet).toBe(false);
-        expect(stepLog()).toEqual([]);
-
-        em.createEntity("again", [new Position(), new Velocity()]);
-        expect(stepLog()).toEqual(["requirer"]);
-    });
-
     test("the same query required twice counts twice", () => {
         const twice = world.createSystem(class extends System {
             private readonly positions = this.createEntityQuery([Position]);

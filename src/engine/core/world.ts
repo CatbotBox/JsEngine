@@ -9,7 +9,7 @@ import {Time} from "./time";
 import {PresentationBarriers} from "./presentationBarriers";
 import {ActiveRenderers} from "./activeRenderers";
 import {PresenterBacklogs} from "./presenterBacklogs";
-import {GcSystem} from "./gcSystem";
+import {BeforeTranslationSystemGroup} from "./beforeTranslationSystemGroup";
 import {InputSystem} from "../input/inputSystem";
 import {WorldSource} from "./worldSource";
 import {ResourceManager} from "./resourceManager";
@@ -83,7 +83,7 @@ export class World extends WorldSource {
         this.platform = options.platform;
         this.app = options.app;
         this._rootSystemGroup = this.createSystem(RootSystemGroup)
-        this.ensureSystemExists(GcSystem)
+        this.ensureSystemExists(BeforeTranslationSystemGroup)
         this.ensureSystemExists(InputSystem)
         options.app?.addWorld(this);
     }

@@ -1,5 +1,5 @@
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import type {Entity} from "../core/entity";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
@@ -47,7 +47,7 @@ export class ParticleSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

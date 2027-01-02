@@ -20,7 +20,6 @@ import type {ReplicationLayout} from "./replicationLayout";
 import {SnapshotReader} from "./snapshotCodec";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {InputSystem} from "../input/inputSystem";
-import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 import {errorText} from "../debugging/errorText";
 
@@ -51,7 +50,7 @@ export class GhostReceiveSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

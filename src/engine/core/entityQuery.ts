@@ -99,7 +99,6 @@ export class EntityQuery<
         this.getCachedArchetypes = () => this._lazyLoaded.cachedArchetypes;
         this.refreshCache();
         this._lazyLoaded.world.archetypes.onCreateArchetype.add(this.onArchetypeCreated);
-        this._lazyLoaded.world.archetypes.onPruneArchetype.add(this.onArchetypePruned);
     }
 
     private getWorld() {
@@ -159,7 +158,6 @@ export class EntityQuery<
         const world = this._lazyLoaded.world;
         if (world !== undefined) {
             world.archetypes.onCreateArchetype.remove(this.onArchetypeCreated);
-            world.archetypes.onPruneArchetype.remove(this.onArchetypePruned);
         }
         if (this._tracked) {
             const cached = this._lazyLoaded.cachedArchetypes;
@@ -182,15 +180,6 @@ export class EntityQuery<
         if (!this.matches(arch)) return;
         this._lazyLoaded.cachedArchetypes.push(arch);
         if (this._tracked) arch.addOccupancyWatcher(this._archetypeWatcher);
-    };
-
-    private onArchetypePruned = (arch: EntityArchetype<AnyCT>) => {
-        const cached = this._lazyLoaded.cachedArchetypes;
-        const index = cached.indexOf(arch);
-        if (index === -1) return;
-        cached.splice(index, 1);
-        for (const columns of this._streamColumns) columns.forgetArchetypeAt(index);
-        if (this._tracked) arch.removeOccupancyWatcher(this._archetypeWatcher);
     };
 
     public matches(arch: EntityArchetype<AnyCT>): boolean {
