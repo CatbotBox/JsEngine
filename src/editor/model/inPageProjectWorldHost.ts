@@ -7,12 +7,15 @@ import type {FetchRelayPort} from "../project/relayedFetch";
 import type {HttpFetch} from "../project/httpFetch";
 import type {ScriptWorkerSpawner} from "./fetchedBundleWorkers";
 import {isolatedBundleWorkers} from "./isolatedBundleWorkers";
+import {libraryProjectKey} from "./libraryProjectKeys";
+import {pageIsProtected} from "./pageProtection";
 import type {ProjectWorldHost} from "./projectWorldSession";
 import {BundleStackMapper} from "./stackMapper";
 
 export interface InPageProjects {
     readonly host: ProjectWorldHost;
     readonly examples: readonly ExampleProject[];
+    readonly isProtected: () => Promise<boolean>;
 }
 
 export interface InPageProjectsPage {
@@ -43,14 +46,17 @@ export async function inPageProjectsOrNone(host: ProjectWorldHost, {baseUrl, fet
     if (!isInPageProjectsManifest(manifest)) return undefined;
     const server = spawnScript(new URL(`${IN_PAGE_PROJECTS_FOLDER}/${manifest.serverUrl}`, baseUrl).href);
     const fetch = relayedFetchOver(server as FetchRelayPort);
+    let protection: Promise<boolean> | undefined;
     return {
         examples: manifest.examples,
+        isProtected: () => protection ??= pageIsProtected(spawnScript),
         host: {
             ...host,
             fetch,
             fetchForGame: refusedToGames,
             serverOrigin: undefined,
             ownerRights: NO_SHARING,
+            storageKeyOf: libraryProjectKey,
             spawnWorker: isolatedBundleWorkers(fetch, baseUrl, spawnScript),
             stackMapper: new BundleStackMapper(baseUrl, url => bundleText(fetch, url)),
         },

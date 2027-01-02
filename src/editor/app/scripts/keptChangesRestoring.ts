@@ -23,7 +23,7 @@ export class EditorAppKeptChangesSystem extends System {
     private async keepChangesOf(project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
         await project.workspaceHost.whenSettled();
         if (workspace.readOnly) return;
-        const records = await KeptChangeRecords.of(saveDataOf(this.world), project.keptChangesKey ?? workspace.scenes.projectKey());
+        const records = await KeptChangeRecords.of(saveDataOf(this.world), workspace.session.project.storageKey ?? project.keptChangesKey ?? workspace.scenes.projectKey());
         if (project.workspace !== workspace) return;
         const openSettings = (kept: KeptProjectSettings): void => {
             project.keptSettings = kept;

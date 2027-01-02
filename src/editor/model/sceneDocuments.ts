@@ -1187,6 +1187,7 @@ export class SceneDocuments {
     }
 
     public projectKey(): string {
-        return recentScenesProjectKey(this.workspace.session.project.name, this.files().rootLabel);
+        const {name, storageKey} = this.workspace.session.project;
+        return storageKey ?? recentScenesProjectKey(name, this.files().rootLabel);
     }
 }

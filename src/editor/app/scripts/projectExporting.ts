@@ -22,9 +22,9 @@ async function exportZip(project: EditorAppProject): Promise<void> {
 
 async function runProjectCode(project: EditorAppProject): Promise<void> {
     const id = project.session?.services?.path;
-    if (id === undefined || await agreedToCode(project.prompts) !== "run") return;
-    const start = project.start;
-    await start?.library?.allowCode(id);
+    const start = project.start, library = start?.library;
+    if (id === undefined || library === undefined || await agreedToCode(project.prompts, library.isProtected) !== "run") return;
+    await library.allowCode(id);
     await closeEditorAppProject(project);
     await start?.open(id, project.opener);
 }

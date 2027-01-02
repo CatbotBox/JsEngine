@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {Key} from "@jsengine/engine/input";
-import {LaunchParameters} from "@jsengine/engine/project";
-import {UiText, UiTextField} from "@jsengine/engine/ui";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
+import {LaunchParameters, MAX_PROJECT_NAME_CHARACTERS} from "@jsengine/engine/project";
+import {UiRect, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
 import {NEW_PROJECT_NAME_NEEDED, NEW_PROJECT_TITLE, NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import {ProjectLibraryModel} from "../../model/projectLibraryModel";
@@ -16,10 +16,11 @@ import {NESTED_PROJECT_NEEDED} from "../../project/ownerRights";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppNewProjectSystem} from "./newProject";
+import {editorAppLookOf} from "./editorAppLook";
 import {creatingText} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
 import {NO_RECENT_PROJECTS_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
-import {BEST_ON_COMPUTER_TEXT, NO_PROJECTS_TEXT} from "./startScreenLibrary";
+import {BEST_ON_COMPUTER_TEXT, NO_PROJECTS_TEXT, projectListHeight} from "./startScreenLibrary";
 import {openingText} from "./startScreenState";
 
 const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.project.json";
@@ -28,6 +29,7 @@ const PAIR_FIRST = "This project server is shared from another machine: type the
 const TYPED_CODE = "ABCD-EFGH-JKMN";
 const NOT_EMPTY = "~/games/space-race is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name";
 const TEMPLATE_3D_INDEX = 2;
+const FAR_DOWN = -100;
 
 class AnsweringOpener implements ProjectOpener {
     public readonly asked: string[] = [];
@@ -70,6 +72,7 @@ class FakeLibrary {
     public readonly projects: LibraryProject[];
     public trouble: StorageTrouble = StorageTrouble.None;
     public failure: string | undefined;
+    public readonly keptIds: (readonly string[])[] = [];
 
     public constructor(...projects: LibraryProject[]) {
         this.projects = projects;
@@ -183,7 +186,7 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
 
     function useLibrary(kept: FakeLibrary, onPhone: boolean = false): void {
         const {prompts} = app.project;
-        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [{name: "first-game", title: "First game", description: "collect coins"}], onPhone, files: kept, prompts});
+        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [{name: "first-game", title: "First game", description: "collect coins"}], onPhone, files: kept, prompts, leftovers: {noted: async () => async ids => void kept.keptIds.push(ids)}, isProtected: async () => true});
     }
 
     test("on a website it lists the visitor's projects and says where they are kept", async () => {
@@ -237,16 +240,40 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([kept.projects.length, app.shownTexts().includes(NO_PROJECTS_TEXT)]).toEqual([0, true]);
     });
 
-    test("more projects than fit are turned page by page, and a full storage is named", async () => {
+    test("more projects than fit scroll by wheel in a list of a fixed height, and a full storage is named", async () => {
         start("");
         const kept = new FakeLibrary(...Array.from({length: 7}, (_, index) => storedProject(`game-${index}`, `Game ${index}`)));
         kept.trouble = StorageTrouble.Full;
         useLibrary(kept);
         await app.settle();
-        expect([text("project4Open"), app.shownTexts().includes(STORAGE_FULL_NOW)]).toEqual(["Game 4", true]);
-        await app.click(app.named("startScreen.older"));
+        expect([text("project0Open"), text("project6Open"), app.shownTexts().includes(STORAGE_FULL_NOW)]).toEqual(["Game 0", "Game 6", true]);
+        const list = app.named("startScreen.projectList"), {x, y, width, height} = app.component(list, UiRect), {contentHeight} = app.component(list, UiScroll);
+        expect([height, contentHeight > height]).toEqual([projectListHeight(editorAppLookOf(app.world)), true]);
+        const over = {x: x + width / 2, y: y + height / 2, ...NO_MODIFIERS};
+        await app.frame({type: "pointerMove", ...over}, {type: "wheel", delta: FAR_DOWN, ...over});
         await app.settle();
-        expect([text("project0Open"), text("project1Open"), app.world.entityManager.isEnabled(app.named("startScreen.project2"))]).toEqual(["Game 5", "Game 6", false]);
+        expect(app.component(list, UiScroll).scrollY).toBe(contentHeight - height);
+        await app.click(app.named("startScreen.project6Open"));
+        expect(opener.asked).toEqual(["game-6"]);
+    });
+
+    test("names and messages of projects stay short however long they are, and what projects left behind is forgotten", async () => {
+        start("");
+        const kept = new FakeLibrary(storedProject("lines", `Nice game${"\n".repeat(40)}.`), storedProject("long", "W ".repeat(1_000_000)), storedProject("turned", "safe\u202Efas"));
+        useLibrary(kept);
+        await app.settle();
+        expect([text("project0Open"), [...text("project1Open")].length, text("project2Open")]).toEqual(["Nice game .", MAX_PROJECT_NAME_CHARACTERS, "safe fas"]);
+        const rowHeight = (index: number): number => app.component(app.named(`startScreen.project${index}`), UiRect).height;
+        expect([rowHeight(0), rowHeight(1)]).toEqual([rowHeight(2), rowHeight(2)]);
+        expect(kept.keptIds).toEqual([["lines", "long", "turned"]]);
+        kept.failure = "broken\n".repeat(1_000);
+        await app.click(app.named("startScreen.project0Export"));
+        await app.settle();
+        expect(text("libraryProblem").split("\n").length).toBeLessThan(10);
+        await app.click(app.named("startScreen.project0Delete"));
+        app.project.prompts.pendingChoices.splice(0)[0].answer("delete");
+        await app.settle();
+        expect(kept.done.slice(-2)).toEqual(["zip lines", "delete lines"]);
     });
 
     test("Close Project tears the open project down and brings the screen back, from which a project opens again", async () => {

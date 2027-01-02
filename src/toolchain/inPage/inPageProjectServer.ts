@@ -283,8 +283,12 @@ export class InPageProjectServer {
         }
     }
 
+    private async copyOfExample(name: string): Promise<LibraryProject> {
+        return await this.library.latestCopyOfExample(name) ?? await this.library.copyExample(name);
+    }
+
     private async open(id: string): Promise<OpenProjectResult> {
-        const project = this.projects.get(id) ?? await this.opened(await this.library.projectOrNone(id) ?? await this.library.copyExample(id));
+        const stored = await this.library.projectOrNone(id) ?? await this.copyOfExample(id), project = this.projects.get(stored.id) ?? await this.opened(stored);
         return {id: project.stored.id, path: project.stored.id, validation: this.validation(project), ...project.stored.mayRun ? {} : {withoutCode: true}};
     }
 

@@ -1,12 +1,13 @@
 import {HttpError} from "../../editor/desktop/httpError";
-import {newProjectFolderName} from "../../editor/model/newProjectForm";
+import {newProjectFolderName, typedNameProblem} from "../../editor/model/newProjectForm";
 import type {ExampleProject} from "../../editor/project/inPageProjects";
 import {ProjectOrigin, StorageTrouble} from "../../editor/project/projectLibraryApi";
 import type {LibraryProject, LibraryStorage, NewLibraryProject, ProjectLibrary} from "../../editor/project/projectLibraryApi";
 import {HTTP_NOT_FOUND} from "../../editor/project/projectServerApi";
 import {projectFilesInZip, projectZipOf} from "../../editor/project/projectZip";
 import {ZipProblem} from "../../editor/project/zipReading";
-import {PROJECT_MANIFEST_FILE, projectNameProblem, validateProjectManifest} from "../../engine/project/projectManifest";
+import {characterCount, oneLineText} from "../../engine/project/oneLineText";
+import {MAX_PROJECT_NAME_CHARACTERS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import {starterProjectFiles} from "../newProject/starterProjectFiles";
 import type {ProjectLocks, ReleaseProject} from "./projectLocks";
 import {NO_ENTRY_CHANGES, ProjectIdTakenError, StorageFullError} from "./projectStore";
@@ -34,7 +35,13 @@ const USED_PART_TO_WARN_AT = 0.9;
 const STORAGE_OVERHEAD = 1.2;
 const JSON_INDENT = 2;
 const FIRST_NUMBERED_NAME = 2;
-const NAMES_OF_ADDRESSES: ReadonlySet<string> = new Set(["library", "capabilities", "open", "create", "browse", "shared", "pick-folder", "sharing"]);
+const ID_BYTES = 8;
+const HEX_RADIX = 16;
+const HEX_DIGITS_PER_BYTE = 2;
+const MAX_ID_NAME_CHARACTERS = 40;
+const ID_SEPARATOR = "-";
+const MAX_LISTED_PROBLEMS = 3;
+const MAX_ZIP_PROBLEM_CHARACTERS = 400;
 
 export const OPEN_ELSEWHERE = "This project is open in another tab. Go on there, or close it there first.";
 export const STORAGE_FULL = "The browser's storage is full, so this was not saved. Your change is still here: export or delete a project, or free space on this computer, and save again.";
@@ -47,6 +54,11 @@ function textBytes(text: string): Uint8Array<ArrayBuffer> {
 function withName(manifest: Uint8Array, name: string): Uint8Array<ArrayBuffer> {
     const fields = JSON.parse(new TextDecoder().decode(manifest)) as Readonly<Record<string, unknown>>;
     return textBytes(`${JSON.stringify({...fields, name}, null, JSON_INDENT)}\n`);
+}
+
+function newIdFor(name: string): string {
+    const digits = [...crypto.getRandomValues(new Uint8Array(ID_BYTES))].map(byte => byte.toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, "0")).join("");
+    return [...[...newProjectFolderName(name)].slice(0, MAX_ID_NAME_CHARACTERS), ID_SEPARATOR, digits].join("");
 }
 
 function nameIn(manifest: Uint8Array | null | undefined): string | undefined {
@@ -89,20 +101,24 @@ export class ProjectLibraryKeeper {
     public async copyExample(name: string): Promise<LibraryProject> {
         const example = this.options.examples.find(each => each.name === name);
         if (example === undefined) throw new HttpError(HTTP_NOT_FOUND, `${name} is not one of the examples: ${this.options.examples.map(each => each.name).join(", ")}`);
-        return await this.added(example.title, this.entriesOf(await this.options.readExample(name)), ProjectOrigin.Own, name);
+        return await this.added(example.title, this.entriesOf(await this.options.readExample(name)), ProjectOrigin.Own, {copiedExample: name});
+    }
+
+    public async latestCopyOfExample(name: string): Promise<LibraryProject | undefined> {
+        return (await this.library()).projects.find(project => project.copiedExample === name);
     }
 
     public async copy(id: string): Promise<LibraryProject> {
         const project = await this.project(id);
-        return await this.added(project.name, await this.options.store.entriesOf(id), project.origin, undefined, project.mayRun);
+        return await this.added(project.name, await this.options.store.entriesOf(id), project.origin, {mayRun: project.mayRun});
     }
 
     public async import(zip: Uint8Array<ArrayBuffer>): Promise<LibraryProject> {
         const files = await projectFilesInZip(zip).catch((error: unknown): never => {
-            throw error instanceof ZipProblem ? new HttpError(HTTP_BAD_REQUEST, error.message) : error;
+            throw error instanceof ZipProblem ? new HttpError(HTTP_BAD_REQUEST, oneLineText(error.message, MAX_ZIP_PROBLEM_CHARACTERS)) : error;
         });
         const validation = validateProjectManifest(new TextDecoder().decode(files[PROJECT_MANIFEST_FILE]), path => files[path] !== undefined || path.startsWith("generated/"));
-        if (!validation.ok) throw new HttpError(HTTP_BAD_REQUEST, `The project in the zip has problems: ${validation.problems.join("; ")}`);
+        if (!validation.ok) throw new HttpError(HTTP_BAD_REQUEST, `The project in the zip has problems: ${validation.problems.slice(0, MAX_LISTED_PROBLEMS).join("; ")}`);
         await this.requireRoomFor(Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0));
         return await this.added(validation.manifest.name, this.entriesOf(files), ProjectOrigin.SomebodyElse);
     }
@@ -167,14 +183,13 @@ export class ProjectLibraryKeeper {
         }
     }
 
-    private async added(name: string, entries: readonly StoredEntry[], origin: ProjectOrigin, wantedId: string = newProjectFolderName(name), mayRun: boolean = origin === ProjectOrigin.Own): Promise<LibraryProject> {
+    private async added(name: string, entries: readonly StoredEntry[], origin: ProjectOrigin, facts: Partial<Pick<LibraryProject, "mayRun" | "copiedExample">> = {}): Promise<LibraryProject> {
         const names = new Set((await this.options.store.projects()).map(project => project.name)), nowMs = this.options.nowMs();
-        const freeName = this.firstFree(name.trim(), names, " ");
+        const wantedName = oneLineText(name, MAX_PROJECT_NAME_CHARACTERS), freeName = this.firstFree(wantedName, names);
         const named = freeName === name.trim() && nameIn(entries.find(entry => entry.path === PROJECT_MANIFEST_FILE)?.bytesOrNullForFolder) === freeName ? entries
             : entries.map(entry => entry.path === PROJECT_MANIFEST_FILE && entry.bytesOrNullForFolder !== null ? {...entry, bytesOrNullForFolder: withName(entry.bytesOrNullForFolder, freeName)} : entry);
         for (;;) {
-            const ids = new Set([...NAMES_OF_ADDRESSES, ...(await this.options.store.projects()).map(project => project.id)]);
-            const project: LibraryProject = {id: this.firstFree(wantedId, ids, "-"), name: freeName, createdAtMs: nowMs, changedAtMs: nowMs, exportedAtMsOrNull: null, origin, mayRun};
+            const project: LibraryProject = {id: newIdFor(freeName), name: freeName, createdAtMs: nowMs, changedAtMs: nowMs, exportedAtMsOrNull: null, origin, mayRun: origin === ProjectOrigin.Own, ...facts};
             try {
                 await this.stored(() => this.options.store.add(project, named));
                 return project;
@@ -184,9 +199,12 @@ export class ProjectLibraryKeeper {
         }
     }
 
-    private firstFree(wanted: string, taken: ReadonlySet<string>, separator: string): string {
+    private firstFree(wanted: string, taken: ReadonlySet<string>): string {
         if (!taken.has(wanted)) return wanted;
-        for (let number = FIRST_NUMBERED_NAME; ; number++) if (!taken.has(`${wanted}${separator}${number}`)) return `${wanted}${separator}${number}`;
+        for (let number = FIRST_NUMBERED_NAME; ; number++) {
+            const ending = ` ${number}`, numbered = [...wanted].slice(0, MAX_PROJECT_NAME_CHARACTERS - characterCount(ending)).join("") + ending;
+            if (!taken.has(numbered)) return numbered;
+        }
     }
 
     private entriesOf(files: ProjectBytes): StoredEntry[] {
@@ -194,7 +212,8 @@ export class ProjectLibraryKeeper {
     }
 
     private requireName(name: string): void {
-        if (projectNameProblem(name) !== undefined) throw new HttpError(HTTP_BAD_REQUEST, PROJECT_NAME_NEEDED);
+        const problem = typedNameProblem(name, PROJECT_NAME_NEEDED);
+        if (problem !== undefined) throw new HttpError(HTTP_BAD_REQUEST, problem);
     }
 
     private async requireRoomFor(bytes: number): Promise<void> {
