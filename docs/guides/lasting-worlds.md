@@ -24,7 +24,7 @@ What the world keeps is up to your game; [A world that stays](saved-worlds.md) s
 [Players who come back](players-who-return.md) how to know a player again. The site gives each world a folder,
 `.jsengine/online/worlds/<game>/`, or one in the folder of `--online-data`.
 
-To try it on your own computer, for example with Underworks, this is enough. Then open `http://localhost:8080/underworks/` in two windows:
+To try it on your own computer, for example with the MMO demo, this is enough. Then open `http://localhost:8080/underworks/` in two windows:
 
 ```sh
 bun run jsengine build --target web --prod --project demo/underworks && bun run jsengine serve --prod --no-build
@@ -56,7 +56,7 @@ if (state === WorldJoinState.Lost) show("Connection lost. Trying again...");
 
 `isPlayingAlone(world)` is true in the last case. Start a game for one player then, and not while the page is still looking. If your game
 has a [map over the network](tile-maps.md#play-on-one-map-over-the-network), its page has no tiles there: say so instead of showing an empty
-screen, as Underworks does. In the terminal, in a desktop build and in the editor the tiles are there, and walking alone works.
+screen, as the MMO demo does. In the terminal, in a desktop build and in the editor the tiles are there, and walking alone works.
 
 To join a server somewhere else, open the page with `?join=ws://localhost:7777`.
 
