@@ -15,7 +15,7 @@ export class QuitHolds {
 
     public settledOrUndefined(timeoutMs: number = QUIT_HOLD_TIMEOUT_MS): Promise<void> | undefined {
         if (this._holds.size === 0) return undefined;
-        const holds = [...this._holds].map(settled => Promise.resolve().then(settled).catch(() => undefined));
+        const holds = [...this._holds].map(settled => new Promise(resolve => resolve(settled())).catch(() => undefined));
         let timer: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<void>(resolve => {
             timer = setTimeout(resolve, timeoutMs);
