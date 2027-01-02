@@ -1,3 +1,4 @@
+import {codeUnitLength} from "../text/codePoints";
 import {LINE_FEED, lineEndOf, lineOfIndex} from "../textArea/textAreaLines";
 import type {CodeLanguage, CodeLineState, CodeTokenSink} from "./codeTokens";
 
@@ -101,11 +102,12 @@ export class CodeLayout {
     private unchangedLines(codePoints: readonly number[]): number {
         const before = this.text;
         if (before === undefined) return 0;
-        let line = 0, at = 0;
-        for (const character of before) {
-            const codePoint = character.codePointAt(0);
-            if (codePoint !== codePoints[at++]) return line;
+        let line = 0;
+        for (let at = 0, unit = 0; unit < before.length; at++) {
+            const codePoint = before.codePointAt(unit)!;
+            if (codePoint !== codePoints[at]) return line;
             if (codePoint === LINE_FEED) line++;
+            unit += codeUnitLength(codePoint);
         }
         return line;
     }

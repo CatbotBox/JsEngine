@@ -115,19 +115,39 @@ async function checkMistakes(place: KeptProjectsPlace): Promise<void> {
     await editor.stop();
 }
 
-async function checkLongFile(place: KeptProjectsPlace): Promise<void> {
-    const {browser, editor, picture} = place, text = Array.from({length: LONG_LINES}, (_, line) => LONG_LINE.replace("add", `add${line}`)).join("\n");
-    await editor.ask("PUT", `file/${LONG_SCRIPT}`, text);
-    await sleep(BUILD_MS);
-    await openScript(place, LONG_FILE);
+interface DrawnLetters {
+    readonly count: number;
+    readonly medianMs: number;
+    readonly slowMs: number;
+}
+
+async function lettersTypedAtTheEnd({browser}: KeptProjectsPlace): Promise<DrawnLetters> {
     await browser.withControl(END);
     await browser.press(ENTER);
-    await browser.evaluate(NOTE_KEYS_AND_DRAWINGS);
+    await browser.evaluate("keyTimes.length = drawTimes.length = 0");
     await browser.type(TYPED);
-    await picture(browser, "code-long-file");
     const keyTimes = await browser.evaluate<number[]>("keyTimes"), drawTimes = await browser.evaluate<number[]>("drawTimes");
-    const times = keyTimes.map(pressed => (drawTimes.find(drawn => drawn > pressed) ?? Number.NaN) - pressed).filter(Number.isFinite).sort((a, b) => a - b), median = times[Math.floor(times.length * HALF)], slow = times[Math.floor(times.length * MOST)];
-    expect(times.length > TYPED.length * HALF && median < TYPICAL_LETTER_MS, `code panel: a letter typed into ${LONG_LINES} lines is drawn after ${median?.toFixed(1)} ms, 95 of 100 within ${slow?.toFixed(1)} ms (${times.length} measured)`);
+    const times = keyTimes.map(pressed => (drawTimes.find(drawn => drawn > pressed) ?? Number.NaN) - pressed).filter(Number.isFinite).sort((a, b) => a - b);
+    return {count: times.length, medianMs: times[Math.floor(times.length * HALF)], slowMs: times[Math.floor(times.length * MOST)]};
+}
+
+async function checkLongFile(place: KeptProjectsPlace): Promise<void> {
+    const {browser, editor, picture} = place, text = Array.from({length: LONG_LINES}, (_, line) => LONG_LINE.replace("add", `add${line}`)).join("\n");
+    await browser.evaluate(NOTE_KEYS_AND_DRAWINGS);
+    await editor.ask("PUT", `file/${LONG_SCRIPT}`, LONG_LINE);
+    await sleep(BUILD_MS);
+    await openScript(place, LONG_FILE);
+    const inShortFile = await lettersTypedAtTheEnd(place);
+    await browser.withControl(S);
+    await editor.until(async () => (await editor.fileText(LONG_SCRIPT)).endsWith(TYPED));
+    const shortShown = await browser.picture(CODE_VIEW);
+    await editor.ask("PUT", `file/${LONG_SCRIPT}`, text);
+    await editor.changesFrom(CODE_VIEW, shortShown);
+    await sleep(BUILD_MS);
+    const {count, medianMs, slowMs} = await lettersTypedAtTheEnd(place);
+    await picture(browser, "code-long-file");
+    log(`code panel: a letter typed into one line is drawn after ${inShortFile.medianMs?.toFixed(1)} ms, 95 of 100 within ${inShortFile.slowMs?.toFixed(1)} ms`);
+    expect(count > TYPED.length * HALF && medianMs < TYPICAL_LETTER_MS, `code panel: a letter typed into ${LONG_LINES} lines is drawn after ${medianMs?.toFixed(1)} ms, 95 of 100 within ${slowMs?.toFixed(1)} ms (${count} measured)`);
     const startedMs = performance.now();
     await browser.withControl(S);
     expect(await editor.until(async () => (await editor.fileText(LONG_SCRIPT)).endsWith(TYPED)), `code panel: ${LONG_LINES} lines are saved, ${Math.round(performance.now() - startedMs)} ms after Ctrl+S`);
