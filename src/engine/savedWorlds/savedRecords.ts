@@ -113,6 +113,16 @@ export class SavedRecords {
         this.settle();
     }
 
+    public settleGone(): void {
+        for (const entries of this._entries.values()) {
+            for (const entry of entries.values()) {
+                entry.storedText = undefined;
+                this._waiting.add(entry);
+            }
+        }
+        this.settle();
+    }
+
     private settle(): void {
         this._sent = undefined;
         for (const entry of [...this._waiting]) this.sortIn(entry);

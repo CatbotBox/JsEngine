@@ -7,6 +7,6 @@ export type {FollowedValue} from "./savedRecords";
 export {SAVE_INTERVAL_MS, SavedWorld, SLOW_SAVE_MS} from "./savedWorld";
 export type {SavedWorldStatus} from "./savedWorld";
 export {isSavedWorldNotOpened, openSavedWorld, SavedWorldPlace, savedWorldReady} from "./openSavedWorld";
-export {requireLoadableWorld} from "./savedWorldStore";
+export {isSavedWorldGone, requireLoadableWorld, savedWorldGone} from "./savedWorldStore";
 export type {RecordChange, SavedBatch, SavedWorldIdentity, SavedWorldStore, StoredRecord, StoredWorld} from "./savedWorldStore";
 export {MemorySavedWorldStore} from "./memorySavedWorldStore";

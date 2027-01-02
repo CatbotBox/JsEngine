@@ -4,11 +4,13 @@ import {MS_PER_SECOND} from "../math/units";
 import type {SavedCollection} from "./savedCollection";
 import type {FollowedValue, SavedRecords} from "./savedRecords";
 import type {SavedWorldFormat} from "./savedWorldFormat";
+import {isSavedWorldGone} from "./savedWorldStore";
 import type {SavedWorldStore} from "./savedWorldStore";
 
 export const SAVE_INTERVAL_MS = 1000;
 export const SLOW_SAVE_MS = 5000;
 
+const IDLE_CHECK_MS = 10_000;
 const LONGEST_RETRY_PAUSE_MS = 15_000;
 const RETRY_PAUSE_GROWTH = 2;
 const REPEATED_WARNING_MS = 60_000;
@@ -54,16 +56,18 @@ export class SavedWorld extends Resource {
     private _running: RunningSave | undefined;
     private _closing: Promise<SavedWorldStatus> | undefined;
     private _ended = false;
+    private _sendsWholeWorld = false;
     private _failure: string | undefined;
     private _shownProblem: string | undefined;
     private _savedAtMs: number;
+    private _askedStoreAtMs: number;
     private _warnedAtMs = NEVER;
     private _nextTryAtMs = NEVER;
     private _retryPauseMs = NO_PAUSE_MS;
 
     public constructor(private readonly format: SavedWorldFormat, private readonly records: SavedRecords, private readonly store: SavedWorldStore, private readonly clock: SavedWorldClock) {
         super();
-        this._savedAtMs = clock.now();
+        this._savedAtMs = this._askedStoreAtMs = clock.now();
         this._stopTicking = clock.every(SAVE_INTERVAL_MS, () => this.saveWhenDue());
     }
 
@@ -151,19 +155,28 @@ export class SavedWorld extends Resource {
 
     private send(): Promise<void> {
         if (this._running !== undefined) return this._running.done;
-        if (this.records.waitingCount === 0) {
-            this.succeed(this.clock.now());
+        const startedAtMs = this.clock.now();
+        if (this.records.waitingCount === 0 && !this._ended && startedAtMs - this._askedStoreAtMs < IDLE_CHECK_MS) {
+            this.succeed(startedAtMs);
             return Promise.resolve();
         }
-        const startedAtMs = this.clock.now();
-        const done = this.store.save({version: this.format.version, changes: this.records.takeWaiting().changes}).then(() => {
+        this._askedStoreAtMs = startedAtMs;
+        const done = this.store.save({version: this.format.version, changes: this.records.takeWaiting().changes, isWholeWorld: this._sendsWholeWorld}).then(() => {
+            this._sendsWholeWorld = false;
             this.records.settleSaved();
             this._running = undefined;
             this.succeed(startedAtMs);
         }, error => {
-            this.records.settleFailed();
             this._running = undefined;
+            if (isSavedWorldGone(error)) {
+                this.records.settleGone();
+                this._sendsWholeWorld = true;
+                console.error(`THE SAVED WORLD OF "${this.format.game}" IS GONE: ${errorText(error)}. It is written again from memory.`);
+                return this._ended ? undefined : this.send();
+            }
+            this.records.settleFailed();
             this.fail(errorText(error));
+            return undefined;
         });
         this._running = {startedAtMs, done};
         return done;
@@ -174,7 +187,8 @@ export class SavedWorld extends Resource {
         this.end();
         const canSave = this.collected(), leftMs = (): number => deadlineMs - this.clock.now();
         if (!canSave && this._running !== undefined) await within(this._running.done, leftMs());
-        while (canSave && (this.records.waitingCount > 0 || this._running !== undefined) && leftMs() > NO_PAUSE_MS) {
+        for (let isChecked = false; canSave && (!isChecked || this.records.waitingCount > 0 || this._running !== undefined) && leftMs() > NO_PAUSE_MS;) {
+            isChecked = this._running === undefined;
             await within(this.send(), leftMs());
             if (this._failure !== undefined && leftMs() > NO_PAUSE_MS) await pause(Math.min(CLOSING_RETRY_PAUSE_MS, leftMs()));
         }

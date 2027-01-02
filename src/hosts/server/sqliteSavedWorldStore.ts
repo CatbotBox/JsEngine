@@ -1,7 +1,8 @@
 import {join} from "path";
 import {Worker} from "worker_threads";
-import {requireLoadableWorld} from "../../engine/savedWorlds";
+import {requireLoadableWorld, savedWorldGone} from "../../engine/savedWorlds";
 import type {SavedBatch, SavedWorldIdentity, SavedWorldStore, StoredWorld} from "../../engine/savedWorlds";
+import {SAVING_NEEDS_BUN} from "./savingNeedsBun";
 import {sqliteWorldFile} from "./sqliteWorldFile";
 import type {SqliteWorldFile} from "./sqliteWorldFile";
 
@@ -9,14 +10,13 @@ interface WorkerAnswer {
     readonly id: number;
     readonly result?: unknown;
     readonly failureOrNone?: string;
+    readonly isWorldGone?: boolean;
 }
 
 interface WaitingRequest {
     readonly resolve: (result: unknown) => void;
     readonly reject: (error: Error) => void;
 }
-
-export const SAVING_NEEDS_BUN = "saving a world needs Bun, and this server runs on node; start it with bun";
 
 const WORLD_FILE = "world.sqlite";
 const FIRST_REQUEST = 0;
@@ -29,7 +29,7 @@ function workerSource(): string {
             try {
                 parentPort.postMessage({id, result: file[action](argument)});
             } catch (error) {
-                parentPort.postMessage({id, failureOrNone: error instanceof Error ? error.message : String(error)});
+                parentPort.postMessage({id, failureOrNone: error instanceof Error ? error.message : String(error), isWorldGone: error?.isWorldGone === true});
             }
         });
     `;
@@ -99,11 +99,11 @@ export class SqliteSavedWorldStore implements SavedWorldStore {
         });
     }
 
-    private settle({id, result, failureOrNone}: WorkerAnswer): void {
+    private settle({id, result, failureOrNone, isWorldGone}: WorkerAnswer): void {
         const waiting = this._waiting.get(id);
         this._waiting.delete(id);
         if (failureOrNone === undefined) waiting?.resolve(result);
-        else waiting?.reject(new Error(failureOrNone));
+        else waiting?.reject(isWorldGone === true ? savedWorldGone(failureOrNone) : new Error(failureOrNone));
     }
 
     private end(reason: string): void {

@@ -110,6 +110,22 @@ describe("SavedWorld", () => {
         expect(store.batches[0].changes.length).toBe(2);
     });
 
+    test("when the store has lost the world, all of it is sent again at once", async () => {
+        const store = new ScriptedStore(), clock = new HandClock(), saved = await savedWorldOn(store, clock);
+        saved.set(DROPPED, "ore-1", {x: 1});
+        saved.set(DROPPED, "ore-2", {x: 2});
+        await clock.pass(1);
+        store.isGoneOnce = true;
+        saved.remove(DROPPED, "ore-1");
+        saved.set(DROPPED, "ore-3", {x: 3});
+        const {errors} = await capturedConsole(() => clock.pass(1));
+        expect(errors).toEqual([`THE SAVED WORLD OF "mine" IS GONE: deleted. It is written again from memory.`]);
+        expect(store.batches.slice(1).map(({isWholeWorld, changes}) => [isWholeWorld, changes.map(({key}) => key).sort()])).toEqual([[false, ["ore-1", "ore-3"]], [true, ["ore-2", "ore-3"]]]);
+        saved.set(DROPPED, "ore-4", {x: 4});
+        await clock.pass(1);
+        expect(store.batches.at(-1)!.isWholeWorld).toBe(false);
+    });
+
     test("closing saves the last changes, and later ones are ignored", async () => {
         const store = new ScriptedStore(), clock = new HandClock(), saved = await savedWorldOn(store, clock);
         saved.set(DROPPED, "ore-1", {x: 1});
