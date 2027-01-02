@@ -11,7 +11,7 @@ import type {
     StructFieldType,
 } from "../../engine/scene";
 import {usageError} from "../cliArguments";
-import {closeMatchHint} from "./closeMatchHint";
+import {validNamesHint} from "./closeMatchHint";
 import {detachedDecodeContext, detachedEncodeContext} from "./detachedFieldContexts";
 import {encodedStructDefault} from "./schemaDefaults";
 import {errorText} from "../../engine/debugging/errorText";
@@ -88,7 +88,7 @@ export class FieldValueChecker {
         if (!isSceneJsonObject(json)) throw usageError(`${label} must be an object of ${type.typeName ?? "the struct"}'s fields; got ${JSON.stringify(json)}`);
         const keys = type.fields.map(member => member.key);
         const unknownKey = Object.keys(json).find(key => !keys.includes(key));
-        if (unknownKey !== undefined) throw usageError(`${label} has no field "${unknownKey}"${closeMatchHint(unknownKey, keys)}`);
+        if (unknownKey !== undefined) throw usageError(`${label} has no field "${unknownKey}"${validNamesHint(unknownKey, keys)}`);
         const defaults = encodedStructDefault(this.checks.registry, type, label);
         const canonical: SceneJsonObject = {};
         for (const member of type.fields) {

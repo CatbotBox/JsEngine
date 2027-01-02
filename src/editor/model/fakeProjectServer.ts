@@ -28,7 +28,7 @@ const PATH_SEPARATOR = "/";
 const NO_MTIME_MS = 0;
 const FIRST_VERSION = 1;
 const NOTHING_HELD: AllowControlsResult = {heldOrNull: null};
-const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
+const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false, openExternally: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: FAKE_PROJECT_NAME}};
 
 interface ReadResult {

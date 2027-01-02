@@ -14,6 +14,7 @@ import {STOP_GAME_REASON} from "./workspaceCommandScope";
 import {action, fakeEditor, find, FIRST, menuItemsOf, labels, LEVEL_SCENE, menuBarItems, menuNamed, openMain, SECOND, sceneEntry} from "./editorCommandsTestHarness";
 import type {MenuItem, MenuSubmenu} from "./editorCommandsTestHarness";
 import {dockTabMenu, sceneTabMenu, snapMenu} from "./editorMenus";
+import type {ProjectFileKind} from "./projectFiles";
 import {projectFolderMenu, projectItemMenu} from "./projectMenus";
 import {LAST_LOADED_SCENE_REASON} from "./sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
@@ -86,24 +87,30 @@ describe("editor context menus", () => {
         expect(editor.calls).toEqual(["createFolder art", "createBlueprint art"]);
     });
 
-    test("project item menus open documents, open code externally when the host can, and add assets to the scene", () => {
+    test("project item menus open documents, offer both editors for scripts where an external one can open, and add assets to the scene", () => {
         const editor = fakeEditor();
         editor.mount();
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.scene.json", kind: "scene"})))).toEqual(["Open", "Open Scene Additive", "Set as Start Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
-        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Open in External Editor", "Add to Scene", "Create Tile Set", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
-        const code = menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"}));
-        expect([action(code, "Open").disabled, action(code, "Open in External Editor").disabled]).toEqual([false, true]);
+        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Add to Scene", "Create Tile Set", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        const openings = (path: string, kind: ProjectFileKind): (string | undefined)[] => {
+            const shown = labels(menuItemsOf(projectItemMenu(editor.commands, {path, kind})));
+            return shown.slice(0, shown.indexOf("-"));
+        };
+        expect([openings("game.ts", "code"), openings("notes.txt", "other"), openings("a.blueprint.json", "blueprint")]).toEqual([["Open"], ["Open"], ["Open"]]);
+        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.wav", kind: "audio"})))[0]).toBe("Show in Explorer");
         editor.workspace.openExternally = true;
-        action(menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in External Editor").run();
-        action(code, "Open").run();
-        expect(editor.calls).toEqual(["open externally game.ts", "open game.ts"]);
+        expect([openings("game.ts", "code"), openings("notes.txt", "other"), openings("a.blueprint.json", "blueprint"), openings("a.wav", "audio")])
+            .toEqual([["Open", "Open in Code Panel"], ["Open", "Open in Code Panel"], ["Open", "Open in External Editor"], ["Open in External Editor"]]);
+        const code = menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"}));
+        for (const label of ["Open", "Open in Code Panel"]) action(code, label).run();
+        expect(editor.calls).toEqual(["open game.ts", "open in code panel game.ts"]);
     });
 
     test("a .json file of no other kind offers Import Aseprite Animation, which the palette runs on the Project selection", () => {
         const editor = fakeEditor();
         editor.mount();
         const json = menuItemsOf(projectItemMenu(editor.commands, {path: "art/hero.json", kind: "other"}));
-        expect(labels(json)).toEqual(["Open", "Open in External Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(json)).toEqual(["Open", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         action(json, "Import Aseprite Animation").run();
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "art/hero.spriteanim.json", kind: "spriteAnimation"}))).includes("Import Aseprite Animation")).toBe(false);
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "notes.txt", kind: "other"}))).includes("Import Aseprite Animation")).toBe(false);

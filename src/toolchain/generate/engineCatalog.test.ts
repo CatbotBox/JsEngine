@@ -4,7 +4,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
 import {programOf} from "../testing/projectFixture";
 import {ENGINE_CATALOG, ENGINE_SYSTEM_CLASSES, ENGINE_SYSTEM_LISTS, engineSystemGroupOf} from "./engineCatalog";
-import {compareText} from "./projectSources";
+import {compareText} from "../textOrder";
 
 const SOURCE_FOLDER = resolve(__dirname, "..", "..");
 const ENGINE_SYSTEM_BASE_CLASS = "System";

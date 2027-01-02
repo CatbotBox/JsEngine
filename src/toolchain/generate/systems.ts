@@ -18,7 +18,8 @@ import type {CatalogPassList, CatalogSystemList, SourceExport} from "./engineCat
 import {generatedFileHeader} from "./generatedHeader";
 import type {GeneratedSource, GeneratorOutput, ProjectGenerator} from "./generatedHeader";
 import {ImportTable} from "./generatedImports";
-import {compareText, ProjectSources, SOURCE_EXTENSION_PATTERN} from "./projectSources";
+import {ProjectSources, SOURCE_EXTENSION_PATTERN} from "./projectSources";
+import {compareText} from "../textOrder";
 import type {ExportedClass, ExportReference} from "./projectSources";
 import {projectReachabilityOf} from "./schemas";
 

@@ -31,7 +31,7 @@ describe("jsengine world arguments", () => {
     });
 
     test("each operation takes its own number of arguments", async () => {
-        expect((await cliFailureOf(worldCommand(["get", "--project", projectFolder]))).message).toBe("jsengine world get <entity> [Type[.key[.path]]] [--all]: missing 1 argument(s)");
+        expect((await cliFailureOf(worldCommand(["get", "--project", projectFolder]))).message).toBe("jsengine world get <entity> [Type[.key[.path]]] [--full]: missing 1 argument(s)");
         expect((await cliFailureOf(worldCommand(["set", "player", "LocalPosition.xyz", "--project", projectFolder]))).message).toBe("jsengine world set <entity> <Type.key[.path]> <value>: missing 1 argument(s)");
         expect((await cliFailureOf(worldCommand(["status", "extra", "--project", projectFolder]))).message).toBe(`jsengine world status: drop "extra"`);
         expect((await cliFailureOf(worldCommand(["step", "1", "2", "--project", projectFolder]))).message).toBe(`jsengine world step [count]: drop "2"`);
@@ -40,7 +40,7 @@ describe("jsengine world arguments", () => {
     test("options apply to their operations only", async () => {
         expect((await cliFailureOf(worldCommand(["status", "--backend", "pixels", "--project", projectFolder]))).message).toBe("--backend applies to world start only; drop it");
         expect((await cliFailureOf(worldCommand(["step", "--scene", "a.scene.json", "--project", projectFolder]))).message).toBe("--scene applies to world start only; drop it");
-        expect((await cliFailureOf(worldCommand(["get", "player", "LocalPosition.xyz", "--all", "--project", projectFolder]))).message).toBe("--all applies to world get <entity> [Type] only; drop it");
+        expect((await cliFailureOf(worldCommand(["get", "player", "--find", "x", "--project", projectFolder]))).message).toBe("--find applies to world entities only; drop it");
         expect((await cliFailureOf(worldCommand(["start", "--backend", "gpu", "--project", projectFolder]))).message).toBe(`--backend must be one of cells, pixels; got "gpu"`);
     });
 

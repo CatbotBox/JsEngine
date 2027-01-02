@@ -5,7 +5,7 @@ import {CREATE_BLUEPRINT_LABEL} from "./blueprintCreation";
 import type {Command} from "./commandRegistry";
 import {opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
-import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "./projectOpening";
+import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT, OPEN_IN_CODE_PANEL_LABEL} from "./projectOpening";
 import {PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
 import type {SceneDocuments} from "./sceneDocuments";
 import {NOT_A_SCENE_REASON} from "./startSceneCommand";
@@ -37,6 +37,7 @@ export interface ProjectOperations {
     reload(): Promise<void>;
     open(path: string, kind: ProjectFileKind): void;
     openExternally(path: string): Promise<void>;
+    openInCodePanel(path: string): void;
     rename(path: string): Promise<void>;
     duplicate(paths: readonly string[]): Promise<void>;
     remove(paths: readonly string[]): Promise<void>;
@@ -55,6 +56,8 @@ export interface AssetCommands {
     readonly refresh: Command<void>;
     readonly open: Command<ProjectItem>;
     readonly openExternally: Command<string>;
+    readonly openInCodePanel: Command<string>;
+    readonly hasExternalEditor: () => boolean;
     readonly openSceneAdditive: Command<string>;
     readonly addToScene: Command<string>;
     readonly rename: Command<string>;
@@ -140,6 +143,11 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
             disabledReason: () => blocked() ?? (files().openExternally === undefined ? EXTERNAL_EDITOR_UNAVAILABLE_TEXT : undefined),
             run: path => void project().openExternally(path),
         }),
+        openInCodePanel: registry.addTargeted<string>({
+            id: "assets.openInCodePanel", category: ASSETS_CATEGORY, label: OPEN_IN_CODE_PANEL_LABEL, disabledReason: blocked,
+            run: path => project().openInCodePanel(path),
+        }),
+        hasExternalEditor: () => scope.workspaceOrNone()?.session.files.openExternally !== undefined,
         addToScene: registry.addTargeted<string>({
             id: "assets.addToScene", category: ASSETS_CATEGORY, label: "Add to Scene", disabledReason: unwritable,
             run: path => void scope.workspace().instantiateAsset(path, {target: UNPARENT_TARGET}),

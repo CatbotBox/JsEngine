@@ -2,12 +2,12 @@ import type {ComponentSchemaRegistry, SceneFieldValues, SceneJsonValue} from "..
 import {dataAssetDocumentWithFields} from "../../engine/scene/dataAssetSchemaDocument";
 import type {TypedDataAssetDocument} from "../../engine/scene/dataAssetSchemaDocument";
 import {CliError, usageError} from "../cliArguments";
-import {closeMatchHint} from "./closeMatchHint";
+import {validNamesHint} from "./closeMatchHint";
 import {fieldPathText, parseFieldPath} from "./fieldPath";
 import {fieldTypeAt, labelUnder, valueAtOrNone, withValueAt} from "./fieldPathWrites";
 import {ENTITIES_OF_THE_FILE, FieldValueChecker} from "./fieldValueJson";
 import type {EditOutcome} from "./sceneEdits";
-import {jsonText} from "./textTree";
+import {valueChangeText} from "./valueChangeText";
 
 export interface DataAssetEditTarget {
     readonly registry: ComponentSchemaRegistry;
@@ -31,7 +31,7 @@ export function setDataAssetField(document: TypedDataAssetDocument, fieldPathArg
     const key = path[KEY_SEGMENT];
     const keys = schema.fields.map(field => field.key);
     const field = schema.fields.find(candidate => candidate.key === key);
-    if (field === undefined) throw usageError(`${document.type} has no field "${key}"${closeMatchHint(String(key), keys)}`);
+    if (field === undefined) throw usageError(`${document.type} has no field "${key}"${validNamesHint(String(key), keys)}`);
     const fieldLabel = fieldPathText(path);
     const type = fieldTypeAt(field, path.slice(SUB_PATH_START), String(key));
     const checker = new FieldValueChecker({registry: target.registry, projectFolder: target.projectFolder, entityIds: NO_ENTITIES, entitiesHolder: ENTITIES_OF_THE_FILE});
@@ -41,7 +41,7 @@ export function setDataAssetField(document: TypedDataAssetDocument, fieldPathArg
     return {
         document: dataAssetDocumentWithFields(document, fields),
         outcome: {
-            summary: `set ${fieldLabel} = ${jsonText(canonical)} (was ${jsonText(previous)})`,
+            summary: valueChangeText(fieldLabel, canonical, previous),
             json: {op: "set", field: fieldLabel, value: canonical, previous},
         },
     };

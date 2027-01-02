@@ -72,7 +72,7 @@ const SETTINGS_INDENT = 2;
 const CLOSED_AFTER_SILENCE_MS = 5000;
 const ZIP_CONTENT_TYPE = "application/zip";
 const SCRIPT_CONTENT_TYPE = "text/javascript";
-const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
+const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false, openExternally: false};
 const NOTHING_HELD: AllowControlsResult = {heldOrNull: null};
 
 export const NOT_IN_A_BROWSER = "The editor on a website cannot do this yet; the editor you run on your own computer can.";

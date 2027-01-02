@@ -4,6 +4,7 @@ import type {BunPlugin} from "bun";
 import {IN_PAGE_PROJECTS_FOLDER, IN_PAGE_PROJECTS_MANIFEST_FILE} from "../../editor/project/inPageProjects";
 import type {ExampleProject, ExampleProjectFile, InPageProjectsManifest} from "../../editor/project/inPageProjects";
 import {FILE_VERSION_PARAMETER} from "../../hosts/web/fileVersions";
+import {bundleLogLines} from "../build/bundleLogs";
 import {CliError} from "../cliArguments";
 import {ENGINE_PACKAGES} from "../enginePackages";
 import type {EnginePackage} from "../packageManifests";
@@ -54,7 +55,7 @@ async function projectServerCode(): Promise<string> {
         throw: false,
         plugins: [ENGINE_PACKAGES_WITHOUT_DISK],
     });
-    if (!result.success) throw new CliError("building the in-page project server failed:", result.logs.map(String));
+    if (!result.success) throw new CliError("building the in-page project server failed:", bundleLogLines(result.logs));
     return await result.outputs[0].text();
 }
 

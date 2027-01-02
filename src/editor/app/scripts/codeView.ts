@@ -22,12 +22,15 @@ import {isWithinMarked} from "./entityAncestry";
 import {editorAppHasUnsavedDocuments} from "./projectClosing";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 
+export const NO_FILE_OPEN_TEXT = "No file is open. Open a script from the Project panel, or an error in the Console, to edit it here.";
+export const NO_FILE_OPEN_BESIDE_EXTERNAL_TEXT = "No file is open. Right-click a script in the Project panel and choose Open in Code Panel, or double-click an error in the Console, to edit it here.";
+
 const NO_TEXT = "";
 const COLOURED_FILE = /\.(?:[cm]?[jt]sx?|json)$/i;
 
 export class EditorAppCodeViewSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppCodeView]);
-    private readonly _empties = this.createEntityQuery([EditorAppCodeEmpty]);
+    private readonly _empties = this.createEntityQuery([EditorAppCodeEmpty, UiText]);
     private readonly _texts = this.createEntityQuery([EditorAppCodeText, UiCodeArea]);
     private readonly _statuses = this.createEntityQuery([EditorAppCodeStatus, UiText]);
     private readonly _finds = this.createEntityQuery([EditorAppCodeFind]);
@@ -64,7 +67,12 @@ export class EditorAppCodeViewSystem extends EditorAppSystem {
         this.handleFinding(code);
         const document = code.active, isShown = document !== undefined;
         for (const view of entitiesIncludingDisabled(this._views)) showIf(this.world, view, isShown);
-        for (const empty of entitiesIncludingDisabled(this._empties)) showIf(this.world, empty, !isShown);
+        const emptyText = workspace?.session.files.openExternally === undefined ? NO_FILE_OPEN_TEXT : NO_FILE_OPEN_BESIDE_EXTERNAL_TEXT;
+        for (const empty of entitiesIncludingDisabled(this._empties)) {
+            showIf(this.world, empty, !isShown);
+            const text = this.entityManager.getComponent<UiText>(empty, UiText)!;
+            if (text.text !== emptyText) text.text = emptyText;
+        }
         for (const find of entitiesIncludingDisabled(this._finds)) showIf(this.world, find, code.finding);
         if (document === undefined) return;
         for (const area of entitiesIncludingDisabled(this._texts)) this.showDocument(area, document, code);

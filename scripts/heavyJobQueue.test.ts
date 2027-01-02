@@ -4,7 +4,7 @@ import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, w
 import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../src/engine/testing/harness";
-import {bunExecutable} from "../tests/support/childServers";
+import {bunExecutable, isRunning} from "../tests/support/childServers";
 import {waitUntil} from "../tests/support/waiting";
 import type {HeavyJobQueue} from "./heavyJobQueue";
 
@@ -15,6 +15,7 @@ const UNCHANGED_POLLS = 10;
 const DROPPED_AFTER_MS = POLL_MS * UNCHANGED_POLLS;
 const SHORT_JOB_MS = 200;
 const ENDLESS_JOB_MS = 60000;
+const LONGEST_RUN_MS = 1500;
 const DEADLINE_MS = 20000;
 const RAN = 0;
 const FAILED = 1;
@@ -93,6 +94,20 @@ describe("heavy jobs of one machine", () => {
     test("start their own heavy steps at once", async () => {
         expect(await start(queued(blockingJob("inner", SHORT_JOB_MS))).exitCode).toBe(RAN);
         expect(logged()).toEqual(["start inner", "end inner"]);
+    }, DEADLINE_MS);
+
+    test("end with everything they started when they run longer than the machine allows, and the next one runs", async () => {
+        queue = {...queue, longestRunMsOrNone: LONGEST_RUN_MS};
+        const processIdFile = join(folder, "processId");
+        const [inner, ...innerArgs] = blockingJob("endless", ENDLESS_JOB_MS);
+        const outer = `const child = require("child_process").spawn(${JSON.stringify(inner)}, ${JSON.stringify(innerArgs)}, {stdio: "ignore"}); require("fs").writeFileSync(${JSON.stringify(processIdFile)}, String(child.pid)); setInterval(() => {}, ${ENDLESS_JOB_MS});`;
+        const endless = start([bunExecutable(), "-e", outer]);
+        await started("endless");
+        const next = start(blockingJob("next", SHORT_JOB_MS));
+        expect([await endless.exitCode, await next.exitCode]).toEqual([FAILED, RAN]);
+        expect(endless.said().includes("ran longer than")).toBe(true);
+        expect(logged()).toEqual(["start endless", "start next", "end next"]);
+        expect(await waitUntil(() => !isRunning(Number(readFileSync(processIdFile, "utf8"))), DEADLINE_MS)).toBe(true);
     }, DEADLINE_MS);
 
     test("end with their holder, which fails and gives its turn back", async () => {

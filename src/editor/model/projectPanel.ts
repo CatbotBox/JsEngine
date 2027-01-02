@@ -58,6 +58,10 @@ export class ProjectPanel extends ProjectPanelState implements ProjectOperations
         return openProjectFileExternally(this, path);
     }
 
+    public openInCodePanel(path: string): void {
+        this.services.openCode(path);
+    }
+
     public activate(path: string, kind: ProjectItemKind): void {
         activateProjectItem(this, path, kind);
     }

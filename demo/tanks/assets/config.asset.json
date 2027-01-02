@@ -2266,19 +2266,19 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.ogg"
+        "path": "sounds/musicTitle.mp3"
       },
       "battle": {
-        "path": "sounds/musicBattle.ogg"
+        "path": "sounds/musicBattle.mp3"
       },
       "battleIntense": {
-        "path": "sounds/musicBattleIntense.ogg"
+        "path": "sounds/musicBattleIntense.mp3"
       },
       "stageClearSting": {
-        "path": "sounds/musicStageClear.ogg"
+        "path": "sounds/musicStageClear.mp3"
       },
       "gameOverSting": {
-        "path": "sounds/musicGameOver.ogg"
+        "path": "sounds/musicGameOver.mp3"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,

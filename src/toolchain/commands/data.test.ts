@@ -2,6 +2,7 @@ import {mkdtempSync, readFileSync, rmSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION, blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FILE_SUFFIX, DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -23,6 +24,9 @@ const PREFAB_PATH = "prefabs/crate.prefab.json";
 const ASSET_PATH = "assets/tuning.asset.json";
 const DEMO_FOLDER = join(REPO_ROOT, "demo");
 const DEMO_PROJECTS = ["2d", "3d", "audio", "swarm", "widgets"];
+const TILE_SET_PATH = "assets/tiles.asset.json";
+const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
+const LONG_NAME_LENGTH = 500;
 const CRLF = "\r\n";
 const LF = "\n";
 const WORLD_ID = 1;
@@ -185,6 +189,59 @@ describe("jsengine data", () => {
         expect(saved.entities[0].components).toEqual({LocalPosition: {xyz: [1, 2, 0]}, LocalScale: {xyz: [2, 2, 2]}, LocalToWorld: {}});
     });
 
+    test("set takes several fields, and nothing is saved when one of them is wrong", async () => {
+        expect(await dataCommand(data("set", SCENE_PATH, "camera", "LocalPosition.xyz", "[1,1,1]", "Camera.farPlaneDistance", "50"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`${SCENE_PATH}: set 3 camera LocalPosition.xyz = [1,1,1] (was [0,0,0]); set 3 camera Camera.farPlaneDistance = 50 (was 100)`]);
+        const before = projectText(SCENE_PATH);
+        expect((await cliFailureOf(dataCommand(data("set", SCENE_PATH, "camera", "Camera.farPlaneDistance", "60", "Camera.farPlan", "1")))).message).toBe(`Camera has no field "farPlan"; did you mean farPlaneDistance?`);
+        expect(projectText(SCENE_PATH)).toBe(before);
+    });
+
+    test("a long value is cut in the answer, with its length", async () => {
+        const name = "x".repeat(LONG_NAME_LENGTH);
+        expect(await dataCommand(data("set", ASSET_PATH, "waves.enemies.0.name", name))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()[0].length).toBeLessThan(LONG_NAME_LENGTH);
+        expect(printed.lines()[0].includes(`… (${LONG_NAME_LENGTH + 2} characters) (was "grunt")`)).toBe(true);
+        expect(projectText(ASSET_PATH).includes(name)).toBe(true);
+    });
+
+    test("create-entity --components gives the new entity its components in one call", async () => {
+        expect(await dataCommand(data("create-entity", SCENE_PATH, "lamp", "--components", `{"LocalPosition": {"xyz": [7,8,9]}, "LocalScale": {}}`))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`${SCENE_PATH}: created 4 lamp at the root with LocalPosition, LocalScale`]);
+        const saved = JSON.parse(projectText(SCENE_PATH)) as {entities: {name: string, components: Record<string, object>}[]};
+        expect(saved.entities[3].components).toEqual({LocalPosition: {xyz: [7, 8, 9]}, LocalScale: {xyz: [1, 1, 1]}, LocalToWorld: {}});
+        expect((await cliFailureOf(dataCommand(data("create-entity", SCENE_PATH, "lamp", "--components", `{"LocalScale": 2}`)))).message.startsWith("LocalScale needs its fields as a JSON object")).toBe(true);
+    });
+
+    test("paint changes the tiles of a rectangle by letter or name and says what was there", async () => {
+        writeProjectText(TILE_SET_PATH, JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "TileSet", fields: {tiles: [{letter: "#", name: "rock"}, {letter: "_", name: "ground"}]}}));
+        const tileMap = {tileSet: {path: TILE_SET_PATH}, areas: [{column: 0, row: 0, rows: ["____", "____"]}]};
+        writeProjectText(SCENE_PATH, JSON.stringify({...sceneJson(), entities: [{id: WORLD_ID, name: "map", enabled: true, components: {TileMap: tileMap}}, {id: PLAYER_ID, name: "player", enabled: true, components: {}}]}));
+        expect(await dataCommand(data("paint", SCENE_PATH, "map", "1,1:2,2", "rock"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`${SCENE_PATH}: painted 4 of 4 tile(s) of 1 map # rock (was 2 _, 2 .)`]);
+        const saved = JSON.parse(projectText(SCENE_PATH)) as {entities: {components: {TileMap: {areas: object[]}}}[]};
+        expect(saved.entities[0].components.TileMap.areas).toEqual([{column: 0, row: 0, rows: ["____", "_##_", ".##"]}]);
+        const refusals: readonly (readonly [args: readonly string[], message: string])[] = [
+            [["map", "1,1", "lava"], `the tile set has no tile "lava"; it has # rock, _ ground, . empty`],
+            [["player", "1,1", "#"], "2 player has no TileMap; these have: 1 map"],
+            [["map", "1", "#"], `"1" is no place on a tile map; give column,row or column,row:column,row, e.g. 4,5:8,6`],
+        ];
+        for (const [args, message] of refusals) expect((await cliFailureOf(dataCommand(data("paint", SCENE_PATH, ...args)))).message).toBe(message);
+    });
+
+    test("a blueprint node's value and a variable's default are set by name", async () => {
+        const graph = {
+            format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, component: {name: "Mover", category: "Game", requires: [], includeDisabled: false},
+            variables: [{name: "speed", type: "number", default: 1}], nodes: [{id: "say", type: "debug.print", at: [0, 0], values: {value: "hi"}}], links: [], functions: [],
+        };
+        writeProjectText(BLUEPRINT_PATH, blueprintFileText(parseBlueprintFile(graph)));
+        expect(await dataCommand(data("set", BLUEPRINT_PATH, "say.value", "bye", "variables.speed", "3"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`${BLUEPRINT_PATH}: set say.value = "bye" (was "hi"); set variables.speed = 3 (was 1)`]);
+        const saved = parseBlueprintFile(projectText(BLUEPRINT_PATH));
+        expect([saved.nodes[0].values, saved.variables[0].default]).toEqual([{value: "bye"}, 3]);
+        expect((await cliFailureOf(dataCommand(data("set", BLUEPRINT_PATH, "sya.value", "x")))).message).toBe(`${BLUEPRINT_PATH} has no node for "sya.value"; give <node>.<key> or variables.<name>; did you mean say?`);
+    });
+
     test("operations and their arguments are checked", async () => {
         expect((await cliFailureOf(dataCommand([]))).message.includes("needs an operation first")).toBe(true);
         expect((await cliFailureOf(dataCommand(["move"]))).message.includes(`unknown data operation "move"`)).toBe(true);
@@ -193,7 +250,7 @@ describe("jsengine data", () => {
         expect((await cliFailureOf(dataCommand(data("reparent", SCENE_PATH, "player")))).message.includes("needs a new parent, or --root")).toBe(true);
         expect((await cliFailureOf(dataCommand(data("rename", SCENE_PATH, "player", "hero", "--index", "1")))).message).toBe("--index applies to data create-entity and reparent only; drop it");
         expect((await cliFailureOf(dataCommand(data("create-entity", SCENE_PATH, "x", "--index", "-1")))).exitCode).toBe(EXIT_USAGE);
-        expect((await cliFailureOf(dataCommand(data("set", SCENE_PATH, "player", "LocalPosition.xyz")))).message.includes("missing 1 argument(s)")).toBe(true);
+        expect((await cliFailureOf(dataCommand(data("set", SCENE_PATH, "player", "LocalPosition.xyz")))).message.endsWith("give a value after every field")).toBe(true);
         expect((await cliFailureOf(dataCommand(["set", join(root, PROJECT_MANIFEST_FILE)]))).message.includes("is none of them")).toBe(true);
     });
 });

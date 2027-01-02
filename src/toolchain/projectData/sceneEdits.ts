@@ -1,11 +1,12 @@
 import type {Component, ComponentCtor} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
-import {isEntityField, nextEntityIdOf, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY, withNextEntityId} from "../../engine/scene";
+import {isEntityField, isSceneJsonObject, nextEntityIdOf, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY, withNextEntityId} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {LocalPosition} from "../../engine/translation/localPosition";
 import {usageError} from "../cliArguments";
-import {closeMatchHint} from "./closeMatchHint";
+import {limitedNames} from "../output/textLimits";
+import {SCHEMAS_COMMAND, validNamesHint} from "./closeMatchHint";
 import {fieldPathText, parseFieldPath} from "./fieldPath";
 import {fieldTypeAt, valueAtOrNone, withValueAt} from "./fieldPathWrites";
 import {ENTITIES_OF_THE_FILE, FieldValueChecker} from "./fieldValueJson";
@@ -19,6 +20,7 @@ import {placedInGroup, siblingGroupsOf, subtreeIdsOf, withSiblingOrder} from "./
 import type {ParentKey} from "./sceneSiblingOrder";
 import {encodedFieldDefaults} from "./schemaDefaults";
 import {jsonText} from "./textTree";
+import {valueChangeText} from "./valueChangeText";
 
 export interface SceneEditTarget {
     readonly registry: ComponentSchemaRegistry;
@@ -37,6 +39,7 @@ const SUB_PATH_START = 2;
 const ROOT: ParentKey = undefined;
 const UNNAMED = null;
 const ID_SEPARATOR = ", ";
+const MAX_ENTITIES_NAMED = 12;
 const COMPONENTS_OF_A_NEW_ENTITY: readonly ComponentCtor<Component>[] = [LocalPosition, LocalToWorld];
 
 function entityJson(record: SceneEntityRecord): object {
@@ -76,7 +79,7 @@ export class SceneDocumentEditor {
         if (typeName === PARENT_COMPONENT_NAME) throw usageError(reparentHint(typeName));
         const schema = this.fieldsSchemaOf(record, typeName);
         const field = schema.fields.find(candidate => candidate.key === key);
-        if (field === undefined) throw usageError(`${typeName} has no field "${key}"${closeMatchHint(key, schema.fields.map(candidate => candidate.key))}`);
+        if (field === undefined) throw usageError(`${typeName} has no field "${key}"${validNamesHint(key, schema.fields.map(candidate => candidate.key))}`);
         const subPath = path.slice(SUB_PATH_START);
         const fieldLabel = fieldPathText(path);
         const type = fieldTypeAt(field, subPath, `${typeName}.${key}`);
@@ -88,18 +91,15 @@ export class SceneDocumentEditor {
         this.replace({...record, components: {...record.components, [typeName]: fields}});
         this.touched.add(record.id);
         return {
-            summary: `set ${entityLabel(record)} ${fieldLabel} = ${jsonText(canonical)} (was ${jsonText(previous)})`,
+            summary: valueChangeText(`${entityLabel(record)} ${fieldLabel}`, canonical, previous),
             json: {op: "set", entity: entityJson(record), field: fieldLabel, value: canonical, previous},
         };
     }
 
     public addComponent(entityNameOrId: string, typeName: string, givenValues: SceneJsonObject): EditOutcome {
         const record = this.entity(entityNameOrId);
-        if (typeName === PARENT_COMPONENT_NAME) throw usageError(reparentHint(typeName));
-        const schema = this.target.registry.byName(typeName);
-        if (schema === undefined) throw usageError(`the project has no component type "${typeName}"${closeMatchHint(typeName, this.componentTypeNames())}`);
+        const schema = this.addableSchema(typeName);
         if (record.components[typeName] !== undefined) throw usageError(`${entityLabel(record)} already has ${typeName}`);
-        if (schema.persistence === "implied") throw usageError(`${typeName} is added by the engine itself and is not saved`);
         const values = this.componentValues(schema, givenValues);
         const components = withComponentInRegistryOrder(this.target.registry, record.components, typeName, values);
         this.replace({...record, components});
@@ -114,7 +114,7 @@ export class SceneDocumentEditor {
         const record = this.entity(entityNameOrId);
         if (typeName === PARENT_COMPONENT_NAME) throw usageError(reparentHint(typeName));
         if (record.components[typeName] === undefined) {
-            throw usageError(`${entityLabel(record)} has no ${typeName}${closeMatchHint(typeName, Object.keys(record.components))}`);
+            throw usageError(`${entityLabel(record)} has no ${typeName}${validNamesHint(typeName, Object.keys(record.components))}`);
         }
         this.replace({...record, components: withoutComponent(record.components, typeName)});
         this.touched.add(record.id);
@@ -124,7 +124,7 @@ export class SceneDocumentEditor {
         };
     }
 
-    public createEntity(name: string, parentNameOrIdOrRoot: string | undefined, siblingIndexOrEnd: number | undefined): EditOutcome {
+    public createEntity(name: string, parentNameOrIdOrRoot: string | undefined, siblingIndexOrEnd: number | undefined, givenComponents: SceneJsonObject = {}): EditOutcome {
         const parent = parentNameOrIdOrRoot === undefined ? undefined : this.entity(parentNameOrIdOrRoot);
         const groups = siblingGroupsOf(this.current);
         const id = nextEntityIdOf(this.current);
@@ -133,6 +133,11 @@ export class SceneDocumentEditor {
             const schema = this.target.registry.byType(ComponentType.of(ctor));
             if (schema !== undefined) components = withComponentInRegistryOrder(this.target.registry, components, schema.name, this.defaultValues(schema));
         }
+        for (const [typeName, fields] of Object.entries(givenComponents)) {
+            const schema = this.addableSchema(typeName);
+            if (!isSceneJsonObject(fields)) throw usageError(`${typeName} needs its fields as a JSON object, {} for the defaults; got ${jsonText(fields)}`);
+            components = withComponentInRegistryOrder(this.target.registry, components, typeName, this.componentValues(schema, fields));
+        }
         if (parent !== undefined) components = withComponentInRegistryOrder(this.target.registry, components, PARENT_COMPONENT_NAME, {[PARENT_ENTITY_KEY]: parent.id});
         const record: SceneEntityRecord = {id, name: nameOrUnnamed(name), enabled: true, components};
         const parentKey = parent?.id ?? ROOT;
@@ -140,9 +145,11 @@ export class SceneDocumentEditor {
         this.current = withNextEntityId(withSiblingOrder({...this.current, entities: [...this.current.entities, record]}, groups), id);
         this.touched.add(id);
         const place = parent === undefined ? "at the root" : `under ${entityLabel(parent)}`;
+        const given = Object.keys(givenComponents);
+        const withGiven = given.length === 0 ? "" : ` with ${given.join(ID_SEPARATOR)}`;
         return {
-            summary: `created ${entityLabel(record)} ${place}`,
-            json: {op: "create-entity", entity: entityJson(record), parent: parent === undefined ? null : entityJson(parent), siblingIndex: groups.get(parentKey)!.indexOf(id)},
+            summary: `created ${entityLabel(record)} ${place}${withGiven}`,
+            json: {op: "create-entity", entity: entityJson(record), ...(given.length === 0 ? {} : {components: given}), parent: parent === undefined ? null : entityJson(parent), siblingIndex: groups.get(parentKey)!.indexOf(id)},
         };
     }
 
@@ -160,9 +167,9 @@ export class SceneDocumentEditor {
         });
         this.current = withNextEntityId(withSiblingOrder(unlinked, siblingGroupsOf(unlinked)), nextEntityIdOf(this.current));
         if (parentId !== undefined) this.touched.add(parentId);
-        const clearedText = cleared.length === 0 ? "" : `; cleared references to them at ${cleared.join(ID_SEPARATOR)}`;
+        const clearedText = cleared.length === 0 ? "" : `; cleared references to them at ${limitedNames(cleared, MAX_ENTITIES_NAMED)}`;
         return {
-            summary: `destroyed ${doomedRecords.map(entity => entityLabel(entity)).join(ID_SEPARATOR)}${clearedText}`,
+            summary: `destroyed ${limitedNames(doomedRecords.map(entity => entityLabel(entity)), MAX_ENTITIES_NAMED)}${clearedText}`,
             json: {op: "destroy-entity", destroyed: doomedRecords.map(entityJson), clearedReferences: cleared},
         };
     }
@@ -221,6 +228,14 @@ export class SceneDocumentEditor {
         });
     }
 
+    private addableSchema(typeName: string): ComponentSchema {
+        if (typeName === PARENT_COMPONENT_NAME) throw usageError(reparentHint(typeName));
+        const schema = this.target.registry.byName(typeName);
+        if (schema === undefined) throw usageError(`the project has no component type "${typeName}"${validNamesHint(typeName, this.componentTypeNames(), SCHEMAS_COMMAND)}`);
+        if (schema.persistence === "implied") throw usageError(`${typeName} is added by the engine itself and is not saved`);
+        return schema;
+    }
+
     private componentTypeNames(): string[] {
         return this.target.registry.schemas.filter(schema => schema.persistence !== "implied").map(schema => schema.name);
     }
@@ -229,7 +244,7 @@ export class SceneDocumentEditor {
         const schema = this.target.registry.byName(typeName);
         if (schema === undefined) {
             const names = new Set([...Object.keys(record.components), ...this.componentTypeNames()]);
-            throw usageError(`the project has no component type "${typeName}"${closeMatchHint(typeName, names)}`);
+            throw usageError(`the project has no component type "${typeName}"${validNamesHint(typeName, names, SCHEMAS_COMMAND)}`);
         }
         if (record.components[typeName] === undefined) throw usageError(`${entityLabel(record)} has no ${typeName}; add it with jsengine data add-component`);
         if (schema.persistence !== "fields") throw usageError(`${typeName} saves no fields`);
@@ -248,7 +263,7 @@ export class SceneDocumentEditor {
         }
         const keys = schema.fields.map(field => field.key);
         const unknownKey = givenKeys.find(key => !keys.includes(key));
-        if (unknownKey !== undefined) throw usageError(`${schema.name} has no field "${unknownKey}"${closeMatchHint(unknownKey, keys)}`);
+        if (unknownKey !== undefined) throw usageError(`${schema.name} has no field "${unknownKey}"${validNamesHint(unknownKey, keys)}`);
         const values = this.defaultValues(schema);
         const checker = this.checker();
         for (const field of schema.fields) {

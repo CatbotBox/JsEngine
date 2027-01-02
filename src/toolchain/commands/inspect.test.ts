@@ -137,7 +137,7 @@ describe("jsengine inspect", () => {
             [fixtureArgs("scene", SCENE_PATH, "enemmy"), `has no entity named or numbered "enemmy"; did you mean enemy?`],
             [fixtureArgs("scene", "scenes/mian.scene.json"), "does not exist; did you mean"],
             [fixtureArgs("asset", SCENE_PATH), "is not a .asset.json file"],
-            [fixtureArgs("scene", SCENE_PATH, "--all"), "--all applies to inspect scene <file> <entity> only; drop it"],
+            [fixtureArgs("scene", SCENE_PATH, "player", "--find", "x"), "--find applies to inspect scene <file> only; drop it"],
             [fixtureArgs("asset", ASSET_PATH, "waves.enemis"), `${ASSET_PATH} waves has no field "enemis"; did you mean enemies?`],
             [fixtureArgs("asset", ASSET_PATH, "waves.enemies.5"), `${ASSET_PATH} waves.enemies has 2 item(s); 5 is past the end`],
             [fixtureArgs("asset", ASSET_PATH, "waves..count"), "waves..count"],
@@ -159,37 +159,58 @@ describe("jsengine inspect", () => {
             `startScene: ${SCENE_PATH}`,
             "resources",
             `  Tuning ${ASSET_PATH}`,
-            "targets",
-            "  terminal backend=cells",
-            `  server port=${SERVER_PORT}`,
+            `targets: terminal backend=cells, server port=${SERVER_PORT}`,
             "systems include: SpinSystem",
-            "scenes",
-            `  ${SCENE_PATH}`,
-            "prefabs",
-            `  ${PREFAB_PATH}`,
-            "assets",
-            `  ${ASSET_PATH}`,
+            "scenes/*.scene.json: main",
+            "prefabs/*.prefab.json: crate",
         ]);
     });
 
-    test("an entity's fields show only what differs from the schema defaults, unless --all", async () => {
+    test("an entity's fields show only what differs from the schema defaults, unless --full", async () => {
         expect(await inspectCommand(["scene", DEMO_2D_SCENE, "cross2", "--no-generate"])).toBe(EXIT_SUCCESS);
         const changed = printed.lines();
         expect(changed[0]).toBe(`${CROSS2_ID} cross2`);
         expect(changed.includes(`    xyz: ${JSON.stringify(CROSS2_XYZ)}`)).toBe(true);
         expect(changed.includes(`    entity: ${CROSS2_PARENT_ID}`)).toBe(true);
-        expect(changed.includes("  RandomizeTint")).toBe(true);
+        expect(changed.some(line => line.startsWith("  defaults only: ") && line.includes("RandomizeTint"))).toBe(true);
         expect(changed.some(line => line.includes("opacity"))).toBe(false);
         printed.clear();
-        expect(await inspectCommand(["scene", DEMO_2D_SCENE, String(CROSS2_ID), "--all", "--no-generate"])).toBe(EXIT_SUCCESS);
+        expect(await inspectCommand(["scene", DEMO_2D_SCENE, String(CROSS2_ID), "--full", "--no-generate"])).toBe(EXIT_SUCCESS);
         expect(printed.lines().some(line => line.includes("opacity"))).toBe(true);
     });
 
-    test("schemas lists every type in one line each and describes named ones with kinds and defaults", async () => {
+    test("one component or field of an entity shows alone, its defaults filled in", async () => {
+        expect(await inspectCommand(["scene", DEMO_2D_SCENE, "cross2", "LocalPosition.xyz", "--no-generate"])).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`LocalPosition.xyz: ${JSON.stringify(CROSS2_XYZ)}`]);
+        const refusal = await usageErrorOf(inspectCommand(["scene", DEMO_2D_SCENE, "cross2", "LocalPositon", "--no-generate"]));
+        expect(refusal).toBe(`${CROSS2_ID} cross2 has no LocalPositon; did you mean LocalPosition?`);
+    });
+
+    test("scene --find keeps the entities with that text and their parents", async () => {
+        expect(await inspectCommand(fixtureArgs("scene", SCENE_PATH, "--find", "health"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual(["1 world: LocalPosition", "  2 player: Health"]);
+        expect(await usageErrorOf(inspectCommand(fixtureArgs("scene", SCENE_PATH, "--find", "wheel")))).toBe(`${SCENE_PATH} has no entity whose name or components contain "wheel"`);
+    });
+
+    test("asset --find prints the paths of fields and texts, and a range prints some items of a list", async () => {
+        expect(await inspectCommand(fixtureArgs("asset", ASSET_PATH, "--find", "boss"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`waves.enemies.1.name: "boss"`]);
+        printed.clear();
+        expect(await inspectCommand(fixtureArgs("asset", ASSET_PATH, "--find", "firstW"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual([`waves.firstWave: ${FIRST_WAVE}`]);
+        printed.clear();
+        expect(await inspectCommand(fixtureArgs("asset", ASSET_PATH, "waves.enemies.1-1"))).toBe(EXIT_SUCCESS);
+        expect(printed.lines()).toEqual(["waves.enemies.1-1", `  1: {"name":"boss","count":1}`]);
+    });
+
+    test("schemas lists names by category, a category or part of a name with fields, and describes named types with kinds and defaults", async () => {
         expect(await inspectCommand(["schemas", "--project", DEMO_2D, "--no-generate"])).toBe(EXIT_SUCCESS);
         const summary = printed.lines();
-        expect(summary.includes("component PanCamera [Camera]: stepXUnits, stepYUnits")).toBe(true);
-        expect(summary.some(line => line.startsWith("resource Demo2dConfig: randomSeed, pixelBurst"))).toBe(true);
+        expect(summary.some(line => line.startsWith("component [Camera]: ") && line.includes("PanCamera"))).toBe(true);
+        expect(summary.some(line => line.startsWith("resource: ") && line.includes("Demo2dConfig"))).toBe(true);
+        printed.clear();
+        expect(await inspectCommand(["schemas", "camera", "--project", DEMO_2D, "--no-generate"])).toBe(EXIT_SUCCESS);
+        expect(printed.lines().some(line => line.includes("stepXUnits"))).toBe(true);
         printed.clear();
         expect(await inspectCommand(["schemas", "PanCamera", "Demo2dConfig", "--project", DEMO_2D, "--no-generate"])).toBe(EXIT_SUCCESS);
         const detail = printed.lines();

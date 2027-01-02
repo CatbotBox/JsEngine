@@ -2,7 +2,8 @@ import {writeFileSync} from "fs";
 import {join} from "path";
 import {describe, expect, test} from "../src/engine/testing/harness";
 import {inTemporaryFolder} from "../tests/support/temporaryFolder";
-import {jobsAtOnceOn, mostJobsIn} from "./jobsAtOnce";
+import {positiveWholeNumberIn} from "./heavyJobQueue";
+import {jobsAtOnceOn} from "./jobsAtOnce";
 
 const GIGABYTE = 1024 ** 3;
 
@@ -21,9 +22,9 @@ describe("jobs at once", () => {
         await inTemporaryFolder("jsengine-jobs-at-once-", async folder => {
             const file = join(folder, "mostJobsAtOnce"), limitWith = (text: string): number | undefined => {
                 writeFileSync(file, text);
-                return mostJobsIn(file);
+                return positiveWholeNumberIn(file);
             };
-            expect([mostJobsIn(file), limitWith("1\n"), limitWith("0"), limitWith("many"), limitWith("")]).toEqual([undefined, 1, undefined, undefined, undefined]);
+            expect([positiveWholeNumberIn(file), limitWith("1\n"), limitWith("0"), limitWith("many"), limitWith("")]).toEqual([undefined, 1, undefined, undefined, undefined]);
         });
     });
 });

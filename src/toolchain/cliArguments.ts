@@ -38,17 +38,21 @@ export class ParsedOptions {
     }
 }
 
+function helpHint(command: string): string {
+    return `jsengine help ${command.split(" ")[0]}`;
+}
+
 export function parseOptions(command: string, args: readonly string[], specs: OptionSpecs): ParsedOptions {
     const values = new Map<string, string>();
     const flags = new Set<string>();
     for (let index = 0; index < args.length; index++) {
         const arg = args[index];
-        if (!arg.startsWith(OPTION_PREFIX)) throw usageError(`jsengine ${command} takes no argument "${arg}"; options start with ${OPTION_PREFIX} (run jsengine help)`);
+        if (!arg.startsWith(OPTION_PREFIX)) throw usageError(`jsengine ${command} takes no argument "${arg}"; options start with ${OPTION_PREFIX} (${helpHint(command)})`);
         const separator = arg.indexOf(VALUE_SEPARATOR);
         const name = arg.slice(OPTION_PREFIX.length, separator < 0 ? undefined : separator);
         const inlineValue = separator < 0 ? undefined : arg.slice(separator + 1);
         const spec = specs[name];
-        if (spec === undefined) throw usageError(`jsengine ${command} has no option ${OPTION_PREFIX}${name} (run jsengine help)`);
+        if (spec === undefined) throw usageError(`jsengine ${command} has no option ${OPTION_PREFIX}${name}; it takes ${Object.keys(specs).map(known => OPTION_PREFIX + known).join(", ")} (${helpHint(command)})`);
         if (flags.has(name) || values.has(name)) throw usageError(`${OPTION_PREFIX}${name} is given twice; keep one`);
         if (spec.kind === "flag") {
             if (inlineValue !== undefined) throw usageError(`${OPTION_PREFIX}${name} takes no value; drop "${VALUE_SEPARATOR}${inlineValue}"`);
