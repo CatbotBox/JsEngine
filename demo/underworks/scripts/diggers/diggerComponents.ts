@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
 
 const FIRST = 0;
 const NOT_SHOWN = -1;
@@ -46,6 +46,10 @@ export class DiggerPose extends Component {
     public lastX = Number.NaN;
     public lastY = Number.NaN;
     public stillMs = Number.POSITIVE_INFINITY;
+}
+
+export class SeenThrough extends Component {
+    public static readonly schema = componentSchema(SeenThrough, "SeenThrough").category(UNDERWORKS_CATEGORY).build();
 }
 
 export class NameTag extends Component {
