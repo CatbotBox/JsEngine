@@ -65,7 +65,8 @@ class DrawingEditor {
         await editor.until("its start screen", () => editor.project.start !== undefined);
         for (const file of readdirSync(join(projectFolder, BLUEPRINTS_FOLDER))) await files.write(`${BLUEPRINTS_FOLDER}/${file}`, readFileSync(join(projectFolder, BLUEPRINTS_FOLDER, file), "utf8"));
         openFakeWorkspace(editor.project, new FakeInspectedWorld().client, files).services = {
-            path: projectFolder, name: PROJECT_NAME, buildUnavailableReason: undefined, sharing: VISITOR, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
+            path: projectFolder, name: PROJECT_NAME, buildUnavailableReason: undefined, sharing: VISITOR, exportZip: () => Promise.resolve(new Uint8Array(0)),
+        generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
             blueprintReport: request => Promise.resolve(toolchain.blueprintReport({op: BLUEPRINT_REPORT_OP, project: projectFolder, ...request})),
         };
         await editor.project.start!.open(projectFolder, {open: path => Promise.resolve({kind: "opened", path, name: PROJECT_NAME})});

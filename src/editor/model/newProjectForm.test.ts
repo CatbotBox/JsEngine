@@ -36,5 +36,7 @@ describe("the new project form", () => {
             newProjectRequestProblem({name: "Pong", parentFolder: "", template: "empty"}),
             newProjectRequestProblem({name: "Pong", parentFolder: "~", template: "2d"}),
         ]).toEqual([NEW_PROJECT_NAME_NEEDED, PARENT_FOLDER_NEEDED, undefined]);
+        expect(newProjectRequestProblem({name: "P".repeat(81), parentFolder: "~", template: "2d"})).toBe("\"name\" has 81 characters; a project's name has at most 80");
+        expect(newProjectFolderName("W ".repeat(1_000_000)).length).toBeLessThan(81);
     });
 });

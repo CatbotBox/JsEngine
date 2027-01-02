@@ -7,6 +7,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppSystem} from "./editorAppSystem";
 import {editedProjectPathOf} from "./projectWorld";
+import {followStartScreenLibrary} from "./startScreenLibrary";
 import {spawnStartScreenModal} from "./startScreenModal";
 import type {StartScreenModal} from "./startScreenModal";
 import {showStartScreenState} from "./startScreenState";
@@ -69,10 +70,7 @@ export class EditorAppStartScreenSystem extends EditorAppSystem {
             if (events.clicked(slot.open)) void start.open(listed.path, project.opener);
             if (events.clicked(slot.forget)) start.forget(listed.path);
         }
-        for (const [index, slot] of shown.exampleSlots.entries()) {
-            const example = start.examples[index];
-            if (example !== undefined && events.clicked(slot.open)) void start.open(example.name, project.opener);
-        }
+        followStartScreenLibrary(shown.library, events, start, project.opener);
         if (enteredWithKey(events, shown.folder) || events.clicked(shown.openFolder)) {
             void start.open(textIn(this.world, shown.folder), project.opener);
         }

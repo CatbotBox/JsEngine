@@ -30,14 +30,40 @@ describe("a game's folder asked for without its last slash", () => {
     });
 
     test("stays on the site when the address is written to look like another one", async () => {
-        for (const path of ["//elsewhere.example/..%2ftanks", "//tanks", "/javascript:x%2f..%2ftanks"]) {
-            const location = await redirectedFrom(SITE + path);
-            expect(location).toBe(`${SITE}${path}/`);
+        expect(await redirectedFrom(`${SITE}//tanks`)).toBe(`${SITE}//tanks/`);
+        expect(await redirectedFrom(`${SITE}//tanks/?match=K7QF3M`)).toBe(`${SITE}/tanks/?match=K7QF3M`);
+        for (const path of ["//elsewhere.example/..%2ftanks", "/javascript:x%2f..%2ftanks"]) expect(await redirectedFrom(SITE + path)).toBeUndefined();
+    });
+
+    test("any other spelling of an address leads to the proper one", async () => {
+        writeFileSync(join(folder, "tanks", "a b+c.png"), "a picture");
+        for (const path of ["/%74anks/", "//tanks/", "/tanks//", "///tanks///"]) expect([path, await redirectedFrom(SITE + path)]).toEqual([path, `${SITE}/tanks/`]);
+        expect(await redirectedFrom(`${SITE}/tanks/a%20b+%63.png?v=1`)).toBe(`${SITE}/tanks/a%20b%2Bc.png?v=1`);
+        for (const path of ["/tanks/a%20b+c.png", "/tanks/a%20b%2Bc.png", "/tanks/a%20b%2bc.png"]) {
+            const response = await builtSiteResponder(folder, {})(new Request(SITE + path));
+            expect([path, await response.text()]).toEqual([path, "a picture"]);
         }
     });
 
+    test("a path that hides where it leads finds nothing", async () => {
+        for (const path of ["/tanks%2findex.html", "/x%2f../tanks/", "/x/..%5ctanks/", "/x%2F%2e%2e/tanks/", "/tanks/index.html%00"]) {
+            const {status} = await builtSiteResponder(folder, {})(new Request(SITE + path));
+            expect([path, status]).toEqual([path, HTTP_NOT_FOUND]);
+        }
+    });
+
+    test("only one folder is served when only that one is asked for", async () => {
+        mkdirSync(join(folder, "marble"));
+        writeFileSync(join(folder, "marble", "index.html"), "another game");
+        const respond = builtSiteResponder(folder, {}, {onlyFolder: "tanks/"}), at = async (path: string) => await respond(new Request(SITE + path));
+        expect(await (await at("/tanks/")).text()).toBe("the game page");
+        expect((await at("/")).headers.get("Location")).toBe("./tanks/");
+        expect((await at("/tanks")).headers.get("Location")).toBe("./tanks/");
+        for (const path of ["/marble/", "/marble", "//marble/", "/%6darble/", "/online/marble/scores", "/tanks-2/"]) expect([path, (await at(path)).status]).toEqual([path, HTTP_NOT_FOUND]);
+    });
+
     test("a file that is gone when it is answered is not found", async () => {
-        const response = await builtSiteResponder(folder, {}, async () => undefined)(new Request(`${SITE}/tanks/`));
+        const response = await builtSiteResponder(folder, {}, {answerFile: async () => undefined})(new Request(`${SITE}/tanks/`));
         expect([response.status, response.headers.get("Cache-Control")]).toEqual([HTTP_NOT_FOUND, null]);
     });
 });

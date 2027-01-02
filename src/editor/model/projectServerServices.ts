@@ -11,6 +11,8 @@ export interface ProjectServerServices {
     readonly buildUnavailableReason: string | undefined;
     readonly sharing: ProjectSharingAccess;
 
+    exportZip(): Promise<Uint8Array>;
+
     generate(): Promise<GenerateProjectReport>;
 
     targetReport(target: ProjectTarget): Promise<TargetReportResult>;
@@ -37,6 +39,7 @@ export function projectServerServicesOf(server: ProjectServerClient, project: Se
         name,
         sharing,
         buildUnavailableReason: server.capabilities.buildUnavailableReason,
+        exportZip: () => server.exportProject(projectId),
         generate: () => server.generate(projectId),
         targetReport: target => server.targetReport(projectId, target),
         packageProject: () => server.packageProject(projectId),

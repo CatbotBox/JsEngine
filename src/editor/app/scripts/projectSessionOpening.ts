@@ -1,9 +1,11 @@
 import type {World} from "@jsengine/engine/core";
+import {hostFilesOf} from "@jsengine/engine/hostFiles";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
 import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
@@ -15,6 +17,10 @@ import {pairAgainOrProblem, pairedConnection} from "../../model/projectServerPai
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWorldHost";
 import type {InPageProjects} from "../../model/inPageProjectWorldHost";
+import {LibraryLeftovers} from "../../model/libraryLeftovers";
+import {agreedToCode, ProjectLibraryModel} from "../../model/projectLibraryModel";
+import {NO_GAMES_OPENED_TEXT} from "../../model/gameIsolation";
+import {DRAWN_WITHOUT_WEBGPU} from "../../model/projectLibraryTexts";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
@@ -23,6 +29,7 @@ import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
 import type {CollabRole} from "../../project/collabProtocol";
+import {ProjectLibraryClient} from "../../project/projectLibraryClient";
 import {ProjectServerAccess} from "../../project/projectServerAccess";
 import {browserFetch, ProjectServerClient} from "../../project/projectServerClient";
 import type {FetchRelayPort} from "../../project/relayedFetch";
@@ -35,8 +42,11 @@ import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
-const IS_EXAMPLE = true;
+const IS_IN_LIBRARY = true;
+const NOT_OPENED = "";
 const HIDDEN_PAGE = "hidden";
+const BACKEND_PARAMETER = "backend";
+const FALLBACK_BACKEND: RenderBackendKind = "pixels";
 
 interface PageScope {
     readonly document?: {readonly visibilityState: string};
@@ -143,8 +153,26 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
     return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl, pairAgain}, sharedOriginOrNone: shared ? access.origin : undefined};
 }
 
-async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
-    if (inPageProjects !== undefined) return {kind: "inPage", examples: inPageProjects.examples, onPhone: isPhone()};
+function drawingNoteOrNone(world: World): string | undefined {
+    const asked = world.resources.tryGet(LaunchParameters)?.get(BACKEND_PARAMETER);
+    return activeRenderBackend(world) === FALLBACK_BACKEND && asked !== FALLBACK_BACKEND ? DRAWN_WITHOUT_WEBGPU : undefined;
+}
+
+function libraryOf(world: World, project: EditorAppProject, {examples, gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
+    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, gamesProblemOrNone, drawingNoteOrNone: drawingNoteOrNone(world), onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts, leftovers: new LibraryLeftovers(saveDataOf(world), project.storage)});
+}
+
+async function refusalToOpen(project: EditorAppProject, {gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost, projectId: string): Promise<string | undefined> {
+    if (gamesProblemOrNone !== undefined) return NO_GAMES_OPENED_TEXT;
+    const client = new ProjectLibraryClient(fetch), stored = (await client.library()).projects.find(each => each.id === projectId);
+    if (stored === undefined || stored.mayRun) return undefined;
+    const answer = await agreedToCode(project.prompts);
+    if (answer === "run") await client.allowCode(projectId);
+    return answer === undefined ? NOT_OPENED : undefined;
+}
+
+async function probedServer(world: World, project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
+    if (inPageProjects !== undefined) return {kind: "inPage", library: libraryOf(world, project, inPageProjects, host)};
     const access = serverAccessOf(project, host);
     const connection = await ProjectServerClient.connection(access?.fetch ?? host.fetch);
     if (access !== undefined && (connection.kind === "unpaired" || (connection.kind === "connected" && connection.client.sharedProjectOnly))) return {kind: "shared", label: access.origin};
@@ -175,6 +203,8 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
     }
     const {host, sharedOriginOrNone} = authorized;
     const {projectPath} = launch;
+    const refusal = inPageProjects === undefined ? undefined : await refusalToOpen(project, inPageProjects, host, projectPath);
+    if (refusal !== undefined) return {kind: "failed", problem: refusal};
     let problem = `Could not open ${projectPath}`;
     const report = (level: EditorNoticeLevel, text: string): void => {
         if (level === "error") problem = text;
@@ -186,7 +216,12 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         report,
         onEvent: event => project.receive(event),
         onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-        onGameCodeBuilt: build => project.gameCode.built(build),
+        onGameCodeBuilt: build => {
+            project.gameCode.built(build);
+            project.code.report(build.typeDiagnostics ?? []);
+        },
+        onGameCodeFailed: errors => project.code.report(errors),
+        onGameCodeRepaired: () => project.code.repaired = true,
         prompts: project.prompts,
         loadEditorExtensions: async bundleUrlOrNone => {
             if (bundleUrlOrNone !== undefined) shareEditorModules();
@@ -202,7 +237,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         return false;
     });
     const services = session.services;
-    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name, ...inPageProjects === undefined ? {} : {isExample: IS_EXAMPLE}};
+    if (opened && services !== undefined) return {kind: "opened", path: sharedOriginOrNone ?? services.path, name: services.name, ...inPageProjects === undefined ? {} : {isInLibrary: IS_IN_LIBRARY}};
     session.dispose();
     if (project.session === session) project.session = undefined;
     return {kind: "failed", problem};
@@ -246,7 +281,7 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
         create: (projectFolder, request) => startedSession(world, project, projectFolder, (launch, host) => createProjectSession(project, launch, host, request)),
         probe: async () => {
             const host = await usableHostOrNone(world);
-            return host === undefined ? LOCAL_SERVER : await probedServer(project, host);
+            return host === undefined ? LOCAL_SERVER : await probedServer(world, project, host);
         },
         folders: async () => {
             const host = await usableHostOrNone(world);

@@ -2,12 +2,13 @@ import type {Component, Entity, World} from "@jsengine/engine/core";
 import {UiDropdown, UiTextField} from "@jsengine/engine/ui";
 import {CREATE_PROJECT_TEXT, DEFAULT_NEW_PROJECT_NAME, NEW_PROJECT_NAME_LABEL, NEW_PROJECT_PARENT_LABEL, NEW_PROJECT_TEMPLATE_LABEL, NEW_PROJECT_TITLE, PARENT_FOLDER_NOTE} from "../../model/newProjectForm";
 import {DEFAULT_NEW_PROJECT_TEMPLATE, NEW_PROJECT_TEMPLATE_LABELS, NEW_PROJECT_TEMPLATES} from "../../project/newProjectTemplates";
-import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, NO_TEXT, primaryButtonParts, rowLayout, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, NO_TEXT, primaryButtonParts, rowLayout, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 import {BROWSE_TEXT} from "./startScreenModal";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 export interface NewProjectModal extends ShownDialog {
+    readonly place: Entity;
     readonly name: Entity;
     readonly parentFolder: Entity;
     readonly browse: Entity;
@@ -34,9 +35,10 @@ function noteParts(tree: DialogTree, text: string): Component[] {
 export function spawnNewProjectModal(world: World, parentFolder: string): NewProjectModal {
     const tree = new DialogTree(world, DIALOG_NAME, NEW_PROJECT_TITLE);
     const name = tree.field(tree.dialog, "name", NEW_PROJECT_NAME_LABEL, FIELD_WIDTHS, [Object.assign(new UiTextField(), {text: DEFAULT_NEW_PROJECT_NAME, selectOnFocus: SELECTS_ON_FOCUS})]);
-    const parent = tree.field(tree.dialog, "parentFolder", NEW_PROJECT_PARENT_LABEL, FIELD_WIDTHS, [Object.assign(new UiTextField(), {text: parentFolder})]);
-    tree.add(tree.dialog, "parentNote", noteParts(tree, PARENT_FOLDER_NOTE));
-    const browse = tree.add(tree.dialog, "browse", buttonParts(BROWSE_TEXT));
+    const place = tree.add(tree.dialog, "place", [columnLayout(DIALOG_ROW_GAP)]);
+    const parent = tree.field(place, "parentFolder", NEW_PROJECT_PARENT_LABEL, FIELD_WIDTHS, [Object.assign(new UiTextField(), {text: parentFolder})]);
+    tree.add(place, "parentNote", noteParts(tree, PARENT_FOLDER_NOTE));
+    const browse = tree.add(place, "browse", buttonParts(BROWSE_TEXT));
     const templates = Object.assign(new UiDropdown(), {
         options: NEW_PROJECT_TEMPLATES.map(template => NEW_PROJECT_TEMPLATE_LABELS[template]),
         selected: NEW_PROJECT_TEMPLATES.indexOf(DEFAULT_NEW_PROJECT_TEMPLATE),
@@ -50,5 +52,5 @@ export function spawnNewProjectModal(world: World, parentFolder: string): NewPro
     const cancel = tree.add(buttons, "cancel", buttonParts(CANCEL_TEXT));
     const create = tree.add(buttons, "create", primaryButtonParts(CREATE_PROJECT_TEXT, tree.look));
     tree.finish();
-    return {modal: tree.modal, firstFocus: name, name, parentFolder: parent, browse, template, description, preview, busy, problem, cancel, create};
+    return {modal: tree.modal, firstFocus: name, place, name, parentFolder: parent, browse, template, description, preview, busy, problem, cancel, create};
 }

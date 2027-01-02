@@ -1,3 +1,4 @@
+import {GUEST_TEXTS} from "../../model/guestAccess";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {NULL_ENTITY, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
@@ -13,6 +14,7 @@ import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
+import {EditorAppCode} from "./editorAppCode";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppUi} from "./editorAppUi";
 import {gameTargetOptionsOf} from "./projectTargets";
@@ -51,7 +53,8 @@ function fixture() {
             return Promise.resolve();
         },
     } as unknown as EditorAppSceneViews;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, worldTroubleOrNone: () => undefined, serverTrouble: {prompts: new EditorAppProject().prompts, controlsOrNone: () => undefined, notice: () => undefined}, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined,
+            exporting: {exportZip: () => undefined, exportZipProblem: () => undefined, runProjectCode: () => undefined, offersProjectCode: () => false}, worldTroubleOrNone: () => undefined, serverTrouble: {prompts: new EditorAppProject().prompts, controlsOrNone: () => undefined, notice: () => undefined}, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, codeBroken: () => false, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints, code: new EditorAppCode()}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews, () => {
         throw new Error("the command keys test quits nothing");
@@ -84,7 +87,7 @@ describe("EditorAppCommandKeys (editor shortcuts through the shared command regi
     test("a rename that a guest may not do says so, and the letters typed after it are no tool shortcuts; after a pause they are again", () => {
         const {keys, calls, hierarchy, search, workspace, platform} = fixture();
         const typed = (...typedKeys: readonly Key[]): readonly boolean[] => typedKeys.map(key => keys.keyDown(keyDown(key), hierarchy));
-        Object.assign(workspace, {readOnly: true});
+        Object.assign(workspace, {readOnly: true, readOnlyTexts: GUEST_TEXTS});
         typed(Key.F2);
         expect(calls.splice(0)).toEqual([`warn: Rename: ${READ_ONLY_GUEST_REASON}`]);
         expect([typed(Key.Shift, Key.W, Key.E, Key.Space, Key.R, Key.Backspace), keys.keyDown(keyDown(Key.W), search), typed(Key.W, Key.Enter), calls.splice(0)]).toEqual([[false, true, true, true, true, true], false, [true, true], []]);

@@ -19,9 +19,9 @@ interface UnsavedText extends UnsavedUser {
 
 const PROJECT_SETTINGS_NAME = "the project settings";
 
-function unsavedTextsOf({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): UnsavedText[] {
+function unsavedTextsOf({sceneTabs, blueprints, dataAssets, code, settings}: KeptChanges): UnsavedText[] {
     const scenes = sceneTabs.flatMap(tab => tab.scenes).flatMap(({path, changes}) => changes === undefined ? [] : [{pathOrNone: path ?? undefined, name: path ?? sceneEntryName({path}), text: changes.sceneText}]);
-    const texts = [...blueprints, ...dataAssets].map(({path, text}) => ({pathOrNone: path, name: path, text}));
+    const texts = [...blueprints, ...dataAssets, ...code].map(({path, text}) => ({pathOrNone: path, name: path, text}));
     const settingsFiles = [settings?.manifest, settings?.inputMap].flatMap(file => file === undefined ? [] : [{pathOrNone: file.path, name: PROJECT_SETTINGS_NAME, text: JSON.stringify(file.draft)}]);
     return [...scenes, ...texts, ...settingsFiles];
 }

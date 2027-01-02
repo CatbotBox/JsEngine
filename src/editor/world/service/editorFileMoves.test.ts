@@ -53,8 +53,8 @@ async function openedPage(): Promise<Page> {
     const prompts = new RecordingEditorPrompts(), workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, prompts});
     await workspace.loadSchemas();
     await workspace.scenes.openStartScene();
-    const documents = {changed: () => ({workspace, blueprints: KEEPS_NOTHING, dataAssets: KEEPS_NOTHING, settings: KEEPS_NOTHING}), saveAll: async () => void await workspace.scenes.saveAll()};
-    const panel = new ProjectPanel(workspace, {prompts, documents, openBlueprint: () => undefined});
+    const documents = {changed: () => ({workspace, blueprints: KEEPS_NOTHING, dataAssets: KEEPS_NOTHING, code: KEEPS_NOTHING, settings: KEEPS_NOTHING}), saveAll: async () => void await workspace.scenes.saveAll()};
+    const panel = new ProjectPanel(workspace, {prompts, documents, openBlueprint: () => undefined, openCode: () => undefined});
     panels.push(panel);
     panel.bind();
     await panel.reload();

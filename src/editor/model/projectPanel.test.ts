@@ -83,12 +83,14 @@ describe("ProjectPanel listing", () => {
         expect(fixture.workspace.inspectedFile?.path).toBe("README.md");
     });
 
-    test("activating a blueprint opens it in the Blueprint panel, a script opens externally and an image opens nothing", async () => {
+    test("activating a blueprint opens it in the Blueprint panel, a script in the Code panel or, when asked, externally, and an image opens nothing", async () => {
         const fixture = await opened();
         const openedExternally: string[] = [];
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
         for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
-        expect([fixture.openedBlueprints, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH]]);
+        expect([fixture.openedBlueprints, fixture.openedCode, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH], []]);
+        await fixture.panel.openExternally(SCRIPT_PATH);
+        expect(openedExternally).toEqual([SCRIPT_PATH]);
     });
 });
 

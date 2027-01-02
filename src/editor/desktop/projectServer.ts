@@ -12,6 +12,8 @@ import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTarg
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {NewProjectTemplate} from "../project/newProjectTemplates";
 import {expandedFolderPath, newProjectProblems, requestedTemplateOrProblem} from "./newProjectRun";
+import {PROJECT_EXPORT_ROUTE} from "../project/projectLibraryApi";
+import {isLeftOutOfProjectZips, projectZipOf} from "../project/projectZip";
 import {isBlueprintReportRequest, PROJECT_BLUEPRINT_REPORT_ROUTE} from "../project/blueprintReportApi";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
 import {projectRelativePath} from "../../engine/project/projectPaths";
@@ -184,6 +186,7 @@ const IGNORED_CHANGE_DIRECTORIES: ReadonlySet<string> = new Set([GIT_FOLDER, "no
 const HIDDEN_DIRECTORY_PREFIXES: readonly string[] = [".", "$"];
 const DRIVE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
+const ZIP_CONTENT_TYPE = "application/zip";
 const SCRIPT_CONTENT_TYPE = "text/javascript; charset=utf-8";
 const BINARY_CONTENT_TYPE = "application/octet-stream";
 const NO_STORE = "no-store";
@@ -671,6 +674,9 @@ export class ProjectServer {
                 requireMethod(request, "GET", EDITOR_SETTINGS_UPDATE_METHOD);
                 if (request.method === "GET") return json(await this.editorSettings(project));
                 return json(await this.updateEditorSettings(project, await jsonBody(request)));
+            case PROJECT_EXPORT_ROUTE:
+                requireMethod(request, "GET");
+                return new Response(await this.projectZip(project), {headers: {...ISOLATION_HEADERS, "Content-Type": ZIP_CONTENT_TYPE, "Cache-Control": NO_STORE}});
             case PROJECT_LATEST_BUILD_ROUTE:
                 requireMethod(request, "GET");
                 return json(this.latestBuildOf(project));
@@ -849,6 +855,11 @@ export class ProjectServer {
     private async readFilesNamingPaths(project: OpenProject): Promise<{readonly files: readonly string[]; readonly read: readonly ProjectFileContents[]}> {
         const files = (await this.listFiles(project)).filter(entry => entry.kind === "file").map(entry => entry.path);
         return {files, read: await Promise.all(files.filter(mayNameProjectFiles).map(async path => ({path, contents: new Uint8Array(await readFile(join(project.folder, path)))})))};
+    }
+
+    private async projectZip(project: OpenProject): Promise<Uint8Array<ArrayBuffer>> {
+        const files = (await this.listFiles(project)).filter(({path, kind}) => kind === "file" && !isLeftOutOfProjectZips(path));
+        return await projectZipOf(basename(project.folder), await Promise.all(files.map(async ({path, mtimeMs}) => ({path, bytes: new Uint8Array(await readFile(join(project.folder, path))), modifiedMs: mtimeMs}))));
     }
 
     private async fileUses(project: OpenProject, paths: readonly string[]): Promise<ProjectFileUses> {

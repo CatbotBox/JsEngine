@@ -27,7 +27,8 @@ describe("EditorAppBuildWindowSystem (File > Build… in the editor app)", () =>
             name: "Fixture",
             buildUnavailableReason: undefined,
             sharing: VISITOR,
-            generate: () => Promise.reject(new Error("not used")),
+            exportZip: () => Promise.resolve(new Uint8Array(0)),
+        generate: () => Promise.reject(new Error("not used")),
             targetReport: async target => {
                 requested.push(`build ${target}`);
                 return passing(target);

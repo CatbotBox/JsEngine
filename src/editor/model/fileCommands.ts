@@ -14,11 +14,17 @@ export interface FileCommands {
     readonly setStartScene: Command<string | undefined>;
     readonly projectSettings: Command<void>;
     readonly build: Command<void>;
+    readonly exportZip: Command<void>;
+    readonly runProjectCode: Command<void>;
     readonly closeProject: Command<void>;
+
+    offersProjectCode(): boolean;
 }
 
 export interface OtherDocuments {
     focused(): boolean;
+
+    repairing(): boolean;
 
     dirty(): boolean;
 
@@ -40,6 +46,14 @@ export interface FileCommandHooks {
 
     closeProject(): void;
 
+    exportZip(): void;
+
+    exportZipProblem(): string | undefined;
+
+    runProjectCode(): void;
+
+    offersProjectCode(): boolean;
+
     buildUnavailableReason(): string | undefined;
 
     closeProjectProblem?(): string | undefined;
@@ -48,6 +62,7 @@ export interface FileCommandHooks {
 export const NO_RECENT_SCENES_REASON = "No recent scenes";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
+const CODE_RUNS_REASON = "The project's code runs already";
 const OPEN_RECENT_LABEL = "Open Recent";
 
 export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCommandHooks): FileCommands {
@@ -56,6 +71,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
     const editing = scope.whenOpen(editingProblem);
     const others = hooks.otherDocuments;
     const recordingProblem = scope.writing(workspace => workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON);
+    const savingProblem = scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON);
     return {
         newScene: scope.action("file.newScene", FILE_CATEGORY, "New Scene", workspace => void workspace.scenes.newScene(), {shortcuts: ["Ctrl+N"], disabledReason: scope.writing(editingProblem), explainsWhenDisabled: playing}),
         openScene: registry.add({id: "file.openScene", category: FILE_CATEGORY, label: "Open Scene…", shortcuts: ["Ctrl+O"], disabledReason: editing, explainsWhenDisabled: playing, run: () => hooks.openSceneChooser()}),
@@ -70,7 +86,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
         save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => void (others.focused() ? others.save() : workspace.scenes.save()), {
             shortcuts: ["Ctrl+S"],
             inTextEntry: "allowed",
-            disabledReason: scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
+            disabledReason: () => others.repairing() ? undefined : savingProblem(),
             explainsWhenDisabled: playing,
         }),
         saveAs: registry.add({id: "file.saveAs", category: FILE_CATEGORY, label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: recordingProblem, explainsWhenDisabled: playing, run: () => hooks.saveAs()}),
@@ -85,6 +101,9 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             disabledReason: scope.writing(() => hooks.buildUnavailableReason()),
             run: () => hooks.openBuildWindow(),
         }),
+        exportZip: registry.add({id: "file.exportZip", category: FILE_CATEGORY, label: "Export Project as Zip…", disabledReason: () => hooks.exportZipProblem(), run: () => hooks.exportZip()}),
+        runProjectCode: registry.add({id: "file.runProjectCode", category: FILE_CATEGORY, label: "Run This Project's Code…", disabledReason: () => hooks.offersProjectCode() ? undefined : CODE_RUNS_REASON, run: () => hooks.runProjectCode()}),
+        offersProjectCode: () => hooks.offersProjectCode(),
         closeProject: registry.add({id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.(), run: () => hooks.closeProject()}),
     };
 }

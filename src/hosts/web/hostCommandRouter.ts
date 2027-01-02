@@ -1,6 +1,6 @@
 import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import type {HostCommandReply} from "../../engine/hostCommands/hostCommandReply";
-import {HOST_COMMAND_SCOPE_OPCODES, HOST_COMMAND_SCOPES_CHANNEL_NAME, hostedChannelOf, hostedScopeOrNone, isWithinScope, scopedChannelName} from "../../engine/hostCommands/hostCommandScopeNames";
+import {HOST_COMMAND_SCOPE_OPCODES, HOST_COMMAND_SCOPES_CHANNEL_NAME, hostedChannelOf, hostedScopeOrNone, isWithinScope, outermostScopeOrNone, scopedChannelName} from "../../engine/hostCommands/hostCommandScopeNames";
 import type {WorldWorkerPage} from "./worldWorkerPage";
 import type {HostCommandsMessage} from "./worldWorkerProtocol";
 
@@ -29,17 +29,17 @@ interface ChannelRoute {
     readonly scopes: Map<string, ScopedHostCommandHandler>;
 }
 
-function isString(value: unknown): value is string {
-    return typeof value === "string";
-}
+export const MAX_SCOPES_PER_GAME = 16;
 
-function isArrayBuffer(value: unknown): value is ArrayBuffer {
-    return value instanceof ArrayBuffer;
+function scopesOfGame(scopes: ReadonlyMap<string, ScopedHostCommandHandler>, scope: string): number {
+    const game = outermostScopeOrNone(scope) ?? scope;
+    return [...scopes.keys()].filter(open => (outermostScopeOrNone(open) ?? open) === game).length;
 }
 
 class PageHostCommandRouter implements HostCommandRouter {
     private readonly routes = new Map<string, ChannelRoute>();
     private readonly reader = new HostCommandReader();
+    private readonly warnings = new Set<string>();
 
     public constructor(private readonly page: RoutedPage) {
     }
@@ -56,12 +56,13 @@ class PageHostCommandRouter implements HostCommandRouter {
     }
 
     public route(message: HostCommandsMessage): void {
-        if (!message.channels.every(isString) || !message.payloads.every(isArrayBuffer)) {
-            console.error("A host commands message named a channel that is not a string or carried a payload that is not an ArrayBuffer; it is dropped");
+        const reader = this.reader;
+        try {
+            reader.reset(message);
+        } catch (error) {
+            console.error(error);
             return;
         }
-        const reader = this.reader;
-        reader.reset(message);
         while (reader.next()) {
             try {
                 this.play(reader);
@@ -87,9 +88,19 @@ class PageHostCommandRouter implements HostCommandRouter {
         if (route?.openScopeOrNone === undefined) return undefined;
         const open = route.scopes.get(scope);
         if (open !== undefined) return open;
+        if (scopesOfGame(route.scopes, scope) >= MAX_SCOPES_PER_GAME) {
+            this.warnOnce(`A game asked for more than ${MAX_SCOPES_PER_GAME} "${channel}" players of its own; the others stay silent`);
+            return undefined;
+        }
         const opened = route.openScopeOrNone(reply => this.page.replyToHostCommands({...reply, channel: scopedChannelName(channel, scope)}));
         route.scopes.set(scope, opened);
         return opened;
+    }
+
+    private warnOnce(text: string): void {
+        if (this.warnings.has(text)) return;
+        this.warnings.add(text);
+        console.warn(text);
     }
 
     private closeScope(closed: string): void {

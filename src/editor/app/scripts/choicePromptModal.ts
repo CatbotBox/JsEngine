@@ -1,5 +1,6 @@
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {oneLineText, shortText} from "@jsengine/engine/project";
 import {UiBox, UiLayout, UiModal, UiScroll} from "@jsengine/engine/ui";
 import type {ChoiceList, ChoiceOptions} from "../../model/editorPrompts";
 import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, fixedSize, primaryButtonParts, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
@@ -22,6 +23,9 @@ const LIST_WIDTH = 64;
 const SCROLLBAR_WIDTH = 1;
 const MAX_LIST_HEIGHT = 8;
 const LINE_BREAK = "\n";
+const MAX_TITLE_CHARACTERS = 120;
+const MAX_MESSAGE_CHARACTERS = 1200;
+const MAX_MESSAGE_LINES = 16;
 
 function addList(tree: UiTreeBuilder, dialog: Entity, list: ChoiceList, look: EditorAppLook): void {
     tree.add(dialog, "listHeading", wrappedTextParts(list.heading, LIST_WIDTH));
@@ -33,8 +37,8 @@ export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unkn
     const look = editorAppLookOf(world), tree = new UiTreeBuilder(world, PROMPT_NAME);
     const modal = commandBufferOf(world).createEntity(PROMPT_NAME, [new UiModal()]);
     const dialog = tree.add(modal, "dialog", [new UiBox(), new UiLayout()]);
-    tree.add(dialog, "title", [textOf(options.title)]);
-    tree.add(dialog, "message", wrappedTextParts(options.message, MESSAGE_WIDTH));
+    tree.add(dialog, "title", [textOf(oneLineText(options.title, MAX_TITLE_CHARACTERS))]);
+    tree.add(dialog, "message", wrappedTextParts(shortText(options.message, MAX_MESSAGE_CHARACTERS, MAX_MESSAGE_LINES), MESSAGE_WIDTH));
     if (options.list !== undefined) addList(tree, dialog, options.list, look);
     const buttons = tree.add(dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end", "stretch")]);
     const choices = new Map<Entity, unknown>();

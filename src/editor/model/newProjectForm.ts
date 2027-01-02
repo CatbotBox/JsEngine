@@ -1,4 +1,4 @@
-import {PROJECT_MANIFEST_FILE, projectNameProblem} from "../../engine/project/projectManifest";
+import {MAX_PROJECT_NAME_CHARACTERS, PROJECT_MANIFEST_FILE, projectNameProblem} from "../../engine/project/projectManifest";
 import type {NewProjectTemplate} from "../project/newProjectTemplates";
 import type {RecentProject} from "./recentProjects";
 
@@ -24,6 +24,7 @@ export const NO_PROJECT_CREATION = "This editor cannot make projects: it has no 
 const FOLDER_NAME_UNSAFE = /[^\p{L}\p{Nd}]+/gu;
 const FOLDER_NAME_SEPARATOR = "-";
 const FOLDER_NAME_EDGES = /^-+|-+$/g;
+const MAX_FOLDER_NAME_SOURCE = MAX_PROJECT_NAME_CHARACTERS * 2;
 const DEFAULT_FOLDER_NAME = "new-project";
 const TRAILING_SEPARATORS = /[\\/]+$/;
 const LAST_SEPARATOR = /[\\/][^\\/]*$/;
@@ -31,7 +32,7 @@ const URL_SCHEME = "://";
 const SEPARATOR = "/";
 
 export function newProjectFolderName(name: string): string {
-    const folder = name.trim().toLowerCase().replace(FOLDER_NAME_UNSAFE, FOLDER_NAME_SEPARATOR).replace(FOLDER_NAME_EDGES, "");
+    const folder = [...name.trim().slice(0, MAX_FOLDER_NAME_SOURCE)].slice(0, MAX_PROJECT_NAME_CHARACTERS).join("").toLowerCase().replace(FOLDER_NAME_UNSAFE, FOLDER_NAME_SEPARATOR).replace(FOLDER_NAME_EDGES, "");
     return folder.length > 0 ? folder : DEFAULT_FOLDER_NAME;
 }
 
@@ -57,8 +58,13 @@ export function defaultNewProjectParent(recent: readonly RecentProject[]): strin
     return HOME_FOLDER;
 }
 
+export function typedNameProblem(name: string, problemWithoutName: string): string | undefined {
+    return name.trim().length === 0 ? problemWithoutName : projectNameProblem(name);
+}
+
 export function newProjectRequestProblem(request: NewProjectRequest): string | undefined {
-    if (projectNameProblem(request.name) !== undefined) return NEW_PROJECT_NAME_NEEDED;
+    const nameProblem = typedNameProblem(request.name, NEW_PROJECT_NAME_NEEDED);
+    if (nameProblem !== undefined) return nameProblem;
     if (request.parentFolder.trim().length === 0) return PARENT_FOLDER_NEEDED;
     return undefined;
 }

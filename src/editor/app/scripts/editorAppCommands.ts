@@ -15,7 +15,7 @@ import {registerEntityCommands} from "../../model/entityCommands";
 import type {EntityCommands} from "../../model/entityCommands";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {registerFileCommands} from "../../model/fileCommands";
-import type {FileCommands} from "../../model/fileCommands";
+import type {FileCommandHooks, FileCommands} from "../../model/fileCommands";
 import {registerGameTargetCommand} from "../../model/gameTargetCommand";
 import type {GameTargetCommand, GameTargetCommandOptions} from "../../model/gameTargetCommand";
 import {registerHelpCommands} from "../../model/helpCommands";
@@ -45,6 +45,7 @@ import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
 import type {DockPanelKind} from "../../project/dockPanelIds";
 import {appOtherDocuments} from "./appOtherDocuments";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
+import type {EditorAppCode} from "./editorAppCode";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import {RefusedRename} from "./refusedRename";
 import type {EditorAppSceneViews} from "./sceneViews";
@@ -54,6 +55,8 @@ const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
 const HISTORY_PANEL: DockPanelKind = "history";
 const ASSETS_PANEL: DockPanelKind = "assets";
+
+export type ProjectExporting = Pick<FileCommandHooks, "exportZip" | "exportZipProblem" | "runProjectCode" | "offersProjectCode">;
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
@@ -68,15 +71,19 @@ export interface EditorAppCommandSources {
 
     buildUnavailableReason(): string | undefined;
 
+    codeBroken(): boolean;
+
     closeProject(): void;
 
     closeProjectProblem(): string | undefined;
 
+    readonly exporting: ProjectExporting;
     readonly serverTrouble: ServerTroubleCommandHost;
     readonly gameViewAspect: GameViewAspectHost;
     readonly gameTarget: GameTargetCommandOptions;
     readonly sceneViews: EditorAppSceneViews;
     readonly blueprints: EditorAppBlueprints;
+    readonly code: EditorAppCode;
 }
 
 export class EditorAppCommands implements EditorCommands {
@@ -112,8 +119,12 @@ export class EditorAppCommands implements EditorCommands {
             openProjectSettings: () => ui.openDialog("projectSettings"),
             openBuildWindow: () => ui.openDialog("build"),
             closeProject: () => sources.closeProject(),
+            exportZip: () => sources.exporting.exportZip(),
+            exportZipProblem: () => sources.exporting.exportZipProblem(),
+            runProjectCode: () => sources.exporting.runProjectCode(),
+            offersProjectCode: () => sources.exporting.offersProjectCode(),
             closeProjectProblem: () => sources.closeProjectProblem(),
-            otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints),
+            otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints, sources.code, () => sources.codeBroken()),
             buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);

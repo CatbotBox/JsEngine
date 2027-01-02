@@ -4,11 +4,12 @@ import {newProjectFolderPath, newProjectRequestProblem, NO_PROJECT_CREATION} fro
 import type {NewProjectRequest} from "./newProjectForm";
 import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage, RecentProject} from "./recentProjects";
-import type {ExampleProject} from "../project/inPageProjects";
+import type {LibraryProject} from "../project/projectLibraryApi";
+import type {ProjectLibraryModel} from "./projectLibraryModel";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectOpening =
-    | {readonly kind: "opened", readonly path: string, readonly name: string, readonly isExample?: boolean}
+    | {readonly kind: "opened", readonly path: string, readonly name: string, readonly isInLibrary?: boolean}
     | {readonly kind: "failed", readonly problem: string}
     | {readonly kind: "needsPairing", readonly problem: string};
 
@@ -16,7 +17,7 @@ export type ProjectServerProbe =
     | {readonly kind: "local"}
     | {readonly kind: "refused", readonly problem: string}
     | {readonly kind: "shared", readonly label: string}
-    | {readonly kind: "inPage", readonly examples: readonly ExampleProject[], readonly onPhone: boolean};
+    | {readonly kind: "inPage", readonly library: ProjectLibraryModel};
 
 export interface ProjectOpener {
     open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening>;
@@ -33,7 +34,6 @@ export const FOLDER_PATH_NEEDED = "Type the project folder's path first";
 export const PAIRING_CODE_NEEDED = "Type the code the owner of the project gave you first";
 
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
-const NO_EXAMPLES: readonly ExampleProject[] = [];
 
 export class ProjectStart {
     public readonly folders = new FolderPicking();
@@ -47,8 +47,7 @@ export class ProjectStart {
     private _newProjectProblem: string | undefined;
     private _recent: readonly RecentProject[];
     private _probed = false;
-    private _examples = NO_EXAMPLES;
-    private _onPhone = false;
+    private _library: ProjectLibraryModel | undefined;
 
     public constructor(private readonly _storage: KeyValueStorage | undefined, private readonly _nowMs: () => number) {
         this._recent = readRecentProjects(_storage);
@@ -101,12 +100,13 @@ export class ProjectStart {
         return this._probed;
     }
 
-    public get examples(): readonly ExampleProject[] {
-        return this._examples;
+    public get library(): ProjectLibraryModel | undefined {
+        return this._library;
     }
 
-    public get onPhone(): boolean {
-        return this._onPhone;
+    public async openNext(chosen: Promise<LibraryProject | undefined>, opener: ProjectOpener): Promise<void> {
+        const project = await chosen;
+        if (project !== undefined) await this.open(project.id, opener);
     }
 
     public get screenShown(): boolean {
@@ -121,6 +121,7 @@ export class ProjectStart {
         this._pairingNeeded = false;
         this._newProjectShown = false;
         this._recent = readRecentProjects(this._storage);
+        void this._library?.refresh().catch(() => undefined);
     }
 
     public forget(path: string): void {
@@ -141,8 +142,8 @@ export class ProjectStart {
     private async probe(opener: ProjectOpener): Promise<ProjectServerProbe> {
         const probe = await (opener.probe?.() ?? Promise.resolve(LOCAL_SERVER)).catch((): ProjectServerProbe => LOCAL_SERVER);
         if (probe.kind === "inPage") {
-            this._examples = probe.examples;
-            this._onPhone = probe.onPhone;
+            this._library = probe.library;
+            await probe.library.refresh().catch((error: unknown) => this._problem = errorText(error));
         }
         this._probed = true;
         return probe;
@@ -213,7 +214,7 @@ export class ProjectStart {
             this._phase = "choosing";
             return opened;
         }
-        if (opened.isExample !== true) this._recent = rememberRecentProject(this._storage, opened.path, opened.name, this._nowMs());
+        if (opened.isInLibrary !== true) this._recent = rememberRecentProject(this._storage, opened.path, opened.name, this._nowMs());
         this._newProjectShown = false;
         this._phase = "opened";
         return opened;

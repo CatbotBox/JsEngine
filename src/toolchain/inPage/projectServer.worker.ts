@@ -2,6 +2,12 @@ import "./pageProcess";
 import {serveFetchRelay} from "../../editor/project/fetchRelayServing";
 import type {FetchRelayServedPort} from "../../editor/project/fetchRelayServing";
 import {IN_PAGE_PROJECTS_MANIFEST_FILE, isInPageProjectsManifest} from "../../editor/project/inPageProjects";
+import {errorText} from "../../engine/debugging/errorText";
+import {BrowserProjectStore} from "./browserProjectStore";
+import {BrowserProjectLocks, MemoryProjectLocks} from "./projectLocks";
+import {MemoryProjectStore} from "./projectStore";
+import type {ProjectStore} from "./projectStore";
+import {browserStorageRoom} from "./storageRoom";
 import {MemoryFileSystem} from "../files/memoryFileSystem";
 import {mountEngineSources} from "./engineSources";
 import type {EngineSources} from "./engineSources";
@@ -23,6 +29,15 @@ async function jsonAt(url: string): Promise<unknown> {
     return await response.json();
 }
 
+async function browserStoreOrNone(): Promise<ProjectStore | undefined> {
+    try {
+        return await BrowserProjectStore.open(indexedDB);
+    } catch (error) {
+        console.warn(`projects are not kept: ${errorText(error)}`);
+        return undefined;
+    }
+}
+
 async function startServer(): Promise<InPageProjectServer> {
     const manifest = await jsonAt(IN_PAGE_PROJECTS_MANIFEST_FILE);
     if (!isInPageProjectsManifest(manifest)) throw new Error(`${IN_PAGE_PROJECTS_MANIFEST_FILE} does not list the parts of the editor`);
@@ -32,8 +47,13 @@ async function startServer(): Promise<InPageProjectServer> {
         return new InPageToolchain(fileSystem, absolute(manifest.engineUrl));
     });
     toolchain.catch(() => undefined);
+    const {storage, locks} = navigator, store = await browserStoreOrNone();
     return new InPageProjectServer({
         fileSystem,
+        store: store ?? new MemoryProjectStore(),
+        keepsProjects: store !== undefined,
+        locks: locks === undefined ? new MemoryProjectLocks() : new BrowserProjectLocks(locks),
+        room: browserStorageRoom(storage),
         examples: manifest.examples,
         toolchain: () => toolchain,
         readExample: async name => exampleFilesOf(await jsonAt(manifest.examples.find(example => example.name === name)!.filesUrl) as ExampleFilesDocument),

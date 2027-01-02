@@ -6,7 +6,7 @@ import {createProjectDataAsset, createProjectFolder, createProjectPrefab, create
 import {acceptsFolderDrop} from "./projectDrops";
 import {duplicateProjectPaths, moveProjectPathsInto, removeProjectPaths, renameProjectPath} from "./projectFileEdits";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
-import {activateProjectItem, createPrefabsIn, importProjectAsepriteAnimation, openProjectFile, showProjectPathInExplorer} from "./projectOpening";
+import {activateProjectItem, createPrefabsIn, importProjectAsepriteAnimation, openProjectFile, openProjectFileExternally, showProjectPathInExplorer} from "./projectOpening";
 import {ProjectPanelState} from "./projectPanelState";
 
 export class ProjectPanel extends ProjectPanelState implements ProjectOperations {
@@ -52,6 +52,10 @@ export class ProjectPanel extends ProjectPanelState implements ProjectOperations
 
     public open(path: string, kind: ProjectFileKind): void {
         openProjectFile(this, path, kind);
+    }
+
+    public openExternally(path: string): Promise<void> {
+        return openProjectFileExternally(this, path);
     }
 
     public activate(path: string, kind: ProjectItemKind): void {

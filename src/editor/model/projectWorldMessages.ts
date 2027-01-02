@@ -1,3 +1,4 @@
+import {hostCommandBatchProblem} from "../../engine/hostCommands/hostCommandBatch";
 import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
 import type {HostCommandReply} from "../../engine/hostCommands/hostCommandReply";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
@@ -17,7 +18,7 @@ const CELL_FRAME_MESSAGE_TYPE = "frame";
 const PIXEL_FRAME_MESSAGE_TYPE = "pixelFrame";
 const PRESENTED_MESSAGE_TYPE = "presented";
 const TRIGGER_MESSAGE_TYPE = "trigger";
-const HOST_COMMANDS_MESSAGE_TYPE = "hostCommands";
+export const HOST_COMMANDS_MESSAGE_TYPE = "hostCommands";
 const HOST_REPLY_MESSAGE_TYPE = "hostReply";
 
 export const TRIGGER_MESSAGE = {type: TRIGGER_MESSAGE_TYPE} as const;
@@ -37,7 +38,8 @@ interface HostCommandFields extends WorldMessageFields {
 export function hostCommandBatchOf(data: unknown): HostCommandBatch | undefined {
     const {type, channels, records, payloads}: HostCommandFields = worldMessageFieldsOf(data);
     if (type !== HOST_COMMANDS_MESSAGE_TYPE || !Array.isArray(channels) || !(records instanceof Float64Array) || !Array.isArray(payloads)) return undefined;
-    return {channels, records, payloads};
+    const batch: HostCommandBatch = {channels, records, payloads};
+    return hostCommandBatchProblem(batch) === undefined ? batch : undefined;
 }
 
 export function hostReplyMessage(reply: HostCommandReply): unknown {

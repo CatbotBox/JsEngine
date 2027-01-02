@@ -1,3 +1,4 @@
+import {GUEST_TEXTS} from "./guestAccess";
 import type {Entity} from "../../engine/core";
 import type {EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import {registerAssetCommands} from "./assetCommands";
@@ -161,6 +162,7 @@ export function fakeEditor(): FakeEditor {
         get tool() { return workspace.tool; },
         get closed() { return workspace.closed; },
         get readOnly() { return workspace.readOnly; },
+        readOnlyTexts: GUEST_TEXTS,
         get recording() { return workspace.mode === "edit"; },
         get selection() { return workspace.selection; },
         get primary() { return workspace.selection[workspace.selection.length - 1]; },
@@ -219,6 +221,7 @@ export function fakeEditor(): FakeEditor {
         duplicate: (paths: readonly string[]) => calls.push(`duplicate ${paths.join(",")}`),
         remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
         open: (path: string) => calls.push(`open ${path}`),
+        openExternally: (path: string) => calls.push(`open externally ${path}`),
         importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
     } as unknown as ProjectOperations;
     const registry = new CommandRegistry();
@@ -232,8 +235,12 @@ export function fakeEditor(): FakeEditor {
             openProjectSettings: () => calls.push("openProjectSettings"),
             openBuildWindow: () => calls.push("openBuildWindow"),
             closeProject: () => calls.push("closeProject"),
-            otherDocuments: {focused: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
+            otherDocuments: {focused: () => false, repairing: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
             buildUnavailableReason: () => undefined,
+            exportZip: () => undefined,
+            exportZipProblem: () => undefined,
+            runProjectCode: () => undefined,
+            offersProjectCode: () => false,
         }),
         scene: registerSceneCommands(scope),
         edit: registerEditCommands(scope, {

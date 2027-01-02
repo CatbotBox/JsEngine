@@ -41,7 +41,7 @@ const GAME_STACK = "stack-6";
 describe("the editor app dock layout", () => {
     test("Hierarchy, Scene and Game with Blueprint behind it sit side by side over the bottom panels, with the Inspector on the right", () => {
         const layout = editorAppDockLayout();
-        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui"], ["game", "blueprint"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
+        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui", "code"], ["game", "blueprint"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
         expect(dockStacks(layout.root).find(stack => stack.id === "stack-7")!.active).toBe("project");
     });
 

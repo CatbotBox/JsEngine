@@ -1,5 +1,6 @@
 export type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "./assetFiles";
 export {AssetFiles} from "./assetFiles";
+export {oneLineText, shortText} from "./oneLineText";
 export {LaunchKey} from "./launchKey";
 export {LAUNCH_KEY_META_NAME} from "./launchKeyMetaName";
 export {LaunchParameters} from "./launchParameters";
@@ -10,6 +11,7 @@ export {createProjectSchemaRegistry} from "./projectSchemas";
 export type {GeneratedListSettings, ProjectManifest, ProjectManifestValidation, ProjectResourceBinding, SystemListSettings} from "./projectManifest";
 export {
     KEEP_MANIFEST_KEY,
+    MAX_PROJECT_NAME_CHARACTERS,
     PROJECT_ENTRY_EXTENSIONS,
     PROJECT_MANIFEST_FILE,
     SCENE_FILE_SUFFIX,

@@ -6,12 +6,12 @@ import {DEFAULT_GAME_TARGET, EDITOR_SETTINGS_FILE, editorSettingsOf, isGameTarge
 import type {EditorSettings, GameTarget} from "../../editor/project/editorSettings";
 import type {AllowControlsResult} from "../../editor/project/heldControls";
 import {PROJECT_ALLOW_CONTROLS_ROUTE} from "../../editor/project/heldControls";
-import type {ExampleProject} from "../../editor/project/inPageProjects";
 import {isMoveFilesRequest, MOVE_REQUEST_PROBLEM, UsesChangedError} from "../../editor/project/projectFileMoves";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, ProjectFileConflictError, projectFileVersionOf, versionOfEntityTag} from "../../editor/project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../../editor/project/projectFileVersions";
 import {
     EDITOR_SETTINGS_UPDATE_METHOD,
+    HTTP_FORBIDDEN,
     HTTP_NOT_FOUND,
     isBuildSuccess,
     PROJECT_API_PREFIX,
@@ -27,6 +27,9 @@ import {
     PROJECT_WORKER_FILE,
 } from "../../editor/project/projectServerApi";
 import type {BuildProjectResult, BuiltProject, FilesChangedEvent, OpenProjectResult, PackageResult, ProjectCapabilities} from "../../editor/project/projectServerApi";
+import {LibraryAction, PROJECT_EXPORT_ROUTE, PROJECT_LIBRARY_ROUTE} from "../../editor/project/projectLibraryApi";
+import type {LibraryProject} from "../../editor/project/projectLibraryApi";
+import {isNewProjectTemplate} from "../../editor/project/newProjectTemplates";
 import {isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {errorText} from "../../engine/debugging/errorText";
 import {isProjectDataDocument, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
@@ -34,21 +37,19 @@ import type {ProjectManifestValidation} from "../../engine/project/projectManife
 import {ServerSentEventChannel} from "../../hosts/desktop/serverSentEvents";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
 import {InPageProjectFiles} from "./inPageProjectFiles";
-import type {InPageToolchain} from "./inPageToolchain";
+import type {InPageBuild, InPageToolchain} from "./inPageToolchain";
 import {MEMORY_PROJECTS_FOLDER} from "./memoryProjectsFolder";
+import {ProjectLibraryKeeper} from "./projectLibraryKeeper";
+import type {ProjectLibraryOptions} from "./projectLibraryKeeper";
 
-export type ExampleFiles = Readonly<Record<string, Uint8Array>>;
-
-export interface InPageProjectServerOptions {
+export interface InPageProjectServerOptions extends Omit<ProjectLibraryOptions, "nowMs"> {
     readonly fileSystem: MemoryFileSystem;
-    readonly examples: readonly ExampleProject[];
-    readonly readExample: (name: string) => Promise<ExampleFiles>;
     readonly toolchain: () => Promise<InPageToolchain>;
     readonly nowMs?: () => number;
 }
 
 interface InPageProject {
-    readonly id: string;
+    stored: LibraryProject;
     readonly files: InPageProjectFiles;
     readonly events: ServerSentEventChannel;
     gameTarget: GameTarget | undefined;
@@ -68,11 +69,15 @@ const HTTP_INTERNAL_ERROR = 500;
 const HTTP_NOT_IMPLEMENTED = 501;
 const NO_HEADERS: Readonly<Record<string, string>> = {};
 const SETTINGS_INDENT = 2;
+const CLOSED_AFTER_SILENCE_MS = 5000;
+const ZIP_CONTENT_TYPE = "application/zip";
 const SCRIPT_CONTENT_TYPE = "text/javascript";
 const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const NOTHING_HELD: AllowControlsResult = {heldOrNull: null};
 
 export const NOT_IN_A_BROWSER = "The editor on a website cannot do this yet; the editor you run on your own computer can.";
+
+export const LOOKED_AT_ONLY = "This project is shown without running its code, so it cannot be changed. Run its code first: File > Run This Project's Code.";
 
 function json(body: unknown, status = HTTP_OK, headers = NO_HEADERS): Response {
     return new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json", ...headers}});
@@ -95,6 +100,10 @@ function pathsField({paths}: JsonBody): readonly string[] {
     return paths;
 }
 
+function zipAnswer(zip: Uint8Array<ArrayBuffer>): Response {
+    return new Response(zip, {headers: {"Content-Type": ZIP_CONTENT_TYPE}});
+}
+
 function expectedVersionOf(request: Request): ProjectFileVersion | undefined {
     const tag = request.headers.get(IF_MATCH_HEADER);
     return tag === null ? undefined : versionOfEntityTag(tag);
@@ -113,10 +122,12 @@ function failure(error: unknown): Response {
 export class InPageProjectServer {
     private readonly projects = new Map<string, InPageProject>();
     private readonly nowMs: () => number;
+    private readonly library: ProjectLibraryKeeper;
     private chain: Promise<unknown> = Promise.resolve();
 
     public constructor(private readonly options: InPageProjectServerOptions) {
         this.nowMs = options.nowMs ?? Date.now;
+        this.library = new ProjectLibraryKeeper({...options, nowMs: this.nowMs});
     }
 
     public handle(request: Request): Promise<Response> {
@@ -127,6 +138,7 @@ export class InPageProjectServer {
         const {pathname} = new URL(request.url);
         if (!pathname.startsWith(PROJECT_API_PREFIX)) throw new HttpError(HTTP_NOT_FOUND, `${pathname} is not a project address`);
         const [head, action, ...rest] = pathname.slice(PROJECT_API_PREFIX.length).split("/"), {method} = request;
+        if (head === PROJECT_LIBRARY_ROUTE) return await this.inTurn(() => this.libraryRoute(action, request));
         if (action === undefined) return await this.globalRoute(`${method} ${head}`, request);
         const project = this.projects.get(decodeURIComponent(head));
         if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, `no open project ${head}`);
@@ -140,10 +152,56 @@ export class InPageProjectServer {
             case "GET capabilities":
                 return json(CAPABILITIES);
             case "POST open":
-                return json(await this.open(textField(await jsonBody(request), "path")));
+                return json(await this.inTurn(async () => this.open(textField(await jsonBody(request), "path"))));
+            case "POST create": {
+                const body = await jsonBody(request), {template} = body;
+                if (!isNewProjectTemplate(template)) throw new HttpError(HTTP_BAD_REQUEST, "the request names no template the editor knows");
+                return json(await this.inTurn(async () => this.open((await this.library.create({name: textField(body, "name"), template})).id)));
+            }
             default:
                 throw new HttpError(HTTP_NOT_IMPLEMENTED, NOT_IN_A_BROWSER);
         }
+    }
+
+    private async libraryRoute(action: string | undefined, request: Request): Promise<Response> {
+        const {library} = this;
+        if (action === undefined && request.method === "GET") {
+            for (const {stored, events} of [...this.projects.values()]) if (events.subscriberCount === 0) this.close(stored.id);
+            return json(await library.library());
+        }
+        if (request.method !== "POST") throw new HttpError(HTTP_METHOD_NOT_ALLOWED, `${request.method} does not work on the projects`);
+        if (action === LibraryAction.Import) return json(await library.import(new Uint8Array(await request.arrayBuffer())));
+        const body = await jsonBody(request);
+        switch (action) {
+            case LibraryAction.Example:
+                return json(await library.copyExample(textField(body, "name")));
+            case LibraryAction.Copy:
+                return json(await library.copy(textField(body, "id")));
+            case LibraryAction.Rename: {
+                const id = textField(body, "id");
+                this.close(id);
+                return json(await library.rename(id, textField(body, "name")));
+            }
+            case LibraryAction.Delete: {
+                const id = textField(body, "id");
+                this.close(id);
+                await library.delete(id);
+                return json({});
+            }
+            case LibraryAction.AllowCode: {
+                const id = textField(body, "id");
+                this.close(id);
+                return json(await library.allowCode(id));
+            }
+            case LibraryAction.Export:
+                return zipAnswer(await library.zipOf(textField(body, "id")));
+            default:
+                throw new HttpError(HTTP_NOT_FOUND, `no library route ${action}`);
+        }
+    }
+
+    private requireChangeable({stored}: InPageProject): void {
+        if (!stored.mayRun) throw new HttpError(HTTP_FORBIDDEN, LOOKED_AT_ONLY);
     }
 
     private async projectRoute(project: InPageProject, route: string, request: Request): Promise<Response> {
@@ -151,13 +209,17 @@ export class InPageProjectServer {
         switch (route) {
             case "GET files":
                 return json(files.list());
+            case `GET ${PROJECT_EXPORT_ROUTE}`:
+                return zipAnswer(await this.library.zipOf(project.stored.id));
             case "POST mkdir": {
+                this.requireChangeable(project);
                 const path = textField(await jsonBody(request), "path");
-                files.makeFolder(path);
+                await files.makeFolder(path);
                 this.announce(project, {paths: [path]});
                 return json({});
             }
             case "POST rename": {
+                this.requireChangeable(project);
                 const body = await jsonBody(request);
                 if (!isMoveFilesRequest(body)) throw new HttpError(HTTP_BAD_REQUEST, MOVE_REQUEST_PROBLEM);
                 const result = await files.move(body);
@@ -206,12 +268,15 @@ export class InPageProjectServer {
                 return new Response(contents, {headers: {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))}});
             }
             case "PUT": {
+                this.requireChangeable(project);
                 const contents = new Uint8Array(await request.arrayBuffer());
+                if (path === PROJECT_MANIFEST_FILE) this.requireValidManifest(project, contents);
                 await files.write(path, contents, expectedVersionOf(request));
                 this.announce(project, {paths: [path]});
                 return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))});
             }
             case "DELETE":
+                this.requireChangeable(project);
                 this.announce(project, {paths: await files.remove(path, expectedVersionOf(request))});
                 return json({});
             default:
@@ -219,29 +284,53 @@ export class InPageProjectServer {
         }
     }
 
-    private async open(name: string): Promise<OpenProjectResult> {
-        const project = this.projects.get(name) ?? await this.openExample(name);
-        return {id: project.id, path: name, validation: this.validation(project)};
+    private requireValidManifest({files}: InPageProject, contents: Uint8Array): void {
+        const validation = validateProjectManifest(new TextDecoder().decode(contents), path => files.textOrNone(path) !== undefined);
+        if (!validation.ok) throw new HttpError(HTTP_BAD_REQUEST, `${PROJECT_MANIFEST_FILE} would not open any more: ${validation.problems.join("; ")}`);
     }
 
-    private async openExample(name: string): Promise<InPageProject> {
-        const {examples, fileSystem, readExample} = this.options;
-        if (!examples.some(example => example.name === name)) throw new HttpError(HTTP_NOT_FOUND, `${name} is not one of the examples: ${examples.map(example => example.name).join(", ")}`);
-        const files = new InPageProjectFiles(fileSystem, join(MEMORY_PROJECTS_FOLDER, name), this.nowMs);
-        const project: InPageProject = {id: name, files, events: new ServerSentEventChannel(), gameTarget: undefined, latestBuild: undefined, latestCode: "", rebuildWaits: false, lastBuildFailed: false};
-        for (const [path, contents] of Object.entries(await readExample(name))) await files.write(path, contents, undefined);
-        this.projects.set(name, project);
+    private async copyOfExample(name: string): Promise<LibraryProject> {
+        return await this.library.latestCopyOfExample(name) ?? await this.library.copyExample(name);
+    }
+
+    private async open(id: string): Promise<OpenProjectResult> {
+        const stored = await this.library.projectOrNone(id) ?? await this.copyOfExample(id), project = this.projects.get(stored.id) ?? await this.opened(stored);
+        return {id: project.stored.id, path: project.stored.id, validation: this.validation(project), ...project.stored.mayRun ? {} : {withoutCode: true}};
+    }
+
+    private async opened(stored: LibraryProject): Promise<InPageProject> {
+        const {id} = stored;
+        await this.library.hold(id);
+        const files = new InPageProjectFiles(this.options.fileSystem, join(MEMORY_PROJECTS_FOLDER, id), this.nowMs, async changes => {
+            project.stored = await this.library.keep(project.stored, changes);
+        });
+        const events = new ServerSentEventChannel({onLastUnsubscribed: () => setTimeout(() => {
+            if (events.subscriberCount === 0 && this.projects.get(id) === project) this.close(id);
+        }, CLOSED_AFTER_SILENCE_MS)});
+        const project: InPageProject = {stored, files, events, gameTarget: undefined, latestBuild: undefined, latestCode: "", rebuildWaits: false, lastBuildFailed: false};
+        files.mount(await this.library.entries(id));
+        this.projects.set(id, project);
         return project;
+    }
+
+    private close(id: string): void {
+        const project = this.projects.get(id);
+        if (project === undefined) return;
+        this.projects.delete(id);
+        project.events.close();
+        project.files.unmount();
+        this.library.release(id);
     }
 
     private validation({files}: InPageProject): ProjectManifestValidation {
         return validateProjectManifest(files.textOrNone(PROJECT_MANIFEST_FILE), path => files.textOrNone(path) !== undefined);
     }
 
-    private async buildAsked(project: InPageProject, {gameTarget}: JsonBody): Promise<BuildProjectResult> {
+    private async buildAsked(project: InPageProject, {gameTarget, orWithoutCode}: JsonBody): Promise<BuildProjectResult> {
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, "the request names no game target the editor knows");
         if (gameTarget !== undefined) project.gameTarget = gameTarget;
         const former = project.latestBuild?.workerUrl, built = await this.build(project);
+        if (!isBuildSuccess(built) && orWithoutCode === true) return await this.buildWithoutCode(project, built.errors);
         if (isBuildSuccess(built) && built.workerUrl !== former) project.events.send(PROJECT_EVENT_REBUILT, built);
         return built;
     }
@@ -250,12 +339,22 @@ export class InPageProjectServer {
         const validation = this.validation(project);
         if (!validation.ok) return {errors: validation.problems};
         const gameTarget = project.gameTarget ??= this.editorSettings(project).gameTarget ?? DEFAULT_GAME_TARGET;
-        const built = (await this.options.toolchain()).build(project.files.folder, gameTarget);
-        if (!built.ok) return {errors: built.errors};
-        const {code, warnings, typeDiagnostics} = built;
+        const toolchain = await this.options.toolchain(), {folder} = project.files;
+        const built = project.stored.mayRun ? toolchain.build(folder, gameTarget) : toolchain.buildWithoutCode(folder, gameTarget);
+        return built.ok ? await this.published(project, built, gameTarget) : {errors: built.errors};
+    }
+
+    private async buildWithoutCode(project: InPageProject, codeErrors: readonly string[]): Promise<BuildProjectResult> {
+        const {gameTarget} = project, built = gameTarget === undefined ? undefined : (await this.options.toolchain()).buildWithoutCode(project.files.folder, gameTarget);
+        if (gameTarget === undefined || built?.ok !== true) return {errors: codeErrors};
+        project.lastBuildFailed = true;
+        return {...await this.published(project, built, gameTarget), codeErrors};
+    }
+
+    private async published(project: InPageProject, {code, warnings, typeDiagnostics}: Extract<InPageBuild, {readonly ok: true}>, gameTarget: GameTarget): Promise<BuiltProject> {
         const version = await projectFileVersionOf(code);
         project.latestCode = code;
-        return project.latestBuild = {workerUrl: `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}/${PROJECT_WORKER_FILE}?v=${version}`, gameTarget, warnings, typeDiagnostics};
+        return project.latestBuild = {workerUrl: `${PROJECT_API_PREFIX}${encodeURIComponent(project.stored.id)}/${PROJECT_WORKER_FILE}?v=${version}`, gameTarget, warnings, typeDiagnostics};
     }
 
     private announce(project: InPageProject, change: FilesChangedEvent): void {
@@ -281,6 +380,7 @@ export class InPageProjectServer {
 
     private async updateEditorSettings(project: InPageProject, changes: JsonBody): Promise<EditorSettings> {
         const merged = editorSettingsOf({...this.editorSettings(project), ...changes});
+        if (!project.stored.mayRun) return merged;
         await project.files.write(EDITOR_SETTINGS_FILE, new TextEncoder().encode(JSON.stringify(merged, null, SETTINGS_INDENT)), undefined);
         return merged;
     }

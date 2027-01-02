@@ -1,20 +1,27 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {Key} from "@jsengine/engine/input";
-import {LaunchParameters} from "@jsengine/engine/project";
-import {UiText, UiTextField} from "@jsengine/engine/ui";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
+import {LaunchParameters, MAX_PROJECT_NAME_CHARACTERS} from "@jsengine/engine/project";
+import {UiRect, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
 import {NEW_PROJECT_NAME_NEEDED, NEW_PROJECT_TITLE, NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
+import {ProjectLibraryModel} from "../../model/projectLibraryModel";
+import {NOT_ISOLATED_TEXT} from "../../model/gameIsolation";
+import {DRAWN_WITHOUT_WEBGPU, KEPT_HERE_ONLY, STORAGE_FULL_NOW} from "../../model/projectLibraryTexts";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
-import type {ExampleProject} from "../../project/inPageProjects";
+import {ProjectOrigin, StorageTrouble} from "../../project/projectLibraryApi";
+import type {LibraryProject} from "../../project/projectLibraryApi";
+import type {ProjectLibraryClient} from "../../project/projectLibraryClient";
 import {NESTED_PROJECT_NEEDED} from "../../project/ownerRights";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppNewProjectSystem} from "./newProject";
+import {editorAppLookOf} from "./editorAppLook";
 import {creatingText} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
-import {BEST_ON_COMPUTER_TEXT, NO_RECENT_PROJECTS_TEXT, NOTHING_KEPT_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
+import {NO_RECENT_PROJECTS_TEXT, OPEN_FOLDER_HEADING, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
+import {BEST_ON_COMPUTER_TEXT, NO_PROJECTS_TEXT, projectListHeight} from "./startScreenLibrary";
 import {openingText} from "./startScreenState";
 
 const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.project.json";
@@ -23,6 +30,7 @@ const PAIR_FIRST = "This project server is shared from another machine: type the
 const TYPED_CODE = "ABCD-EFGH-JKMN";
 const NOT_EMPTY = "~/games/space-race is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name";
 const TEMPLATE_3D_INDEX = 2;
+const FAR_DOWN = -100;
 
 class AnsweringOpener implements ProjectOpener {
     public readonly asked: string[] = [];
@@ -30,8 +38,7 @@ class AnsweringOpener implements ProjectOpener {
     public readonly created: {readonly projectFolder: string, readonly request: NewProjectRequest}[] = [];
     public shared = false;
     public refusal: string | undefined;
-    public examples: readonly ExampleProject[] = [];
-    public onPhone = false;
+    public library: ProjectLibraryModel | undefined;
     private _answer: ((opening: ProjectOpening) => void) | undefined;
 
     public open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening> {
@@ -46,13 +53,73 @@ class AnsweringOpener implements ProjectOpener {
     }
 
     public probe(): Promise<ProjectServerProbe> {
-        if (this.examples.length > 0) return Promise.resolve({kind: "inPage", examples: this.examples, onPhone: this.onPhone});
+        if (this.library !== undefined) return Promise.resolve({kind: "inPage", library: this.library});
         if (this.refusal !== undefined) return Promise.resolve({kind: "refused", problem: this.refusal});
         return Promise.resolve(this.shared ? {kind: "shared", label: SHARED_ORIGIN} : {kind: "local"});
     }
 
     public answer(opening: ProjectOpening): void {
         this._answer?.(opening);
+    }
+}
+
+function storedProject(id: string, name: string): LibraryProject {
+    return {id, name, createdAtMs: 0, changedAtMs: 0, exportedAtMsOrNull: null, origin: ProjectOrigin.Own, mayRun: true};
+}
+
+class FakeLibrary {
+    public readonly offered = true;
+    public readonly done: string[] = [];
+    public readonly projects: LibraryProject[];
+    public trouble: StorageTrouble = StorageTrouble.None;
+    public failure: string | undefined;
+    public readonly keptIds: (readonly string[])[] = [];
+
+    public constructor(...projects: LibraryProject[]) {
+        this.projects = projects;
+    }
+
+    public async library() {
+        return {projects: [...this.projects], storage: {trouble: this.trouble, keptByBrowser: false, usedBytes: 0, offeredBytes: 0}};
+    }
+
+    public async copyExample(name: string): Promise<LibraryProject> {
+        return this.added(`copy example ${name}`, storedProject(name, name));
+    }
+
+    public async import(zip: Uint8Array): Promise<LibraryProject> {
+        return this.added(`import ${zip.length}`, storedProject("imported", "Imported"));
+    }
+
+    public async delete(id: string): Promise<void> {
+        this.done.push(`delete ${id}`);
+        this.projects.splice(this.projects.findIndex(project => project.id === id), 1);
+    }
+
+    public async zipOf(id: string): Promise<Uint8Array> {
+        this.done.push(`zip ${id}`);
+        if (this.failure !== undefined) throw new Error(this.failure);
+        return new Uint8Array(1);
+    }
+
+    public async pick(endings: readonly string[]) {
+        this.done.push(`pick ${endings.join()}`);
+        return {name: "game.zip", bytes: new Uint8Array(3)};
+    }
+
+    public async save(name: string): Promise<void> {
+        this.done.push(`save ${name}`);
+    }
+
+    public async keepStorage(): Promise<boolean> {
+        this.done.push("keep storage");
+        return false;
+    }
+
+    private added(done: string, project: LibraryProject): LibraryProject {
+        this.done.push(done);
+        this.projects.push(project);
+        return project;
     }
 }
 
@@ -118,28 +185,104 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([text("recent0Open"), app.world.entityManager.isEnabled(app.named("startScreen.recent1")), readRecentProjects(storage).map(project => project.name)]).toEqual(["2D", false, ["2D"]]);
     });
 
-    test("without a project server it offers the examples, says that nothing is kept, and remembers none of them", async () => {
-        opener.examples = [{name: "first-game", title: "First game", description: "collect coins"}, {name: "marble", title: "Marble", description: "roll"}];
+    function useLibrary(kept: FakeLibrary, onPhone: boolean = false): void {
+        const {prompts} = app.project;
+        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [{name: "first-game", title: "First game", description: "collect coins"}], onPhone, files: kept, prompts, leftovers: {noted: async () => async ids => void kept.keptIds.push(ids)}});
+    }
+
+    test("on a website it lists the visitor's projects and says where they are kept", async () => {
         start("");
+        useLibrary(new FakeLibrary(storedProject("space", "Space Race"), {...storedProject("sent", "Sent"), origin: ProjectOrigin.SomebodyElse}));
         await app.settle();
         const texts = app.shownTexts();
-        expect([texts.includes("First game"), texts.includes("collect coins"), texts.includes(NOTHING_KEPT_TEXT), texts.includes(OPEN_FOLDER_HEADING), texts.includes(BEST_ON_COMPUTER_TEXT)]).toEqual([true, true, true, false, false]);
-        await app.click(app.named("startScreen.example1Open"));
-        opener.answer({kind: "opened", path: "marble", name: "Marble maze", isExample: true});
+        expect([text("project0Open"), text("project1Open"), texts.includes(NO_PROJECTS_TEXT), texts.includes(OPEN_FOLDER_HEADING), texts.includes(BEST_ON_COMPUTER_TEXT)]).toEqual(["Space Race", "Sent", false, false, false]);
+        expect([text("storageNote").startsWith(KEPT_HERE_ONLY), text("project0State").endsWith("never exported"), text("project1State").endsWith("never exported, imported")]).toEqual([true, true, true]);
+        await app.click(app.named("startScreen.project0Open"));
+        opener.answer({kind: "opened", path: "space", name: "Space Race", isInLibrary: true});
         await app.settle();
-        expect([opener.asked, app.modalCount, readRecentProjects(editorKeyValueStorage(editorAppStorageOf(app.world)))]).toEqual([["marble"], 0, []]);
+        expect([opener.asked, app.modalCount, readRecentProjects(editorKeyValueStorage(editorAppStorageOf(app.world)))]).toEqual([["space"], 0, []]);
     });
 
-    test("an example opened by its address leads back to the examples when it is closed", async () => {
-        opener.examples = [{name: "first-game", title: "First game", description: "collect coins"}];
-        opener.onPhone = true;
-        start("?project=first-game");
+    test("it says what this browser cannot do", async () => {
+        start("");
+        const kept = new FakeLibrary(), {prompts} = app.project;
+        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [], onPhone: false, files: kept, prompts, leftovers: {noted: async () => async () => undefined}, gamesProblemOrNone: NOT_ISOLATED_TEXT, drawingNoteOrNone: DRAWN_WITHOUT_WEBGPU});
         await app.settle();
-        opener.answer({kind: "opened", path: "first-game", name: "My game", isExample: true});
-        await app.openWorkspace();
-        app.project.commands.file.closeProject.runAlone();
+        expect([text("storageWarning"), text("storageNote").endsWith(DRAWN_WITHOUT_WEBGPU)]).toEqual([NOT_ISOLATED_TEXT, true]);
+    });
+
+    test("an example is copied before it opens, and a zip is picked, imported and opened", async () => {
+        start("");
+        const kept = new FakeLibrary();
+        useLibrary(kept, true);
         await app.settle();
-        expect([app.shownTexts().includes("First game"), app.shownTexts().includes(BEST_ON_COMPUTER_TEXT), app.shownTexts().includes(OPEN_FOLDER_HEADING)]).toEqual([true, true, false]);
+        expect([app.shownTexts().includes(NO_PROJECTS_TEXT), app.shownTexts().includes(BEST_ON_COMPUTER_TEXT), text("example0")]).toEqual([true, true, "First game"]);
+        await app.click(app.named("startScreen.example0"));
+        await app.settle();
+        opener.answer({kind: "failed", problem: "broken"});
+        await app.settle();
+        expect([kept.done, opener.asked, app.shownTexts().includes("broken")]).toEqual([["keep storage", "copy example first-game"], ["first-game"], true]);
+        await app.click(app.named("startScreen.import"));
+        await app.settle();
+        expect([kept.done.slice(2), opener.asked]).toEqual([["pick .zip", "import 3"], ["first-game", "imported"]]);
+    });
+
+    test("deleting asks first and offers an export; a failed export is shown and the project stays", async () => {
+        start("");
+        const kept = new FakeLibrary(storedProject("space", "Space Race"));
+        useLibrary(kept);
+        await app.settle();
+        await app.click(app.named("startScreen.project0Delete"));
+        const [question] = app.project.prompts.pendingChoices.splice(0);
+        expect(question.options.message).toBe("This deletes the project from this browser for good. You have not exported it since its last change.");
+        kept.failure = "the disk is full";
+        question.answer("export");
+        await app.settle();
+        expect([app.shownTexts().includes("the disk is full"), kept.projects.length]).toEqual([true, 1]);
+        kept.failure = undefined;
+        await app.click(app.named("startScreen.project0Export"));
+        await app.settle();
+        expect(kept.done.slice(-2)).toEqual(["zip space", "save space-race.zip"]);
+        await app.click(app.named("startScreen.project0Delete"));
+        app.project.prompts.pendingChoices.splice(0)[0].answer("delete");
+        await app.settle();
+        expect([kept.projects.length, app.shownTexts().includes(NO_PROJECTS_TEXT)]).toEqual([0, true]);
+    });
+
+    test("more projects than fit scroll by wheel in a list of a fixed height, and a full storage is named", async () => {
+        start("");
+        const kept = new FakeLibrary(...Array.from({length: 7}, (_, index) => storedProject(`game-${index}`, `Game ${index}`)));
+        kept.trouble = StorageTrouble.Full;
+        useLibrary(kept);
+        await app.settle();
+        expect([text("project0Open"), text("project6Open"), app.shownTexts().includes(STORAGE_FULL_NOW)]).toEqual(["Game 0", "Game 6", true]);
+        const list = app.named("startScreen.projectList"), {x, y, width, height} = app.component(list, UiRect), {contentHeight} = app.component(list, UiScroll);
+        expect([height, contentHeight > height]).toEqual([projectListHeight(editorAppLookOf(app.world)), true]);
+        const over = {x: x + width / 2, y: y + height / 2, ...NO_MODIFIERS};
+        await app.frame({type: "pointerMove", ...over}, {type: "wheel", delta: FAR_DOWN, ...over});
+        await app.settle();
+        expect(app.component(list, UiScroll).scrollY).toBe(contentHeight - height);
+        await app.click(app.named("startScreen.project6Open"));
+        expect(opener.asked).toEqual(["game-6"]);
+    });
+
+    test("names and messages of projects stay short however long they are, and what projects left behind is forgotten", async () => {
+        start("");
+        const kept = new FakeLibrary(storedProject("lines", `Nice game${"\n".repeat(40)}.`), storedProject("long", "W ".repeat(1_000_000)), storedProject("turned", "safe\u202Efas"));
+        useLibrary(kept);
+        await app.settle();
+        expect([text("project0Open"), [...text("project1Open")].length, text("project2Open")]).toEqual(["Nice game .", MAX_PROJECT_NAME_CHARACTERS, "safe fas"]);
+        const rowHeight = (index: number): number => app.component(app.named(`startScreen.project${index}`), UiRect).height;
+        expect([rowHeight(0), rowHeight(1)]).toEqual([rowHeight(2), rowHeight(2)]);
+        expect(kept.keptIds).toEqual([["lines", "long", "turned"]]);
+        kept.failure = "broken\n".repeat(1_000);
+        await app.click(app.named("startScreen.project0Export"));
+        await app.settle();
+        expect(text("libraryProblem").split("\n").length).toBeLessThan(10);
+        await app.click(app.named("startScreen.project0Delete"));
+        app.project.prompts.pendingChoices.splice(0)[0].answer("delete");
+        await app.settle();
+        expect(kept.done.slice(-2)).toEqual(["zip lines", "delete lines"]);
     });
 
     test("Close Project tears the open project down and brings the screen back, from which a project opens again", async () => {

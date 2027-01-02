@@ -36,9 +36,9 @@ const DISCARD: ChoiceOption<OfferChoice> = {label: "Discard", value: "discard"};
 const LATER: KeptChangesAnswer = {kind: "later"};
 const DISCARDED: KeptChangesAnswer = {kind: "discard"};
 
-function filesOf({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): KeptFile[] {
+function filesOf({sceneTabs, blueprints, dataAssets, code, settings}: KeptChanges): KeptFile[] {
     const scenes = sceneTabs.flatMap(tab => tab.scenes).flatMap(({path, changes}) => path === null || changes === undefined ? [] : [{path, text: changes.sceneText, baseVersion: changes.baseVersion}]);
-    return [...scenes, ...blueprints, ...dataAssets, ...[settings?.manifest, settings?.inputMap].filter(file => file !== undefined)];
+    return [...scenes, ...blueprints, ...dataAssets, ...code, ...[settings?.manifest, settings?.inputMap].filter(file => file !== undefined)];
 }
 
 async function stateOf({path, text, baseVersion}: KeptFile, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileState> {
@@ -53,12 +53,12 @@ async function fileStates(changes: KeptChanges, loadedTexts: ReadonlyMap<string,
     return states;
 }
 
-function partOf({sceneTabs, blueprints, dataAssets, settings}: KeptChanges, included: (pathOrNull: string | null) => boolean): KeptChanges {
+function partOf({sceneTabs, blueprints, dataAssets, code, settings}: KeptChanges, included: (pathOrNull: string | null) => boolean): KeptChanges {
     const texts = (kept: readonly KeptText[]): KeptText[] => kept.filter(({path}) => included(path));
     const tabs = sceneTabs
         .map((tab): KeptSceneTab => ({...tab, scenes: tab.scenes.map(scene => included(scene.path) ? scene : {...scene, changes: undefined})}))
         .filter(tab => tab.scenes.some(scene => scene.changes !== undefined));
-    return {sceneTabs: tabs, blueprints: texts(blueprints), dataAssets: texts(dataAssets), settings: settings === undefined ? undefined : settingsPartOf(settings, included)};
+    return {sceneTabs: tabs, blueprints: texts(blueprints), dataAssets: texts(dataAssets), code: texts(code), settings: settings === undefined ? undefined : settingsPartOf(settings, included)};
 }
 
 function settingsPartOf({manifest, inputMap, network}: KeptProjectSettings, included: (pathOrNull: string | null) => boolean): KeptProjectSettings | undefined {

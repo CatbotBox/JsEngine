@@ -74,10 +74,10 @@ export class UiTextFieldHostSystem extends System {
         const host = this.world.resources.get(UiHost);
         if (host !== this._host) this.follow(host);
         const focused = this.world.resources.getOrCreate(UiFocus).focused;
-        const state = this.editableFieldState(focused);
-        this.pushCopyText(host.clipboard, state === undefined ? undefined : fieldEditing(state));
+        const state = this.editableFieldState(focused), editing = state && fieldEditing(state);
+        this.pushCopyText(host.clipboard, editing);
         const textInput = host.textInput;
-        if (textInput === undefined) return;
+        if (textInput === undefined || editing?.ownsLayout === true) return;
         if (state !== undefined) this.measureCaret(focused, state);
         this.pushTextInput(textInput, state !== undefined);
     }

@@ -1,5 +1,5 @@
 import type {ProjectTargets} from "../../engine/project/projectTargets";
-import type {CollabRole} from "../project/collabProtocol";
+import {CollabRole} from "../project/collabProtocol";
 import {sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HeldControls} from "../project/heldControls";
@@ -42,6 +42,8 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     readonly files: ProjectFileSystem;
     readonly services: ProjectServerServices;
     readonly role: CollabRole;
+    readonly withoutCode: boolean;
+    readonly codeErrors: readonly string[] | undefined;
 
     build(gameTarget: GameTarget): Promise<BuildProjectResult>;
 
@@ -103,7 +105,7 @@ export async function openProjectWorld({fetch, ownerRights = NO_OWNER_RIGHTS}: P
     const services = projectServerServicesOf(server, {id: opened.id, path: opened.path, name}, sharing);
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files, services,
-        role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
+        role: opened.withoutCode === true || built.codeErrors !== undefined ? CollabRole.Guest : server.role, withoutCode: opened.withoutCode === true, codeErrors: built.codeErrors, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
         ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
         ...(built.heldControls === undefined ? {} : {heldControls: built.heldControls}),
         controls: controlsAccessOf(server, opened.id, ownerRights),

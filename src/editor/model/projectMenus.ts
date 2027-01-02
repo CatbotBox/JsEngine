@@ -3,7 +3,7 @@ import type {AssetCommands, ProjectItem} from "./assetCommands";
 import {commandEntryFor, MENU_SEPARATOR, submenuEntry} from "./commandMenuEntries";
 import type {MenuEntry} from "./commandMenuEntries";
 import type {Command} from "./commandRegistry";
-import {isAssetKind, isImageKind} from "./projectFiles";
+import {isAssetKind, isImageKind, opensExternally} from "./projectFiles";
 
 export interface ProjectMenuCommands {
     readonly assets: AssetCommands;
@@ -59,6 +59,7 @@ export function projectItemMenu(commands: ProjectMenuCommands, item: ProjectItem
     const assets = commands.assets;
     const targets = selectionIncluding(item.path, selection);
     const entries: MenuEntry[] = [commandEntryFor(assets.open, item)];
+    if (opensExternally(item.kind)) entries.push(commandEntryFor(assets.openExternally, item.path));
     if (item.kind === "scene") entries.push(commandEntryFor(assets.openSceneAdditive, item.path), commandEntryFor(commands.file.setStartScene, item.path));
     if (isAssetKind(item.kind)) entries.push(commandEntryFor(assets.addToScene, item.path));
     if (isImageKind(item.kind)) entries.push(commandEntryFor(assets.createTileSet, item.path));

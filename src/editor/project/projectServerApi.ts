@@ -91,10 +91,12 @@ export interface OpenProjectResult {
     readonly id: string;
     readonly path: string;
     readonly validation: ProjectManifestValidation;
+    readonly withoutCode?: boolean;
 }
 
 export interface BuildProjectRequest {
     readonly gameTarget?: GameTarget;
+    readonly orWithoutCode?: boolean;
 }
 
 export interface BuiltProject {
@@ -104,6 +106,7 @@ export interface BuiltProject {
     readonly heldControls?: HeldControls;
     readonly warnings: readonly string[];
     readonly typeDiagnostics?: readonly string[];
+    readonly codeErrors?: readonly string[];
 }
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};

@@ -1,3 +1,4 @@
+import {holdsUnshowableCharacters, oneLineText} from "../../engine/project/oneLineText";
 import type {Entity} from "../../engine/core";
 import {Quaternions} from "../../engine/math/quaternions";
 import {shortestFloat32} from "../../engine/math/shortestFloat32";
@@ -71,8 +72,11 @@ function fallbackText(value: EditorFieldValue): string {
     return JSON.stringify(value) ?? "";
 }
 
+const MAX_LABEL_CHARACTERS = 200;
+
 export function entityLabel(entity: Entity, name: string | null): string {
-    return name ?? `Entity ${entity}`;
+    if (name === null) return `Entity ${entity}`;
+    return name.length > MAX_LABEL_CHARACTERS || holdsUnshowableCharacters(name) ? oneLineText(name, MAX_LABEL_CHARACTERS) : name;
 }
 
 export function wireNumber(value: number): SceneJsonValue {

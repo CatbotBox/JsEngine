@@ -50,7 +50,7 @@ class Project {
         await workspace.loadSchemas();
         await workspace.scenes.openStartScene();
         const records = await KeptChangeRecords.of(saves.saveData, PROJECT.name);
-        const documents = {workspace, blueprints: undefined, dataAssets: undefined, settings: undefined};
+        const documents = {workspace, blueprints: undefined, dataAssets: undefined, code: undefined, settings: undefined};
         return {harnessed, workspace, prompts, saves, keeping: new ChangeKeeping(records, {documents: () => documents, openSettings: () => undefined, now: () => this.nowMs})};
     }
 

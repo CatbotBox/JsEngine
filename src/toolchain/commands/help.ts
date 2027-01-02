@@ -35,6 +35,10 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
                                                 --prod keeps in .jsengine/online/scores.sqlite of this checkout and shows to every player,
                                                 and without the matches it runs for games with a server target
             [--online]                          dev server only: with those online scores and matches
+            [--only-editor]                     --prod only: serves the editor's folder and nothing else, without games, scores and matches
+            [--public-address <address>]        --prod only: the address visitors open when it differs from the Host header the server gets,
+                                                e.g. https://games.example (also JSENGINE_PUBLIC_ADDRESS; several with commas)
+            [--port <n>]                        instead of PORT
             [--online-data <folder>]            keeps the online scores in that folder instead (from the current folder)
   edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
             [--no-build]                        web and window only

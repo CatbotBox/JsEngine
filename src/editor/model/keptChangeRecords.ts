@@ -2,6 +2,7 @@ import type {SaveData} from "../../engine/saveData/saveData";
 import type {SaveDocument} from "../../engine/saveData/saveDocument";
 import {projectFileVersionOf} from "../project/projectFileVersions";
 import type {KeptChanges} from "./keptChanges";
+import {isLibraryProjectKey} from "./libraryProjectKeys";
 
 export type KeptFor = "nextOpening" | "reload";
 
@@ -17,6 +18,7 @@ export interface LeftRecord extends KeptRecord {
 
 const FIRST_VERSION = 1;
 const RECORD_KEY = "keptEdits";
+const LIBRARY_RECORD_KEY = "libraryEdits";
 const KEY_SEPARATOR = "-";
 const PROJECT_DIGITS = 16;
 const EDITOR_ID_BYTES = 8;
@@ -27,7 +29,7 @@ function isKeptRecord(data: unknown): data is KeptRecord {
     if (typeof data !== "object" || data === null) return false;
     const {keptAtMs, changes} = data as Partial<KeptRecord>;
     return typeof keptAtMs === "number" && typeof changes === "object" && changes !== null
-        && Array.isArray(changes.sceneTabs) && Array.isArray(changes.blueprints) && Array.isArray(changes.dataAssets);
+        && Array.isArray(changes.sceneTabs) && Array.isArray(changes.blueprints) && Array.isArray(changes.dataAssets) && Array.isArray(changes.code);
 }
 
 function recordDocument(key: string): SaveDocument<KeptRecord | undefined> {
@@ -38,13 +40,28 @@ function newEditorId(): string {
     return [...crypto.getRandomValues(new Uint8Array(EDITOR_ID_BYTES))].map(byte => byte.toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, "0")).join("");
 }
 
+async function keyStartOf(projectKey: string): Promise<string> {
+    const projectDigits = (await projectFileVersionOf(projectKey)).slice(0, PROJECT_DIGITS);
+    return [isLibraryProjectKey(projectKey) ? LIBRARY_RECORD_KEY : RECORD_KEY, projectDigits, ""].join(KEY_SEPARATOR);
+}
+
 export class KeptChangeRecords {
     private readonly own: SaveDocument<KeptRecord | undefined>;
     private stored = false;
 
-    public static async of(saveData: SaveData, project: string): Promise<KeptChangeRecords> {
-        const projectDigits = (await projectFileVersionOf(project)).slice(0, PROJECT_DIGITS);
-        return new KeptChangeRecords(saveData, [RECORD_KEY, projectDigits, ""].join(KEY_SEPARATOR));
+    public static async of(saveData: SaveData, projectKey: string): Promise<KeptChangeRecords> {
+        return new KeptChangeRecords(saveData, await keyStartOf(projectKey));
+    }
+
+    public static async keysInLibrary(saveData: SaveData): Promise<readonly string[]> {
+        await saveData.reread();
+        return saveData.keys().filter(key => key.startsWith(LIBRARY_RECORD_KEY + KEY_SEPARATOR));
+    }
+
+    public static async forgetAllBut(saveData: SaveData, recordKeys: readonly string[], projectKeys: readonly string[]): Promise<void> {
+        const keptStarts = await Promise.all(projectKeys.map(keyStartOf)), gone = recordKeys.filter(key => !keptStarts.some(start => key.startsWith(start)));
+        for (const key of gone) saveData.remove(recordDocument(key));
+        if (gone.length > 0) await saveData.flush();
     }
 
     private constructor(private readonly saveData: SaveData, private readonly keyStart: string) {

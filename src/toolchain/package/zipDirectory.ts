@@ -1,7 +1,7 @@
 import {closeSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync, writeSync} from "fs";
 import {join} from "path";
-import {DIRECTORY_SUFFIX, ZipWriter} from "./zipArchive";
-import type {DeflateRaw} from "./zipArchive";
+import {DIRECTORY_SUFFIX, ZipWriter} from "../../editor/project/zipArchive";
+import type {DeflateRaw} from "../../editor/project/zipArchive";
 
 const NO_BYTES = new Uint8Array(0);
 

@@ -36,7 +36,7 @@ const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
     "demo/tanks": CO_OP,
     "demo/widgets": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE", "webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "src/editor/app": {
-        page: ["GAMEPAD_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "gpuCanvasDisplayAtDevicePixels", "webAudioPageFeature"],
+        page: ["GAMEPAD_PAGE_FEATURE", "HOST_FILES_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "gpuCanvasDisplayAtDevicePixels", "webAudioPageFeature"],
         worker: ["installDefaultUiFontText", "installDevicePixelRatio", "installLaunchParameters", "installPageHostCommands", "installSaveData"],
         terminal: ["installLaunchParameters", "installSaveData"],
     },

@@ -1,6 +1,6 @@
 import type {ChoiceOption, EditorPrompts} from "./editorPrompts";
 
-export const UNSAVED_CHANGES_PROMPT = "A scene, a data asset, a blueprint graph or the project settings have unsaved changes.";
+export const UNSAVED_CHANGES_PROMPT = "A scene, a data asset, a blueprint graph, a code file or the project settings have unsaved changes.";
 export const NO_PROJECT_OPEN_REASON = "No project is open";
 
 type LeaveChoice = "save" | "discard";

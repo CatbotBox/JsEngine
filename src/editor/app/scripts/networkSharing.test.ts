@@ -20,7 +20,8 @@ function notUsed(): Promise<never> {
 
 function servicesWith(sharing: ProjectSharingAccess): ProjectServerServices {
     return {
-        path: "/games/marble", name: "Marble", buildUnavailableReason: undefined, sharing, generate: notUsed, targetReport: notUsed, packageProject: notUsed, blueprintReport: notUsed,
+        path: "/games/marble", name: "Marble", buildUnavailableReason: undefined, sharing, exportZip: () => Promise.resolve(new Uint8Array(0)),
+        generate: notUsed, targetReport: notUsed, packageProject: notUsed, blueprintReport: notUsed,
         editorSettings: notUsed, updateEditorSettings: notUsed,
     };
 }

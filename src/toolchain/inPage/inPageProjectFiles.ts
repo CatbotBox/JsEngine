@@ -11,6 +11,9 @@ import {HTTP_NOT_FOUND} from "../../editor/project/projectServerApi";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {projectRelativePath} from "../../engine/project/projectPaths";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
+import type {EntryChanges, StoredEntry} from "./projectStore";
+
+export type KeepEntries = (changes: EntryChanges) => Promise<void>;
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -24,7 +27,17 @@ function byPath(a: ProjectEntry, b: ProjectEntry): number {
 }
 
 export class InPageProjectFiles {
-    public constructor(private readonly fileSystem: MemoryFileSystem, public readonly folder: string, private readonly nowMs: () => number) {
+    public constructor(private readonly fileSystem: MemoryFileSystem, public readonly folder: string, private readonly nowMs: () => number, private readonly keep: KeepEntries) {
+    }
+
+    public mount(entries: readonly StoredEntry[]): void {
+        if (this.fileSystem.exists(this.folder)) this.fileSystem.remove(this.folder);
+        this.fileSystem.makeFolder(this.folder);
+        this.apply({written: entries, removed: []});
+    }
+
+    public unmount(): void {
+        if (this.fileSystem.exists(this.folder)) this.fileSystem.remove(this.folder);
     }
 
     public list(): ProjectEntry[] {
@@ -46,20 +59,21 @@ export class InPageProjectFiles {
         const place = this.placeOf(path);
         await this.requireVersion(path, expectedVersion);
         if (this.fileSystem.isFolder(place)) throw new HttpError(HTTP_CONFLICT, `${path} is a folder`);
-        this.fileSystem.write(place, contents, this.nowMs());
+        await this.change({written: [...this.missingFoldersOf(path), this.entry(path, contents)], removed: []});
     }
 
     public async remove(path: string, expectedVersion: ProjectFileVersion | undefined): Promise<readonly string[]> {
         const place = this.placeOf(path);
         await this.requireVersion(path, expectedVersion);
         if (!this.fileSystem.exists(place)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
-        const removed = [path, ...filesUnder([path], this.filePaths())];
-        this.fileSystem.remove(place);
-        return [...new Set(removed)];
+        const removed = [path, ...this.list().map(entry => entry.path).filter(each => each.startsWith(path + SEPARATOR))];
+        await this.change({written: [], removed});
+        return removed;
     }
 
-    public makeFolder(path: string): void {
-        this.fileSystem.makeFolder(this.placeOf(path));
+    public async makeFolder(path: string): Promise<void> {
+        this.placeOf(path);
+        await this.change({written: [...this.missingFoldersOf(path), {path, bytesOrNullForFolder: null, writtenAtMs: this.nowMs()}], removed: []});
     }
 
     public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
@@ -75,21 +89,50 @@ export class InPageProjectFiles {
         }
         if (new Set(request.moves.map(({to}) => to)).size < request.moves.length) throw new HttpError(HTTP_BAD_REQUEST, "two files or folders cannot get the same name");
         const planned = await plannedUpdates(this.filePaths(), this.filesNamingPaths(), request);
-        for (const {path, after} of planned) this.fileSystem.write(this.placeOf(path), after, this.nowMs());
-        for (const entry of this.list()) {
-            const moved = movedPath(entry.path, request.moves);
-            if (moved === entry.path) continue;
-            if (entry.kind === "directory") this.makeFolder(moved);
-            else this.fileSystem.write(this.placeOf(moved), this.read(entry.path), entry.mtimeMs);
+        const texts = new Map(planned.map(({path, after}) => [path, after])), removed: string[] = [], written: StoredEntry[] = [];
+        for (const {path, kind, mtimeMs} of this.list()) {
+            const moved = movedPath(path, request.moves), changed = texts.get(path);
+            if (moved === path && changed === undefined) continue;
+            if (moved !== path) removed.push(path);
+            if (kind === "directory") written.push({path: moved, bytesOrNullForFolder: null, writtenAtMs: mtimeMs});
+            else written.push(changed === undefined ? {path: moved, bytesOrNullForFolder: this.read(path), writtenAtMs: mtimeMs} : this.entry(moved, changed));
         }
-        for (const {from} of request.moves) this.fileSystem.remove(this.placeOf(from));
+        await this.change({written: [...request.moves.flatMap(({to}) => this.missingFoldersOf(to)), ...written], removed});
         return {updated: planned.map(({updated}) => updated)};
     }
 
     public placeOf(path: string): string {
+        return join(this.folder, this.insidePath(path));
+    }
+
+    private insidePath(path: string): string {
         const inside = projectRelativePath(path);
         if (inside === undefined) throw new HttpError(HTTP_BAD_REQUEST, `${JSON.stringify(path)} is not a path inside the project folder`);
-        return join(this.folder, inside);
+        return inside;
+    }
+
+    private async change(changes: EntryChanges): Promise<void> {
+        await this.keep(changes);
+        this.apply(changes);
+    }
+
+    private apply({written, removed}: EntryChanges): void {
+        for (const path of removed) if (this.fileSystem.exists(this.placeOf(path))) this.fileSystem.remove(this.placeOf(path));
+        for (const {path, bytesOrNullForFolder, writtenAtMs} of written) {
+            if (bytesOrNullForFolder === null) this.fileSystem.makeFolder(this.placeOf(path));
+            else this.fileSystem.write(this.placeOf(path), bytesOrNullForFolder, writtenAtMs);
+        }
+    }
+
+    private entry(path: string, contents: Uint8Array): StoredEntry {
+        return {path: this.insidePath(path), bytesOrNullForFolder: contents.slice(), writtenAtMs: this.nowMs()};
+    }
+
+    private missingFoldersOf(path: string): StoredEntry[] {
+        const names = this.insidePath(path).split(SEPARATOR).slice(0, -1);
+        return names.map((_, index) => names.slice(0, index + 1).join(SEPARATOR))
+            .filter(folder => !this.fileSystem.exists(this.placeOf(folder)))
+            .map(folder => ({path: folder, bytesOrNullForFolder: null, writtenAtMs: this.nowMs()}));
     }
 
     private async requireVersion(path: string, expectedVersion: ProjectFileVersion | undefined): Promise<void> {

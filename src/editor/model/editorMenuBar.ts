@@ -22,7 +22,7 @@ export const HELP_MENU_LABEL = "Help";
 
 const OPEN_RECENT_LABEL = "Open Recent";
 const OPEN_RECENT_SUBMENU = "openRecent";
-const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "ui", "blueprint", "hierarchy", "systems", "inspector", "entitySystems"];
+const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "ui", "blueprint", "code", "hierarchy", "systems", "inspector", "entitySystems"];
 const SCENE_PANEL: DockPanelKind = "scene";
 
 function recentScenesMenu(commands: EditorCommands): MenuEntry[] {
@@ -44,6 +44,8 @@ function fileMenu(commands: EditorCommands): MenuEntry[] {
         commandEntry(file.setStartScene),
         commandEntry(file.projectSettings),
         commandEntry(file.build),
+        commandEntry(file.exportZip),
+        ...file.offersProjectCode() ? [commandEntry(file.runProjectCode)] : [],
         MENU_SEPARATOR,
         commandEntry(file.closeProject),
     ];

@@ -130,7 +130,8 @@ import {droppedLinksStatus} from "./sceneStatusText";
 import {droppedLinks, restoreLinks, storedLinksOf} from "./subtreeLinks";
 import {sameTransform, transformOf} from "./entityTransforms";
 import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
-import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
+import {GUEST_TEXTS, GuestRequester} from "./guestAccess";
+import type {ReadOnlyTexts} from "./guestAccess";
 import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 import {StashRefresh} from "./stashRefresh";
@@ -350,7 +351,7 @@ export class EditorWorkspace implements UndoContext {
     public get client(): EditorRequester {
         const client = this.collaboration?.requester ?? this.currentSession.client;
         if (!this.readOnly) return client;
-        if (this.guestRequester?.inner !== client) this.guestRequester = new GuestRequester(client);
+        if (this.guestRequester?.inner !== client) this.guestRequester = new GuestRequester(client, this.readOnlyTexts);
         return this.guestRequester;
     }
 
@@ -358,9 +359,13 @@ export class EditorWorkspace implements UndoContext {
         return this.currentSession.role === CollabRole.Guest;
     }
 
+    public get readOnlyTexts(): ReadOnlyTexts {
+        return this.currentSession.readOnlyTexts ?? GUEST_TEXTS;
+    }
+
     public refusedForGuest(): boolean {
         if (!this.readOnly) return false;
-        this.notice("warn", GUEST_EDIT_REFUSED);
+        this.notice("warn", this.readOnlyTexts.refusal);
         return true;
     }
 
@@ -521,7 +526,7 @@ export class EditorWorkspace implements UndoContext {
         this.refresh.start();
         this.systems.polling.start();
         this.stashes.start();
-        if (this.readOnly) this.notice("info", GUEST_JOINED_NOTICE);
+        if (this.readOnly) this.notice("info", this.readOnlyTexts.notice);
     }
 
     public stop(): void {

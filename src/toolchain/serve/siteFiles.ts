@@ -9,7 +9,7 @@ import {FILE_VERSION_PARAMETER, OUTDATED_FILE_STATUS, OUTDATED_PAGE_TEXT} from "
 import {fileVersionInBackground} from "../fileVersion";
 import {bestAcceptedCoding, ContentCoding} from "./acceptedEncodings";
 import {builtSiteResponder} from "./builtSiteResponder";
-import type {SiteHeaders} from "./builtSiteResponder";
+import type {SiteAnswering, SiteHeaders} from "./builtSiteResponder";
 
 export const VersionedCaching = {
     Forever: "public, max-age=31536000, immutable",
@@ -172,10 +172,14 @@ export class SiteFiles {
     }
 }
 
-export function productionSiteResponder(dist: string, options: SiteFilesOptions): SiteResponder {
+export function productionSiteResponder(dist: string, options: SiteFilesOptions, answering: Pick<SiteAnswering, "setHeaders" | "onlyFolder"> = {}): SiteResponder {
     const files = new SiteFiles(options);
-    return builtSiteResponder(dist, options.headers, (path, request) => files.answer(path, request), {
-        notFound: {"Cache-Control": NEVER_KEPT, "Content-Type": PLAIN_TEXT},
-        folderRedirect: {"Cache-Control": VersionedCaching.AskedAgain},
+    return builtSiteResponder(dist, options.headers, {
+        ...answering,
+        answerFile: (path, request) => files.answer(path, request),
+        otherAnswers: {
+            notFound: {"Cache-Control": NEVER_KEPT, "Content-Type": PLAIN_TEXT},
+            folderRedirect: {"Cache-Control": VersionedCaching.AskedAgain},
+        },
     });
 }

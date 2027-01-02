@@ -23,6 +23,8 @@ const FAKE_PROJECT_NAME = "Fake project";
 type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting" | "serverTrouble" | "pairAgain";
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
+    public withoutCode = false;
+    public codeErrors: readonly string[] | undefined;
     public running = true;
     public textInput: ProjectWorldTextInput | undefined = new ProjectWorldTextInput();
     public failing = false;

@@ -1,3 +1,4 @@
+import {hostFilesOf} from "@jsengine/engine/hostFiles";
 import {Unchanged} from "@jsengine/engine/core";
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import type {LaunchParameters} from "@jsengine/engine/project";
@@ -32,6 +33,7 @@ export class EditorAppProjectWorldSystem extends EditorAppSystem {
         const project = this._project = this.world.resources.getOrCreate(EditorAppProject);
         project.storage = editorAppStorageOf(this.world);
         project.opener = projectOpenerOf(this.world, project);
+        project.hostFiles = hostFilesOf(this.world);
         this.world.sleepWhenIdle();
     }
 
