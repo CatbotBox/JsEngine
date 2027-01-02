@@ -5,7 +5,7 @@ import type {Random} from "@jsengine/engine/math";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {GhostOwner, NetworkServer, NetworkViewpoint, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {keepPlayerKeys} from "@jsengine/engine/players";
-import {openSavedWorld, SavedWorld} from "@jsengine/engine/savedWorlds";
+import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {UnderworksConfig} from "../../generated/resources";
@@ -15,7 +15,8 @@ import {isServing, playsAlone, UNDERWORKS_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
 import type {DiggerName} from "./diggerNames";
-import {SAVED_DIGGERS, UNDERWORKS_WORLD} from "../saving/savedDiggers";
+import {SavedCave} from "../saving/caveSavingSystem";
+import {SAVED_DIGGERS} from "../saving/savedDiggers";
 
 const DIGGER_PREFAB_FIELD = "UnderworksConfig.diggerPrefab";
 const ANY_SEED = undefined;
@@ -45,7 +46,6 @@ export class DiggerRosterSystem extends System {
     }
 
     protected override onCreate(): void {
-        openSavedWorld(this.world, UNDERWORKS_WORLD);
         this.requireResourceForUpdate(SavedWorld);
         this.requireResourceForUpdate(UnderworksConfig);
     }
@@ -63,8 +63,7 @@ export class DiggerRosterSystem extends System {
             if (wanted.delete(owner.connectionId)) this._names.push({firstName: digger.firstName, secondName: digger.secondName});
             else this.leave(entity, owner.connectionId);
         });
-        const tiles = this.world.resources.getOrCreate(CaveTiles);
-        if (wanted.size === 0 || !tiles.find(this.world) || tiles.isEmpty) return;
+        if (wanted.size === 0 || this.world.resources.tryGet(SavedCave) === undefined || !this.world.resources.getOrCreate(CaveTiles).find(this.world)) return;
         for (const ownerId of wanted) {
             const connection = server?.connectionWithId(ownerId), digger = this.spawnFor(ownerId, connection);
             if (digger !== undefined && connection !== undefined) this._buffer.addComponent(connection.entity, new NetworkViewpoint(digger));
@@ -82,7 +81,7 @@ export class DiggerRosterSystem extends System {
         this.world.resources.get(SavedWorld).follow(SAVED_DIGGERS, key, () => {
             if (!this.entityManager.exists(digger)) return undefined;
             const place = this.entityManager.getComponent<LocalPosition>(digger, LocalPosition), look = this.entityManager.getComponent<Digger>(digger, Digger);
-            return place === undefined || look === undefined ? undefined : {place, look};
+            return place === undefined || look === undefined ? undefined : {place, mapEdition: this.world.resources.get(SavedCave).tiles.edition, look};
         });
     }
 
@@ -98,7 +97,7 @@ export class DiggerRosterSystem extends System {
         spawned.rootComponent(GhostOwner).connectionId = ownerId;
         Object.assign(spawned.rootComponent(Digger), {...name, suit: savedOrNone?.look.suit ?? random.indexBelow(config.suits.length)});
         const position = spawned.rootComponent(LocalPosition);
-        if (savedOrNone !== undefined && this.world.resources.get(CaveTiles).hasRoomAt(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits)) Object.assign(position, savedOrNone.place);
+        if (savedOrNone?.mapEdition === this.world.resources.get(SavedCave).tiles.edition && this.world.resources.get(CaveTiles).hasRoomAt(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits)) Object.assign(position, savedOrNone.place);
         else this.place(position, arrival.position, arrival.area, random, config.walk.bodyRadiusUnits);
         if (key !== undefined) {
             this._keys.set(ownerId, key);

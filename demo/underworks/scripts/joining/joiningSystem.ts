@@ -5,6 +5,7 @@ import {NetworkClient} from "@jsengine/engine/network";
 import {UiText} from "@jsengine/engine/ui";
 import {UnderworksConfig} from "../../generated/resources";
 import type {JoiningConfig} from "../../generated/resources";
+import {CaveTiles} from "../cave/caveTiles";
 import {JoiningNote} from "./joiningComponents";
 
 const NO_NOTE = "";
@@ -35,7 +36,7 @@ export class JoiningSystem extends System {
     private noteFor(state: WorldJoinState, joining: JoiningConfig): string {
         switch (state) {
             case WorldJoinState.PlayingAlone:
-                return NO_NOTE;
+                return this.world.resources.getOrCreate(CaveTiles).isMissing(this.world) ? joining.nowhere : NO_NOTE;
             case WorldJoinState.Joining:
                 return joining.connecting;
             case WorldJoinState.Joined:

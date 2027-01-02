@@ -251,6 +251,11 @@ async function main(): Promise<void> {
     const alone = await startPlayer(undefined);
     await run(SETTLE_TICKS);
     expect(diggersIn(alone.world).length === 1 && !noteIn(alone.world), "without a server one digger walks alone");
+    const mapless = await startPlayer(undefined);
+    await run(SETTLE_TICKS);
+    caveIn(mapless.world).areas = [];
+    await run(SETTLE_TICKS);
+    expect(noteIn(mapless.world), "a page without a server and without a map shows a note instead");
     for (const world of worlds) world.stop();
     finishTest("underworks integration test");
 }

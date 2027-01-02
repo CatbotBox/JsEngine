@@ -1,6 +1,8 @@
 import {spawn, spawnSync} from "child_process";
 import type {ChildProcess} from "child_process";
-import {cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "fs";
+import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "fs";
+import {connect} from "net";
+import {networkInterfaces} from "os";
 import {join, resolve} from "path";
 import {Digger} from "../../demo/underworks/scripts/diggers/diggerComponents";
 import {EntityQuery} from "../../src/engine/core";
@@ -9,14 +11,19 @@ import {installWorldJoining, WorldJoining, WorldJoinState} from "../../src/engin
 import {GhostOwner} from "../../src/engine/network";
 import type {WebSocketConstructor} from "../../src/engine/network";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
+import {TileMap} from "../../src/engine/tileMaps";
 import {LocalPosition} from "../../src/engine/translation";
+import {serverOnlyFolderOf} from "../../src/hosts/server";
 import {buildGameServers} from "../../src/toolchain/build/gameServerBuild";
 import {gameServerScriptIn, matchServersOf} from "../../src/toolchain/build/gameServerScripts";
+import {buildWebSite} from "../../src/toolchain/build/webBuild";
+import {webDistOf} from "../../src/toolchain/repoPaths";
 import type {LastingWorldStatus} from "../../src/toolchain/online/worlds/lastingWorld";
 import {bunExecutable, HAS_PROCESS_GROUPS, isRunning, killProcessGroup, printedPort} from "../support/childServers";
 import {UNDERWORKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, log, skippedWithoutProjectBuilds} from "../support/integrationReport";
-import {PROCESS_FILE, watchedServerScript} from "../support/lastingWorlds/watchedUnderworksServer";
+import {MAP_FILE, PROCESS_FILE, watchedServerScript} from "../support/lastingWorlds/watchedUnderworksServer";
+import type {SeenMap} from "../support/lastingWorlds/watchedUnderworksServer";
 import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
@@ -37,6 +44,16 @@ const WALKED_AT_LEAST_UNITS = 5;
 const NOTICE_SECONDS = 3;
 const TEST_MINUTES = 12;
 const MS_PER_MINUTE = 60_000;
+const SCENE_FILE = join("scenes", "cave.scene.json");
+const SOFT_ROCK = "softRock";
+const DUG_FLOOR = "pebbleFloor";
+const MAP_TILES = 400;
+const FEWEST_SENT_PIECES = 10;
+const MAP_TEXT_LETTERS = 48;
+const FEWEST_KINDS_IN_MAP_TEXT = 3;
+const PROD = true;
+const NOT_FOUND = 404;
+const DATA_TEXT = /\.(json|js|html|css|txt|map)$/;
 const LISTENING_LINE = /server listening on port (\d+)/;
 
 const BROWSER = new MemorySaveDataStore();
@@ -57,6 +74,7 @@ function originSockets(origin: string): WebSocketConstructor {
 class PagePlayer {
     public readonly reloads: string[] = [];
     private player!: WebSocketPlayer;
+    private walks = 0;
 
     public static async open(site: ServedSite, browser = BROWSER): Promise<PagePlayer> {
         const page = new PagePlayer(), origin = `http://127.0.0.1:${site.port}`;
@@ -89,6 +107,36 @@ class PagePlayer {
         return spot;
     }
 
+    public tileNameIn(column: number, row: number): string | undefined {
+        return this.map().tileIn(column, row)?.name;
+    }
+
+    public wrongPieces(rows: readonly string[]): {readonly pieces: number, readonly wrongTiles: number} {
+        let pieces = 0, wrongTiles = 0;
+        for (const piece of this.map().pieces) {
+            pieces++;
+            piece.letters.forEach((letter, index) => {
+                if (letter !== (rows[piece.row * 16 + Math.floor(index / 16)]?.[piece.column * 16 + index % 16] ?? ".")) wrongTiles++;
+            });
+        }
+        return {pieces, wrongTiles};
+    }
+
+    public async digRight(): Promise<void> {
+        this.player.hold([Key.D]);
+        await this.pass(500);
+        this.player.hold([Key.Space]);
+        await this.pass(300);
+        this.player.hold([]);
+        await this.pass(SAVED_MS);
+    }
+
+    private map(): TileMap {
+        const query = new EntityQuery(this.player.world, [TileMap]), map = query.tryGetSingleton({map: TileMap})!.map as TileMap;
+        query.dispose();
+        return map;
+    }
+
     public until(condition: () => boolean, limitMs = WAIT_MS): Promise<boolean> {
         return waitUntil(condition, limitMs, {step: () => this.player.step(), pollIntervalMs: STEP_PAUSE_MS});
     }
@@ -99,7 +147,8 @@ class PagePlayer {
     }
 
     public async walk(): Promise<Spot> {
-        for (const keys of [[Key.D], [Key.S]]) {
+        const ways = this.walks++ % 2 === 0 ? [[Key.A], [Key.A, Key.S]] : [[Key.D], [Key.D, Key.W]];
+        for (const keys of ways) {
             this.player.hold(keys);
             await this.pass(WALK_MS / 2);
         }
@@ -152,10 +201,95 @@ async function checkRejoins(name: string, page: PagePlayer, before: Spot): Promi
     expect(isBack && distance(page.spotOrNone, before) < SAME_PLACE_UNITS, `${name}: the page joins again by itself and stands in the same place (${distance(page.spotOrNone, before).toFixed(3)} units away)`);
 }
 
+interface SceneJson {
+    readonly entities: readonly {readonly components: {readonly TileMap?: {readonly areas: {rows: string[]}[]}}}[];
+}
+
+function mapIn(text: string): {rows: string[]} {
+    return (JSON.parse(text) as SceneJson).entities.flatMap(({components}) => components.TileMap?.areas ?? [])[0];
+}
+
+function shippedRows(): readonly string[] {
+    return mapIn(readFileSync(join(GAME_SOURCES, SCENE_FILE), "utf8")).rows;
+}
+
+function serverScene({siteFolder}: Deployed): string {
+    return join(serverOnlyFolderOf(gameServerScriptIn(matchServersOf(siteFolder), GAME)), SCENE_FILE);
+}
+
+function writeMap(place: Deployed, change: (rows: readonly string[]) => string[]): void {
+    const scene = JSON.parse(readFileSync(serverScene(place), "utf8")) as SceneJson, [area] = scene.entities.flatMap(({components}) => components.TileMap?.areas ?? []);
+    area.rows = change(area.rows);
+    writeFileSync(serverScene(place), JSON.stringify(scene));
+}
+
+function revealingTexts(): readonly string[] {
+    return shippedRows().flatMap(row => {
+        const texts: string[] = [];
+        for (let start = 0; start + MAP_TEXT_LETTERS <= row.length; start += MAP_TEXT_LETTERS) {
+            const text = row.slice(start, start + MAP_TEXT_LETTERS);
+            if (new Set(text).size >= FEWEST_KINDS_IN_MAP_TEXT) texts.push(text);
+        }
+        return texts;
+    });
+}
+
+function rawStatus(port: number, path: string): Promise<number> {
+    return new Promise((done, fail) => {
+        const socket = connect(port, "127.0.0.1", () => socket.write(`GET ${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nConnection: close\r\n\r\n`));
+        let text = "";
+        socket.setTimeout(WAIT_MS, () => socket.destroy(new Error(`no answer to ${path}`)));
+        socket.on("data", (bytes: Buffer) => text += bytes.toString("latin1"));
+        socket.on("end", () => done(Number(text.split(" ")[1])));
+        socket.on("error", fail);
+    });
+}
+
+async function checkMapStaysOnServer(place: Deployed, site: ServedSite): Promise<void> {
+    const files = readdirSync(place.siteFolder, {recursive: true, encoding: "utf8"}).filter(name => DATA_TEXT.test(name)), texts = revealingTexts();
+    const telling: string[] = [];
+    for (const file of files) {
+        const answer = await fetch(`http://127.0.0.1:${site.port}/${file.split("/").map(encodeURIComponent).join("/")}`), text = await answer.text();
+        if (texts.some(piece => text.includes(piece))) telling.push(file);
+    }
+    expect(texts.length > 1000 && files.length > 10 && telling.length === 0, `none of the ${files.length} text files of the site has any of ${texts.length} bits of the map${telling.length === 0 ? "" : `: ${telling.join(", ")}`}`);
+    const scripts = "web-prod-match-servers", only = `${GAME}-server-files`, scene = SCENE_FILE;
+    const paths = [`/${only}/${scene}`, `/${GAME}/${only}/${scene}`, `/${scripts}/${only}/${scene}`, `/../${scripts}/${only}/${scene}`, `/${GAME}/../../${scripts}/${only}/${scene}`, `/..%2f${scripts}%2f${only}%2f${scene}`, `/%2e%2e/${scripts}/${only}/${scene}`, `/${GAME}/..%5c..%5c${scripts}%5c${only}%5cscenes%5ccave.scene.json`, `/../${scripts}/${GAME}.js`, "/../../.jsengine/online/worlds/underworks/world.sqlite", "/../../.jsengine/online/site-control.json"];
+    const statuses = await Promise.all(paths.map(path => rawStatus(site.port, path)));
+    expect(existsSync(serverScene(place)) && statuses.every(status => status >= 400 && status < 500), `and ${paths.length} ways to ask for the server's own files are refused (${[...new Set(statuses)].join(", ")})`);
+    expect((await fetch(`http://127.0.0.1:${site.port}/${GAME}/${GAME}-server-files/`)).status === NOT_FOUND, "nor is there a folder of them");
+}
+
+async function checkWorldPort(place: Deployed): Promise<void> {
+    const child = Bun.spawn([process.execPath, gameServerScriptIn(matchServersOf(place.siteFolder), GAME)], {stdio: ["ignore", "ignore", "ignore"], ipc: report => reports.push(report as {readonly kind: string, readonly port: number})}), reports: {readonly kind: string, readonly port: number}[] = [];
+    try {
+        child.send({kind: "start", port: 0, directory: join(place.siteFolder, GAME), reach: "thisComputer", savedWorldFolderOrNone: join(place.root, "port-check")});
+        await waitUntil(() => reports.some(({kind}) => kind === "listening"), WAIT_MS);
+        const port = reports.find(({kind}) => kind === "listening")!.port, opens = async (host: string, headers: Record<string, string>): Promise<boolean> => {
+            const socket = new WebSocket(`ws://${host}:${port}`, {headers} as unknown as string[]);
+            let state: boolean | undefined;
+            socket.onopen = () => state = true;
+            socket.onclose = socket.onerror = () => state ??= false;
+            await waitUntil(() => state !== undefined, STOP_LIMIT_MS);
+            socket.close();
+            return state === true;
+        };
+        const addresses = Object.values(networkInterfaces()).flatMap(each => each ?? []).filter(({family, internal}) => family === "IPv4" && !internal).map(({address}) => address);
+        const outside = await Promise.all(addresses.map(address => opens(address, {})));
+        const pages = [await opens("127.0.0.1", {Origin: "https://elsewhere.example.test"}), await opens("127.0.0.1", {Origin: `http://127.0.0.1:${port}`})];
+        expect(await opens("127.0.0.1", {}) && !outside.includes(true) && !pages.includes(true), `the world's own port takes only the site: no other address of this computer (${addresses.length} tried) and no page at all`);
+    } finally {
+        child.kill("SIGKILL");
+    }
+}
+
 async function checkBuiltWorld(place: Deployed): Promise<void> {
     const site = await ServedSite.start(place.siteFolder, place.dataFolder), page = await PagePlayer.open(site);
     expect(await page.until(() => page.isIn()), `the page finds the world of its site without an address (${page.state})`);
     await page.pass(SAVED_MS);
+    const {pieces, wrongTiles} = page.wrongPieces(shippedRows());
+    expect(pieces > FEWEST_SENT_PIECES && wrongTiles === 0, `the built world sends the map that only the server has: ${pieces} pieces, ${wrongTiles} wrong tiles`);
+    await checkMapStaysOnServer(place, site);
     const status = await online(place.dataFolder, "status"), [world] = JSON.parse((await online(place.dataFolder, "--json")).output) as LastingWorldStatus[];
     expect(status.exitCode === 0 && world.healthOrNull?.players === 1 && world.healthOrNull.saveFailureOrNull === null, `one short command shows how it does: ${status.output}`);
     expect(existsSync(join(place.dataFolder, "worlds", GAME, "world.sqlite")), "the built server saves its world");
@@ -178,6 +312,45 @@ async function checkCrashAndStop(place: Deployed, site: ServedSite, page: PagePl
     expect(await page.until(() => !isRunning(stopped), STOP_LIMIT_MS) && site.output.includes("The world was saved."), "a world that gets SIGTERM itself saves and ends");
     await checkRejoins("SIGTERM of the world", page, spot);
     return spot;
+}
+
+function seenMap({notesFolder}: Deployed): SeenMap {
+    return JSON.parse(readFileSync(join(notesFolder, MAP_FILE), "utf8")) as SeenMap;
+}
+
+async function checkDugTiles(place: Deployed, page: PagePlayer): Promise<void> {
+    const {columns, rows, rock: [column, row]} = seenMap(place);
+    expect(columns === MAP_TILES && rows === MAP_TILES, `the lasting world has its whole map of ${columns} x ${rows} tiles`);
+    const before = page.tileNameIn(column, row);
+    await page.digRight();
+    expect(before === SOFT_ROCK && page.tileNameIn(column, row) === DUG_FLOOR, `the player digs a rock away (${before} to ${page.tileNameIn(column, row)})`);
+    process.kill(worldProcess(place), "SIGKILL");
+    await page.until(() => page.state !== WorldJoinState.Joined);
+    const isBack = await page.until(() => page.isIn() && page.tileNameIn(column, row) !== undefined);
+    await page.pass(1000);
+    expect(isBack && page.tileNameIn(column, row) === DUG_FLOOR, `after kill -9 it is still gone (${page.tileNameIn(column, row)})`);
+}
+
+async function checkNewMaps(place: Deployed, site: ServedSite, dug: readonly [number, number]): Promise<void> {
+    const visit = async (build: string, change: (rows: readonly string[]) => string[]): Promise<{readonly page: PagePlayer, readonly rows: readonly string[]}> => {
+        await online(place.dataFolder, "stop");
+        writeMap(place, change);
+        writeServer(place, build);
+        await online(place.dataFolder, "restart");
+        const page = await PagePlayer.open(site);
+        await page.until(() => page.isIn());
+        await page.pass(1500);
+        return {page, rows: mapIn(readFileSync(serverScene(place), "utf8")).rows};
+    };
+    const touched = await visit("a map with one more stone", rows => rows.map((row, index) => index === rows.length - 1 ? `M${row.slice(1)}` : row));
+    expect(touched.page.tileNameIn(...dug) === DUG_FLOOR, "a new build with a small change elsewhere on the map keeps what players dug");
+    const spot = await touched.page.walk();
+    touched.page.leave();
+    const other = await visit("another map", rows => rows.map(row => [...row].reverse().join(""))), {rock: [column, row]} = seenMap(place);
+    const {pieces, wrongTiles} = other.page.wrongPieces(other.rows);
+    expect(pieces > FEWEST_SENT_PIECES && wrongTiles === 0 && site.output.includes("is another one than before"), `a build with another map shows it untouched (${pieces} pieces, ${wrongTiles} wrong tiles), and the log says so`);
+    expect(distance(other.page.spotOrNone, {x: (column - 0.5) * 4, y: (row + 0.5) * 4}) < 1 && distance(other.page.spotOrNone, spot) > 1, "and its players begin at the arrival place instead of inside a wall");
+    other.page.leave();
 }
 
 async function checkUpdate(place: Deployed, page: PagePlayer): Promise<void> {
@@ -220,8 +393,10 @@ async function checkDeploys(place: Deployed, site: ServedSite, spot: Spot): Prom
     const file = join(place.dataFolder, "worlds", GAME, "world.sqlite");
     copyBuild(next, place.root);
     expect(!existsSync(file), "without --exclude .jsengine the copy deletes the saved world");
+    await page.walk();
     const moved = await page.walk();
     expect(existsSync(file), "a running world writes itself again as soon as something changes");
+    expect((await online(place.dataFolder)).output.startsWith(`${GAME}: running`), "and jsengine online reaches the site again");
     process.kill(worldProcess(place), "SIGKILL");
     await checkRejoins("kill -9 after that", page, moved);
     page.leave();
@@ -283,17 +458,22 @@ async function main(): Promise<void> {
     await inTemporaryFolder("jsengine-lasting-world-", async folder => {
         const root = join(folder, "server"), siteFolder = join(root, "dist", "web-prod"), place: Deployed = {root, siteFolder, dataFolder: join(root, ".jsengine", "online"), notesFolder: folder};
         mkdirSync(siteFolder, {recursive: true});
-        cpSync(GAME_SOURCES, join(siteFolder, GAME), {recursive: true});
+        await buildWebSite({target: "web", project: GAME_SOURCES, prod: PROD, regenerate: false});
+        cpSync(join(webDistOf(PROD), GAME), join(siteFolder, GAME), {recursive: true});
         await buildGameServers(GAME_SOURCES, matchServersOf(siteFolder));
         await checkOwnServer(folder);
         await checkBuiltWorld(place);
+        await checkWorldPort(place);
         renameSync(join(place.dataFolder, "worlds"), join(folder, "built-worlds"));
         writeServer(place, "the first build");
         const site = await ServedSite.start(siteFolder, place.dataFolder), page = await PagePlayer.open(site);
-        const spot = await checkCrashAndStop(place, site, page);
+        await page.until(() => page.isIn());
+        await checkDugTiles(place, page);
+        const dug = seenMap(place).rock, spot = await checkCrashAndStop(place, site, page);
         await checkUpdate(place, page);
         page.leave();
         await checkDeploys(place, site, spot);
+        await checkNewMaps(place, site, dug);
         await checkSiteStops(place, site);
         rmSync(join(folder, "built-worlds"), {recursive: true, force: true});
     });
