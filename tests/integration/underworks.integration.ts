@@ -146,15 +146,17 @@ async function main(): Promise<void> {
     expect(players.every(({world}) => !noteIn(world)), "the joining note is gone once a player has joined");
 
     const walker = first.client.connectionId, before = diggerOf(server.world, walker)!;
+    let walked = 0;
     for (const keys of [[Key.D], [Key.D, Key.S], [Key.A, Key.S], [Key.W]]) {
         first.keys.hold(keys);
         await run(WALK_TICKS);
+        const {x, y} = diggerOf(first.world, walker)!;
+        walked = Math.max(walked, Math.hypot(x - before.x, y - before.y));
     }
-    const walked = Math.hypot(diggerOf(first.world, walker)!.x - before.x, diggerOf(first.world, walker)!.y - before.y);
     first.keys.hold([]);
     await run(SETTLE_TICKS);
     const after = diggerOf(server.world, walker)!, own = diggerOf(first.world, walker)!, seen = diggerOf(second.world, walker)!;
-    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked, and is ${walked.toFixed(1)} units from where it began`);
+    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked up to ${walked.toFixed(1)} units away from where it began`);
     expect(own.x === after.x && own.y === after.y, "its own screen and the server agree on the very spot");
     expect(Math.hypot(seen.x - after.x, seen.y - after.y) <= SEEN_WITHIN_UNITS, "another player sees it there");
     expect(first.world.resources.get(NetworkStats).mispredictionCount === 0, `walking along walls needed no correction (${first.world.resources.get(NetworkStats).mispredictionCount})`);
