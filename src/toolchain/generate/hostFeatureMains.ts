@@ -15,6 +15,7 @@ import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
 import {changeSetting, GAME_SETTINGS_SYSTEMS, resetGameSettings, useGameSettings} from "../../engine/gameSettings";
+import {moveCharacterHere, PLAYER_SYSTEMS, playerKeyringOf, startAsNewPlayer} from "../../engine/players";
 import {SaveData, saveDataOf} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
 import {UI_SCREEN_FIT_SYSTEMS} from "../../engine/ui";
@@ -162,8 +163,8 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "save data",
-        systemLists: [GAME_SETTINGS_SYSTEMS, COOP_SYSTEMS, COOP_MENU_SYSTEMS, LEADERBOARD_SYSTEMS, NAME_MENU_SYSTEMS],
-        broughtByCode: [SaveData, saveDataOf, useGameSettings, changeSetting, resetGameSettings, savedJoinAddresses, leaderboardsOf, RestedRefresh, scoreLineText, scoreResultOf, playerNameText, shownLeaderboardOf, teamResultOf, boardResultOf],
+        systemLists: [GAME_SETTINGS_SYSTEMS, COOP_SYSTEMS, COOP_MENU_SYSTEMS, LEADERBOARD_SYSTEMS, NAME_MENU_SYSTEMS, PLAYER_SYSTEMS],
+        broughtByCode: [SaveData, saveDataOf, useGameSettings, changeSetting, resetGameSettings, savedJoinAddresses, leaderboardsOf, RestedRefresh, scoreLineText, scoreResultOf, playerNameText, shownLeaderboardOf, teamResultOf, boardResultOf, playerKeyringOf, moveCharacterHere, startAsNewPlayer],
         worker: {entryPoint: "hosts/web/worker/saveData", name: "installSaveData"},
         terminal: {entryPoint: "hosts/terminal/saveData", name: "installSaveData"},
         call: HostFeatureCall.AwaitedWithGameName,

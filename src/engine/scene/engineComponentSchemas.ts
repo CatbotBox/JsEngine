@@ -10,6 +10,7 @@ import * as networkSchemas from "../network/schemas";
 import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "../particles/particleSchemas";
 import {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "../tileMaps/tileSchemas";
 import * as pathSchemas from "../pathfinding/pathSchemas";
+import {PLAYER_SETTINGS_SCHEMA_ENTRY} from "../players/schemas";
 import * as physicsSchemas from "../physics/schemas";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
 import * as spriteAnimationSchemas from "../animation/spriteAnimationSchemas";
@@ -241,6 +242,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     audioSchemas.AUDIO_MIXER_SCHEMA_ENTRY,
     networkSchemas.NETWORK_CONNECTION_SCHEMA_ENTRY,
     networkSchemas.NETWORK_SETTINGS_SCHEMA_ENTRY,
+    PLAYER_SETTINGS_SCHEMA_ENTRY,
     networkSchemas.GHOST_SCHEMA_ENTRY,
     networkSchemas.NETWORK_ID_SCHEMA_ENTRY,
     networkSchemas.NETWORK_VIEWPOINT_SCHEMA_ENTRY,

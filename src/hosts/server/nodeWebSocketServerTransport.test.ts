@@ -140,6 +140,18 @@ describe("the node WebSocket server transport", () => {
 
     afterEach(() => transport.close());
 
+    test("a visitor behind a proxy on this computer is known by the address the proxy wrote last, and pages from elsewhere can be kept out", async () => {
+        const behindProxy = rawClient(listener.port, upgradeText({"X-Forwarded-For": "1.1.1.1, 203.0.113.7"})), direct = rawClient(listener.port, upgradeText());
+        expect(await waitUntil(() => accepted.length === 2)).toBe(true);
+        expect(accepted.map(({connection}) => connection.clientAddressOrNone).sort()).toEqual(["203.0.113.7", undefined]);
+        const choosy = (await NodeWebSocketServerTransport.bind(ANY_FREE_PORT, {hostname: LOOPBACK, allowedOriginsOrNoneForAll: ["https://games.example.test"]})).listen(ANY_FREE_PORT, acceptorInto(accepted));
+        const own = rawClient(choosy.port, upgradeText({Origin: "https://Games.example.test"})), foreign = rawClient(choosy.port, upgradeText({Origin: "https://elsewhere.example.test"})), program = rawClient(choosy.port, upgradeText());
+        expect(await waitUntil(() => [own, foreign, program].every(client => client.text().includes(HEADERS_END)))).toBe(true);
+        expect([own, foreign, program].map(client => client.text().split(" ")[1])).toEqual(["101", "403", "101"]);
+        for (const each of [behindProxy, direct, own, foreign, program]) each.socket.destroy();
+        choosy.close();
+    });
+
     test("the engine's own client and links talk over it in both directions, and each side hears the other close", async () => {
         const client = new NetworkLink(() => performance.now()), other = new NetworkLink(() => performance.now());
         const own = await NodeWebSocketServerTransport.bind(ANY_FREE_PORT, {hostname: LOOPBACK});

@@ -26,6 +26,7 @@ import {dataAssetDocumentText, newDataAssetDocument} from "../scene/dataAssetDoc
 import {dataAssetsOf} from "../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {HALF} from "../math/units";
+import {UiTouchTargets} from "../ui/input/uiTouchTargets";
 
 const MOVE_LABEL = "MOVE";
 const QUIET_FRAMES = 3;
@@ -125,6 +126,18 @@ describe("TouchControlsSystem", () => {
                 buttons: [{button: GamepadButton.South, label: ACCENTED_LABEL}, {button: GamepadButton.Start, label: ""}],
             },
         }]);
+    });
+
+    test("while the interface shows something to tap, the controls share the screen with it, once for each change", () => {
+        const {world, player} = touchWorld(), sharing = (): string[] => decodedCommands(player).map(({kind}) => kind).filter(kind => kind !== "showLayout"), targets = world.resources.getOrCreate(UiTouchTargets);
+        world.resources.getOrCreate(TouchControls);
+        stepFrames(world, QUIET_FRAMES);
+        expect(sharing()).toEqual([]);
+        targets.anyShown = true;
+        stepFrames(world, QUIET_FRAMES);
+        targets.anyShown = false;
+        stepFrames(world, QUIET_FRAMES);
+        expect(sharing()).toEqual(["shareWithUi", "stopSharingWithUi"]);
     });
 
     test("each change is sent again, including a button edited in place; an unchanged resource is not", () => {

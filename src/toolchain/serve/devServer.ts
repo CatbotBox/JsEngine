@@ -123,7 +123,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     }
     const fetch: typeof sessions.fetch = async (request, server) => {
         const peerAddress = server.requestIP(request)?.address;
-        if (worldSite?.takes(request) === true) return worldSite.answer(request, accept => sessions.accept(request, server, accept));
+        if (worldSite?.takes(request) === true) return worldSite.answer(request, {peerAddress, upgrade: accept => sessions.accept(request, server, accept)});
         if (matchSite?.takes(request) === true) return await matchSite.answer(request, {peerAddress, upgrade: accept => sessions.accept(request, server, accept)});
         return await onlineSite?.answer(request, peerAddress) ?? await sessions.fetch(request, server);
     };

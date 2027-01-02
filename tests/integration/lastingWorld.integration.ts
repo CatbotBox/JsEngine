@@ -8,6 +8,7 @@ import {Key} from "../../src/engine/input";
 import {installWorldJoining, WorldJoining, WorldJoinState} from "../../src/engine/lastingWorlds";
 import {GhostOwner} from "../../src/engine/network";
 import type {WebSocketConstructor} from "../../src/engine/network";
+import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
 import {LocalPosition} from "../../src/engine/translation";
 import {buildGameServers} from "../../src/toolchain/build/gameServerBuild";
 import {gameServerScriptIn, matchServersOf} from "../../src/toolchain/build/gameServerScripts";
@@ -15,7 +16,7 @@ import type {LastingWorldStatus} from "../../src/toolchain/online/worlds/lasting
 import {bunExecutable, HAS_PROCESS_GROUPS, isRunning, killProcessGroup, printedPort} from "../support/childServers";
 import {UNDERWORKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, log, skippedWithoutProjectBuilds} from "../support/integrationReport";
-import {keyedServerScript, PROCESS_FILE} from "../support/lastingWorlds/keyedUnderworksServer";
+import {PROCESS_FILE, watchedServerScript} from "../support/lastingWorlds/watchedUnderworksServer";
 import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
@@ -38,6 +39,8 @@ const TEST_MINUTES = 12;
 const MS_PER_MINUTE = 60_000;
 const LISTENING_LINE = /server listening on port (\d+)/;
 
+const BROWSER = new MemorySaveDataStore();
+
 interface Spot {
     readonly x: number;
     readonly y: number;
@@ -55,12 +58,15 @@ class PagePlayer {
     public readonly reloads: string[] = [];
     private player!: WebSocketPlayer;
 
-    public static async open(site: ServedSite): Promise<PagePlayer> {
+    public static async open(site: ServedSite, browser = BROWSER): Promise<PagePlayer> {
         const page = new PagePlayer(), origin = `http://127.0.0.1:${site.port}`;
         page.player = await WebSocketPlayer.start(UNDERWORKS_PROJECT, originSockets(origin), {
             site: {folderUrl: `${origin}/${GAME}/`, request: (url, init) => fetch(url, init)},
             reloadForUpdate: version => void page.reloads.push(version),
-            install: installWorldJoining,
+            install: world => {
+                world.resources.insert(new SaveData(browser, browser.texts));
+                installWorldJoining(world);
+            },
         });
         return page;
     }
@@ -132,7 +138,7 @@ function online(dataFolder: string, ...args: readonly string[]): Promise<{readon
 }
 
 function writeServer({siteFolder, notesFolder}: Deployed, build: string): void {
-    writeFileSync(gameServerScriptIn(matchServersOf(siteFolder), GAME), keyedServerScript(notesFolder, build));
+    writeFileSync(gameServerScriptIn(matchServersOf(siteFolder), GAME), watchedServerScript(notesFolder, build));
 }
 
 function worldProcess({notesFolder}: Deployed): number {
@@ -228,7 +234,7 @@ async function checkSiteStops(place: Deployed, site: ServedSite): Promise<void> 
     await site.stop("SIGTERM");
     expect(!isRunning(world) && performance.now() - startedMs < STOP_LIMIT_MS, `SIGTERM of the site ends its world too (${Math.round(performance.now() - startedMs)} ms)`);
     page.leave();
-    const again = await ServedSite.start(place.siteFolder, place.dataFolder), nextPage = await PagePlayer.open(again);
+    const again = await ServedSite.start(place.siteFolder, place.dataFolder, site.port), nextPage = await PagePlayer.open(again);
     await nextPage.until(() => nextPage.isIn());
     expect(distance(nextPage.spotOrNone, spot) < SAME_PLACE_UNITS, "after the next start of the site the player stands in the same place");
     const lastWorld = worldProcess(place);

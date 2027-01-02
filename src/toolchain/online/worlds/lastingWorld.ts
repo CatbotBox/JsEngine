@@ -104,7 +104,7 @@ export class LastingWorld {
         }
     }
 
-    public playerFrom(browser: NetworkTransportConnection): NetworkTransportHandlers {
+    public playerFrom(browser: NetworkTransportConnection, clientOrNone: string | undefined): NetworkTransportHandlers {
         const {openSocket, clock} = this.options;
         if (this.portOrNone === undefined || this.offer.isFull) {
             browser.close();
@@ -112,7 +112,7 @@ export class LastingWorld {
         }
         const player = new MatchPlayer({
             browser,
-            match: openSocket(this.portOrNone),
+            match: openSocket(this.portOrNone, clientOrNone),
             clock,
             dropped: () => undefined,
             left: () => void this.players.delete(player),

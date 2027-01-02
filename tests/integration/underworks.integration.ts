@@ -152,12 +152,13 @@ async function main(): Promise<void> {
     for (const keys of [[Key.D], [Key.D, Key.S], [Key.A, Key.S], [Key.W]]) {
         first.keys.hold(keys);
         await run(WALK_TICKS);
-        walked = Math.max(walked, Math.hypot(diggerOf(first.world, walker)!.x - before.x, diggerOf(first.world, walker)!.y - before.y));
+        const {x, y} = diggerOf(first.world, walker)!;
+        walked = Math.max(walked, Math.hypot(x - before.x, y - before.y));
     }
     first.keys.hold([]);
     await run(SETTLE_TICKS);
     const after = diggerOf(server.world, walker)!, own = diggerOf(first.world, walker)!, seen = diggerOf(second.world, walker)!;
-    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked, up to ${walked.toFixed(1)} units from where it began`);
+    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked up to ${walked.toFixed(1)} units away from where it began`);
     expect(own.x === after.x && own.y === after.y, "its own screen and the server agree on the very spot");
     expect(Math.hypot(seen.x - after.x, seen.y - after.y) <= SEEN_WITHIN_UNITS, "another player sees it there");
     expect(first.world.resources.get(NetworkStats).mispredictionCount === 0, `walking along walls needed no correction (${first.world.resources.get(NetworkStats).mispredictionCount})`);
@@ -177,9 +178,10 @@ async function main(): Promise<void> {
 
     server.server.close();
     await run(SETTLE_TICKS);
-    expect(first.client.state !== NetworkClientState.Connected && diggersIn(first.world).length === 0 && noteIn(first.world), "without the server nobody is left and the note says so");
+    const isAlone = (): boolean => diggersIn(first.world).every(({owner}) => owner === walker);
+    expect(first.client.state !== NetworkClientState.Connected && isAlone() && noteIn(first.world), "without the server the screen stands still and the note says so");
     await run(RETRY_TICKS);
-    expect(diggersIn(first.world).length === 0, "trying again makes no digger of its own");
+    expect(first.client.state !== NetworkClientState.Connected && isAlone(), "trying again makes no other digger");
 
     const alone = await startPlayer(undefined);
     await run(SETTLE_TICKS);

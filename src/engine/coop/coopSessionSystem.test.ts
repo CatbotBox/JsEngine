@@ -3,6 +3,7 @@ import type {World} from "../core";
 import {LocalGameServer, LocalGameServerState} from "../network/localGameServer";
 import type {LocalGameServerLauncher, RunningLocalGameServer} from "../network/localGameServerLauncher";
 import {NetworkClientState} from "../network/networkClient";
+import {NetworkSettings} from "../network/networkSettings";
 import {describe, expect, test} from "../testing/harness";
 import {memoryNetworkUrl} from "../testing/memoryNetwork";
 import {NetworkSessions} from "../testing/networkSessions";
@@ -55,6 +56,20 @@ describe("CoopSessionSystem", () => {
         sessions.run(SETTLE_MS);
         expect([session.stage, session.notice?.message]).toEqual([CoopStage.Idle, coopSettingsOf(world).hostEnded]);
         expect([takeCoopEnded(world), takeCoopEnded(world)]).toEqual([true, false]);
+    });
+
+    test("a full server and a host who sends a player away are explained in the server's own words", () => {
+        const full = playerBesideServer();
+        full.server.world.resources.getOrCreate(NetworkSettings).maxConnections = 1;
+        full.sessions.clientWorld().client.connect(full.server.url);
+        full.sessions.run(SETTLE_MS);
+        joinCoop(full.world, {url: full.server.url, address: ADDRESS, port: PORT});
+        full.sessions.run(SETTLE_MS);
+        expect([full.session.stage, full.session.notice?.heading, full.session.notice?.message]).toEqual([CoopStage.Idle, coopSettingsOf(full.world).joinFailedHeading, "This server is full right now. Please try again in a few minutes."]);
+        const {server, sessions, session} = joinedPlayer();
+        server.server.dismiss(server.server.connections[0], "See you tomorrow.");
+        sessions.run(SETTLE_MS);
+        expect([session.stage, session.notice?.message]).toEqual([CoopStage.Idle, "See you tomorrow."]);
     });
 
     test("leaving ends the session without a notice", () => {

@@ -20,10 +20,12 @@ const GAME = "cave";
 const PLAIN_GAME = "plain";
 const SITE = "http://games.test";
 const PORT = 4321;
+const VISITOR = "203.0.113.5";
 const NO_HEADERS = {};
 const HEALTH: LastingWorldHealth = {ticksPerSecond: 60, tickMs: 1.5, longestFrameMs: 4, busyShare: 0.1, isOverloaded: false, players: 1, msSinceSavedOrNull: 500, waitingRecords: 0, saveFailureOrNull: null, saveProblemOrNull: null};
 
 let parent: string, siteFolder: string, dataFolder: string;
+let clients: (string | undefined)[];
 let clock: ManualClock, children: FakeChildren, sockets: FakeMatchSocket[], site: WorldSite;
 
 function build(game: string, serverText: string, server: object): void {
@@ -34,7 +36,8 @@ function build(game: string, serverText: string, server: object): void {
 }
 
 function worldSite(data = dataFolder): WorldSite {
-    return new WorldSite({siteFolder, dataFolder: data, headers: NO_HEADERS, clock, startChild: children.start, openSocket: port => {
+    return new WorldSite({siteFolder, dataFolder: data, headers: NO_HEADERS, clock, startChild: children.start, openSocket: (port, clientOrNone) => {
+        clients.push(clientOrNone);
         const socket = new FakeMatchSocket(port);
         sockets.push(socket);
         return socket;
@@ -42,15 +45,15 @@ function worldSite(data = dataFolder): WorldSite {
 }
 
 async function offer(): Promise<unknown> {
-    return await site.answer(new Request(`${SITE}/${lastingWorldPath(GAME)}`), () => undefined)!.json();
+    return await site.answer(new Request(`${SITE}/${lastingWorldPath(GAME)}`), {peerAddress: undefined, upgrade: () => undefined})!.json();
 }
 
 function playing(origin = SITE): {readonly status: number | undefined, readonly browser: FakeBrowser} {
     const browser = new FakeBrowser();
-    const answer = site.answer(new Request(`${SITE}/${lastingWorldPlayPath(GAME)}`, {headers: {Origin: origin, Host: "games.test", Upgrade: "websocket"}}), accept => {
+    const answer = site.answer(new Request(`${SITE}/${lastingWorldPlayPath(GAME)}`, {headers: {Origin: origin, Host: "games.test", Upgrade: "websocket"}}), {peerAddress: VISITOR, upgrade: accept => {
         accept(browser);
         return undefined;
-    });
+    }});
     return {status: answer?.status, browser};
 }
 
@@ -69,6 +72,7 @@ beforeEach(() => {
     clock = new ManualClock();
     children = new FakeChildren();
     sockets = [];
+    clients = [];
     build(GAME, "first", {lastingWorld: {maxPlayers: 2}});
     build(PLAIN_GAME, "plain", {});
     site = worldSite();
@@ -85,7 +89,7 @@ describe("the lasting worlds of a site", () => {
         expect(children.started.length).toBe(1);
         expect(children.started[0].requests[0]).toEqual({kind: "start", port: 0, directory: join(siteFolder, GAME), reach: "thisComputer", savedWorldFolderOrNone: join(dataFolder, "worlds", GAME)});
         expect(await offer()).toEqual({version: (await offer() as {version: string}).version, isOpen: true, isFull: false});
-        expect(site.answer(new Request(`${SITE}/${lastingWorldPath(PLAIN_GAME)}`), () => undefined)!.status).toBe(404);
+        expect(site.answer(new Request(`${SITE}/${lastingWorldPath(PLAIN_GAME)}`), {peerAddress: undefined, upgrade: () => undefined})!.status).toBe(404);
         clock.pass(10 * STEADY_AFTER_MS);
         expect(children.started.length).toBe(1);
     });
@@ -97,7 +101,7 @@ describe("the lasting worlds of a site", () => {
         playing();
         sockets[0].open();
         sockets[0].deliver(Uint8Array.of(8).buffer);
-        expect([first.status, first.browser.received]).toEqual([undefined, [[8]]]);
+        expect([first.status, first.browser.received, clients[0]]).toEqual([undefined, [[8]], VISITOR]);
         expect(playing().status).toBe(503);
         expect((await offer() as {isFull: boolean}).isFull).toBe(true);
         sockets[0].closeWith(1000);

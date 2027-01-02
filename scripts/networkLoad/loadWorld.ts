@@ -117,6 +117,7 @@ function playerSystemWithin(halfSizeUnits: number): SystemCtor<System> {
 
 export function startLoadWorld(world: World, {place, things, relevancyRadiusUnits, snapshotBudgetBytes, snapshotsPerSecond, ticksPerSecond}: LoadScenario): void {
     const {resources} = world, settings = resources.getOrCreate(NetworkSettings), halfSizeUnits = halfSizeUnitsOf(place);
+    settings.maxConnections = 0;
     settings.positionQuantizeStep = POSITION_STEP_UNITS;
     settings.relevancyRadiusUnits = relevancyRadiusUnits;
     settings.snapshotBudgetBytes = snapshotBudgetBytes;

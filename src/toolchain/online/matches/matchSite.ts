@@ -2,7 +2,7 @@ import {errorText} from "../../../engine/debugging/errorText";
 import {inviteRequestFrom, isMatchSeat, MATCH_PLAY_FOLDER, MATCH_SEAT_PARAMETER, matchCodeFrom, MATCHES_FOLDER, matchRequestFrom, MAX_MATCH_BODY_BYTES} from "../../../engine/coop";
 import type {MatchesOffer, MatchSeat} from "../../../engine/coop";
 import type {NetworkTransportAcceptor} from "../../../engine/network";
-import {clientKeyOf} from "../clientKeys";
+import {clientKeyOf} from "../../../hosts/server";
 import {isGameSlug} from "../declaredBoards";
 import {answerOf, notFound, OnlineRefusal, POST_METHOD, READING_METHODS, refusalAnswerOf, requireMethod} from "../onlineAnswers";
 import type {HeaderValues} from "../onlineAnswers";

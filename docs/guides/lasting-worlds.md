@@ -11,7 +11,7 @@ Add `lastingWorld` to the server target in `jsengine.project.json`:
 "targets": {"web": {}, "server": {"lastingWorld": {"maxPlayers": 200}}}
 ```
 
-`maxPlayers` can be 1 to 2000. Build and serve the site as you do for [matches](serve-to-friends.md):
+`maxPlayers` can be 1 to 2000. For more than 200, raise `maxConnections` in `NetworkSettings` as well. Build and serve the site as you do for [matches](serve-to-friends.md):
 
 ```sh
 bun run jsengine build --target web --prod --project my-game
@@ -20,7 +20,8 @@ bun run jsengine serve --prod --no-build
 
 The site starts the world and the page finds it. Players need no address. A game with a lasting world has no matches besides.
 
-What the world keeps is up to your game; [A world that stays](saved-worlds.md) shows how to say it. The site gives each world a folder,
+What the world keeps is up to your game; [A world that stays](saved-worlds.md) shows how to say it, and
+[Players who come back](players-who-return.md) how to know a player again. The site gives each world a folder,
 `.jsengine/online/worlds/<game>/`, or one in the folder of `--online-data`.
 
 ## Show what happens
@@ -40,7 +41,7 @@ if (state === WorldJoinState.Lost) show("Connection lost. Trying again...");
 | `Joining` | the page looks for the world |
 | `Joined` | the player is in |
 | `Lost` | the connection is gone, or the world is starting |
-| `Full` | `maxPlayers` are in |
+| `Full` | `maxPlayers` are in, or the server takes nobody else from there right now |
 | `Outdated` | the game was updated after the page was opened |
 | `Refused` | the server sent the player away, or your game disconnected. The page doesn't try again |
 | `PlayingAlone` | this site has no world for the game, such as a plain web host |

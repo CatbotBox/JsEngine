@@ -28,6 +28,7 @@ const SHORTEST_WAIT_SHARE = 0.5;
 const AT_ONCE_MS = 0;
 const NO_TRIES = 0;
 const OUTDATED_REASONS: readonly unknown[] = [NetworkRejectReason.ProtocolMismatch, NetworkRejectReason.ReplicationMismatch, NetworkRejectReason.InputCommandMismatch];
+const CROWDED_REASONS: readonly unknown[] = [NetworkRejectReason.ServerFull, NetworkRejectReason.TooManyFromHere, NetworkRejectReason.TooManyNewPlayers];
 
 export class WorldJoining extends Resource {
     public state: WorldJoinState = WorldJoinState.Joining;
@@ -102,6 +103,8 @@ export class WorldJoiningSystem extends System {
         this._wasJoined = this._isTrying = false;
         if (OUTDATED_REASONS.includes(client.rejectReason)) {
             this.askForNewPage(joining);
+        } else if (CROWDED_REASONS.includes(client.rejectReason)) {
+            joining.state = WorldJoinState.Full;
         } else if (client.rejectReason !== undefined || client.closeReason === NetworkCloseReason.ClosedLocally) {
             joining.state = WorldJoinState.Refused;
             this._routeOrNone = undefined;

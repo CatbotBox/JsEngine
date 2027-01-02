@@ -1,12 +1,23 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {clientKeyOf} from "./clientKeys";
+import {clientKeyOf, forwardedForHeaders} from "./clientAddress";
 
 const THIS_MACHINE = "127.0.0.1";
+const NO_HEADERS = new Headers();
 const PLAYER = "203.0.113.7";
 
 function keyBehindProxy(forwardedFor: string, peer = THIS_MACHINE): string | undefined {
     return clientKeyOf(peer, new Headers({"X-Forwarded-For": forwardedFor}));
 }
+
+describe("the address passed on to a server behind this one", () => {
+    test("gives that server the same key", () => {
+        for (const address of [PLAYER, "192.168.1.20", "2001:db8:0:1::1", "::ffff:203.0.113.7"]) {
+            const key = clientKeyOf(address, NO_HEADERS)!;
+            expect([address, clientKeyOf(THIS_MACHINE, new Headers(forwardedForHeaders(key)))]).toEqual([address, key]);
+        }
+        expect(forwardedForHeaders(undefined)).toEqual({});
+    });
+});
 
 describe("the key of a client", () => {
     test("is its own address when it connects from elsewhere, whatever its headers say", () => {

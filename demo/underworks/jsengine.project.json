@@ -17,6 +17,10 @@
     {
       "type": "NetworkSettings",
       "path": "assets/network.asset.json"
+    },
+    {
+      "type": "PlayerSettings",
+      "path": "assets/players.asset.json"
     }
   ],
   "targets": {

@@ -180,7 +180,7 @@ export class SiteMatches {
     private playerIn(running: RunningMatch, seat: string, browser: NetworkTransportConnection): NetworkTransportHandlers {
         const {openSocket, clock} = this.options, player = new MatchPlayer({
             browser,
-            match: openSocket(running.portOrNone!),
+            match: openSocket(running.portOrNone!, running.match.places.get(seat)?.clientOrNone),
             clock,
             dropped: () => this.doubt(running),
             left: () => {

@@ -38,6 +38,7 @@
     "./tileMaps": "./tileMaps/index.ts",
     "./pathfinding": "./pathfinding/index.ts",
     "./physics": "./physics/index.ts",
+    "./players": "./players/index.ts",
     "./platform": "./platform/index.ts",
     "./project": "./project/index.ts",
     "./rendering": "./rendering/index.ts",

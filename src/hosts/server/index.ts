@@ -2,6 +2,7 @@ export {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
 export type {BunWebSocketServerTransportOptions} from "./bunWebSocketServerTransport";
 export {portFromArguments, runGameServer, startGameServer, webSocketServerTransport} from "./gameServer";
 export type {GameServerOptions, WebSocketListenOptions} from "./gameServer";
+export {clientKeyOf, forwardedForHeaders} from "./clientAddress";
 export {gzipPartPath} from "./gzipPartFiles";
 export {runHostedGameServer} from "./hostedGameServer";
 export type {HostedGameServerOptions, HostedGameServerStart} from "./hostedGameServer";

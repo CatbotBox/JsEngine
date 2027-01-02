@@ -1,0 +1,10 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "NetworkSettings",
+  "fields": {
+    "maxConnections": 6,
+    "maxConnectionsPerAddress": 3,
+    "joinTimeoutMs": 1500
+  }
+}

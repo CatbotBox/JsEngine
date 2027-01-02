@@ -36,8 +36,8 @@ export class ServedSite {
         for (const stream of [child.stdout!, child.stderr!]) stream.on("data", (chunk: Buffer) => this.output += chunk.toString());
     }
 
-    public static async start(folder: string, dataFolder = `${folder}-data`): Promise<ServedSite> {
-        const child = spawn(bunExecutable(), [SITE_SERVER, folder, dataFolder], {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, PORT: String(await freePort())}});
+    public static async start(folder: string, dataFolder = `${folder}-data`, portOrNoneForAnyFree?: number): Promise<ServedSite> {
+        const child = spawn(bunExecutable(), [SITE_SERVER, folder, dataFolder], {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, PORT: String(portOrNoneForAnyFree ?? await freePort())}});
         children.add(child);
         const port = await printedPort(child, SERVING_LINE, START_DEADLINE_MS);
         if (port === undefined) throw new Error("the site server did not start");

@@ -4,6 +4,7 @@ import {seededRandomOf} from "@jsengine/engine/math";
 import type {Random} from "@jsengine/engine/math";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {GhostOwner, NetworkServer, NetworkViewpoint, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {keepPlayerKeys} from "@jsengine/engine/players";
 import {openSavedWorld, SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -14,7 +15,7 @@ import {isServing, playsAlone, UNDERWORKS_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
 import type {DiggerName} from "./diggerNames";
-import {DiggerKeys, SAVED_DIGGERS, UNDERWORKS_WORLD} from "../saving/savedDiggers";
+import {SAVED_DIGGERS, UNDERWORKS_WORLD} from "../saving/savedDiggers";
 
 const DIGGER_PREFAB_FIELD = "UnderworksConfig.diggerPrefab";
 const ANY_SEED = undefined;
@@ -52,6 +53,7 @@ export class DiggerRosterSystem extends System {
     public onUpdate(): void {
         const wanted = this._wanted, server = isServing(this.world) ? this.world.resources.get(NetworkServer) : undefined;
         if (server === undefined && !playsAlone(this.world)) return;
+        keepPlayerKeys(this.world, this.world.resources.get(SavedWorld));
         this._buffer = commandBufferOf(this.world);
         wanted.clear();
         this._names.length = 0;
@@ -88,7 +90,7 @@ export class DiggerRosterSystem extends System {
         if (arrival === undefined) return undefined;
         const config = this.world.resources.get(UnderworksConfig), random = seededRandomOf(this.world, ANY_SEED);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(this._buffer, requirePrefab(config.diggerPrefab, DIGGER_PREFAB_FIELD, UNDERWORKS_CONFIG_FILE));
-        const key = connection === undefined ? undefined : this.world.resources.getOrCreate(DiggerKeys).keyOf(connection);
+        const key = connection === undefined || connection.playerId === "" ? undefined : connection.playerId;
         const savedOrNone = key === undefined ? undefined : this.world.resources.get(SavedWorld).get(SAVED_DIGGERS, key);
         const name = savedOrNone?.look ?? unusedName(config, random, ({firstName, secondName}) => this._names.some(used => used.firstName === firstName && used.secondName === secondName));
         this._names.push(name);

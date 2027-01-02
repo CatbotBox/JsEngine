@@ -54,7 +54,7 @@ class MemoryConnectionEnd implements NetworkTransportConnection {
     public isClosed = false;
     public lastDeliverAtMs = 0;
 
-    public constructor(private readonly simulation: MemoryNetworkSimulation, public readonly cable: MemoryCable) {
+    public constructor(private readonly simulation: MemoryNetworkSimulation, public readonly cable: MemoryCable, public readonly clientAddressOrNone?: string) {
     }
 
     public send(message: Uint8Array): void {
@@ -162,11 +162,11 @@ class MemoryNetworkSimulation {
         this.nowMs = targetMs;
     }
 
-    public connect(url: string, handlers: NetworkTransportHandlers): NetworkTransportConnection {
+    public connect(url: string, handlers: NetworkTransportHandlers, clientAddressOrNone?: string): NetworkTransportConnection {
         const port = portOfMemoryUrl(url);
         const cable = new MemoryCable();
         const client = new MemoryConnectionEnd(this, cable);
-        const server = new MemoryConnectionEnd(this, cable);
+        const server = new MemoryConnectionEnd(this, cable, clientAddressOrNone);
         client.peer = server;
         server.peer = client;
         client.handlers = handlers;
@@ -230,6 +230,10 @@ export class MemoryNetwork {
         this.now = () => simulation.nowMs;
         this.clientTransport = {connect: (url, handlers) => simulation.connect(url, handlers)};
         this.serverTransport = {listen: (port, accept) => simulation.listen(port, accept)};
+    }
+
+    public clientTransportFrom(address: string): NetworkClientTransport {
+        return {connect: (url, handlers) => this.simulation.connect(url, handlers, address)};
     }
 
     public get conditions(): MemoryNetworkConditions {

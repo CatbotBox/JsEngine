@@ -1,5 +1,6 @@
 import {NetworkCloseReason} from "../network/networkCloseReason";
 import type {NetworkClient} from "../network/networkClient";
+import {NetworkRejectReason} from "../network/networkMessages";
 import {formatHudText} from "../ui/text/hudText";
 import {CoopRole, NO_JOIN_ADDRESS, NO_JOIN_PORT} from "./coopSession";
 import type {CoopNotice, CoopSession} from "./coopSession";
@@ -14,8 +15,23 @@ export function shownCoopAddress(settings: CoopSettings, session: CoopSession): 
     return session.address === NO_JOIN_ADDRESS ? settings.unknownAddress : session.address;
 }
 
+function isOtherVersion(reasonOrNone: NetworkRejectReason | undefined): boolean {
+    switch (reasonOrNone) {
+        case NetworkRejectReason.ProtocolMismatch:
+        case NetworkRejectReason.ReplicationMismatch:
+        case NetworkRejectReason.InputCommandMismatch:
+            return true;
+        default:
+            return false;
+    }
+}
+
+function wordsOfServer(client: NetworkClient): string | undefined {
+    return client.rejectReason === undefined || isOtherVersion(client.rejectReason) ? undefined : client.closeDetail;
+}
+
 function joinFailureTemplate(settings: CoopSettings, client: NetworkClient): string {
-    if (client.rejectReason !== undefined) return settings.versionMismatch;
+    if (isOtherVersion(client.rejectReason)) return settings.versionMismatch;
     switch (client.closeReason) {
         case NetworkCloseReason.Refused:
             return settings.refused;
@@ -33,7 +49,8 @@ export function matchRefusalNotice(settings: CoopSettings, refusal: MatchRefusal
 }
 
 function matchJoinFailureOf(client: NetworkClient): MatchRefusal {
-    if (client.rejectReason !== undefined) return MatchRefusal.Outdated;
+    if (isOtherVersion(client.rejectReason)) return MatchRefusal.Outdated;
+    if (client.rejectReason === NetworkRejectReason.ServerFull) return MatchRefusal.Full;
     return client.closeReason === NetworkCloseReason.ClosedByPeer ? MatchRefusal.Ended : MatchRefusal.Failed;
 }
 
@@ -42,10 +59,12 @@ export function joinFailureNotice(settings: CoopSettings, session: CoopSession, 
     const port = session.port === NO_JOIN_PORT ? settings.defaultPort : session.port;
     const values = {address: shownCoopAddress(settings, session), port, detail: client.closeDetail};
     const heading = session.role === CoopRole.Hosting ? settings.hostFailedHeading : settings.joinFailedHeading;
-    return {heading, message: formatHudText(joinFailureTemplate(settings, client), values)};
+    return {heading, message: wordsOfServer(client) ?? formatHudText(joinFailureTemplate(settings, client), values)};
 }
 
 export function lostConnectionNotice(settings: CoopSettings, session: CoopSession, client: NetworkClient): CoopNotice {
+    const words = wordsOfServer(client);
+    if (words !== undefined) return {heading: settings.disconnectedHeading, message: words};
     const heading = settings.disconnectedHeading, wasEnded = client.closeReason === NetworkCloseReason.ClosedByPeer, matched = session.role === CoopRole.Matched;
     if (matched) return {heading, message: wasEnded ? settings.match.endedInPlay : settings.match.connectionLost, offersQuickPlay: OFFERS_QUICK_PLAY};
     return {heading, message: wasEnded ? settings.hostEnded : formatHudText(settings.connectionLost, {detail: client.closeDetail})};

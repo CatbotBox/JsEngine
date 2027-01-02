@@ -14,6 +14,12 @@ export const NetworkMessageKind = {
     Snapshot: 5,
     InputCommands: 6,
     GameMessage: 7,
+    PlayerChallenge: 8,
+    PlayerProof: 9,
+    Leave: 10,
+    MoveCodeRequest: 11,
+    MoveCode: 12,
+    KindMessage: 13,
     RestartNotice: 14,
 } as const;
 
@@ -23,6 +29,16 @@ export const NetworkRejectReason = {
     ProtocolMismatch: 1,
     ReplicationMismatch: 2,
     InputCommandMismatch: 3,
+    ServerFull: 4,
+    TooManyFromHere: 5,
+    PlayingElsewhere: 6,
+    PlayerMoved: 7,
+    MoveCodeWrong: 8,
+    TooManyMoveTries: 9,
+    TooManyNewPlayers: 10,
+    PlayerNotProven: 11,
+    PlayerNeeded: 12,
+    Dismissed: 13,
 } as const;
 
 export type NetworkRejectReason = typeof NetworkRejectReason[keyof typeof NetworkRejectReason];
@@ -32,6 +48,7 @@ export interface HelloMessage {
     readonly protocolVersion: number;
     readonly replicationHash: number;
     readonly inputCommandHash: number;
+    readonly playerTagOrNone?: Uint8Array;
 }
 
 export interface WelcomeMessage {
@@ -74,4 +91,39 @@ export interface RestartNoticeMessage {
     readonly seconds: number;
 }
 
-export type NetworkMessage = RestartNoticeMessage | HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage;
+export interface PlayerChallengeMessage {
+    readonly kind: typeof NetworkMessageKind.PlayerChallenge;
+    readonly nonce: Uint8Array;
+    readonly isKnown: boolean;
+}
+
+export interface PlayerProofMessage {
+    readonly kind: typeof NetworkMessageKind.PlayerProof;
+    readonly proof: Uint8Array;
+    readonly verifierOrNone: Uint8Array | undefined;
+    readonly moveCode: string;
+}
+
+export interface LeaveMessage {
+    readonly kind: typeof NetworkMessageKind.Leave;
+}
+
+export interface MoveCodeRequestMessage {
+    readonly kind: typeof NetworkMessageKind.MoveCodeRequest;
+}
+
+export interface MoveCodeMessage {
+    readonly kind: typeof NetworkMessageKind.MoveCode;
+    readonly code: string;
+    readonly validMs: number;
+}
+
+export interface KindMessage {
+    readonly kind: typeof NetworkMessageKind.KindMessage;
+    readonly number: number;
+    readonly payload: Uint8Array;
+}
+
+export type PlayerMessage = PlayerChallengeMessage | PlayerProofMessage | LeaveMessage | MoveCodeRequestMessage | MoveCodeMessage;
+
+export type NetworkMessage = RestartNoticeMessage | HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage | PlayerMessage | KindMessage;

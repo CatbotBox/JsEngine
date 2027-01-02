@@ -1,5 +1,6 @@
 import {isAbsolute, join, relative, resolve, sep} from "path";
 import {WORLD_FOLDER, WORLD_PLAY_FOLDER} from "../../../engine/lastingWorlds";
+import {clientKeyOf} from "../../../hosts/server";
 import {CliError} from "../../cliArguments";
 import {matchServersFolderOf, WORLDS_FOLDER_NAME} from "../../repoPaths";
 import {startWorldChild} from "../matches/matchChild";
@@ -34,6 +35,11 @@ export interface WorldSiteOptions {
     readonly clock?: MatchClock;
     readonly startChild?: StartMatchChild;
     readonly openSocket?: OpenMatchSocket;
+}
+
+interface WorldVisitor {
+    readonly peerAddress: string | undefined;
+    readonly upgrade: UpgradeSocket;
 }
 
 function isInside(folder: string, outer: string): boolean {
@@ -92,12 +98,12 @@ export class WorldSite {
         return segmentsOf(request)[1] === WORLD_FOLDER;
     }
 
-    public answer(request: Request, upgrade: UpgradeSocket): Response | undefined {
+    public answer(request: Request, {peerAddress, upgrade}: WorldVisitor): Response | undefined {
         const {headers} = this.options;
         try {
             const segments = segmentsOf(request), [game, , play] = segments, world = game === undefined ? undefined : this.worldsByGame.get(game);
             if (world === undefined) throw notFound();
-            if (segments.length === PLAY_SEGMENTS && play === WORLD_PLAY_FOLDER) return this.playedSocket(request, world, upgrade);
+            if (segments.length === PLAY_SEGMENTS && play === WORLD_PLAY_FOLDER) return this.playedSocket(request, world, upgrade, clientKeyOf(peerAddress, request.headers));
             if (segments.length !== OFFER_SEGMENTS) throw notFound();
             requireMethod(request.method, READING_METHODS);
             return answerOf(request.method, world.offer, headers);
@@ -115,12 +121,12 @@ export class WorldSite {
         for (const world of this.worldsByGame.values()) world.kill();
     }
 
-    private playedSocket(request: Request, world: LastingWorld, upgrade: UpgradeSocket): Response | undefined {
+    private playedSocket(request: Request, world: LastingWorld, upgrade: UpgradeSocket, clientOrNone: string | undefined): Response | undefined {
         requireMethod(request.method, PLAY_METHODS);
         if (!isFromOwnPage(request.headers, this.options.publicAddresses)) throw foreignPage();
         if (request.headers.get(UPGRADE_HEADER)?.toLowerCase() !== WEBSOCKET_UPGRADE) throw socketRequired();
         const {isOpen, isFull} = world.offer;
         if (!isOpen || isFull) throw new OnlineRefusal(OnlineStatus.ServiceUnavailable, isFull ? "The world is full; try again later." : "The world is starting; try again in a moment.");
-        return upgrade(browser => world.playerFrom(browser));
+        return upgrade(browser => world.playerFrom(browser, clientOrNone));
     }
 }

@@ -1,0 +1,20 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Marker",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    }
+  ]
+}
