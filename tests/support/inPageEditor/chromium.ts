@@ -308,9 +308,15 @@ class Chromium implements TestBrowser {
         if (method === "Runtime.consoleAPICalled") this.consoleLines.push(consoleText(params.args));
         if (method === "Runtime.exceptionThrown") this.errors.push(JSON.stringify(params.exceptionDetails));
         if (method === "Log.entryAdded") this.noteLog(params.entry as {readonly level: string, readonly text: string});
+        if (method === "Page.javascriptDialogOpening") this.leaveThePage(String(params.type));
         if (method === "Page.fileChooserOpened") void this.call("DOM.setFileInputFiles", {files: [this.pickedPath], backendNodeId: params.backendNodeId});
         if (method === "Target.attachedToTarget") this.follow(String(params.sessionId), (params.targetInfo as {readonly url: string}).url);
         if (method === "Target.detachedFromTarget") this.workers.delete(String(params.sessionId));
+    }
+
+    private leaveThePage(dialogType: string): void {
+        log(`the browser asked before it left the page (${dialogType}); the test leaves it`);
+        this.call("Page.handleJavaScriptDialog", {accept: true}).catch(() => undefined);
     }
 
     private noteLog({level, text}: {readonly level: string, readonly text: string}): void {
