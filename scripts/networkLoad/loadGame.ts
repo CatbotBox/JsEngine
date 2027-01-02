@@ -24,12 +24,19 @@ export interface LoadWalker {
     step(seconds: number, seenSpotOrNone: Spot | undefined): WalkDirection;
 }
 
+export interface ViewedMap {
+    readonly pieceUnits: number;
+    readonly halfViewWidthUnits: number;
+    readonly halfViewHeightUnits: number;
+}
+
 export interface LoadGameRules {
     readonly registry: ComponentSchemaRegistry;
     readonly inputMap: InputMap;
     readonly walkActions: WalkActionNames;
     readonly positionStepUnits: number;
     readonly walksBySight: boolean;
+    readonly viewedMapOrNone?: ViewedMap;
     walkerFor(connectionId: number, random: Random): LoadWalker;
 }
 
