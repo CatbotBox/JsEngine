@@ -30,6 +30,8 @@ export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete
 const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
 const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, IMPORT_X = 600;
 const HIERARCHY_X = 50, FIRST_HIERARCHY_ROW_Y = 171, HIERARCHY_ROW_HEIGHT = 20.9;
+const NO_WARNING_HEIGHT = 0;
+export const NO_GAMES_WARNING_HEIGHT = 90;
 export const PLAYER_ROW = 1;
 export const POSITION_X_FIELD = {x: 1231, y: 170};
 export const MOVED_TO = "5";
@@ -41,7 +43,7 @@ export class EditorPage {
     private projectPrefix = "";
     private lastRequest = 0;
 
-    public constructor(private readonly browser: TestBrowser, private readonly site: string) {
+    public constructor(private readonly browser: TestBrowser, private readonly site: string, private readonly warningHeight: number = NO_WARNING_HEIGHT) {
     }
 
     public async open(project: string, backend: string): Promise<number> {
@@ -112,12 +114,12 @@ export class EditorPage {
     }
 
     public async clickProjectButton(row: number, button: ProjectButton): Promise<void> {
-        await this.browser.click(PROJECT_BUTTONS_X[button], await this.startScreenTop() + FIRST_PROJECT_Y + row * PROJECT_ROW_HEIGHT);
+        await this.browser.click(PROJECT_BUTTONS_X[button], await this.startScreenTop() + this.warningHeight + FIRST_PROJECT_Y + row * PROJECT_ROW_HEIGHT);
         await sleep(SETTLE_MS);
     }
 
     public async clickImport(): Promise<void> {
-        await this.browser.click(IMPORT_X, await this.startScreenTop() + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT);
+        await this.browser.click(IMPORT_X, await this.startScreenTop() + this.warningHeight + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT);
     }
 
     private async shownProjects(): Promise<number> {
@@ -126,7 +128,7 @@ export class EditorPage {
 
     private async startScreenTop(): Promise<number> {
         const {projects, storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT;
-        return (VIEW_HEIGHT - rest - Math.min(projects.length, PROJECTS_IN_VIEW) * PROJECT_ROW_HEIGHT) / 2;
+        return (VIEW_HEIGHT - rest - this.warningHeight - Math.min(projects.length, PROJECTS_IN_VIEW) * PROJECT_ROW_HEIGHT) / 2;
     }
 
     public async chooseToLook(): Promise<void> {

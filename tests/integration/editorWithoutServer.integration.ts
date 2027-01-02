@@ -14,7 +14,7 @@ import {editorAppFolder} from "../../src/toolchain/projectSites";
 import {webDistOf} from "../../src/toolchain/repoPaths";
 import {installedChromiumOrNone} from "../support/inPageEditor/chromium";
 import {checkCodePanel} from "../support/inPageEditor/codePanel";
-import {EditorPage, GAME_VIEW, PLAYER_ROW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
+import {EditorPage, GAME_VIEW, NO_GAMES_WARNING_HEIGHT, PLAYER_ROW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
 import {HOSTILE_ATTEMPTS, HOSTILE_MESSAGE, HOSTILE_RESULT, hostileScript, SITE_CACHE} from "../support/inPageEditor/hostileProject";
 import {checkACrashBreaksNothing, checkFullStorage, checkNothingStrangeRunsWithoutPolicy, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
 import type {KeptProjectsPlace} from "../support/inPageEditor/keptProjects";
@@ -304,7 +304,7 @@ async function checkBrowser(installed: InstalledBrowser, {siteFolder, sites, pla
             () => checkACrashBreaksNothing(installed, sites),
             () => checkStrangersCodeWaits(kept, join(ROOT, TEST_EXAMPLES[HOSTILE])),
             () => checkHostileProject(browser, editor, sites, hostile),
-            () => checkNothingStrangeRunsWithoutPolicy({...kept, sites: plainSites, editor: new EditorPage(browser, plainSites.site)}, join(ROOT, TEST_EXAMPLES[HOSTILE])),
+            () => checkNothingStrangeRunsWithoutPolicy({...kept, sites: plainSites, editor: new EditorPage(browser, plainSites.site, NO_GAMES_WARNING_HEIGHT)}, join(ROOT, TEST_EXAMPLES[HOSTILE])),
         ];
         for (const check of checks) await check().catch(error => expect(false, `${installed.name}: ${errorText(error)}`));
     });
