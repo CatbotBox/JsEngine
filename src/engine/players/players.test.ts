@@ -511,6 +511,21 @@ describe("the limits of a server", () => {
         expect([server.pendingCount, connectionsOf(rig).length]).toEqual([0, 1]);
     });
 
+    test("that are full free a place from the source that crowds them most, so a lone newcomer is not pushed out by a flood", async () => {
+        const rig = new PlayerRig((_, network) => {
+            network.maxJoining = 3;
+            network.maxConnectionsPerAddress = 0;
+        });
+        const newcomer = new Intruder(rig, "203.0.113.9");
+        await rig.run(2);
+        for (let i = 0; i < 15; i++) {
+            void new Intruder(rig, "198.51.100.1");
+            await rig.run(1);
+        }
+        expect(newcomer.link.state).not.toBe(NetworkLinkState.Closed);
+        expect(rig.server.server.pendingCount).toBe(3);
+    });
+
     test("new players from one address are limited, known ones are not", async () => {
         const rig = new PlayerRig(settings => {
             settings.newPlayersEachAddress = 2;

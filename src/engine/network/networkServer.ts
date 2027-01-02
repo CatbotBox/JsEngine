@@ -67,6 +67,9 @@ const NO_BYTES = 0;
 const NO_INPUTS = 0;
 const NO_MS = 0;
 const NO_LIMIT = 0;
+const NO_PENDING = 0;
+const ONE_PENDING = 1;
+const FIRST_PENDING = 0;
 const ANSWERS_PER_TICK = 16;
 const PLAYER_TAG_BYTES = 16;
 const NO_MOVE_CODE = "";
@@ -322,12 +325,28 @@ export class NetworkServer extends Resource {
             return new RefusedConnection(link, () => this.refuse(link, NetworkRejectReason.TooManyFromHere));
         }
         if (maxJoining !== NO_LIMIT && this.pending.length >= maxJoining) {
-            const longest = this.pending.shift()!;
-            longest.link.closeWith(NetworkCloseReason.TimedOut, JOINING_CROWD_DETAIL);
-            this.retire(longest.link);
+            const crowding = this.crowdingJoin();
+            crowding.link.closeWith(NetworkCloseReason.TimedOut, JOINING_CROWD_DETAIL);
+            this.retire(crowding.link);
+            this.pending.splice(this.pending.indexOf(crowding), 1);
         }
         this.pending.push(new PendingJoin(link, address, this.nowMs()));
         return link;
+    }
+
+    private crowdingJoin(): PendingJoin {
+        const pendingByAddress = new Map<string | undefined, number>();
+        for (const join of this.pending) pendingByAddress.set(join.addressOrNone, (pendingByAddress.get(join.addressOrNone) ?? NO_PENDING) + ONE_PENDING);
+        let crowding = this.pending[FIRST_PENDING];
+        for (const join of this.pending) if (this.crowdsMoreThan(join, crowding, pendingByAddress)) crowding = join;
+        return crowding;
+    }
+
+    private crowdsMoreThan(join: PendingJoin, crowding: PendingJoin, pendingByAddress: Map<string | undefined, number>): boolean {
+        const joinShare = pendingByAddress.get(join.addressOrNone)!, crowdingShare = pendingByAddress.get(crowding.addressOrNone)!;
+        if (joinShare !== crowdingShare) return joinShare > crowdingShare;
+        const joinIsSilent = join.challengedOrNone === undefined, crowdingIsSilent = crowding.challengedOrNone === undefined;
+        return joinIsSilent && !crowdingIsSilent;
     }
 
     private connectionsFrom(address: string): number {
