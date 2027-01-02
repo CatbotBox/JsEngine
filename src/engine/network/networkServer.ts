@@ -26,6 +26,8 @@ import {decodedOrClosed} from "./networkMessageReceiving";
 import {DEFAULT_CONNECTION_LIMITS, positionQuantizeStepOf} from "./networkSettings";
 import type {NetworkSettings} from "./networkSettings";
 import type {NetworkStats} from "./networkStats";
+import {encodedPrivateState} from "./privateState";
+import type {PrivateEntry} from "./privateState";
 import {KIND_OFFSET} from "./networkPayload";
 import type {NetworkListener, NetworkServerTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
 import {DEFAULT_CLIENT_RECEIVE_LIMITS} from "./receiveAllowance";
@@ -148,6 +150,7 @@ export class NetworkServer extends Resource {
     public identity: ServerIdentity | undefined;
     private readonly receivers = new GameMessageReceivers<NetworkServerConnection>();
     private limits: ServerConnectionLimits = DEFAULT_CONNECTION_LIMITS;
+    private readonly oversizeReported = new Set<number>();
     private answersLeft = ANSWERS_PER_TICK;
     private _droppedMessageCount = 0;
     private listener: NetworkListener | undefined;
@@ -285,6 +288,20 @@ export class NetworkServer extends Resource {
     public sendToAll<T>(kind: GameMessageKind<T>, value: T): void {
         const payload = encodedGameMessage(kind, value);
         for (const connection of this.joined) this.sendKind(connection, kind, payload);
+    }
+
+    public unsentPrivateState(connectionId: number, entries: readonly PrivateEntry[]): readonly PrivateEntry[] {
+        const link = this.connectionsById.get(connectionId)?.link;
+        if (entries.length === 0 || link?.state !== NetworkLinkState.Open) return entries;
+        const message = this.codec.encode({kind: NetworkMessageKind.PrivateState, payload: encodedPrivateState(entries)});
+        if (message.length <= link.maxPayloadBytes) {
+            link.send(message);
+            return [];
+        }
+        if (entries.length > 1) return entries.flatMap(entry => this.unsentPrivateState(connectionId, [entry]));
+        if (!this.oversizeReported.has(connectionId)) console.error(`PrivateSendSystem: ${entries[0].component.schema.name} of ghost ${entries[0].ghostId} takes ${message.length} bytes, more than the ${link.maxPayloadBytes} of a message to connection ${connectionId}; its owner doesn't see it until it is smaller`);
+        this.oversizeReported.add(connectionId);
+        return entries;
     }
 
     public dismiss(connection: NetworkServerConnection, text: string): void {
@@ -528,6 +545,7 @@ export class NetworkServer extends Resource {
             }
             if (!connection.isAway) this.sayGoodbye(connection);
             this.connectionsById.delete(connection.id);
+            this.oversizeReported.delete(connection.id);
             commands.destroyEntity(connection.entity);
         }
         joined.length = kept;

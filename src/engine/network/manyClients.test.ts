@@ -5,9 +5,10 @@ import {AuditedClient, serverTruthOf} from "../testing/auditedSnapshots";
 import type {ServerTruth} from "../testing/auditedSnapshots";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {Dice} from "../testing/dice";
-import {Beacon, replicationRegistry} from "../testing/replicationComponents";
+import {Beacon, Purse, PurseThing, replicationRegistry} from "../testing/replicationComponents";
 import {DRONE_PREFAB_PATH, PILOT_PREFAB_PATH, ROCK_PREFAB_PATH, SHIP_PREFAB_PATH} from "../testing/replicationPrefabs";
 import {ReplicationRig, spawnPrefab} from "../testing/replicationRig";
+import {SecretAudit} from "../testing/secretAudit";
 import {serverGhostsOf} from "../testing/snapshotProbe";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
@@ -33,7 +34,7 @@ const TIGHT_BUDGET_BYTES = 60;
 const ROOMY_BUDGET_BYTES = 250;
 const TINY_MESSAGE_BYTES = 20;
 const TINY_MESSAGES_CHANCE = 0.03;
-const LIMIT_PROBLEM = "GhostSendSystem: ";
+const LIMIT_PROBLEMS: readonly string[] = ["GhostSendSystem: ", "PrivateSendSystem: "];
 const WORLD_UNITS = 40;
 const FAR_UNITS = 1_000_000;
 const STEPS_PER_UNIT = 32;
@@ -46,6 +47,7 @@ const LOSSY_CONDITIONS = {oneWayLatencyMs: 60, jitterMs: 40, lossFraction: 0.1, 
 const AXES = ["x", "y", "z"] as const;
 
 interface HandedPayload {
+    readonly connectionId: number;
     readonly payload: Uint8Array;
     readonly copy: Uint8Array;
 }
@@ -54,6 +56,7 @@ class RandomMatch {
     public readonly clients: AuditedClient[] = [];
     public readonly everyClient: AuditedClient[] = [];
     public readonly handed: HandedPayload[] = [];
+    public readonly secrets: SecretAudit;
     public actions = 0;
     private readonly dice: Dice;
     private readonly rig: ReplicationRig;
@@ -69,6 +72,7 @@ class RandomMatch {
         const quantizeStep = this.dice.chance(0.5) ? 1 / STEPS_PER_UNIT : 0;
         this.rig = new ReplicationRig(seed % 3 === 0 ? undefined : LOSSY_CONDITIONS, this.linkSettings, quantizeStep);
         this.layout = replicationLayoutOf(replicationRegistry(), quantizeStep);
+        this.secrets = new SecretAudit(this.rig, this.layout);
         this.rig.server.world.getOrCreateSystem(LocalToWorldSystem);
         this.settings.relevancyRadiusUnits = seed % 4 === 0 ? 0 : RADIUS_UNITS;
         this.settings.snapshotBudgetBytes = seed % 2 === 0 ? TIGHT_BUDGET_BYTES : 0;
@@ -111,6 +115,9 @@ class RandomMatch {
         () => this.changeOwner(),
         () => this.toggleOwner(),
         () => this.changeGhost(),
+        ...new Array<() => void>(4).fill(() => this.changePurse()),
+        () => this.togglePurse(),
+        () => this.giveOwnedPurse(),
         () => this.toggleEnabled(),
         () => this.spawn(),
         () => this.destroy(),
@@ -131,13 +138,15 @@ class RandomMatch {
         const {rig, truths} = this, ghosts = serverGhostsOf(rig), snapshotBefore = ghosts.latestSnapshot, isLimited = this.linkSettings.maxMessageBytes === TINY_MESSAGE_BYTES || this.settings.snapshotBudgetBytes !== NO_SNAPSHOT_BUDGET_BYTES;
         const identified = [...this.ghosts].filter(entity => this.entities.exists(entity));
         const before = serverTruthOf(rig, identified, this.layout, isLimited);
+        this.secrets.noteOwners(identified);
         rig.tick();
         for (const {link, id} of rig.server.server.connections) {
             if (this.watchedConnections.has(id)) continue;
             this.watchedConnections.add(id);
             const send = link.send.bind(link);
             link.send = payload => {
-                this.handed.push({payload, copy: payload.slice()});
+                this.handed.push({connectionId: id, payload, copy: payload.slice()});
+                this.secrets.audit(id, payload);
                 send(payload);
             };
         }
@@ -204,6 +213,33 @@ class RandomMatch {
         if (entity === undefined) return;
         if (this.entities.hasComponent(entity, Beacon)) this.entities.removeComponent(entity, Beacon);
         else this.entities.addComponent(entity, new Beacon());
+    }
+
+    private changePurse(): void {
+        const withPurse = [...this.ghosts].filter(entity => this.entities.exists(entity) && this.entities.hasComponent(entity, Purse)), purse = withPurse.length === 0 ? undefined : this.entities.getComponent<Purse>(this.dice.pick(withPurse), Purse);
+        if (purse === undefined) return;
+        const thing = (): PurseThing => Object.assign(new PurseThing(), {name: this.secrets.newSecret(), count: this.dice.below(100)});
+        const kind = this.dice.below(6);
+        if (kind === 0) purse.coins = this.dice.signedUpTo(1000);
+        if (kind === 1) purse.note = this.secrets.newSecret();
+        if (kind === 2) purse.things = Array.from({length: this.dice.below(6)}, thing);
+        if (kind === 3) purse.things.push(thing());
+        if (kind === 4) purse.things.splice(this.dice.below(3), 1);
+        if (kind === 5 && purse.things.length > 0) this.dice.pick(purse.things).count++;
+    }
+
+    private giveOwnedPurse(): void {
+        const entity = this.ghost();
+        if (entity === undefined) return;
+        if (!this.entities.hasComponent(entity, GhostOwner)) this.entities.addComponent(entity, new GhostOwner(this.randomOwner()));
+        if (!this.entities.hasComponent(entity, Purse)) this.entities.addComponent(entity, Object.assign(new Purse(), {note: this.secrets.newSecret()}));
+    }
+
+    private togglePurse(): void {
+        const entity = this.ghost();
+        if (entity === undefined) return;
+        if (this.entities.hasComponent(entity, Purse)) this.entities.removeComponent(entity, Purse);
+        else this.entities.addComponent(entity, Object.assign(new Purse(), {note: this.secrets.newSecret()}));
     }
 
     private togglePlace(): void {
@@ -292,7 +328,7 @@ describe("snapshots to many clients", () => {
             match.run(SETTLE_TICKS, match.rest);
             const staleAtEnd = match.staleGhosts;
             match.run(SETTLE_TICKS, match.rest);
-            expect(errors.filter(error => !error.startsWith(LIMIT_PROBLEM))).toEqual([]);
+            expect(errors.filter(error => !LIMIT_PROBLEMS.some(problem => error.startsWith(problem)))).toEqual([]);
             expect(match.staleGhosts).toBe(staleAtEnd);
             expect(match.clients.some(client => client.isClosed)).toBe(false);
             expect(sumOf(match.everyClient, client => client.audits)).toBeGreaterThan(TICKS / 3);
@@ -300,6 +336,9 @@ describe("snapshots to many clients", () => {
             expect(sumOf(match.everyClient, client => client.auditedFullStates)).toBeGreaterThan(FIRST_GHOSTS);
             if (seed % 2 === 0) expect(staleWhilePlaying).toBeGreaterThan(0);
             expect(match.handed.length).toBeGreaterThan(TICKS / 3);
+            expect(match.secrets.leaksIn(match.handed)).toEqual([]);
+            expect(match.secrets.differencesAtRest()).toEqual([]);
+            expect(match.secrets.audited).toBeGreaterThan(20);
             expect(match.handed.every(({payload, copy}) => Buffer.compare(payload, copy) === 0)).toBe(true);
         }, TEST_TIMEOUT_MS);
     }

@@ -1,0 +1,145 @@
+import {describe, expect, test} from "../testing/harness";
+import {Component} from "../core";
+import type {Entity, World} from "../core";
+import {componentSchema} from "../scene/componentSchemaBuilder";
+import {PILOT_PREFAB_PATH} from "../testing/replicationPrefabs";
+import {ReplicationRig, spawnPrefab} from "../testing/replicationRig";
+import {Purse, PurseThing, replicationRegistry} from "../testing/replicationComponents";
+import {ownedGhostsIn} from "../testing/inputCommandRig";
+import type {ClientSession} from "../testing/networkSessions";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {GhostOwner} from "./ghostOwner";
+import {NetworkClientState} from "./networkClient";
+import {NetworkMessageKind} from "./networkMessages";
+import {NetworkSettings} from "./networkSettings";
+import {privateComponentsOf} from "./privateLayout";
+import {decodedPrivateState, encodedPrivateState} from "./privateState";
+import {plainRecordOf, takeRecordChange, writeRecordChange, writeWholeRecord} from "./privateValues";
+import {ReplicationLayout} from "./replicationLayout";
+
+const SETTLE_TICKS = 40;
+const RARE_SNAPSHOTS_PER_SECOND = 2;
+const ROUNDS = 4;
+
+class Shown extends Component {
+    public static readonly isPrivate = true;
+
+    public level = 1;
+}
+
+function thing(name: string, count: number): PurseThing {
+    return Object.assign(new PurseThing(), {name, count});
+}
+
+function purseIn(world: World, entity: Entity): Purse | undefined {
+    return world.entityManager.getComponent<Purse>(entity, Purse);
+}
+
+function purseSeenBy({world}: ClientSession): Purse | undefined {
+    const [ghost] = ownedGhostsIn(world);
+    return ghost === undefined ? undefined : purseIn(world, ghost.entity);
+}
+
+function spawnOwned(rig: ReplicationRig, {client}: ClientSession) {
+    const spawned = spawnPrefab(rig.server.world, PILOT_PREFAB_PATH);
+    spawned.rootComponent(GhostOwner).connectionId = client.connectionId;
+    return spawned;
+}
+
+function rigWithOwner() {
+    const rig = new ReplicationRig(), owner = rig.addClient(), other = rig.addClient(), privateBytes: {connectionId: number, bytes: number}[] = [];
+    rig.run(SETTLE_TICKS);
+    for (const {link, id} of rig.server.server.connections) {
+        const send = link.send.bind(link);
+        link.send = payload => {
+            if (payload[0] === NetworkMessageKind.PrivateState) privateBytes.push({connectionId: id, bytes: payload.length});
+            send(payload);
+        };
+    }
+    const spawned = spawnOwned(rig, owner);
+    rig.run(1);
+    const purse = rig.server.world.entityManager.addTrackedComponent(spawned.root, Object.assign(new Purse(), {coins: 5, note: "under the third stone", things: [thing("pick", 1), thing("scrap", 20)]}));
+    rig.run(SETTLE_TICKS);
+    return {rig, owner, other, purse, entity: spawned.root, privateBytes};
+}
+
+describe("private state", () => {
+    test("reaches the owner with its lists and texts, and nobody else", () => {
+        const {owner, other, privateBytes} = rigWithOwner();
+        expect(purseSeenBy(owner)).toEqual(Object.assign(new Purse(), {coins: 5, note: "under the third stone", things: [thing("pick", 1), thing("scrap", 20)]}));
+        expect(purseSeenBy(other)).toBe(undefined);
+        expect(privateBytes.map(({connectionId}) => connectionId)).toEqual([owner.client.connectionId]);
+    });
+
+    test("waits for the ghost it belongs to when snapshots are rare", () => {
+        const rig = new ReplicationRig(), owner = rig.addClient();
+        rig.run(SETTLE_TICKS);
+        rig.server.world.resources.getOrCreate(NetworkSettings).snapshotsPerSecond = RARE_SNAPSHOTS_PER_SECOND;
+        for (let round = 1; round <= ROUNDS; round++) {
+            const {root} = spawnOwned(rig, owner);
+            rig.run(1);
+            rig.server.world.entityManager.addTrackedComponent(root, Object.assign(new Purse(), {coins: round}));
+            rig.run(SETTLE_TICKS * 3 + round);
+            expect(ownedGhostsIn(owner.world).map(({entity}) => purseIn(owner.world, entity)?.coins)).toEqual([round]);
+            rig.server.world.entityManager.destroyEntity(root);
+            rig.run(SETTLE_TICKS * 3);
+        }
+    });
+
+    test("is sent once when something in it changed, as the difference", () => {
+        const {rig, owner, purse, privateBytes} = rigWithOwner(), before = privateBytes.length;
+        rig.run(SETTLE_TICKS);
+        expect(privateBytes.length).toBe(before);
+        purse.things[1].count = 19;
+        rig.run(SETTLE_TICKS);
+        expect(privateBytes.slice(before)).toEqual([{connectionId: owner.client.connectionId, bytes: 1 + "[[1,1,1,{\"things\":{\"length\":2,\"at\":{\"1\":{\"count\":19}}}}]]".length}]);
+        expect(purseSeenBy(owner)!.things).toEqual([thing("pick", 1), thing("scrap", 19)]);
+        purse.things.splice(0, 1);
+        purse.things.push(thing("rope", 2), thing("nail", 9));
+        rig.run(SETTLE_TICKS);
+        expect(purseSeenBy(owner)!.things).toEqual([thing("scrap", 19), thing("rope", 2), thing("nail", 9)]);
+    });
+
+    test("goes to a new owner as it is then, and the old one has nothing left of it", () => {
+        const {rig, owner, other, purse, entity} = rigWithOwner();
+        rig.server.world.entityManager.getComponent<GhostOwner>(entity, GhostOwner)!.connectionId = other.client.connectionId;
+        purse.note = "only for the second one";
+        rig.run(SETTLE_TICKS);
+        expect([purseSeenBy(owner), purseSeenBy(other)!.note, purseSeenBy(other)!.coins]).toEqual([new Purse(), "only for the second one", 5]);
+    });
+
+    test("too large for a message is named once, waits without harm, and comes whole when it fits", () => {
+        const {rig, owner, purse} = rigWithOwner();
+        purse.note = "a".repeat(300_000);
+        const errors = consoleMessagesDuring("error", () => rig.run(SETTLE_TICKS));
+        expect([errors.length, errors[0].includes("its owner doesn't see it until it is smaller"), owner.client.state]).toEqual([1, true, NetworkClientState.Connected]);
+        purse.note = "short again";
+        purse.coins = 6;
+        rig.run(SETTLE_TICKS);
+        expect([purseSeenBy(owner)!.note, purseSeenBy(owner)!.coins]).toEqual(["short again", 6]);
+    });
+
+    test("is another build's business: two sides that describe it differently don't talk, and a mistake is named", () => {
+        const shown = componentSchema(Shown, "Shown").number("level").build(), texts = [[], [shown], [componentSchema(Shown, "Shown").integer("level").build()]].map(schemas => new ReplicationLayout([], 0, schemas).canonicalText);
+        expect(texts).toEqual(["", "|private|Shown(level:number)", "|private|Shown(level:integer)"]);
+        expect(() => privateComponentsOf([componentSchema(Shown, "Shown").number("level").replicated().build()])).toThrow("is private, so its field \"level\" cannot also be replicated");
+        expect(() => privateComponentsOf([componentSchema(class extends Shown {
+            public place = [0, 0, 0];
+        }, "Shown").vec3("place" as never).build()])).toThrow("of kind \"vec3\" cannot be private state");
+    });
+
+    test("that doesn't have its form is refused, and every change arrives as the same value", () => {
+        const [component] = privateComponentsOf([replicationRegistry().schemas.find(schema => schema.name === "Purse")!]), {fields} = component.schema, live = new Purse();
+        for (const text of ["", "{", "{}", "[1]", "[[1,0,0]]", "[[1,7,0,{}]]", "[[1,0,9,{}]]", "[[\"1\",0,0,{}]]"]) expect(() => decodedPrivateState(new TextEncoder().encode(text), [component])).toThrow("does not have its form");
+        for (const value of [null, {coins: 1.5, note: "", things: []}, {coins: 1, note: 2, things: []}, {coins: 1, note: "", things: {}}, {coins: 1, note: ""}]) expect(() => writeWholeRecord(fields, value as never, live, "Purse")).toThrow("does not fit Purse");
+        for (const change of [{things: {length: 3, at: {}}}, {things: {length: 1, at: {"5": {name: "", count: 1}}}}, {things: {length: -1, at: {}}}]) expect(() => writeRecordChange(fields, change as never, live, "Purse")).toThrow("does not fit Purse");
+        const source = new Purse(), known = plainRecordOf(fields, source as never, "Purse");
+        source.things.push(thing("a", 1));
+        const change = takeRecordChange(fields, source as never, known, "Purse")!, [entry] = decodedPrivateState(encodedPrivateState([{ghostId: 1, component, news: 1, value: change}]), [component]);
+        const arrived = new Purse();
+        writeRecordChange(fields, entry.value, arrived, "Purse");
+        expect([arrived, takeRecordChange(fields, source as never, known, "Purse")]).toEqual([source, undefined]);
+        source.coins = Number.NaN;
+        expect(() => takeRecordChange(fields, source as never, known, "Purse")).toThrow("Purse.coins is NaN, which cannot be sent");
+    });
+});

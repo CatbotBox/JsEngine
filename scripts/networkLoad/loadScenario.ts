@@ -22,6 +22,7 @@ export interface LoadScenario {
     readonly snapshotsPerSecond: number;
     readonly ticksPerSecond: number;
     readonly tileChangesPerSecond?: number;
+    readonly itemStepsPerPlayerPerSecond?: number;
     readonly line?: LineSpeed;
 }
 

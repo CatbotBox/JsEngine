@@ -67,6 +67,7 @@ export interface BotsReport {
     readonly cpuMs: number;
     readonly viewsWithHoles: number;
     readonly views: number;
+    readonly privateBytesPerSecond: readonly number[];
     readonly mapBytesPerSecond: readonly number[];
     readonly walkedUnitsPerSecond: readonly number[];
 }

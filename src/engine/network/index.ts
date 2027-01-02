@@ -98,6 +98,8 @@ export {
     writeActionInputValue,
 } from "./actionInput";
 export type {ReadonlyActionInput} from "./actionInput";
+export {isPrivateSchema} from "./privateComponent";
+export {PrivateReceiveSystem, PrivateSendSystem} from "./privateSystems";
 export {isInputCommandSchema} from "./inputCommand";
 export {
     ACTION_INPUT_COMMAND_INDEX,

@@ -20,6 +20,7 @@ import {NetworkSchemas} from "./networkSchemas";
 import {NetworkServer} from "./networkServer";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
+import {PrivateReceiveSystem, PrivateSendSystem} from "./privateSystems";
 import {PredictedMotionSystem} from "./predictedMotionSystem";
 import {PredictedSimulationGroup} from "./predictedSimulationGroup";
 import {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
@@ -121,8 +122,10 @@ export const NETWORK_SYSTEMS: readonly SystemCtor<System>[] = [
     NetworkServerSystem,
     NetworkClientSystem,
     GhostSendSystem,
+    PrivateSendSystem,
     GhostReceiveSystem,
     GhostInterpolationSystem,
+    PrivateReceiveSystem,
     InputCommandApplySystem,
     ActionInputSystem,
     PredictedSimulationGroup,

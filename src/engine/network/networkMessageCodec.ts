@@ -49,6 +49,8 @@ function kindName(kind: number): string {
             return "MoveCode";
         case NetworkMessageKind.KindMessage:
             return "KindMessage";
+        case NetworkMessageKind.PrivateState:
+            return "PrivateState";
         case NetworkMessageKind.TilePieces:
             return "TilePieces";
         default:
@@ -123,6 +125,7 @@ export class NetworkMessageCodec {
                 return encodeSnapshot(message);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.PrivateState:
             case NetworkMessageKind.TilePieces:
                 return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
             case NetworkMessageKind.KindMessage:
@@ -204,6 +207,7 @@ export class NetworkMessageCodec {
                 return this.decodeSnapshot(reader);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.PrivateState:
             case NetworkMessageKind.TilePieces:
                 return {kind, payload: reader.rest()};
             case NetworkMessageKind.KindMessage:

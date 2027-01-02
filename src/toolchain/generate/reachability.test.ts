@@ -84,6 +84,9 @@ const LISTS_BY_COMPONENT: Readonly<Record<string, string>> = {
     Ghost: "NETWORK",
     NetworkTileMap: "NETWORK NETWORK_TILE_MAP",
     GhostOwner: "NETWORK",
+    ItemContainer: "ITEM",
+    WornItems: "ITEM",
+    ShownItem: "NETWORK",
     ActionInput: "NETWORK",
     LagCompensated: "LAG_COMPENSATION",
     Camera: "",
@@ -94,13 +97,14 @@ const LISTS_BY_COMPONENT: Readonly<Record<string, string>> = {
 };
 const LISTS_IN_ORDER = "PHYSICS CAPSULE_COLLIDER RIGID_BODY ANGULAR_MOTION PAN_CAMERA FLY_CAMERA UI_INPUT UI_SCROLL_LAYOUT UI_SCREEN_FIT UI_BUTTON UI_TOGGLE UI_SLIDER UI_NUMBER_FIELD UI_VECTOR_FIELD "
     + "UI_POPUP UI_COLOR_FIELD UI_DROPDOWN UI_MODAL UI_TOOLTIP UI_GRID UI_TOAST UI_TEXT_AREA UI_RICH_TEXT UI_LIST UI_TREE_VIEW UI_DRAG_DROP UI_MENU UI_SPLIT UI_TABS UI_DOCK UI_FOLDOUT UI_PICKER UI_BIND_BUTTON TILE_MAP TILE_COLLIDER TILE_PATH COLLIDER_PATH PATH_FOLLOW SPRITE_ANIMATION AUDIO "
-    + "TWEEN_POSITION TWEEN_SCALE TWEEN_ROTATION TWEEN_SPRITE_TINT TWEEN_SPRITE_OPACITY TWEEN_UI_OFFSET TWEEN_UI_IMAGE_OPACITY TWEEN_UI_IMAGE_TINT GAMEPAD NETWORK NETWORK_TILE_MAP LAG_COMPENSATION";
+    + "TWEEN_POSITION TWEEN_SCALE TWEEN_ROTATION TWEEN_SPRITE_TINT TWEEN_SPRITE_OPACITY TWEEN_UI_OFFSET TWEEN_UI_IMAGE_OPACITY TWEEN_UI_IMAGE_TINT GAMEPAD NETWORK NETWORK_TILE_MAP ITEM LAG_COMPENSATION";
 const LISTS_BY_RESOURCE: Readonly<Record<string, string>> = {
     AudioMixer: "AUDIO",
     GamepadSettings: "GAMEPAD",
     GamepadLayouts: "GAMEPAD",
     TouchControls: "TOUCH_CONTROL",
     NetworkSettings: "NETWORK",
+    ItemKinds: "ITEM",
     PhysicsSettings: "",
 };
 const LISTS_BY_CODE_NAME: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -108,6 +112,7 @@ const LISTS_BY_CODE_NAME: Readonly<Record<string, Readonly<Record<string, string
     "audio/music": {MusicPlayer: "AUDIO MUSIC_PLAYER"},
     "hostWindow": {HostWindow: "HOST_WINDOW"},
     "hostedWorlds": {startHostedWorld: "TASK HOSTED_WORLD", HostedWorldTask: "TASK HOSTED_WORLD", HostedWorldView: "UI_INPUT TASK HOSTED_WORLD HOSTED_WORLD_VIEW"},
+    "items": {ItemKinds: "ITEM", ItemContainer: "ITEM", ItemStack: ""},
     "input": {Gamepads: "GAMEPAD", TouchControls: "TOUCH_CONTROL", LastInputDevice: "LAST_INPUT_DEVICE", lastInputDeviceOf: "LAST_INPUT_DEVICE", Input: "", InputDevice: ""},
     "network": {NetworkClient: "NETWORK", NetworkServer: "NETWORK", ActionInput: "NETWORK", GhostOwner: "NETWORK", LagCompensated: "LAG_COMPENSATION", LagCompensatedPosition: "", lagCompensatedPositionOf: ""},
     "physics": {BoxCollider: "PHYSICS", ContactEvents: "PHYSICS", PhysicsCasts: "PHYSICS"},

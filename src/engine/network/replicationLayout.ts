@@ -5,6 +5,9 @@ import type {ComponentSchema, FieldSchema, ReplicatedFieldOptions} from "../scen
 import {LocalPosition} from "../translation/localPosition";
 import {fnv1a32} from "./fnv1a32";
 import {isInputCommandSchema} from "./inputCommand";
+import {isPrivateSchema} from "./privateComponent";
+import {privateComponentsOf, privateLayoutText} from "./privateLayout";
+import type {PrivateComponentLayout} from "./privateLayout";
 import {fieldLayoutOf, NO_QUANTIZE_STEP, replicatedFieldOf} from "./replicatedFieldLayout";
 import type {ReplicatedField, ReplicatedFieldLayout} from "./replicatedFieldLayout";
 
@@ -18,6 +21,8 @@ export interface ReplicatedComponentLayout {
 }
 
 const COMPONENT_SEPARATOR = "|";
+const PRIVATE_SEPARATOR = "|private|";
+const NO_SCHEMAS: readonly ComponentSchema[] = [];
 const FIELD_SEPARATOR = ";";
 const ENUM_MEMBER_SEPARATOR = ",";
 const POSITION_FIELD_KEY = "xyz";
@@ -103,9 +108,11 @@ export class ReplicationLayout {
     public readonly positionQuantizeStep: number;
     public readonly canonicalText: string;
     public readonly hash: number;
+    public readonly privateComponents: readonly PrivateComponentLayout[];
     private readonly byTypeId = new Map<number, ReplicatedComponentLayout>();
 
-    public constructor(schemas: readonly ComponentSchema[], positionQuantizeStep: number = NO_QUANTIZE_STEP) {
+    public constructor(schemas: readonly ComponentSchema[], positionQuantizeStep: number = NO_QUANTIZE_STEP, privateSchemas: readonly ComponentSchema[] = NO_SCHEMAS) {
+        this.privateComponents = privateComponentsOf(privateSchemas);
         this.positionQuantizeStep = requirePositionQuantizeStep(positionQuantizeStep);
         const replicated = schemas.filter(hasReplicatedFields).sort(compareSchemaNames).map(schema => replicatedSchemaOf(schema, positionQuantizeStep));
         this.components = componentLayoutsOf(replicated);
@@ -115,7 +122,8 @@ export class ReplicationLayout {
             slotCount += component.slotCount;
         }
         this.slotCount = slotCount;
-        this.canonicalText = replicated.map(canonicalComponentText).join(COMPONENT_SEPARATOR);
+        const sharedText = replicated.map(canonicalComponentText).join(COMPONENT_SEPARATOR);
+        this.canonicalText = this.privateComponents.length === 0 ? sharedText : `${sharedText}${PRIVATE_SEPARATOR}${privateLayoutText(this.privateComponents)}`;
         this.hash = fnv1a32(new TextEncoder().encode(this.canonicalText));
     }
 
@@ -129,11 +137,12 @@ export class ReplicationLayout {
 }
 
 function isSnapshotSchema(schema: ComponentSchema): boolean {
-    return !isInputCommandSchema(schema);
+    return !isInputCommandSchema(schema) && !isPrivateSchema(schema);
 }
 
 export function replicationLayoutOf(registry: ComponentSchemaRegistry | undefined, positionQuantizeStep: number = NO_QUANTIZE_STEP): ReplicationLayout {
-    return new ReplicationLayout(registry?.schemas.filter(isSnapshotSchema) ?? [], positionQuantizeStep);
+    const schemas = registry?.schemas ?? NO_SCHEMAS;
+    return new ReplicationLayout(schemas.filter(isSnapshotSchema), positionQuantizeStep, schemas.filter(isPrivateSchema));
 }
 
 export class ReplicationLayoutCache {

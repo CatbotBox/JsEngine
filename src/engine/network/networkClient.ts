@@ -100,6 +100,7 @@ export class NetworkClient extends Resource {
     private inputLayout: InputCommandLayout = this.inputLayouts.layoutFor(NO_REGISTRY, NO_INPUT_MAP);
     private readonly snapshots: Uint8Array[] = [];
     private readonly snapshotMessages: SnapshotMessage[] = [];
+    private readonly privateState: Uint8Array[] = [];
     private readonly tilePieces: Uint8Array[] = [];
     private retiredSentBytes = NO_BYTES;
     private retiredReceivedBytes = NO_BYTES;
@@ -155,6 +156,10 @@ export class NetworkClient extends Resource {
 
     public get receivedSnapshotMessages(): readonly SnapshotMessage[] {
         return this.snapshotMessages;
+    }
+
+    public get receivedPrivateState(): readonly Uint8Array[] {
+        return this.privateState;
     }
 
     public get receivedTilePieces(): readonly Uint8Array[] {
@@ -243,6 +248,7 @@ export class NetworkClient extends Resource {
     ): void {
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.privateState.length = 0;
         this.tilePieces.length = 0;
         this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
         this.inputLayout = this.inputLayouts.layoutFor(registry, inputMap);
@@ -375,6 +381,10 @@ export class NetworkClient extends Resource {
             case NetworkMessageKind.MoveCode:
                 this.identity?.moveCodeReceived(message.code, message.validMs);
                 return true;
+            case NetworkMessageKind.PrivateState:
+                if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received PrivateState while ${this._state}`);
+                this.privateState.push(message.payload);
+                return true;
             case NetworkMessageKind.KindMessage:
                 return this.receivedKind(link, message);
             case NetworkMessageKind.PlayerProof:
@@ -446,6 +456,7 @@ export class NetworkClient extends Resource {
         this.restartAtMs = undefined;
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.privateState.length = 0;
         this.tilePieces.length = 0;
     }
 }

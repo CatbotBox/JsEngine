@@ -62,7 +62,7 @@ describe("InputCommandLayout", () => {
     test("input-command components leave the snapshot layout and form the input command layout after ActionInput", () => {
         const registry = registryWith(withSteer, withWave, withHealth);
         expect(registry.schemas.filter(isInputCommandSchema).map(schema => schema.name)).toEqual(["Steer", "Wave"]);
-        expect(replicationLayoutOf(registry).components.map(component => component.schema.name)).toEqual(["GhostOwner", "GhostTeleport", "Health", "LocalPosition", "LocalRotation", "LocalScale"]);
+        expect(replicationLayoutOf(registry).components.map(component => component.schema.name)).toEqual(["GhostOwner", "GhostTeleport", "Health", "LocalPosition", "LocalRotation", "LocalScale", "ShownItem", "ShownWornItems"]);
         const layout = inputCommandLayoutOf(registry, inputMapOf(ACTIONS));
         expect(layout.components.map(component => component.schema.name)).toEqual(["Steer", "Wave"]);
         expect(layout.commandKindCount).toBe(FIRST_COMPONENT_COMMAND_INDEX + 2);

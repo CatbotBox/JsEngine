@@ -1,6 +1,6 @@
 export {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 
-export const NETWORK_PROTOCOL_VERSION = 10;
+export const NETWORK_PROTOCOL_VERSION = 11;
 export const UNKNOWN_REPLICATION_HASH = 0;
 export const UNKNOWN_INPUT_COMMAND_HASH = 0;
 export const NO_REPORTED_INPUT_TICK = 0;
@@ -21,6 +21,7 @@ export const NetworkMessageKind = {
     MoveCode: 12,
     KindMessage: 13,
     RestartNotice: 14,
+    PrivateState: 15,
     TilePieces: 20,
 } as const;
 
@@ -130,6 +131,11 @@ export interface KindMessage {
     readonly payload: Uint8Array;
 }
 
+export interface PrivateStateMessage {
+    readonly kind: typeof NetworkMessageKind.PrivateState;
+    readonly payload: Uint8Array;
+}
+
 export type PlayerMessage = PlayerChallengeMessage | PlayerProofMessage | LeaveMessage | MoveCodeRequestMessage | MoveCodeMessage;
 
-export type NetworkMessage = RestartNoticeMessage | HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage | PlayerMessage | KindMessage | TilePiecesMessage;
+export type NetworkMessage = RestartNoticeMessage | HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage | PlayerMessage | KindMessage | PrivateStateMessage | TilePiecesMessage;
