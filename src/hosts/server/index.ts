@@ -17,3 +17,5 @@ export {NodeWebSocketUpgrades, refuseWebSocketUpgrade} from "./nodeWebSocketUpgr
 export type {NodeWebSocketLimits} from "./nodeWebSocketUpgrades";
 export {BunWebSocketUpgrades} from "./bunWebSocketUpgrades";
 export type {BunUpgradingServer, BunWebSocketHandlers} from "./bunWebSocketUpgrades";
+export {saveAndStop, SAVED_WORLD_VARIABLE} from "./savedGameServer";
+export {SAVING_NEEDS_BUN, SqliteSavedWorldStore} from "./sqliteSavedWorldStore";
