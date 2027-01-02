@@ -18,6 +18,7 @@ import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/in
 import {buildAStep, CROSSING_PIPES, pipePlacesIn, pipeWorkIn} from "../support/underworksBuilder";
 import {BUILDER_JOB, gatherAStep, GATHERER_JOB, workerOf} from "../support/underworksGatherer";
 import {workSpotsOf} from "../support/underworksPlaces";
+import {sleep} from "../support/waiting";
 import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
 import type {Spot} from "../support/underworksWalk";
 
@@ -28,6 +29,8 @@ const ROUND_TRIP_150_MS: MemoryNetworkConditions = {oneWayLatencyMs: 75, jitterM
 const TERMINAL_SIZE = {columns: 80, rows: 24};
 const ANY_FREE_PORT = 0;
 const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
+const SAVE_TRY_MS = 100;
+const SAVE_TRIES = 25;
 const MOST_TICKS = 120 * TICKS_PER_SECOND;
 const LEAK_TICKS = 3 * TICKS_PER_SECOND;
 const CORRECTIONS_AT_MOST = 3;
@@ -143,6 +146,10 @@ async function main(): Promise<void> {
     const corrections = builder.world.resources.get(NetworkStats).mispredictionCount;
     expect(corrections <= CORRECTIONS_AT_MOST, `building at a round trip of 150 ms needed ${corrections} corrections`);
     const shapes = shapesIn(server.world);
+    for (let tries = 0; tries < SAVE_TRIES; tries++) {
+        await sleep(SAVE_TRY_MS);
+        await step(server.world);
+    }
     for (const {world} of players) world.stop();
     players.length = 0;
     server.world.stop();

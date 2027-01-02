@@ -2,6 +2,8 @@ import {EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
 import {TileMap} from "../../src/engine/tileMaps";
+import {UnderworksConfig} from "../../demo/underworks/generated/resources";
+import {HeapPlaces} from "../../demo/underworks/scripts/jobs/heapPlaces";
 import type {ScriptedInput} from "./demoFrameHashScripts";
 
 export interface Spot {
@@ -27,7 +29,9 @@ function openTilesOf(world: World): (column: number, row: number) => boolean {
 }
 
 export function wayBetween(world: World, from: Spot, to: Spot): readonly Spot[] {
-    const isOpen = openTilesOf(world), hasRoom = (column: number, row: number): boolean => CLEARANCE_TILES.every(([right, down]) => isOpen(column + right, row + down)), keyOf = (column: number, row: number): string => `${column},${row}`;
+    const isOpen = openTilesOf(world), heaps = world.resources.getOrCreate(HeapPlaces).all, {bodyRadiusUnits} = world.resources.get(UnderworksConfig).walk;
+    const isClearOfHeaps = (column: number, row: number): boolean => heaps.every(({x, y, coreUnits}) => Math.hypot((column + HALF) * TILE_UNITS - x, (row + HALF) * TILE_UNITS - y) > coreUnits + bodyRadiusUnits + AT_WAYPOINT_UNITS);
+    const hasRoom = (column: number, row: number): boolean => isClearOfHeaps(column, row) && CLEARANCE_TILES.every(([right, down]) => isOpen(column + right, row + down)), keyOf = (column: number, row: number): string => `${column},${row}`;
     const goal = [Math.floor(from.x / TILE_UNITS), Math.floor(from.y / TILE_UNITS)] as const, start = [Math.floor(to.x / TILE_UNITS), Math.floor(to.y / TILE_UNITS)] as const;
     const next = new Map<string, readonly [number, number] | undefined>([[keyOf(...start), undefined]]), waiting: (readonly [number, number])[] = [start];
     for (const tile of waiting) {

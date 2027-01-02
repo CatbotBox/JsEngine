@@ -97,8 +97,8 @@
           "V-o...",
           "..oooI"
         ],
-        "crateXUnits": -16,
-        "crateYUnits": 0,
+        "crateXUnits": -12,
+        "crateYUnits": -10,
         "bridge": {
           "leftUnits": 24,
           "topUnits": -16,

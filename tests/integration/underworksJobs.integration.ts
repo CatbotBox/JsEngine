@@ -18,6 +18,7 @@ import {Saying} from "../../demo/underworks/scripts/talk/talkComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
+import {sleep} from "../support/waiting";
 import {GATHERER, GATHERER_JOB, gatherAStep, workerOf} from "../support/underworksGatherer";
 import {workSpotsOf} from "../support/underworksPlaces";
 import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
@@ -31,6 +32,8 @@ const TERMINAL_SIZE = {columns: 80, rows: 24};
 const ANY_FREE_PORT = 0;
 const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
 const MOST_WALK_TICKS = 40 * TICKS_PER_SECOND;
+const SAVE_TRY_MS = 100;
+const MOST_SAVE_TRIES = 50;
 const WORK_TICKS = 45 * TICKS_PER_SECOND;
 const PERFECT_SHARE_AT_LEAST = 0.85;
 const CORRECTIONS_AT_MOST = 3;
@@ -145,8 +148,15 @@ async function main(): Promise<void> {
         expect(mispredictionCount <= CORRECTIONS_AT_MOST, `working needed ${mispredictionCount} corrections in ${WORK_TICKS / TICKS_PER_SECOND} seconds`);
     }
 
-    const kept = [...server.world.resources.get(SavedWorld).entries(SAVED_DIGGERS)].map(([, {work}]) => work);
-    expect([calmWorker, eagerWorker].every(({gathered}) => kept.some(work => work.job === GATHERER && work.scrap === gathered.scrap && work.pipePieces === gathered.pipePieces)), "the job and what was gathered are kept for the next visit");
+    const isKept = (): boolean => {
+        const kept = [...server.world.resources.get(SavedWorld).entries(SAVED_DIGGERS)].map(([, {work}]) => work);
+        return [calmWorker, eagerWorker].every(({gathered}) => kept.some(work => work.job === GATHERER && work.scrap === gathered.scrap && work.pipePieces === gathered.pipePieces));
+    };
+    for (let tries = 0; tries < MOST_SAVE_TRIES && !isKept(); tries++) {
+        await sleep(SAVE_TRY_MS);
+        await run(server.world, 1);
+    }
+    expect(isKept(), "the job and what was gathered are kept for the next visit");
 
     const cheats = new EntityQuery(eager.world, [Gathered]);
     cheats.stream({write: {gathered: Gathered}}).forEach(({gathered}) => {
