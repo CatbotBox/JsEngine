@@ -180,7 +180,7 @@ async function hostileZip(sites: RecordedSites, exampleFolder: string): Promise<
     return await projectZipOf("from-a-stranger", [...files, {path: "scripts/hostile.ts", bytes: hostile, modifiedMs: 0}]);
 }
 
-async function importedStranger({browser, editor, sites, workFolder}: KeptProjectsPlace, exampleFolder: string): Promise<LibraryProject> {
+async function importedStranger({browser, editor, sites, workFolder, picture}: KeptProjectsPlace, exampleFolder: string): Promise<LibraryProject> {
     const zip = join(workFolder, "stranger.zip");
     writeFileSync(zip, await hostileZip(sites, exampleFolder));
     await editor.start();
@@ -188,7 +188,10 @@ async function importedStranger({browser, editor, sites, workFolder}: KeptProjec
     await browser.answerFileQuestions(zip);
     browser.consoleLines.splice(0);
     await editor.clickImport();
-    await editor.until(async () => (await editor.projects()).length > before.size);
+    if (!await editor.until(async () => (await editor.projects()).length > before.size)) {
+        await picture(browser, "nothing-imported");
+        throw new Error("the stranger's zip was not imported");
+    }
     await sleep(DIALOG_MS);
     return (await editor.projects()).find(({id}) => !before.has(id))!;
 }

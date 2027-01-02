@@ -14,7 +14,6 @@ const KEPT_PROJECTS = `(async () => {
         };
     });
 })()`;
-const PROJECTS_IN_VIEW = 5;
 const SETTLE_MS = 400;
 const STILL_PICTURES = 3;
 const PICTURE_INTERVAL_MS = 120;
@@ -28,7 +27,7 @@ export const PLAY_BUTTON = {x: 737, y: 41};
 export const STOP_BUTTON = {x: 706, y: 41};
 export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete";
 const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
-const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, IMPORT_X = 600;
+const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 272, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, MOST_LIST_HEIGHT = 288.5, IMPORT_X = 600;
 const HIERARCHY_X = 50, FIRST_HIERARCHY_ROW_Y = 171, HIERARCHY_ROW_HEIGHT = 20.9;
 const NO_WARNING_HEIGHT = 0;
 export const NO_GAMES_WARNING_HEIGHT = 90;
@@ -119,16 +118,16 @@ export class EditorPage {
     }
 
     public async clickImport(): Promise<void> {
-        await this.browser.click(IMPORT_X, await this.startScreenTop() + this.warningHeight + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT);
+        await this.browser.click(IMPORT_X, await this.startScreenTop() + this.warningHeight + FIRST_PROJECT_Y + await this.listHeight());
     }
 
-    private async shownProjects(): Promise<number> {
-        return Math.min((await this.projects()).length, PROJECTS_IN_VIEW);
+    private async listHeight(): Promise<number> {
+        return Math.min((await this.projects()).length * PROJECT_ROW_HEIGHT, MOST_LIST_HEIGHT);
     }
 
     private async startScreenTop(): Promise<number> {
-        const {projects, storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT;
-        return (VIEW_HEIGHT - rest - this.warningHeight - Math.min(projects.length, PROJECTS_IN_VIEW) * PROJECT_ROW_HEIGHT) / 2;
+        const {storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT;
+        return (VIEW_HEIGHT - rest - this.warningHeight - await this.listHeight()) / 2;
     }
 
     public async chooseToLook(): Promise<void> {
