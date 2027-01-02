@@ -11,6 +11,7 @@ import {nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {REPO_ROOT} from "../../../src/toolchain/repoPaths";
 import {startProject} from "../../../demo/underworks/generated/game";
+import {UnderworksConfig} from "../../../demo/underworks/generated/resources";
 import {Digger} from "../../../demo/underworks/scripts/diggers/diggerComponents";
 import type {LoadGame} from "../../networkLoad/loadGame";
 import {LoadPlace, playerSpotSeed} from "../../networkLoad/loadScenario";
@@ -99,7 +100,7 @@ export const UNDERWORKS_GAME: LoadGame = {
         const world = new App({platform: nodePlatform()}).createWorld();
         await startServerWorld(world);
         world.step();
-        const cave = caveMapOf(world), registry = replicationRegistryOf(world);
+        const cave = caveMapOf(world), {unitsPerSecond} = world.resources.get(UnderworksConfig).walk, registry = replicationRegistryOf(world);
         if (registry === undefined) throw new Error("Underworks started without its component schemas");
         return {
             registry,
@@ -108,7 +109,7 @@ export const UNDERWORKS_GAME: LoadGame = {
             positionStepUnits: positionQuantizeStepOf(world.resources.get(NetworkSettings)),
             walksBySight: WALKS_BY_SIGHT,
             viewedMapOrNone: {pieceUnits: cave.tileUnits * PIECE_TILES, halfViewWidthUnits: HALF_VIEW_WIDTH_UNITS, halfViewHeightUnits: HALF_VIEW_HEIGHT_UNITS},
-            walkerFor: (_, random) => new CaveWalker(cave, random),
+            walkerFor: (_, random) => new CaveWalker(cave, random, unitsPerSecond),
         };
     },
 };

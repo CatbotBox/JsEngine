@@ -170,7 +170,7 @@ export class Bot {
         const {ownSpot} = this.seen, {viewedMapOrNone} = rules.game;
         if (ownSpot !== undefined && viewedMapOrNone !== undefined) this.tiles.look(ownSpot, viewedMapOrNone);
         if (ownGhostId !== undefined) {
-            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND, this.seen.ownSpot));
+            this.steer(this.walker!.step(rules.tickMs / MS_PER_SECOND, ownSpot, Math.max(0, commands.predictedTick - clock.newestServerTick)));
             if (commands.isSendDue) this.send(ownGhostId, commands.predictedTick);
         }
         commands.advance(clock.newestServerTick, this.link.roundTripMs, rules.tickMs);

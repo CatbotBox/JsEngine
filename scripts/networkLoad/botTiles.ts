@@ -13,6 +13,8 @@ export class BotTiles {
     public views = NO_COUNT;
     public viewsWithHoles = NO_COUNT;
     public bytes = NO_COUNT;
+    public walkedUnits = NO_COUNT;
+    private _lastSpot: Spot | undefined;
     private readonly _held = new Set<string>();
     private readonly _reader = new TilePieceReader();
     private readonly _sink: TilePieceSink = {
@@ -23,7 +25,7 @@ export class BotTiles {
     };
 
     public clearCounts(): void {
-        this.views = this.viewsWithHoles = this.bytes = NO_COUNT;
+        this.views = this.viewsWithHoles = this.bytes = this.walkedUnits = NO_COUNT;
     }
 
     public receive(body: Uint8Array): void {
@@ -33,6 +35,8 @@ export class BotTiles {
 
     public look({x, y}: Spot, {pieceUnits, halfViewWidthUnits, halfViewHeightUnits}: ViewedMap): void {
         this.views++;
+        if (this._lastSpot !== undefined) this.walkedUnits += Math.hypot(x - this._lastSpot.x, y - this._lastSpot.y);
+        this._lastSpot = {x, y};
         for (let row = Math.floor((y - halfViewHeightUnits) / pieceUnits); row <= Math.floor((y + halfViewHeightUnits) / pieceUnits); row++) {
             for (let column = Math.floor((x - halfViewWidthUnits) / pieceUnits); column <= Math.floor((x + halfViewWidthUnits) / pieceUnits); column++) {
                 if (this._held.has(keyOf(column, row))) continue;

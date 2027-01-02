@@ -38,6 +38,7 @@ export interface LoadResult {
     readonly seenGhosts: number;
     readonly mapKbPerSecond: number;
     readonly holesPercent: number;
+    readonly walkedUnitsPerSecond: number;
     readonly deferredGhosts: number;
     readonly lost: readonly string[];
     readonly worstBotLatenessMs: number;
@@ -84,6 +85,7 @@ export function loadResultOf(scenario: LoadScenario, server: ServerReport, joins
         shownP95Ms: percentile(shown, P95),
         lateInputsPercent: server.inputs === 0 ? 0 : share(server.lateInputs, server.inputs),
         mapKbPerSecond: mean(bots.flatMap(report => report.mapBytesPerSecond)) / BYTES_PER_KB,
+        walkedUnitsPerSecond: mean(bots.flatMap(report => report.walkedUnitsPerSecond)),
         holesPercent: share(bots.reduce((sum, {viewsWithHoles}) => sum + viewsWithHoles, 0), Math.max(1, bots.reduce((sum, {views}) => sum + views, 0))),
         seenGhosts: mean(bots.flatMap(report => report.seenGhosts)),
         deferredGhosts: server.deferredGhosts,
@@ -108,6 +110,7 @@ const COLUMNS: readonly (readonly [title: string, text: (result: LoadResult) => 
     ["shown age p50 / p95 ms", ({shownP50Ms, shownP95Ms}) => `${shownP50Ms.toFixed()} / ${shownP95Ms.toFixed()}`],
     ["late inputs %", ({lateInputsPercent}) => lateInputsPercent.toFixed(ONE_DECIMAL)],
     ["map KB/s", ({mapKbPerSecond}) => mapKbPerSecond.toFixed(TWO_DECIMALS)],
+    ["walked units/s", ({walkedUnitsPerSecond}) => walkedUnitsPerSecond.toFixed(ONE_DECIMAL)],
     ["views with holes %", ({holesPercent}) => holesPercent.toFixed(TWO_DECIMALS)],
     ["things seen", ({seenGhosts}) => seenGhosts.toFixed()],
     ["trouble", ({troubles}) => troubles.join("; ")],

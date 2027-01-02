@@ -75,6 +75,7 @@ class LoadBots {
             cpuMs: processorMs() - this.processorFromMs,
             viewsWithHoles: this.timed.reduce((sum, {bot}) => sum + bot.tiles.viewsWithHoles, 0),
             views: this.timed.reduce((sum, {bot}) => sum + bot.tiles.views, 0),
+            walkedUnitsPerSecond: this.timed.map(({bot}) => bot.tiles.walkedUnits / seconds),
             mapBytesPerSecond: this.timed.map(({bot}) => bot.tiles.bytes / seconds),
         });
     }

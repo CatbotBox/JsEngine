@@ -68,6 +68,7 @@ export interface BotsReport {
     readonly viewsWithHoles: number;
     readonly views: number;
     readonly mapBytesPerSecond: readonly number[];
+    readonly walkedUnitsPerSecond: readonly number[];
 }
 
 export type LoadReport = ServerListening | ServerReport | BotsJoined | BotsReport;

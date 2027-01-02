@@ -21,7 +21,7 @@ export interface WalkActionNames {
 }
 
 export interface LoadWalker {
-    step(seconds: number, seenSpotOrNone: Spot | undefined): WalkDirection;
+    step(seconds: number, seenSpotOrNone: Spot | undefined, unansweredTicks: number): WalkDirection;
 }
 
 export interface ViewedMap {
