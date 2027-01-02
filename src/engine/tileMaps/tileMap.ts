@@ -127,6 +127,32 @@ export class TileMap extends Component {
         }
     }
 
+    public putPiece(pieceColumn: number, pieceRow: number, letters: readonly string[]): void {
+        this._version++;
+        this.forgetShape();
+        let piece = this.pieceIn(pieceColumn, pieceRow);
+        if (piece === undefined) this._pieces.set(cellOf(pieceColumn, pieceRow), piece = this._latest = new TilePiece(pieceColumn, pieceRow));
+        piece.replace(letters);
+        this.renewAround(pieceColumn, pieceRow);
+    }
+
+    public removePiece(pieceColumn: number, pieceRow: number): void {
+        if (!this._pieces.delete(cellOf(pieceColumn, pieceRow))) return;
+        this._latest = undefined;
+        this._replacedVersion = ++this._version;
+        this.forgetShape();
+        this.renewAround(pieceColumn, pieceRow);
+    }
+
+    private renewAround(pieceColumn: number, pieceRow: number): void {
+        for (let row = pieceRow - 1; row <= pieceRow + 1; row++) {
+            for (let column = pieceColumn - 1; column <= pieceColumn + 1; column++) {
+                const piece = this.pieceIn(column, row);
+                if (piece !== undefined) piece.version = this._version;
+            }
+        }
+    }
+
     private write(column: number, row: number, letter: string): void {
         const pieceColumn = pieceAlong(column), pieceRow = pieceAlong(row);
         let piece = this.pieceIn(pieceColumn, pieceRow);

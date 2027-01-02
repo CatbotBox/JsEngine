@@ -97,6 +97,7 @@ export class NetworkClient extends Resource {
     private inputLayout: InputCommandLayout = this.inputLayouts.layoutFor(NO_REGISTRY, NO_INPUT_MAP);
     private readonly snapshots: Uint8Array[] = [];
     private readonly snapshotMessages: SnapshotMessage[] = [];
+    private readonly tilePieces: Uint8Array[] = [];
     private retiredSentBytes = NO_BYTES;
     private retiredReceivedBytes = NO_BYTES;
 
@@ -147,6 +148,10 @@ export class NetworkClient extends Resource {
 
     public get receivedSnapshotMessages(): readonly SnapshotMessage[] {
         return this.snapshotMessages;
+    }
+
+    public get receivedTilePieces(): readonly Uint8Array[] {
+        return this.tilePieces;
     }
 
     public get roundTripMs(): number {
@@ -231,6 +236,7 @@ export class NetworkClient extends Resource {
     ): void {
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.tilePieces.length = 0;
         this.layout = this.layouts.layoutFor(registry, positionQuantizeStepOf(settings));
         this.inputLayout = this.inputLayouts.layoutFor(registry, inputMap);
         if (this.disconnectRequested) {
@@ -343,6 +349,10 @@ export class NetworkClient extends Resource {
                 this.snapshots.push(message.payload);
                 this.snapshotMessages.push(message);
                 return true;
+            case NetworkMessageKind.TilePieces:
+                if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received TilePieces while ${this._state}`);
+                this.tilePieces.push(message.payload);
+                return true;
             case NetworkMessageKind.GameMessage:
                 this.gameMessages!.received(message.payload);
                 return true;
@@ -425,5 +435,6 @@ export class NetworkClient extends Resource {
         this.link = undefined;
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
+        this.tilePieces.length = 0;
     }
 }

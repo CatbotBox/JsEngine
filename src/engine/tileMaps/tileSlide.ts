@@ -1,4 +1,5 @@
 import type {TileMap} from "./tileMap";
+import {pieceAlong} from "./tilePiece";
 
 const HALF = 0.5;
 const NO_DISTANCE = 0;
@@ -7,16 +8,23 @@ const MOST_PUSHES_PER_STEP = 4;
 const NO_TILE_SIDE = 0;
 const TOUCHING_UNITS = 1e-9;
 
+export interface TileKnowledge {
+    isKnown(pieceColumn: number, pieceRow: number): boolean;
+}
+
+export const EVERY_TILE_KNOWN = undefined;
+
 export class TileSlide {
     public x = NO_DISTANCE;
     public y = NO_DISTANCE;
     private _map!: TileMap;
+    private _knowledge: TileKnowledge | undefined = EVERY_TILE_KNOWN;
     private _radius = NO_DISTANCE;
     private _pushX = NO_DISTANCE;
     private _pushY = NO_DISTANCE;
     private _deepest = NO_DISTANCE;
 
-    public move(map: TileMap, fromX: number, fromY: number, alongX: number, alongY: number, radiusUnits: number): this {
+    public move(map: TileMap, fromX: number, fromY: number, alongX: number, alongY: number, radiusUnits: number, knowledgeOrNoneForAll: TileKnowledge | undefined = EVERY_TILE_KNOWN): this {
         this.x = fromX;
         this.y = fromY;
         const tileWidth = map.tileSet?.tileWidthUnits ?? NO_TILE_SIDE, tileHeight = map.tileSet?.tileHeightUnits ?? NO_TILE_SIDE;
@@ -26,6 +34,7 @@ export class TileSlide {
             return this;
         }
         this._map = map;
+        this._knowledge = knowledgeOrNoneForAll;
         this._radius = radiusUnits;
         const longestStep = HALF * Math.min(tileWidth, tileHeight, radiusUnits), steps = Math.max(ONE_STEP, Math.ceil(Math.hypot(alongX, alongY) / longestStep));
         for (let step = 0; step < steps; step++) {
@@ -40,9 +49,10 @@ export class TileSlide {
         return this;
     }
 
-    public isFree(map: TileMap, x: number, y: number, radiusUnits: number): boolean {
+    public isFree(map: TileMap, x: number, y: number, radiusUnits: number, knowledgeOrNoneForAll: TileKnowledge | undefined = EVERY_TILE_KNOWN): boolean {
         if (map.tileSet === undefined) return true;
         this._map = map;
+        this._knowledge = knowledgeOrNoneForAll;
         this._radius = radiusUnits;
         this.x = x;
         this.y = y;
@@ -73,7 +83,7 @@ export class TileSlide {
     }
 
     private isSolid(column: number, row: number): boolean {
-        return this._map.tileIn(column, row)?.solid === true;
+        return this._knowledge?.isKnown(pieceAlong(column), pieceAlong(row)) === false || this._map.tileIn(column, row)?.solid === true;
     }
 
     private measure(x: number, y: number, column: number, row: number, tileWidth: number, tileHeight: number): void {

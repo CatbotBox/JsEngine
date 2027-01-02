@@ -15,6 +15,7 @@ The **Data Assets** panel then shows its tiles. Each has a `letter`, and these v
 | `name` | what your code calls the tile |
 | `solid` | bodies can't pass, when the map also has a `TileCollider` |
 | `walkCost` | how much slower it is to cross, for entities that find their own way |
+| `clearsTo` | the `name` of the tile it becomes when somebody clears it away; your code decides who may, and empty means it stays |
 | `frames`, `frameMs` | how many pictures of the sheet it plays one after the other, and how long each stays |
 | `edges` | 16 pictures follow each other on the sheet, and the map picks one by which neighbours are the same tile |
 
@@ -98,3 +99,51 @@ const {x, y} = slide.move(map, position.x, position.y, alongX, alongY, radiusUni
 Entities that find their own way can also walk over the empty ground around the tiles, up to 16 tiles and more from the outermost one.
 Put a wall of solid tiles around a level that nobody should leave. A path grid covers the whole area between the outermost tiles, so
 keep maps with paths together: above about 16 million cells of the grid nothing finds a way, and the Console says so.
+
+## Play on one map over the network
+
+Give the entity of the map the component `NetworkTileMap`. The server then owns the map, and every player gets only the part around
+their own character:
+
+```json
+"NetworkTileMap": {"mapId": 0, "radiusUnits": 96, "bytesPerSnapshot": 2000}
+```
+
+| Value | What it says |
+| --- | --- |
+| `mapId` | tells several maps in one scene apart |
+| `radiusUnits` | how far from the player's `NetworkViewpoint` the map is sent |
+| `bytesPerSnapshot` | how much of the map one player gets at most with each snapshot, nearest first |
+
+The map travels in pieces of 16 by 16 tiles. Afterwards a player gets only what changes, and pieces far behind them are forgotten.
+Choose a radius well beyond the edge of the screen, so that nobody sees a piece arrive.
+
+You still paint the map in the editor. A web build leaves its tiles out of the scene, so nobody can read the whole map from the files of
+your game. A page that isn't connected therefore has no map.
+
+Change tiles in a system of the `PredictedSimulationGroup`, which runs on the server and for the player who acts:
+
+```ts
+import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
+
+const known = tilesKnownTo(this.world, map, owner.connectionId);
+const {x, y} = slide.move(map, position.x, position.y, alongX, alongY, radiusUnits, known);
+if (clears && kind.clearsTo !== CANNOT_BE_CLEARED) putTile(this.world, map, column, row, kind.clearsTo);
+```
+
+- `tilesKnownTo` says which pieces this player has. Pass it to `TileSlide`, and nobody walks into a piece they haven't got, neither on
+  their own screen nor on the server.
+- `putTile` changes the tile at once for the player who acts. If the server doesn't do the same, the old tile comes back, and
+  `refusedTilesIn(world)` names it for one tick, for example to fade it in.
+
+Check the reach and the time between two changes in that system too. The server runs the same code and has the last word.
+
+## Save a map
+
+`TilePieceWatch` tells which pieces have changed since you last asked:
+
+```ts
+for (const {column, row, letters} of watch.takeChanged()) saved.set(TILES, `${column}/${row}`, letters.join(""));
+```
+
+Put a saved piece back with `map.putPiece(column, row, [...text])`.
