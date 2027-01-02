@@ -1,4 +1,6 @@
 const MS_PER_SECOND = 1000;
+const NO_REQUESTS = 0;
+const ONE_SOURCE = 1;
 
 export const MOST_REMEMBERED_CLIENTS = 2000;
 
@@ -29,6 +31,23 @@ export class LimitedRequests {
         this.totalOrNone = this.withOneMore(this.totalOrNone, nowMs);
         if (clientOrNone !== undefined) this.remember(clientOrNone, this.withOneMore(count, nowMs));
         return undefined;
+    }
+
+    public secondsToWaitOrCountFairly(clientOrNone: string | undefined): number | undefined {
+        const nowMs = this.now();
+        this.forgetEnded(nowMs);
+        const count = clientOrNone === undefined ? undefined : this.countByClient.get(clientOrNone);
+        const perClientWaitMs = this.waitMs(count, this.allowance.perClient, nowMs);
+        if (perClientWaitMs > 0) return Math.ceil(perClientWaitMs / MS_PER_SECOND);
+        const totalWaitMs = this.waitMs(this.totalOrNone, this.allowance.total, nowMs);
+        if (totalWaitMs > 0 && (count?.requests ?? NO_REQUESTS) >= this.fairShareOfTotal()) return Math.ceil(totalWaitMs / MS_PER_SECOND);
+        this.totalOrNone = this.withOneMore(this.totalOrNone, nowMs);
+        if (clientOrNone !== undefined) this.remember(clientOrNone, this.withOneMore(count, nowMs));
+        return undefined;
+    }
+
+    private fairShareOfTotal(): number {
+        return Math.ceil(this.allowance.total / Math.max(ONE_SOURCE, this.countByClient.size));
     }
 
     private waitMs(count: RequestCount | undefined, allowed: number, nowMs: number): number {

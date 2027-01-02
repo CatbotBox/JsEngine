@@ -238,7 +238,28 @@ describe("the same key twice", () => {
             await new Promise(resolve => setTimeout(resolve, 10));
         }
         expect(both.map(({client}) => client.state).sort()).toEqual([NetworkClientState.Connected, NetworkClientState.Disconnected]);
-        expect(rig.keys.records.size).toBe(1);
+        expect(connectionsOf(rig).length).toBe(1);
+    });
+});
+
+describe("a crowd of new players", () => {
+    test("is not kept on the server, and a newcomer from elsewhere still joins when a flood has filled the total", async () => {
+        const rig = new PlayerRig(settings => {
+            settings.rejoinSeconds = 0;
+            settings.newPlayersEachAddress = 1000;
+            settings.newPlayersInTotal = 3;
+        });
+        for (let i = 0; i < 3; i++) {
+            const flood = await joined(rig, {address: HOME});
+            flood.client.disconnect();
+            await rig.run(3);
+        }
+        expect(rig.keys.records.size).toBe(0);
+        const elsewhere = await joined(rig, {address: ELSEWHERE});
+        expect(elsewhere.client.state).toBe(NetworkClientState.Connected);
+        const crowded = await rig.player({address: HOME});
+        await rig.run(JOIN_TICKS);
+        expect(crowded.client.rejectReason).toBe(NetworkRejectReason.TooManyNewPlayers);
     });
 });
 
