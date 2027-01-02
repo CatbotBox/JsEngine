@@ -34,6 +34,11 @@ const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
     "demo/shopkeeper": ONE_PLAYER,
     "demo/swarm": withDevicePixels(CO_OP),
     "demo/tanks": CO_OP,
+    "demo/underworks": {
+        page: ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE"],
+        worker: ["installDefaultUiFontText", "installNetworkClient", "installPageHostCommands"],
+        terminal: ["installNetworkClient"],
+    },
     "demo/widgets": {page: ["KEEP_SCREEN_ON_PAGE_FEATURE", "webAudioPageFeature"], worker: ["installDefaultUiFontText", "installPageHostCommands"], terminal: []},
     "src/editor/app": {
         page: ["GAMEPAD_PAGE_FEATURE", "HOST_FILES_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "gpuCanvasDisplayAtDevicePixels", "webAudioPageFeature"],

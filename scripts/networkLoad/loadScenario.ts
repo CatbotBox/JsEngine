@@ -1,3 +1,5 @@
+import type {LoadGameName} from "./loadGame";
+
 export const LoadPlace = {
     Spread: "spread",
     Together: "together",
@@ -6,6 +8,7 @@ export const LoadPlace = {
 export type LoadPlace = typeof LoadPlace[keyof typeof LoadPlace];
 
 export interface LoadScenario {
+    readonly game: LoadGameName;
     readonly players: number;
     readonly place: LoadPlace;
     readonly things: number;

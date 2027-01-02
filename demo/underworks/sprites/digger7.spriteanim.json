@@ -1,0 +1,91 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/digger7.png",
+    "frameWidth": 26,
+    "frameHeight": 32
+  },
+  "clips": [
+    {
+      "name": "idleDown",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleUp",
+      "frames": [
+        2,
+        3
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleRight",
+      "frames": [
+        4,
+        5
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleLeft",
+      "frames": [
+        6,
+        7
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkDown",
+      "frames": [
+        8,
+        1,
+        9,
+        1
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkUp",
+      "frames": [
+        10,
+        3,
+        11,
+        3
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkRight",
+      "frames": [
+        12,
+        5,
+        13,
+        5
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkLeft",
+      "frames": [
+        14,
+        7,
+        15,
+        7
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    }
+  ]
+}

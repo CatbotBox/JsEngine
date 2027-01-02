@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TouchControls",
+  "fields": {
+    "visibility": "Auto",
+    "leftStick": true,
+    "leftStickStyle": "Stick",
+    "rightStick": false,
+    "leftStickLabel": "WALK",
+    "rightStickLabel": "",
+    "buttons": [],
+    "opacity": 0.9,
+    "gyroMode": "Off",
+    "gyroFullTiltDegrees": 25,
+    "gyroDeadzoneDegrees": 3,
+    "gyroXDirection": "Normal",
+    "gyroYDirection": "Normal",
+    "placement": "Overlay",
+    "reservedCssPx": 0
+  }
+}

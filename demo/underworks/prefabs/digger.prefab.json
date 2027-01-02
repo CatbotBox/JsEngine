@@ -1,0 +1,71 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "digger",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/digger1.spriteanim.json"
+          },
+          "clip": "idleDown",
+          "speed": 1,
+          "playing": true
+        },
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": false
+        },
+        "GhostOwner": {
+          "connectionId": 0
+        },
+        "ActionInput": {},
+        "Digger": {},
+        "DiggerPose": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "nameTag",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -3.1,
+            -1
+          ]
+        },
+        "LocalToWorld": {},
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "NameTag": {}
+      }
+    }
+  ]
+}

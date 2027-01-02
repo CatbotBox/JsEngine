@@ -16,3 +16,4 @@ export {connectedTiles, tilesInRectangle, tilesOnLine} from "./tileSpans";
 export type {ConnectedTiles, TilePlace, TileSpan} from "./tileSpans";
 export {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "./tileSchemas";
 export {TileKind, TileNumber, TileSet} from "./tileSet";
+export {TileSlide} from "./tileSlide";

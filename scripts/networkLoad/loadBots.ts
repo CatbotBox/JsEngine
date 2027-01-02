@@ -1,10 +1,10 @@
 import {WebSocketClientTransport} from "../../src/engine/network";
 import {MS_PER_SECOND, Random} from "../../src/engine/math";
 import {Bot, BotAttention, BotRules} from "./bot";
+import {loadGameOf} from "./loadGames";
 import {onRequest, tellParent} from "./loadMessages";
 import type {StartBots} from "./loadMessages";
 import {isWatcherAt} from "./loadScenario";
-import {loadRegistry, walkInputMap} from "./loadWorld";
 
 const TIMER_MS = 2;
 const JOIN_CHECK_MS = 100;
@@ -12,6 +12,7 @@ const LONGEST_JOIN_MS = 60_000;
 const MICROSECONDS_PER_MS = 1000;
 const LARGEST_SEED = 2 ** 31;
 const NO_BYTES = 0;
+const STOPPED_EXIT_CODE = 0;
 
 interface TimedBot {
     readonly bot: Bot;
@@ -29,16 +30,14 @@ class LoadBots {
     private readonly timed: TimedBot[] = [];
     private readonly transport = new WebSocketClientTransport(WebSocket);
     private readonly random: Random;
-    private readonly rules: BotRules;
     private worstLatenessMs = 0;
     private measuredFromMs = 0;
     private processorFromMs = 0;
     private nextJoinMs = performance.now();
     private readonly startedAtMs = performance.now();
 
-    public constructor(private readonly request: StartBots) {
+    public constructor(private readonly request: StartBots, private readonly rules: BotRules) {
         this.random = new Random(request.seed);
-        this.rules = new BotRules(loadRegistry(), walkInputMap(), request.scenario);
         setInterval(() => this.run(), TIMER_MS);
         const waiting = setInterval(() => {
             if (!this.haveAllJoined() && performance.now() - this.startedAtMs < LONGEST_JOIN_MS + request.bots * request.joinIntervalMs) return;
@@ -103,8 +102,14 @@ class LoadBots {
 
 let loadBots: LoadBots | undefined;
 
+async function startBots(request: StartBots): Promise<void> {
+    const game = await loadGameOf(request.scenario.game);
+    loadBots = new LoadBots(request, new BotRules(await game.rules(request.scenario), request.scenario));
+}
+
 onRequest(request => {
-    if (request.kind === "startBots") loadBots = new LoadBots(request);
+    if (request.kind === "startBots") void startBots(request);
     if (request.kind === "measure") loadBots!.measure();
     if (request.kind === "report") loadBots!.report();
 });
+process.on("SIGTERM", () => process.exit(STOPPED_EXIT_CODE));

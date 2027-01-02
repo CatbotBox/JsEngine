@@ -7,12 +7,12 @@ import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
 import {FixedCalendarDate} from "../../src/engine/saveData";
 import {markEveryTipSeen} from "../../demo/marble/scripts/tips";
-import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, MARBLE_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
+import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, MARBLE_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, UNDERWORKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
 import {markSwarmTipsSeen} from "./swarm/progress";
 import {insertSaveData} from "./tanks/tanksSaves";
 
-export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets" | "marble";
+export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets" | "marble" | "underworks";
 export type OpenedDemo = HashedDemo | "shopkeeper";
 export type HashedBackend = "cells" | "pixels";
 
@@ -47,7 +47,7 @@ export type TextOverlay = (text: string) => string;
 
 const DEMO_3D_CONFIG_SITE_PATH = normalizePath(joinPath(DEMO_3D_PROJECT.directory, DEMO_3D_CONFIG_FILE));
 const SWARM_CONFIG_SITE_PATH = normalizePath(joinPath(SWARM_PROJECT.directory, SWARM_CONFIG_FILE));
-const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, tanks: TANKS_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT, marble: MARBLE_PROJECT};
+const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, tanks: TANKS_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT, marble: MARBLE_PROJECT, underworks: UNDERWORKS_PROJECT};
 
 function frameHashDemo3dConfigText(text: string): string {
     const document = JSON.parse(text) as Demo3dConfigDocumentJson;
@@ -111,6 +111,7 @@ export function demoFrameHashFiles(demo: OpenedDemo, files: FileSource): FileSou
         case "widgets":
         case "marble":
         case "shopkeeper":
+        case "underworks":
             return files;
         case "3d":
             return new OverlaidFileSource(files, new Map([[DEMO_3D_CONFIG_SITE_PATH, frameHashDemo3dConfigText]]));
