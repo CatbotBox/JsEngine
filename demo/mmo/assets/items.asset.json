@@ -13,7 +13,11 @@
           "path": "sprites/scrapCount.png"
         },
         "mostInPlace": 40,
-        "weight": 0.2
+        "uses": 0,
+        "weight": 0.2,
+        "tags": [],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "pipePiece",
@@ -24,10 +28,13 @@
           "path": "sprites/pipeIcon.png"
         },
         "mostInPlace": 10,
+        "uses": 0,
         "weight": 1.5,
         "tags": [
           "pipe"
-        ]
+        ],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "plate",
@@ -38,7 +45,11 @@
           "path": "sprites/plate.png"
         },
         "mostInPlace": 20,
-        "weight": 1
+        "uses": 0,
+        "weight": 1,
+        "tags": [],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "roughPick",
@@ -48,13 +59,16 @@
         "picture": {
           "path": "sprites/pick.png"
         },
+        "mostInPlace": 1,
         "uses": 300,
         "weight": 3,
         "tags": [
           "hand",
           "pick",
           "basic"
-        ]
+        ],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "roughWrench",
@@ -64,13 +78,16 @@
         "picture": {
           "path": "sprites/wrench.png"
         },
+        "mostInPlace": 1,
         "uses": 300,
         "weight": 3,
         "tags": [
           "hand",
           "wrench",
           "basic"
-        ]
+        ],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "roughHammer",
@@ -80,13 +97,16 @@
         "picture": {
           "path": "sprites/hammer.png"
         },
+        "mostInPlace": 1,
         "uses": 300,
         "weight": 3,
         "tags": [
           "hand",
           "hammer",
           "basic"
-        ]
+        ],
+        "numbers": [],
+        "abilities": []
       },
       {
         "id": "steelPick",
@@ -96,6 +116,7 @@
         "picture": {
           "path": "sprites/steelPick.png"
         },
+        "mostInPlace": 1,
         "uses": 900,
         "weight": 3,
         "tags": [
@@ -107,7 +128,8 @@
             "name": "scrap",
             "value": 1
           }
-        ]
+        ],
+        "abilities": []
       },
       {
         "id": "steelWrench",
@@ -117,12 +139,14 @@
         "picture": {
           "path": "sprites/steelWrench.png"
         },
+        "mostInPlace": 1,
         "uses": 600,
         "weight": 3,
         "tags": [
           "hand",
           "wrench"
         ],
+        "numbers": [],
         "abilities": [
           "fitsPipes"
         ]
@@ -135,6 +159,7 @@
         "picture": {
           "path": "sprites/steelHammer.png"
         },
+        "mostInPlace": 1,
         "uses": 900,
         "weight": 3,
         "tags": [
@@ -146,7 +171,8 @@
             "name": "blow",
             "value": 5
           }
-        ]
+        ],
+        "abilities": []
       },
       {
         "id": "plateJacket",
@@ -156,6 +182,7 @@
         "picture": {
           "path": "sprites/jacket.png"
         },
+        "mostInPlace": 1,
         "uses": 1500,
         "weight": 3,
         "tags": [
@@ -166,7 +193,8 @@
             "name": "carries",
             "value": 30
           }
-        ]
+        ],
+        "abilities": []
       },
       {
         "id": "springBoots",
@@ -176,6 +204,7 @@
         "picture": {
           "path": "sprites/boots.png"
         },
+        "mostInPlace": 1,
         "uses": 1500,
         "weight": 2,
         "tags": [
@@ -186,8 +215,20 @@
             "name": "pace",
             "value": 15
           }
-        ]
+        ],
+        "abilities": []
       }
-    ]
+    ],
+    "texts": {
+      "notHere": "That isn't there any more.",
+      "notEnough": "You don't have {items}.",
+      "fewerThere": "There aren't that many there any more.",
+      "noRoom": "There is no room for {items}.",
+      "tooHeavy": "{items} would be too heavy.",
+      "doesNotFit": "{items} can't go in there.",
+      "notAllowed": "You can't use that.",
+      "cannotDrop": "You can't drop that here.",
+      "tooManyOpen": "You can't look into more at once."
+    }
   }
 }
