@@ -32,15 +32,6 @@ export type RowFromSpec<M, Sel> = {
 };
 
 const isCtor = (v: unknown): v is AnyCtor => typeof v === "function";
-export function toTokenSpec<S extends Record<string, TokenOrCtor>>(specOrCtors: S): TokensFrom<S> {
-  const out: any = {};
-  for (const k in specOrCtors) {
-    const v = specOrCtors[k];
-    out[k] = isCtor(v) ? ComponentType.of(v) : v;
-  }
-  return out as TokensFrom<S>;
-}
-
 export function toTokens(list: readonly TokenOrCtor[] = []): readonly AnyCT[] {
   return list.map(v => isCtor(v) ? ComponentType.of(v) : v);
 }

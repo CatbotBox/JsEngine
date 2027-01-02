@@ -13,18 +13,29 @@ export interface StreamedComponents {
 
 export interface ArchetypeColumns {
     readonly archetype: EntityArchetype<AnyCT>;
-    readonly complete: boolean;
     readonly read: readonly Store[];
     readonly write: readonly Store[];
     readonly optional: readonly (Store | undefined)[];
     readonly watched: readonly Store[];
 }
 
+export interface ArchetypeVisit {
+    readonly columns: ArchetypeColumns;
+    readonly visitEveryBlock: boolean;
+}
+
+export interface ArchetypeVisits {
+    readonly everyBlock: ArchetypeVisit;
+    readonly changedBlocks: ArchetypeVisit;
+}
+
+interface StreamedArchetype {
+    readonly archetype: EntityArchetype<AnyCT>;
+    readonly visitsOrNoneIfIncomplete: ArchetypeVisits | undefined;
+}
+
 const NO_COMPONENTS: CompMap = {};
 const NOTHING_IGNORED: readonly TokenOrCtor[] = [];
-const NO_STORES: readonly Store[] = [];
-const COMPLETE = true;
-const INCOMPLETE = false;
 
 class ComponentList {
     public readonly keys: readonly string[];
@@ -58,7 +69,7 @@ export class StreamColumns {
     private readonly writes: ComponentList;
     private readonly optionals: ComponentList;
     private readonly ignored: ReadonlySet<AnyCT>;
-    private readonly columns: ArchetypeColumns[] = [];
+    private readonly streamed: StreamedArchetype[] = [];
 
     public constructor(components: StreamedComponents, private readonly ignoredChanges: readonly TokenOrCtor[] = NOTHING_IGNORED) {
         this.reads = new ComponentList(components.read);
@@ -83,17 +94,25 @@ export class StreamColumns {
         return this.reads.lists(components.read) && this.writes.lists(components.write) && this.optionals.lists(components.optional) && sameTypes(this.ignoredChanges, ignoredChanges);
     }
 
-    public ofArchetype(archetype: EntityArchetype<AnyCT>, position: number): ArchetypeColumns {
-        const known = this.columns[position];
-        if (known !== undefined && known.archetype === archetype) return known;
-        return this.columns[position] = this.columnsIn(archetype);
+    public visitsOf(archetype: EntityArchetype<AnyCT>, position: number): ArchetypeVisits | undefined {
+        let streamed = this.streamed[position];
+        if (streamed === undefined || streamed.archetype !== archetype) {
+            this.streamed[position] = streamed = {archetype, visitsOrNoneIfIncomplete: this.visitsIn(archetype)};
+        }
+        return streamed.visitsOrNoneIfIncomplete;
     }
 
     public forgetArchetypeAt(position: number): void {
-        this.columns.splice(position, 1);
+        this.streamed.splice(position, 1);
     }
 
-    private columnsIn(archetype: EntityArchetype<AnyCT>): ArchetypeColumns {
+    private visitsIn(archetype: EntityArchetype<AnyCT>): ArchetypeVisits | undefined {
+        const columns = this.columnsIn(archetype);
+        if (columns === undefined) return undefined;
+        return {everyBlock: {columns, visitEveryBlock: true}, changedBlocks: {columns, visitEveryBlock: false}};
+    }
+
+    private columnsIn(archetype: EntityArchetype<AnyCT>): ArchetypeColumns | undefined {
         const read: Store[] = [], write: Store[] = [], watched: Store[] = [];
         const collect = (tokens: readonly AnyCT[], stores: Store[]): boolean => tokens.every(token => {
             const store = archetype.getColumn(token);
@@ -102,14 +121,12 @@ export class StreamColumns {
             if (!this.ignored.has(token)) watched.push(store);
             return true;
         });
-        if (!collect(this.reads.tokens, read) || !collect(this.writes.tokens, write)) {
-            return {archetype, complete: INCOMPLETE, read: NO_STORES, write: NO_STORES, optional: NO_STORES, watched: NO_STORES};
-        }
+        if (!collect(this.reads.tokens, read) || !collect(this.writes.tokens, write)) return undefined;
         const optional = this.optionals.tokens.map(token => {
             const store = archetype.getColumn(token);
             if (store !== undefined && !this.ignored.has(token)) watched.push(store);
             return store;
         });
-        return {archetype, complete: COMPLETE, read, write, optional, watched};
+        return {archetype, read, write, optional, watched};
     }
 }
