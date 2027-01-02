@@ -20,6 +20,7 @@ function changedBy(counts: Map<string, number>, key: string, change: number): vo
 export class ItemTally {
     private readonly countByGood = new Map<string, number>();
     private readonly countById = new Map<string, number>();
+    private readonly twice = new Set<string>();
 
     public get goods(): Iterable<string> {
         return this.countByGood.keys();
@@ -30,22 +31,21 @@ export class ItemTally {
     }
 
     public get idsFoundTwice(): readonly string[] {
-        return [...this.countById].filter(([, count]) => count > ONE).map(([id]) => id);
+        return [...this.twice];
     }
 
     public addAll(stacks: readonly CountedStack[], sign: number): void {
         for (const stack of stacks) {
             if (stack.count === NONE) continue;
             changedBy(this.countByGood, goodOf(stack), stack.count * sign);
-            if (stack.id !== NO_ITEM_ID) changedBy(this.countById, stack.id, sign);
+            if (stack.id === NO_ITEM_ID) continue;
+            changedBy(this.countById, stack.id, sign);
+            if ((this.countById.get(stack.id) ?? NONE) > ONE) this.twice.add(stack.id);
+            else this.twice.delete(stack.id);
         }
     }
 
-    public withStacksOf(lists: Iterable<readonly CountedStack[]>): ItemTally {
-        const sum = new ItemTally();
-        for (const [good, count] of this.countByGood) sum.countByGood.set(good, count);
-        for (const [id, count] of this.countById) sum.countById.set(id, count);
-        for (const stacks of lists) sum.addAll(stacks, ONE);
-        return sum;
+    public idsAlsoIn(other: ItemTally): readonly string[] {
+        return [...this.countById.keys()].filter(id => other.countById.has(id));
     }
 }

@@ -263,15 +263,16 @@ export class Items extends Resource {
     }
 
     public differences(): readonly ItemDifference[] {
-        const found = this.allItems();
-        return [...new Set([...this.counts.keys(), ...found.goods])].flatMap(good => {
-            const {made, used} = this.counts.get(good) ?? {made: NONE, used: NONE}, mark = good.lastIndexOf(TIER_MARK), expected = made - used, count = found.of(good);
+        const open = this.tallyOfOpen();
+        return [...new Set([...this.counts.keys(), ...this.closed.goods, ...open.goods])].flatMap(good => {
+            const {made, used} = this.counts.get(good) ?? {made: NONE, used: NONE}, mark = good.lastIndexOf(TIER_MARK), expected = made - used, count = this.closed.of(good) + open.of(good);
             return expected === count ? [] : [{kind: good.slice(NONE, mark), tier: Number(good.slice(mark + ONE)), expected, found: count}];
         });
     }
 
     public copiedIds(): readonly string[] {
-        return this.allItems().idsFoundTwice;
+        const open = this.tallyOfOpen();
+        return [...new Set([...this.closed.idsFoundTwice, ...open.idsFoundTwice, ...open.idsAlsoIn(this.closed)])];
     }
 
     public changedFromOutside(): readonly string[] {
@@ -294,8 +295,10 @@ export class Items extends Resource {
         }
     }
 
-    private allItems(): ItemTally {
-        return this.closed.withStacksOf([...this.openByKey.values()].map(({container}) => container.places));
+    private tallyOfOpen(): ItemTally {
+        const open = new ItemTally();
+        for (const {container} of this.openByKey.values()) open.addAll(container.places, ADDED);
+        return open;
     }
 
     private countsOf(good: string): KeptCounts {

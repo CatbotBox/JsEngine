@@ -3,11 +3,13 @@ import type {SystemCtor, World} from "../../src/engine/core";
 import {inputMapOf, Key, resolveInputActions} from "../../src/engine/input";
 import type {InputMap, ResolvedInputActions} from "../../src/engine/input";
 import {MS_PER_SECOND} from "../../src/engine/math";
+import {ITEM_SYSTEMS} from "../../src/engine/items";
 import {ActionInput, actionInputAxis, GhostOwner, NetworkServer, NetworkSettings, NetworkViewpoint, PredictedSimulationGroup} from "../../src/engine/network";
 import type {ReadonlyActionInput} from "../../src/engine/network";
 import {ComponentSchemaRegistry, DataAssets, FIRST_SCENE_ENTITY_ID, PrefabSpawner, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, SceneManager} from "../../src/engine/scene";
 import type {SpawnedPrefab} from "../../src/engine/scene";
 import {LocalPosition, LocalToWorldSystem} from "../../src/engine/translation";
+import {itemStepSystem, loadBag, loadItemKinds} from "./loadItems";
 import {halfSizeUnitsOf, LoadPlace, playerSpotSeed, POSITION_STEP_UNITS, thingSpotSeed, WALK_UNITS_PER_SECOND, within} from "./loadScenario";
 import type {LoadScenario, Spot} from "./loadScenario";
 import {spotIn} from "./spots";
@@ -86,7 +88,7 @@ function walkSystemWithin(halfSizeUnits: number): SystemCtor<System> {
     };
 }
 
-function playerSystemWithin(halfSizeUnits: number): SystemCtor<System> {
+function playerSystemWithin(halfSizeUnits: number, hasBags: boolean): SystemCtor<System> {
     return class PlayerSystem extends System {
         private readonly playersByConnection = new Map<number, SpawnedPrefab>();
 
@@ -103,6 +105,7 @@ function playerSystemWithin(halfSizeUnits: number): SystemCtor<System> {
                 const player = spawnAt(this.world, PLAYER_PREFAB_PATH, spotIn(halfSizeUnits, playerSpotSeed(id)));
                 player.rootComponent(GhostOwner).connectionId = id;
                 commands.addComponent(entity, new NetworkViewpoint(player.root));
+                if (hasBags) commands.addComponent(player.root, loadBag());
                 players.set(id, player);
             }
             if (players.size === server.connectionCount) return;
@@ -115,8 +118,8 @@ function playerSystemWithin(halfSizeUnits: number): SystemCtor<System> {
     };
 }
 
-export function startLoadWorld(world: World, {place, things, relevancyRadiusUnits, snapshotBudgetBytes, snapshotsPerSecond, ticksPerSecond}: LoadScenario): void {
-    const {resources} = world, settings = resources.getOrCreate(NetworkSettings), halfSizeUnits = halfSizeUnitsOf(place);
+export function startLoadWorld(world: World, {place, things, relevancyRadiusUnits, snapshotBudgetBytes, snapshotsPerSecond, ticksPerSecond, itemStepsPerPlayerPerSecond: itemSteps = 0}: LoadScenario): void {
+    const {resources} = world, settings = resources.getOrCreate(NetworkSettings), halfSizeUnits = halfSizeUnitsOf(place), hasBags = itemSteps > 0;
     settings.maxConnections = 0;
     settings.positionQuantizeStep = POSITION_STEP_UNITS;
     settings.relevancyRadiusUnits = relevancyRadiusUnits;
@@ -124,7 +127,8 @@ export function startLoadWorld(world: World, {place, things, relevancyRadiusUnit
     settings.snapshotsPerSecond = snapshotsPerSecond;
     resources.getOrCreate(FrameLoopSettings).simulationTickRate = ticksPerSecond;
     resources.insert(walkInputMap());
+    if (hasBags) resources.insert(loadItemKinds());
     new SceneManager(world, loadRegistry());
-    createSystems(world, [TickStartSystem, playerSystemWithin(halfSizeUnits), walkSystemWithin(halfSizeUnits), LocalToWorldSystem, TickEndSystem], NetworkRoles.Server);
+    createSystems(world, [TickStartSystem, playerSystemWithin(halfSizeUnits, hasBags), walkSystemWithin(halfSizeUnits), ...hasBags ? [itemStepSystem(itemSteps), ...ITEM_SYSTEMS] : [], LocalToWorldSystem, TickEndSystem], NetworkRoles.Server);
     for (let index = 0; index < things; index++) spawnAt(world, THING_PREFAB_PATH, spotIn(halfSizeUnitsOf(LoadPlace.Spread), thingSpotSeed(index)));
 }

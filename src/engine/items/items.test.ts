@@ -240,8 +240,9 @@ describe("any steps in any order", () => {
             };
             const step = (): ItemRefusal | undefined => {
                 const bag = dice.pick(open), other = dice.pick(open), place = dice.below(7), kind = dice.pick(kinds), count = dice.chance(0.5) ? undefined : dice.below(8);
-                switch (dice.below(8)) {
+                switch (dice.below(9)) {
                     case 0:
+                    case 8:
                         return makeSome(bag, kind, 1 + dice.below(kind === "scrap" ? 30 : 3));
                     case 1:
                         return items.useUp(bag, {kind, count: 1 + dice.below(4)});

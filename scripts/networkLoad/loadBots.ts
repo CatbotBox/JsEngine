@@ -58,6 +58,7 @@ class LoadBots {
             timed.bot.arrivals.length = 0;
             timed.bot.shown.length = 0;
             timed.bot.tiles.clearCounts();
+            timed.bot.privateBytes = NO_BYTES;
         }
     }
 
@@ -76,6 +77,7 @@ class LoadBots {
             viewsWithHoles: this.timed.reduce((sum, {bot}) => sum + bot.tiles.viewsWithHoles, 0),
             views: this.timed.reduce((sum, {bot}) => sum + bot.tiles.views, 0),
             walkedUnitsPerSecond: this.timed.map(({bot}) => bot.tiles.walkedUnits / seconds),
+            privateBytesPerSecond: this.timed.map(({bot}) => bot.privateBytes / seconds),
             mapBytesPerSecond: this.timed.map(({bot}) => bot.tiles.bytes / seconds),
         });
     }

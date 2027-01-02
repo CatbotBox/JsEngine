@@ -19,6 +19,7 @@ const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
   --players=10,50,100     how many bots play, one run for each number
   --places=spread,together
   --tile-changes=0        how many tiles change each second near the players, in a game with an online tile map
+  --item-steps=0          how often each second something changes in the bag of each player, in the plain game
   --line-kbit=0           how fast each bot's line brings data, 0 for no limit, with --line-ms one way
   --radius=24             the relevancy radius in units, 0 for none
   --budget=0              the most bytes of a snapshot, 0 for no limit
@@ -34,6 +35,7 @@ const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
 
 const OPTIONS = {
     "tile-changes": {type: "string", default: "0"},
+    "item-steps": {type: "string", default: "0"},
     "line-kbit": {type: "string", default: "0"},
     "line-ms": {type: "string", default: "0"},
     game: {type: "string", default: LoadGameName.Plain},
@@ -84,6 +86,7 @@ async function main(): Promise<void> {
         snapshotsPerSecond: number("snapshots"),
         ticksPerSecond: number("ticks"),
         tileChangesPerSecond: number("tile-changes"),
+        itemStepsPerPlayerPerSecond: number("item-steps"),
         line: number("line-kbit") === 0 ? undefined : {bytesPerSecond: number("line-kbit") * BYTES_PER_KBIT, oneWayMs: number("line-ms")},
     });
     const options: LoadRunOptions = {

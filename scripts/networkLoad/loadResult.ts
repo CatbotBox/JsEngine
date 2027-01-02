@@ -36,6 +36,7 @@ export interface LoadResult {
     readonly shownP95Ms: number;
     readonly lateInputsPercent: number;
     readonly seenGhosts: number;
+    readonly privateKbPerSecond: number;
     readonly mapKbPerSecond: number;
     readonly holesPercent: number;
     readonly walkedUnitsPerSecond: number;
@@ -84,6 +85,7 @@ export function loadResultOf(scenario: LoadScenario, server: ServerReport, joins
         shownP50Ms: percentile(shown, P50),
         shownP95Ms: percentile(shown, P95),
         lateInputsPercent: server.inputs === 0 ? 0 : share(server.lateInputs, server.inputs),
+        privateKbPerSecond: mean(bots.flatMap(report => report.privateBytesPerSecond)) / BYTES_PER_KB,
         mapKbPerSecond: mean(bots.flatMap(report => report.mapBytesPerSecond)) / BYTES_PER_KB,
         walkedUnitsPerSecond: mean(bots.flatMap(report => report.walkedUnitsPerSecond)),
         holesPercent: share(bots.reduce((sum, {viewsWithHoles}) => sum + viewsWithHoles, 0), Math.max(1, bots.reduce((sum, {views}) => sum + views, 0))),
@@ -109,6 +111,7 @@ const COLUMNS: readonly (readonly [title: string, text: (result: LoadResult) => 
     ["arrival age p50 / p95 ms", ({arrivalP50Ms, arrivalP95Ms}) => `${arrivalP50Ms.toFixed()} / ${arrivalP95Ms.toFixed()}`],
     ["shown age p50 / p95 ms", ({shownP50Ms, shownP95Ms}) => `${shownP50Ms.toFixed()} / ${shownP95Ms.toFixed()}`],
     ["late inputs %", ({lateInputsPercent}) => lateInputsPercent.toFixed(ONE_DECIMAL)],
+    ["private KB/s", ({privateKbPerSecond}) => privateKbPerSecond.toFixed(TWO_DECIMALS)],
     ["map KB/s", ({mapKbPerSecond}) => mapKbPerSecond.toFixed(TWO_DECIMALS)],
     ["walked units/s", ({walkedUnitsPerSecond}) => walkedUnitsPerSecond.toFixed(ONE_DECIMAL)],
     ["views with holes %", ({holesPercent}) => holesPercent.toFixed(TWO_DECIMALS)],

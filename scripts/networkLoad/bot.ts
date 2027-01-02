@@ -82,6 +82,7 @@ export class Bot {
     public readonly arrivals: SeenTick[] = [];
     public readonly shown: SeenTick[] = [];
     public joinedAfterMs: number | undefined;
+    public privateBytes = NO_VALUE;
     public readonly tiles = new BotTiles();
     private readonly link = new NetworkLink(() => performance.now());
     private readonly codec = new NetworkMessageCodec();
@@ -139,6 +140,7 @@ export class Bot {
             const arrivedAtMs = this.arrivalTimes.waitingMs.shift()!, message = codec.decode(payload);
             if (message.kind === NetworkMessageKind.Reject) throw new Error(`the server turned a bot away: ${message.detail}`);
             if (message.kind === NetworkMessageKind.Welcome) this.welcome(message.connectionId);
+            if (message.kind === NetworkMessageKind.PrivateState) this.privateBytes += message.payload.length;
             if (message.kind === NetworkMessageKind.TilePieces) this.tiles.receive(message.payload);
             if (message.kind === NetworkMessageKind.Snapshot) this.receive(message, arrivedAtMs);
         }
