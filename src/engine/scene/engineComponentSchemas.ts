@@ -13,7 +13,7 @@ import {NETWORK_TILE_MAP_SCHEMA_ENTRY} from "../tileMaps/online/schemas";
 import * as pathSchemas from "../pathfinding/pathSchemas";
 import {PLAYER_SETTINGS_SCHEMA_ENTRY} from "../players/schemas";
 import * as physicsSchemas from "../physics/schemas";
-import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
+import {SPRITE_FOOT_SCHEMA_ENTRY, SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
 import * as spriteAnimationSchemas from "../animation/spriteAnimationSchemas";
 import * as lightingSchemas from "../rendering/3d/lighting/schemas";
 import {FIELD_OF_VIEW_SCHEMA_ENTRY, MESH_ASSET_TYPE_ENTRY, MESH_RENDER_SETTINGS_SCHEMA_ENTRY, RENDER_MESH_SCHEMA_ENTRY} from "../rendering/3d/schemas";
@@ -61,6 +61,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     PAN_CAMERA_SCHEMA_ENTRY,
     FLY_CAMERA_SCHEMA_ENTRY,
     SPRITE_SCHEMA_ENTRY,
+    SPRITE_FOOT_SCHEMA_ENTRY,
     spriteAnimationSchemas.SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
     spriteAnimationSchemas.SPRITE_ANIMATOR_SCHEMA_ENTRY,
     RENDER_MESH_SCHEMA_ENTRY,

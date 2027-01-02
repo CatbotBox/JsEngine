@@ -3,6 +3,7 @@ import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import type {Component} from "../../engine/core";
 import {Color} from "../../engine/rendering/color";
 import {Sprite} from "../../engine/rendering/2d/sprite";
+import {SpriteFoot} from "../../engine/rendering/2d/spriteFoot";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RenderTargetContent} from "../../engine/rendering/renderCameraOverride";
@@ -44,6 +45,13 @@ describe("the pixels world passes", () => {
     test("a world text sprite is centred on its position, one glyph per 8x16 screen unit", () => {
         const frame = render([placed(greenText("AB"))]);
         expect([showsFontGlyph(frame, "A", 3, 1, GREEN, Color.BLACK), showsFontGlyph(frame, "B", 4, 1, GREEN, Color.BLACK)]).toEqual([true, true]);
+    });
+
+    test("of two sprites with feet at the same depth, the one whose foot is farther down is in front, whatever order they were made in", () => {
+        const RED = Color.hex("#ff0000"), standing = (color: Color, y: number, belowUnits: number, z = 0): Component[] => [...placed(new Sprite(SpriteImage.solid(1, 1, color)), 0, y, z), Object.assign(new SpriteFoot(), {belowUnits})];
+        const inFront = (entities: readonly Component[][]): Color | undefined => rgbAt(render(entities), SIZE.widthPx / 2, SIZE.heightPx / 2);
+        expect([inFront([standing(RED, 0, 1), standing(WHITE, 0, 0)]), inFront([standing(WHITE, 0, 0), standing(RED, 0, 1)])]).toEqual([RED, RED]);
+        expect(inFront([standing(WHITE, 0, 0, -1), standing(RED, 0, 1)])).toBe(WHITE);
     });
 
     test("a world sprite pixel is a square block half a screen unit tall, centred on its position", () => {

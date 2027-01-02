@@ -47,6 +47,23 @@ A small file beside the picture says how large it is in the world. Two pixels of
 
 `Sprite` also has a `tint`, a colour the picture is multiplied with, and an `opacity` from 0 to 1.
 
+## Who stands in front
+
+In a game seen from above at an angle, whoever stands farther down the screen is in front. Give everything that stands a `SpriteFoot`
+and the same depth, the third number of its position:
+
+```json
+{
+  "SpriteFoot": {
+    "belowUnits": 1.75
+  }
+}
+```
+
+`belowUnits` says how far the foot is below the middle of the picture. Of two such sprites the one with the lower foot is drawn in front,
+and of two at the same height the right one. Sprites at a depth that differs by more than a sixteenth of a unit stay in the order of
+their depths.
+
 ## Put the pictures on one sheet
 
 All pictures of the figure are in one PNG file, in rows, and all have the same size. The animation file says how large one is:
