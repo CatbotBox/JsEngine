@@ -9,7 +9,7 @@ import {PROJECT_ZIP_ENDING} from "../project/projectZip";
 import type {ChoiceOption, EditorPrompts} from "./editorPrompts";
 import type {LibraryLeftovers} from "./libraryLeftovers";
 import {newProjectFolderName, typedNameProblem} from "./newProjectForm";
-import {LOOK_ONLY_TEXT, NO_PROTECTION_TEXT, NO_PROTECTION_TITLE, RUN_CODE_QUESTION, RUN_CODE_TEXT, RUN_CODE_TITLE} from "./projectLibraryTexts";
+import {LOOK_ONLY_TEXT, NO_PROTECTION_REFUSAL, NO_PROTECTION_TEXT, NO_PROTECTION_TITLE, RUN_CODE_QUESTION, RUN_CODE_TEXT, RUN_CODE_TITLE} from "./projectLibraryTexts";
 
 export interface HostFileAccess {
     readonly offered: boolean;
@@ -45,7 +45,7 @@ export async function agreedToCode(prompts: EditorPrompts, isProtected: () => Pr
 }
 
 export async function projectRefusal({origin, mayRun}: LibraryProject, isProtected: () => Promise<boolean>): Promise<string | undefined> {
-    return origin === ProjectOrigin.SomebodyElse && mayRun && !await isProtected() ? NO_PROTECTION_TEXT : undefined;
+    return origin === ProjectOrigin.SomebodyElse && mayRun && !await isProtected() ? NO_PROTECTION_REFUSAL : undefined;
 }
 
 export class ProjectLibraryModel {

@@ -4,7 +4,7 @@ import type {LibraryProject} from "../project/projectLibraryApi";
 import type {ChoiceOptions, EditorPrompts} from "./editorPrompts";
 import {pageIsProtected, PROTECTION_CHECK_URL} from "./pageProtection";
 import {agreedToCode, projectRefusal} from "./projectLibraryModel";
-import {LOOK_ONLY_TEXT, NO_PROTECTION_TEXT, RUN_CODE_QUESTION, RUN_CODE_TEXT} from "./projectLibraryTexts";
+import {LOOK_ONLY_TEXT, NO_PROTECTION_REFUSAL, NO_PROTECTION_TEXT, RUN_CODE_QUESTION, RUN_CODE_TEXT} from "./projectLibraryTexts";
 import type {ProjectWorker} from "./projectWorker";
 
 const SHORT_DEADLINE_MS = 5;
@@ -46,7 +46,7 @@ describe("the protection of the page", () => {
 
     test("without it only examples and the visitor's own projects run", async () => {
         const without = async () => false, withIt = async () => true;
-        expect(await projectRefusal(project(ProjectOrigin.SomebodyElse, true), without)).toBe(NO_PROTECTION_TEXT);
+        expect(await projectRefusal(project(ProjectOrigin.SomebodyElse, true), without)).toBe(NO_PROTECTION_REFUSAL);
         expect(await Promise.all([projectRefusal(project(ProjectOrigin.SomebodyElse, true), withIt), projectRefusal(project(ProjectOrigin.Own, true), without)])).toEqual([undefined, undefined]);
         const asked: ChoiceOptions<unknown>[] = [], prompts = {askForChoice: async (options: ChoiceOptions<unknown>) => void asked.push(options)} as unknown as EditorPrompts;
         await agreedToCode(prompts, without);

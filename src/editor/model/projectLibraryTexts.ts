@@ -15,7 +15,8 @@ export const RUN_CODE_QUESTION = "This project contains code from someone else. 
 export const RUN_CODE_TEXT = "Run It";
 export const LOOK_ONLY_TEXT = "Look Without Running";
 export const NO_PROTECTION_TITLE = "This project's code cannot run here";
-export const NO_PROTECTION_TEXT = "This project contains code from someone else. The website did not send the protection that keeps such code away from everything else, so the editor does not run it here. You can look at the project, or export it and open it in an editor on another website or on your computer.";
+export const NO_PROTECTION_REFUSAL = "This project contains code from someone else. The website did not send the protection that keeps such code away from everything else, so the editor does not run it here.";
+export const NO_PROTECTION_TEXT = `${NO_PROTECTION_REFUSAL} You can look at the project without running it.`;
 export const LOOKING_ONLY_NOTICE = "You see the scenes without running the project's code. Parts that only its code can show are missing, and nothing can be changed. File > Run This Project's Code… runs it.";
 
 function counted(count: number, unit: string): string {
