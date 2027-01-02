@@ -1,8 +1,9 @@
-import type {FieldType, NumberFieldOptions} from "../../engine/scene";
+import type {EnumFieldType, FieldType, NumberFieldOptions} from "../../engine/scene";
 
 const NULLABLE_MARK = "?";
 const OPTION_SEPARATOR = ", ";
 const MEMBER_SEPARATOR = "|";
+const MAX_MEMBERS_LISTED = 12;
 
 function nullableMark(nullable: boolean | undefined): string {
     return nullable === true ? NULLABLE_MARK : "";
@@ -18,6 +19,11 @@ function aliasPrefix(typeName: string | undefined): string {
     return typeName === undefined ? "" : `${typeName} `;
 }
 
+function enumText({typeName, members}: EnumFieldType): string {
+    if (typeName !== undefined && members.length > MAX_MEMBERS_LISTED) return typeName;
+    return `${typeName ?? "enum"}<${members.map(member => member.name).join(MEMBER_SEPARATOR)}>`;
+}
+
 export function fieldTypeText(type: FieldType): string {
     switch (type.kind) {
         case "number":
@@ -28,7 +34,7 @@ export function fieldTypeText(type: FieldType): string {
         case "entity":
             return `entity${nullableMark(type.nullable)}`;
         case "enum":
-            return type.typeName ?? `enum<${type.members.map(member => member.name).join(MEMBER_SEPARATOR)}>`;
+            return enumText(type);
         case "asset":
             return `asset<${type.assetType}>`;
         case "list":

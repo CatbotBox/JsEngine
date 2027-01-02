@@ -24,7 +24,7 @@ import type {AssetManifestFile, AssetManifestPrefab, ProjectAssetManifest} from 
 import {documentPathsUnder, isSceneOrPrefab} from "../projectDocuments";
 import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {readProjectManifest} from "../project";
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import {RecordingFileSource} from "./recordingFileSource";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {BYTES_PER_MB} from "../../engine/math/units";

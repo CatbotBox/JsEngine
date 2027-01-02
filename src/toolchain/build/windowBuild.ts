@@ -2,6 +2,7 @@ import {existsSync} from "fs";
 import {join} from "path";
 import {CliError} from "../cliArguments";
 import {REPO_ROOT, repoRelative, SOURCE_ROOT, WINDOW_DIST} from "../repoPaths";
+import {bundleLogLines} from "./bundleLogs";
 
 export const APP_ICON_DIRECTORY = join(REPO_ROOT, "assets", "icon");
 export const APP_ICON_ICO_FILE = "icon.ico";
@@ -31,7 +32,7 @@ export async function bundleMainProcess(outdir = WINDOW_DIST): Promise<string> {
         format: "cjs",
         external: ["electron"],
     });
-    if (!result.success) throw new CliError("bundling the Electron main process failed:", result.logs.map(String));
+    if (!result.success) throw new CliError("bundling the Electron main process failed:", bundleLogLines(result.logs));
     return join(outdir, MAIN_PROCESS_BUNDLE);
 }
 

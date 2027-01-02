@@ -1,4 +1,4 @@
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import {identifierFrom, lowerFirst} from "./blueprintNames";
 import type {BlueprintFieldOwner, EntityFilter} from "./blueprintNodeDefinition";
 
