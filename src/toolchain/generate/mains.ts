@@ -175,7 +175,7 @@ class MainsWriter {
             ...RENDER_BACKEND_KINDS.flatMap(kind => [this.webPageMain(kind), this.webWorkerMain(kind)]),
             ...RENDER_BACKEND_KINDS.map(kind => this.editorWorkerMain(kind)),
             ...(this.serverSettings === undefined ? [] : [this.serverMain(this.serverSettings)]),
-            ...(this.installsWith(HostFeatureCall.AwaitedWithServerPort, WORKER_FEATURE) ? [this.hostedServerMain()] : []),
+            ...(this.serverSettings?.lastingWorld !== undefined || this.installsWith(HostFeatureCall.AwaitedWithServerPort, WORKER_FEATURE) ? [this.hostedServerMain()] : []),
         ];
     }
 

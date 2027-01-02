@@ -141,7 +141,7 @@ export function runScriptedMatch(behaviour: ScriptedBehaviour, processesFolder: 
             if (behaviour !== ScriptedBehaviour.Stubborn) process.exit(FINISHED_EXIT_CODE);
         } else if (request.kind === "signOfLife") {
             giveSignOfLife();
-        } else if (request.reach === HostedServerReach.ThisComputer) {
+        } else if (request.kind === "start" && request.reach === HostedServerReach.ThisComputer) {
             parent.report({kind: "listening", port: listen(), lanAddresses: []});
         }
     });

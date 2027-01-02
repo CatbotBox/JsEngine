@@ -54,6 +54,7 @@
           {"address": "guides/serve-to-friends", "title": "Serve games to friends", "text": {"path": "guides/serve-to-friends.md"}},
           {"address": "guides/private-state", "title": "What only one player sees", "text": {"path": "guides/private-state.md"}},
           {"address": "guides/items", "title": "Items and bags", "text": {"path": "guides/items.md"}},
+          {"address": "guides/lasting-worlds", "title": "A world that is always there", "text": {"path": "guides/lasting-worlds.md"}},
           {"address": "guides/saved-worlds", "title": "A world that stays", "text": {"path": "guides/saved-worlds.md"}}
         ]
       }

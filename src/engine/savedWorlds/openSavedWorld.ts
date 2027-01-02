@@ -30,6 +30,7 @@ export class SavedWorldPlace extends Resource {
 
 class SavedWorldOpening extends Resource {
     public openedOrNone: Promise<SavedWorld> | undefined;
+    public formatOrNone: SavedWorldFormat | undefined;
 }
 
 function every(intervalMs: number, tick: () => void): () => void {
@@ -85,7 +86,9 @@ async function opened(world: World, format: SavedWorldFormat, store: SavedWorldS
 
 export function openSavedWorld(world: World, format: SavedWorldFormat): void {
     const opening = world.resources.getOrCreate(SavedWorldOpening);
-    if (opening.openedOrNone !== undefined) throw new Error("This world already has a saved world; list all collections in one format");
+    if (opening.formatOrNone === format) return;
+    if (opening.formatOrNone !== undefined) throw new Error("This world already has a saved world; list all collections in one format");
+    opening.formatOrNone = format;
     const {store} = world.resources.getOrCreate(SavedWorldPlace);
     opening.openedOrNone = opened(world, format, store, {now: world.platform.now, every});
     opening.openedOrNone.catch(error => console.error(errorText(error)));

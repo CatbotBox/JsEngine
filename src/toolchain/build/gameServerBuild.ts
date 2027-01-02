@@ -3,10 +3,11 @@ import {dirname, join, relative} from "path";
 import type {GameServerFiles} from "../../editor/desktop";
 import {serverOnlyFolderOf} from "../../hosts/server";
 import {CliError} from "../cliArguments";
-import {displayPath} from "../project";
+import {lastingWorldOf} from "../../engine/project/projectTargets";
+import {displayPath, readProjectManifest} from "../project";
 import {HOSTED_SERVER_MAIN_FILE, projectSlug} from "../projectLayout";
 import {builtProjectSite, siteProjectFolders} from "../projectSites";
-import {featureDefines, HOSTED_SERVER_TARGET} from "../targets";
+import {featureDefines, HOSTED_SERVER_TARGET, LASTING_WORLD_TARGET} from "../targets";
 import {bundleLogLines} from "./bundleLogs";
 import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
@@ -36,7 +37,8 @@ function writeServerOnlyFiles(projectFolder: string, script: string): void {
 }
 
 async function buildGameServer(projectFolder: string, main: string, scriptsFolder: string): Promise<void> {
-    const bundle = `${displayPath(projectFolder)} ${HOSTED_SERVER_TARGET}`;
+    const serverTarget = lastingWorldOf(readProjectManifest(projectFolder).targets) === undefined ? HOSTED_SERVER_TARGET : LASTING_WORLD_TARGET;
+    const bundle = `${displayPath(projectFolder)} ${serverTarget}`;
     mkdirSync(scriptsFolder, {recursive: true});
     const result = await bundleProjectCode(projectFolder, {
         entrypoints: [main],
@@ -47,13 +49,13 @@ async function buildGameServer(projectFolder: string, main: string, scriptsFolde
         minify: READABLE_STACKS_MINIFY,
         metafile: true,
         throw: false,
-        define: featureDefines(HOSTED_SERVER_TARGET),
+        define: featureDefines(serverTarget),
         plugins: [ENGINE_IMPORT_CHECK],
     });
     if (!result.success) throw new CliError(`bundling the ${bundle} failed:`, bundleLogLines(result.logs));
     writeServerOnlyFiles(projectFolder, join(scriptsFolder, gameServerScriptFile(projectSlug(projectFolder))));
     const inputs = bundleInputsOf(main, requireMetafile(result, bundle));
-    requireTargetFeatures(targetFeatureReport(HOSTED_SERVER_TARGET, checkBundleFeatures([{...inputs, name: bundle, target: HOSTED_SERVER_TARGET}])));
+    requireTargetFeatures(targetFeatureReport(serverTarget, checkBundleFeatures([{...inputs, name: bundle, target: serverTarget}])));
 }
 
 export async function buildGameServers(project: string | undefined, place: GameServerPlace = WINDOW_GAME_SERVERS): Promise<void> {

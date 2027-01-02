@@ -170,8 +170,10 @@ describe("validateProjectManifest", () => {
         ],
         [{targets: {web: 3}}, `"targets.web" must be an object {"backend"?, "pixelScale"?, "installable"?} ({} keeps the defaults), got 3`],
         ...[-1, 65536, 80.5, "7777", null].map((port): [Settings, string] => [{targets: {server: {port}}}, `${PORTS}, got ${JSON.stringify(port)}`]),
-        [{targets: {server: {backend: "cells"}}}, `"targets.server.backend" is not a server setting; the settings are port`],
-        [{targets: {server: true}}, `"targets.server" must be an object {"port"?} ({} keeps the defaults), got true`],
+        [{targets: {server: {backend: "cells"}}}, `"targets.server.backend" is not a server setting; the settings are port, lastingWorld`],
+        [{targets: {server: {lastingWorld: {maxPlayers: 0}}}}, `"targets.server.lastingWorld" must be {"maxPlayers": <a whole number from 1 to 2000>}, got {"maxPlayers":0}`],
+        [{targets: {server: {lastingWorld: true}}}, `"targets.server.lastingWorld" must be {"maxPlayers": <a whole number from 1 to 2000>}, got true`],
+        [{targets: {server: true}}, `"targets.server" must be an object {"port"?, "lastingWorld"?} ({} keeps the defaults), got true`],
         [{projects: "examples/flock"}, `"projects" must be an array of project folders below this one when present, got "examples/flock"`],
         [
             {projects: ["", 3, "../flock", ".", "examples/missing", EMPTY_FOLDER]},

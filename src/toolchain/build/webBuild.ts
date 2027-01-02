@@ -457,7 +457,7 @@ class WebSiteBuild {
     private writeProjectDataFiles(project: SiteProject, folder: string): string[] {
         return projectDataFilesUnder(folder).map(source => {
             const target = this.projectFileTarget(project, relative(project.folder, source), source);
-            const text = textWithoutOnlineTilesOrNone(source, () => readFileSync(source, "utf8"));
+            const text = this.options.target !== WEB_TARGET ? undefined : textWithoutOnlineTilesOrNone(source, () => readFileSync(source, "utf8"));
             if (text === undefined) copyFileSync(source, target);
             else writeFileSync(target, text);
             return this.siteRelative(target);

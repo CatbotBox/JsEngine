@@ -23,6 +23,7 @@ export interface StoredWorld {
 export interface SavedBatch {
     readonly version: number;
     readonly changes: readonly RecordChange[];
+    readonly isWholeWorld?: boolean;
 }
 
 export interface SavedWorldStore {
@@ -34,6 +35,18 @@ export interface SavedWorldStore {
     save(batch: SavedBatch): Promise<void>;
 
     close(): Promise<void>;
+}
+
+const WORLD_GONE = "SavedWorldGone";
+
+export function savedWorldGone(message: string): Error {
+    const error = new Error(message);
+    error.name = WORLD_GONE;
+    return error;
+}
+
+export function isSavedWorldGone(error: unknown): boolean {
+    return error instanceof Error && error.name === WORLD_GONE;
 }
 
 export function requireLoadableWorld(found: SavedWorldIdentity, expected: SavedWorldIdentity): void {

@@ -1,6 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
+import {installWorldJoining} from "../../src/engine/lastingWorlds";
 import {clientReceiveLimitsOf, GhostOwner, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
 import type {SchemaEntry} from "../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
@@ -101,6 +102,7 @@ async function startPlayer(urlOrNoneForAlone: string | undefined): Promise<Playe
     const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE);
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     if (urlOrNoneForAlone !== undefined) client.connect(urlOrNoneForAlone);
+    installWorldJoining(world);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
     const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal};
     worlds.push(world);
@@ -241,13 +243,19 @@ async function main(): Promise<void> {
 
     server.server.close();
     await run(SETTLE_TICKS);
-    expect(first.client.state !== NetworkClientState.Connected && diggersIn(first.world).length === 0 && noteIn(first.world), "without the server nobody is left and the note says so");
+    const isAlone = (): boolean => diggersIn(first.world).every(({owner}) => owner === walker);
+    expect(first.client.state !== NetworkClientState.Connected && isAlone() && noteIn(first.world), "without the server the screen stands still and the note says so");
     await run(RETRY_TICKS);
-    expect(diggersIn(first.world).length === 0, "trying again makes no digger of its own");
+    expect(first.client.state !== NetworkClientState.Connected && isAlone(), "trying again makes no other digger");
 
     const alone = await startPlayer(undefined);
     await run(SETTLE_TICKS);
     expect(diggersIn(alone.world).length === 1 && !noteIn(alone.world), "without a server one digger walks alone");
+    const mapless = await startPlayer(undefined);
+    await run(SETTLE_TICKS);
+    caveIn(mapless.world).areas = [];
+    await run(SETTLE_TICKS);
+    expect(noteIn(mapless.world), "a page without a server and without a map shows a note instead");
     for (const world of worlds) world.stop();
     finishTest("underworks integration test");
 }

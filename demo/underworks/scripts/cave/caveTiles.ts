@@ -16,6 +16,10 @@ export class CaveTiles extends Resource {
         return this._ground !== undefined;
     }
 
+    public isMissing(world: World): boolean {
+        return this.find(world) && this.isEmpty;
+    }
+
     public get isEmpty(): boolean {
         return this.ground().pieceCount === 0;
     }
@@ -39,6 +43,10 @@ export class CaveTiles extends Resource {
 
     public hasRoomAt(x: number, y: number, radiusUnits: number): boolean {
         return this.slide.isFree(this.ground(), x, y, radiusUnits);
+    }
+
+    public get shown(): TileMap {
+        return this.ground();
     }
 
     private ground(): TileMap {

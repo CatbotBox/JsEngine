@@ -133,7 +133,7 @@ The map travels in pieces of 16 by 16 tiles. Afterwards a player gets only what 
 Choose a radius well beyond the edge of the screen, so that nobody sees a piece arrive.
 
 You still paint the map in the editor. A web build leaves its tiles out of the scene, so nobody can read the whole map from the files of
-your game. A page that isn't connected therefore has no map.
+your game. A page that isn't connected therefore has no map. A desktop build keeps the tiles, because it can be played alone.
 
 Change tiles in a system of the `PredictedSimulationGroup`, which runs on the server and for the player who acts:
 
@@ -152,9 +152,36 @@ if (clears && kind.clearsTo !== CANNOT_BE_CLEARED) putTile(this.world, map, colu
 
 Check the reach and the time between two changes in that system too. The server runs the same code and has the last word.
 
-## Save a map
+## Keep what players change
 
-`TilePieceWatch` tells which pieces have changed since you last asked:
+In [a world that stays](saved-worlds.md), list the collections for tiles, and make a `SavedTileMap` when the map is loaded:
+
+```ts
+import {SavedTileMap, TILE_COLLECTIONS} from "@jsengine/engine/tileMaps/saving";
+
+export const MINE = savedWorldFormat({game: "my-mine", collections: [PLAYERS, ...TILE_COLLECTIONS]});
+
+const tiles = new SavedTileMap(this.world.resources.get(SavedWorld), map, "mine");
+tiles.saveChanges();
+```
+
+Making it puts the players' changes into the map, so do that before the first player gets in. Call `saveChanges` in each tick after the
+systems that change tiles. It saves one record for each changed piece of 16 by 16 tiles, and only the tiles that differ from the map your
+game ships. The name `"mine"` tells several maps apart.
+
+When a new version of your game has another map, the players' changes must not end up in the middle of something new:
+
+- In a piece where you changed a tile yourself, the players' changes are dropped. All others stay.
+- When less than half of the map is as it was, it counts as another map, and all changes are dropped. Pieces of one tile only, such as
+  solid rock, don't count.
+- The log says how many pieces were dropped. They are gone from the saved world then, and only in the backups from before.
+
+`tiles.edition` is a number that grows with every other map. Save it with each player's place. If it is different when they come back, their
+place was on the old map: let them begin at the start.
+
+Tiles are saved by their names. You can change the letters of a tile set, but a tile with a new name counts as another tile.
+
+For a map you don't ship, for example a random one, `TilePieceWatch` tells which pieces have changed since you last asked:
 
 ```ts
 for (const {column, row, letters} of watch.takeChanged()) saved.set(TILES, `${column}/${row}`, letters.join(""));

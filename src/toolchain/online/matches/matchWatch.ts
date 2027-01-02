@@ -14,6 +14,7 @@ export interface MatchWatchOptions {
     readonly clock: MatchClock;
     readonly ask: () => void;
     readonly giveUp: (problem: string) => void;
+    readonly maxMemoryBytes?: number;
 }
 
 export class MatchWatch {
@@ -45,7 +46,7 @@ export class MatchWatch {
     public answered(residentBytes: number): void {
         this.unansweredQuestions = 0;
         this.answers = Math.min(this.answers + 1, this.questions);
-        if (residentBytes > MAX_MATCH_MEMORY_BYTES) this.options.giveUp(`it used ${Math.round(residentBytes / BYTES_PER_MB)} MB of memory`);
+        if (residentBytes > (this.options.maxMemoryBytes ?? MAX_MATCH_MEMORY_BYTES)) this.options.giveUp(`it used ${Math.round(residentBytes / BYTES_PER_MB)} MB of memory`);
         else if (this.answers >= this.awaitedAnswer) this.showAlive();
     }
 

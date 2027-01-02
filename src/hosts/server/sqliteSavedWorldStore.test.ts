@@ -4,8 +4,10 @@ import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {Dice} from "../../engine/testing/dice";
 import {failureOf} from "../../engine/testing/promises";
+import {isSavedWorldGone} from "../../engine/savedWorlds";
 import type {RecordChange, StoredWorld} from "../../engine/savedWorlds";
-import {SAVING_NEEDS_BUN, SqliteSavedWorldStore} from "./sqliteSavedWorldStore";
+import {SAVING_NEEDS_BUN} from "./savingNeedsBun";
+import {SqliteSavedWorldStore} from "./sqliteSavedWorldStore";
 import {sqliteWorldFile} from "./sqliteWorldFile";
 
 const IS_BUN = process.versions.bun !== undefined;
@@ -208,6 +210,26 @@ if (!IS_BUN) {
             expect(store.problemOrNone?.startsWith("Today's backup of")).toBe(true);
             await store.close();
             expect((await loadedAndClosed()).records.length).toBe(1);
+        });
+
+        test("a world whose file is gone is written again once the whole world is there, and another file in its place is left alone", async () => {
+            const store = new SqliteSavedWorldStore(folder), all = [record("mia", "2"), record("tom", "1")];
+            await store.load(MINE);
+            await store.save({version: 1, changes: [record("mia", "1"), record("tom", "1")]});
+            rmSync(folder, {recursive: true});
+            const gone = await store.save({version: 1, changes: [record("mia", "2")]}).catch((error: unknown) => error);
+            expect([isSavedWorldGone(gone), existsSync(file)]).toEqual([true, false]);
+            await store.save({version: 1, changes: all, isWholeWorld: true});
+            await store.save({version: 1, changes: [record("ann", "3")]});
+            renameSync(file, join(folder, "moved.sqlite"));
+            writeFileSync(file, "something else");
+            expect((await failureOf(store.save({version: 1, changes: [record("mia", "4")]}))).includes("somebody put another file in its place")).toBe(true);
+            expect(readFileSync(file, "utf8")).toBe("something else");
+            rmSync(file);
+            expect(isSavedWorldGone(await store.save({version: 1, changes: []}).catch((error: unknown) => error))).toBe(true);
+            await store.save({version: 1, changes: all, isWholeWorld: true});
+            await store.close();
+            expect((await loadedAndClosed()).records.map(({key, text}) => key + text)).toEqual(["mia2", "tom1"]);
         });
 
         test("a folder that can't be written to is refused at the start", async () => {
