@@ -5,7 +5,7 @@ import {Vec} from "../../src/engine/math";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "../../src/engine/network";
 import {LocalPosition, LocalToWorld} from "../../src/engine/translation";
 import {JobsConfig, MmoConfig} from "../../demo/mmo/generated/resources";
-import {HeapPlaces} from "../../demo/mmo/scripts/jobs/heapPlaces";
+import {WorkSpots} from "../../demo/mmo/scripts/jobs/workSpots";
 import {ToolPeg} from "../../demo/mmo/scripts/jobs/jobComponents";
 import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
 import {builderPush} from "../../demo/mmo/scripts/pipes/bots/builderBot";
@@ -75,6 +75,6 @@ export function buildAStep(world: World, keys: ScriptedInput, wanted: readonly W
     const owner = localGhostOwnerOf(world), own = workerOf(world, owner), hand = handOf(world, owner);
     if (own === undefined || hand === undefined) return;
     const places = pipePlacesIn(world, hand), valve = places.find(({part}) => part === PipePart.Valve) ?? NOWHERE;
-    const push = builderPush({tick: world.resources.get(PredictionTick).tick, x: own.x, y: own.y, bodyRadiusUnits: world.resources.get(MmoConfig).walk.bodyRadiusUnits, obstacles: world.resources.getOrCreate(HeapPlaces).all, hasWrench: own.job === jobNumberOf(world.resources.get(JobsConfig), BUILDER), peg: pegOf(world), chosen: hand.chosen, places, valve, wanted});
+    const push = builderPush({tick: world.resources.get(PredictionTick).tick, x: own.x, y: own.y, bodyRadiusUnits: world.resources.get(MmoConfig).walk.bodyRadiusUnits, obstacles: world.resources.getOrCreate(WorkSpots).all, hasWrench: own.job === jobNumberOf(world.resources.get(JobsConfig), BUILDER), peg: pegOf(world), chosen: hand.chosen, places, valve, wanted});
     keys.hold([...keysTowards(push), ...push.uses ? [Key.E] : [], ...push.changesShape ? [Key.R] : []]);
 }

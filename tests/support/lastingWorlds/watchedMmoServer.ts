@@ -1,27 +1,47 @@
-import {writeFileSync} from "fs";
+import {existsSync, renameSync, rmSync, writeFileSync} from "fs";
 import {join} from "path";
 import {startProject} from "../../../demo/mmo/generated/game";
+import {ItemId} from "../../../demo/mmo/scripts/belongings/itemNames";
+import {belongingsOf} from "../../../demo/mmo/scripts/belongings/ownBelongings";
+import {takeBasicTool} from "../../../demo/mmo/scripts/crafting/tools";
+import {Digger} from "../../../demo/mmo/scripts/diggers/diggerComponents";
 import {ArrivalArea, LandGround} from "../../../demo/mmo/scripts/land/groundComponents";
 import {BeforeTranslationSystemGroup, EntityQuery, NetworkRoles, System} from "../../../src/engine/core";
 import type {World} from "../../../src/engine/core";
+import {itemKindsOf, Items} from "../../../src/engine/items";
+import {GhostOwner} from "../../../src/engine/network";
 import {TileMap} from "../../../src/engine/tileMaps";
 import {LocalPosition} from "../../../src/engine/translation";
 import {runHostedGameServer} from "../../../src/hosts/server";
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
+import {workSpotsOf} from "../mmoPlaces";
 
 export const PROCESS_FILE = "world.pid";
 export const MAP_FILE = "map.json";
 
+export const CRAFT_FILE = "craft.now";
+export const ITEMS_FILE = "items.json";
+export const CRAFT_SCRAP = 100;
+
 export const SOFT_ROCK = "softRock";
 const BORDER_TILES = 3;
 const HALF = 0.5;
+const TICKS_BETWEEN_NOTES = 15;
+const NOBODY = -1;
+const HAMMER = "roughHammer";
 const ROOM_TILES = [[-1, 0], [-2, 0], [-3, 0], [-1, -1], [-1, 1], [-2, -1], [-2, 1]] as const;
 
 export interface SeenMap {
     readonly columns: number;
     readonly rows: number;
     readonly rock: readonly [column: number, row: number];
+}
+
+export interface SeenItems {
+    readonly process: number;
+    readonly differences: number;
+    readonly copies: number;
 }
 
 export function watchedServerScript(notesFolder: string, build: string): string {
@@ -55,6 +75,42 @@ function arrivalBesideRock(notesFolder: string): new () => System {
     };
 }
 
+function craftingWatch(notesFolder: string): new () => System {
+    return class CraftingWatchSystem extends System {
+        private readonly _people = this.createEntityQuery([Digger, GhostOwner, LocalPosition]);
+
+        protected override systemGroup() {
+            return BeforeTranslationSystemGroup;
+        }
+
+        public onUpdate(): void {
+            const items = this.world.resources.tryGet(Items);
+            if (items === undefined) return;
+            if (this.world.time.tickCount % TICKS_BETWEEN_NOTES === 0) this.note(items);
+            if (!existsSync(join(notesFolder, CRAFT_FILE))) return;
+            rmSync(join(notesFolder, CRAFT_FILE));
+            const {smelter} = workSpotsOf(this.world), kinds = itemKindsOf(this.world);
+            let newest = NOBODY;
+            this._people.stream({read: {owner: GhostOwner}}).consume(({owner}) => {
+                newest = Math.max(newest, owner.connectionId);
+            });
+            this._people.stream({read: {owner: GhostOwner}, write: {position: LocalPosition}}, {includeEntity: true}).consume(({entity, owner, position}) => {
+                if (owner.connectionId !== newest) return;
+                position.x = smelter.x;
+                position.y = smelter.y;
+                const belongings = belongingsOf(this.world, entity)!, refusal = takeBasicTool(items, kinds, belongings, HAMMER) ?? items.make(belongings.bag, {kind: ItemId.Scrap, count: CRAFT_SCRAP});
+                if (refusal !== undefined) throw new Error(refusal.text);
+            });
+        }
+
+        private note(items: Items): void {
+            const file = join(notesFolder, ITEMS_FILE);
+            writeFileSync(`${file}.new`, JSON.stringify({process: process.pid, differences: items.differences().length, copies: items.copiedIds().length} satisfies SeenItems));
+            renameSync(`${file}.new`, file);
+        }
+    };
+}
+
 function onlyOne<T>(world: World, types: readonly (new () => never)[] | readonly unknown[], wanted: new (...args: never[]) => T): T | undefined {
     const query = new EntityQuery(world, types as never), entity = query.firstEntity();
     query.dispose();
@@ -65,6 +121,7 @@ export function runWatchedMmo(notesFolder: string): void {
     writeFileSync(join(notesFolder, PROCESS_FILE), String(process.pid));
     runHostedGameServer(nodePlatform(), {lanAddresses: () => []}, async (world, directory) => {
         world.createSystem(arrivalBesideRock(notesFolder));
+        world.createSystem(craftingWatch(notesFolder));
         await startProject(world, {directory, networkRoles: NetworkRoles.Server, hostSchemas: [{kind: "otherBackendTypes", names: backendTypeNames()}]});
     });
 }

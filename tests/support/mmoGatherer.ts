@@ -7,11 +7,12 @@ import {GhostOwner, localGhostOwnerOf, PredictionTick} from "../../src/engine/ne
 import {LocalPosition, LocalToWorld} from "../../src/engine/translation";
 import {JobsConfig, MmoConfig} from "../../demo/mmo/generated/resources";
 import {ItemId} from "../../demo/mmo/scripts/belongings/itemNames";
+import {Station} from "../../demo/mmo/scripts/crafting/craftComponents";
 import {gathererPush} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
 import type {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
 import {isEmptied} from "../../demo/mmo/scripts/jobs/emptiedHeaps";
 import {gatherTicksOf} from "../../demo/mmo/scripts/jobs/glintChase";
-import {HeapPlaces} from "../../demo/mmo/scripts/jobs/heapPlaces";
+import {WorkSpots} from "../../demo/mmo/scripts/jobs/workSpots";
 import {EmptiedHeaps, GlintChase, Strike, ToolPeg, Worker} from "../../demo/mmo/scripts/jobs/jobComponents";
 import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
 import type {ScriptedInput} from "./demoFrameHashScripts";
@@ -19,6 +20,7 @@ import type {ScriptedInput} from "./demoFrameHashScripts";
 export const GATHERER = "gatherer";
 export const GATHERER_JOB = 1;
 export const BUILDER_JOB = 2;
+export const CRAFTER_JOB = 3;
 
 const LEAST_PUSH = 0.38;
 const NOWHERE = {x: 0, y: 0};
@@ -58,7 +60,7 @@ export function workerOf(world: World, owner: number): WorkerView | undefined {
     return workersIn(world).find(worker => worker.owner === owner);
 }
 
-function pegOf(world: World, job: string): {readonly x: number, readonly y: number} {
+export function pegOf(world: World, job: string): {readonly x: number, readonly y: number} {
     const query = new EntityQuery(world, [ToolPeg, LocalToWorld]);
     let place = NOWHERE;
     query.stream({read: {peg: ToolPeg, at: LocalToWorld}}).forEach(({peg, at}) => {
@@ -72,9 +74,9 @@ export function gatherKeysIn(world: World, care: BotCare): readonly Key[] {
     const own = workerOf(world, localGhostOwnerOf(world)), {resources, loopTiming} = world;
     if (own === undefined) return [];
     const tick = resources.get(PredictionTick).tick, jobs = resources.get(JobsConfig), peg = pegOf(world, GATHERER);
-    const obstacles = resources.getOrCreate(HeapPlaces).all, {x, y, uses} = gathererPush({
+    const obstacles = resources.getOrCreate(WorkSpots).all, {x, y, uses} = gathererPush({
         tick, x: own.x, y: own.y, hasPick: own.job === jobNumberOf(jobs, GATHERER), pegX: peg.x, pegY: peg.y, bodyRadiusUnits: resources.get(MmoConfig).walk.bodyRadiusUnits,
-        bestTicks: gatherTicksOf(jobs.gathering, MS_PER_SECOND / loopTiming.tickDeltaMs).best, obstacles, heaps: obstacles.filter(({number}) => !isEmptied(own.emptied, number, tick)), chase: own.chase,
+        bestTicks: gatherTicksOf(jobs.gathering, MS_PER_SECOND / loopTiming.tickDeltaMs).best, obstacles, heaps: obstacles.filter(({entity, number}) => world.entityManager.getComponent(entity, Station) === undefined && !isEmptied(own.emptied, number, tick)), chase: own.chase,
     }, care);
     return [x > LEAST_PUSH && Key.D, x < -LEAST_PUSH && Key.A, y > LEAST_PUSH && Key.S, y < -LEAST_PUSH && Key.W, uses && Key.E].filter(key => key !== false);
 }

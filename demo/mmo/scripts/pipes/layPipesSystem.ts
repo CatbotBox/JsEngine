@@ -2,7 +2,7 @@ import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {InteractionRules, InteractionSystem, Interactor, ticksOf} from "@jsengine/engine/interaction";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {ItemContainer, Items} from "@jsengine/engine/items";
+import {ItemContainer, itemKindsOf, Items} from "@jsengine/engine/items";
 import {ActionInput, actionInputHeld, GhostOwner, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
@@ -13,14 +13,19 @@ import {belongingsOf} from "../belongings/ownBelongings";
 import {Worker} from "../jobs/jobComponents";
 import {jobOf} from "../jobs/jobList";
 import {isServing, playsAlone} from "../session";
+import {fittingTurns} from "./pipeBreaking";
 import {PipeHand, PipePart, PipePlace, PipeShape, PipeWork, PipeWorkStage} from "./pipeComponents";
 import {laidPipeAt, placeNumberOf} from "./pipePlaces";
 import {shapeAfter, TURNS_AROUND} from "./pipeShapes";
+import type {PipeCell} from "./steamFlow";
 
 export const LAYS_PIPES = "layPipes";
 const ONE_TURN = 1;
 const NO_PIECES = 0;
 const WORKER_ROWS = {read: {interactor: Interactor, input: ActionInput, worker: Worker, owner: GhostOwner}, write: {hand: PipeHand}};
+const FITS_PIPES = "fitsPipes";
+const HAND_PLACE = 0;
+const PLACE_ROWS = {read: {place: PipePlace}};
 const WORK_ROWS = {read: {work: PipeWork}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -32,6 +37,7 @@ interface Laying {
 
 export class LayPipesSystem extends System {
     private readonly _workers = this.createEntityQuery([Interactor, ActionInput, Worker, GhostOwner, PipeHand], [InterpolatedGhost]);
+    private readonly _places = this.createEntityQuery([PipePlace]);
     private readonly _works = this.createEntityQuery([PipeWork]);
     private _actions!: ProjectInputActions;
     private _tick = 0;
@@ -58,7 +64,7 @@ export class LayPipesSystem extends System {
         this._tick = resources.get(PredictionTick).tick;
         this._decides = isServing(this.world) || playsAlone(this.world);
         this._workers.stream(WORKER_ROWS, WITH_ENTITIES).consume(({entity, interactor, input, worker, owner: {connectionId}, hand}) => {
-            const choosesNow = actionInputHeld(input, this._actions.pipeShape), chooses = choosesNow && !hand.wasChoosing, laying = {hand, person: entity, connectionId};
+            const choosesNow = actionInputHeld(input, this._actions.choose), chooses = choosesNow && !hand.wasChoosing, laying = {hand, person: entity, connectionId};
             hand.wasChoosing = choosesNow;
             if (interactor.isPressed) this.useSpot(interactor.spot, laying);
             if (jobOf(jobs, worker.job)?.activity !== LAYS_PIPES) return;
@@ -68,8 +74,20 @@ export class LayPipesSystem extends System {
             const laid = laidPipeAt(place, hand);
             if (chooses && laid.shape !== PipeShape.None) this.lay(place, hand.chosen, laid.turns, laying);
             else if (interactor.isPressed && laid.shape !== PipeShape.None) this.lay(place, laid.shape, (laid.turns + ONE_TURN) % TURNS_AROUND, laying);
-            else if (interactor.isPressed && this.takesPiece(place.work, entity)) this.lay(place, hand.chosen, hand.turns, laying);
+            else if (interactor.isPressed && this.takesPiece(place.work, entity)) this.lay(place, hand.chosen, this.firstTurns(place, hand, entity), laying);
         });
+    }
+
+    private firstTurns(place: Readonly<PipePlace>, hand: PipeHand, person: Entity): number {
+        const held = belongingsOf(this.world, person)?.worn.at(HAND_PLACE);
+        if (held === undefined || itemKindsOf(this.world).kindOf(held.kind)?.abilities.includes(FITS_PIPES) !== true) return hand.turns;
+        const cells: PipeCell[] = [];
+        this._places.stream(PLACE_ROWS).consume(({place: each}) => {
+            if (each.work !== place.work) return;
+            const {shape, turns} = laidPipeAt(each, hand);
+            cells.push({column: each.column, row: each.row, part: each.part, shape, turns});
+        });
+        return fittingTurns(hand.chosen, place, cells);
     }
 
     private useSpot(spot: Entity, {person, connectionId}: Laying): void {

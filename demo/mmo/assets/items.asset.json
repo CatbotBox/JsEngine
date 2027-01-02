@@ -7,8 +7,8 @@
       {
         "id": "scrap",
         "name": "scrap",
-        "article": "a piece of",
-        "plural": "pieces of scrap",
+        "article": "some",
+        "plural": "scrap",
         "picture": {
           "path": "sprites/scrapCount.png"
         },
@@ -28,6 +28,17 @@
         "tags": [
           "pipe"
         ]
+      },
+      {
+        "id": "plate",
+        "name": "plate",
+        "article": "a",
+        "plural": "plates",
+        "picture": {
+          "path": "sprites/plate.png"
+        },
+        "mostInPlace": 20,
+        "weight": 1
       },
       {
         "id": "roughPick",
@@ -59,6 +70,122 @@
           "hand",
           "wrench",
           "basic"
+        ]
+      },
+      {
+        "id": "roughHammer",
+        "name": "rough hammer",
+        "article": "a",
+        "plural": "rough hammers",
+        "picture": {
+          "path": "sprites/hammer.png"
+        },
+        "uses": 300,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "hammer",
+          "basic"
+        ]
+      },
+      {
+        "id": "steelPick",
+        "name": "steel pick",
+        "article": "a",
+        "plural": "steel picks",
+        "picture": {
+          "path": "sprites/steelPick.png"
+        },
+        "uses": 900,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "pick"
+        ],
+        "numbers": [
+          {
+            "name": "scrap",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "steelWrench",
+        "name": "steel wrench",
+        "article": "a",
+        "plural": "steel wrenches",
+        "picture": {
+          "path": "sprites/steelWrench.png"
+        },
+        "uses": 600,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "wrench"
+        ],
+        "abilities": [
+          "fitsPipes"
+        ]
+      },
+      {
+        "id": "steelHammer",
+        "name": "steel hammer",
+        "article": "a",
+        "plural": "steel hammers",
+        "picture": {
+          "path": "sprites/steelHammer.png"
+        },
+        "uses": 900,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "hammer"
+        ],
+        "numbers": [
+          {
+            "name": "blow",
+            "value": 5
+          }
+        ]
+      },
+      {
+        "id": "plateJacket",
+        "name": "plate jacket",
+        "article": "a",
+        "plural": "plate jackets",
+        "picture": {
+          "path": "sprites/jacket.png"
+        },
+        "uses": 1500,
+        "weight": 3,
+        "tags": [
+          "clothes"
+        ],
+        "numbers": [
+          {
+            "name": "carries",
+            "value": 30
+          }
+        ]
+      },
+      {
+        "id": "springBoots",
+        "name": "spring boots",
+        "article": "a pair of",
+        "plural": "pairs of spring boots",
+        "picture": {
+          "path": "sprites/boots.png"
+        },
+        "uses": 1500,
+        "weight": 2,
+        "tags": [
+          "shoes"
+        ],
+        "numbers": [
+          {
+            "name": "pace",
+            "value": 15
+          }
         ]
       }
     ]

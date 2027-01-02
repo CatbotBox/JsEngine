@@ -35,3 +35,11 @@ export class CrateCount extends Component {
 
     public shown = NOTHING;
 }
+
+export class RolledShutter extends Component {
+    public static readonly schema = componentSchema(RolledShutter, "RolledShutter").category(MMO_CATEGORY).build();
+
+    public startsTick = NEVER_TICK;
+    public topUnits = NOTHING;
+    public heightUnits = NOTHING;
+}

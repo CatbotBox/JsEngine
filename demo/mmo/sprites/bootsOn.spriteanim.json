@@ -1,0 +1,91 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/bootsOn.png",
+    "frameWidth": 26,
+    "frameHeight": 32
+  },
+  "clips": [
+    {
+      "name": "idleDown",
+      "frames": [
+        0,
+        0
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleUp",
+      "frames": [
+        0,
+        0
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleRight",
+      "frames": [
+        1,
+        1
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleLeft",
+      "frames": [
+        2,
+        2
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkDown",
+      "frames": [
+        3,
+        0,
+        4,
+        0
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkUp",
+      "frames": [
+        3,
+        0,
+        4,
+        0
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkRight",
+      "frames": [
+        5,
+        1,
+        6,
+        1
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkLeft",
+      "frames": [
+        7,
+        2,
+        8,
+        2
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    }
+  ]
+}

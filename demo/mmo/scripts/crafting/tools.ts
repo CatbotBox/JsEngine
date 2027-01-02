@@ -40,3 +40,13 @@ export function takeBasicTool(items: Items, kinds: ItemKinds, belongings: Belong
 export function putOn(items: Items, {bag, worn}: Belongings, place: number, wornPlace: WornPlace): ItemRefusal | undefined {
     return items.move({from: bag, place, to: worn, toPlace: worn.placeNamed(wornPlace)});
 }
+
+export function wearAll(items: Items, worn: WornItems): ItemRefusal | undefined {
+    return items.together(() => {
+        for (let place = 0; place < worn.placeCount; place++) {
+            const refusal = isEmptyPlace(worn.at(place)) ? DONE : items.wear(worn, place);
+            if (refusal !== DONE) return refusal;
+        }
+        return DONE;
+    });
+}

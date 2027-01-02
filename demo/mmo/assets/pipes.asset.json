@@ -25,7 +25,13 @@
       ],
       "crateXUnits": "number",
       "crateYUnits": "number",
-      "bridge": "BridgePlan"
+      "bridge": "BridgePlan",
+      "shutter": [
+        "string"
+      ],
+      "helps": "string",
+      "breaksAfterMs": "number",
+      "breaksPipes": "integer"
     }
   },
   "schema": {
@@ -105,7 +111,11 @@
           "widthUnits": 20,
           "heightUnits": 8,
           "tile": "bridge"
-        }
+        },
+        "shutter": [],
+        "helps": "gatherScrap",
+        "breaksAfterMs": 1200000,
+        "breaksPipes": 2
       }
     ]
   }

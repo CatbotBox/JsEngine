@@ -11,7 +11,7 @@ const {Up, Right, Down, Left} = PipeSide;
 const LETTERS: readonly PipeLetter[] = [
     {letter: "V", part: "Valve", shape: "End", turns: 1}, {letter: "I", part: "Inlet", shape: "End", turns: 3}, {letter: "o", part: "Gap", shape: "None", turns: 0},
 ];
-const PLAN: PipeWorkPlan = {id: "test", x: 0, y: 0, rows: [".oI", "Vo.", ".oI"], crateXUnits: 0, crateYUnits: 0, bridge: {leftUnits: 0, topUnits: 0, widthUnits: 0, heightUnits: 0, tile: ""}};
+const PLAN: PipeWorkPlan = {id: "test", x: 0, y: 0, rows: [".oI", "Vo.", ".oI"], crateXUnits: 0, crateYUnits: 0, bridge: {leftUnits: 0, topUnits: 0, widthUnits: 0, heightUnits: 0, tile: ""}, shutter: [], helps: "", breaksAfterMs: 0, breaksPipes: 0};
 const RIGHT: Readonly<Record<string, readonly [PipeShape, number]>> = {"1,0": [PipeShape.Bend, 1], "1,1": [PipeShape.Tee, 2], "1,2": [PipeShape.Bend, 0]};
 
 function laidWith(pipes: Readonly<Record<string, readonly [PipeShape, number]>>): PipeCell[] {

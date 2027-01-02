@@ -5,7 +5,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalScale} from "@jsengine/engine/translation";
 import {JobLook} from "../../../generated/resources";
 import {isEmptied} from "../emptiedHeaps";
-import {HeapPlaces} from "../heapPlaces";
+import {WorkSpots} from "../workSpots";
 import {EmptiedHeaps, NO_HEAP, Worker} from "../jobComponents";
 import {HeapLook} from "./lookComponents";
 import {ownWorkerIn} from "./ownWorker";
@@ -42,7 +42,7 @@ export class HeapLookSystem extends System {
 
     public onUpdate(): void {
         const {resources, loopTiming} = this.world, {settlesMs, squash, wobbles, emptyScale, emptyOpacity, changesMs, hidesDepth, behindFromUnits} = resources.get(JobLook).heap, tick = resources.getOrCreate(PredictionTick).tick;
-        const own = ownWorkerIn(this.world, this._workers), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), emptied = this.entityManager.getComponent<EmptiedHeaps>(own, EmptiedHeaps), places = resources.getOrCreate(HeapPlaces), step = loopTiming.tickDeltaMs / changesMs;
+        const own = ownWorkerIn(this.world, this._workers), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), emptied = this.entityManager.getComponent<EmptiedHeaps>(own, EmptiedHeaps), places = resources.getOrCreate(WorkSpots), step = loopTiming.tickDeltaMs / changesMs;
         this._heaps.stream(HEAP_ROWS, WITH_ENTITIES).consume(({entity, look, scale, sprite, position}) => {
             const place = places.at(entity), isEmpty = emptied !== undefined && isEmptied(emptied, place?.number ?? NO_HEAP, tick);
             position.z = at !== undefined && place !== undefined && at.y < place.y + behindFromUnits ? hidesDepth : NO_DEPTH;

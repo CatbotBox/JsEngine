@@ -1,0 +1,91 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/jacketOn.png",
+    "frameWidth": 26,
+    "frameHeight": 32
+  },
+  "clips": [
+    {
+      "name": "idleDown",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleUp",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleRight",
+      "frames": [
+        2,
+        3
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "idleLeft",
+      "frames": [
+        4,
+        5
+      ],
+      "frameMs": 600,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkDown",
+      "frames": [
+        6,
+        1,
+        7,
+        1
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkUp",
+      "frames": [
+        6,
+        1,
+        7,
+        1
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkRight",
+      "frames": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    },
+    {
+      "name": "walkLeft",
+      "frames": [
+        4,
+        5,
+        4,
+        5
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    }
+  ]
+}

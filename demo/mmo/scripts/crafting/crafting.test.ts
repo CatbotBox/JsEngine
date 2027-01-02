@@ -2,8 +2,10 @@ import {ItemContainer, ItemKind, ItemKinds, Items, WornItems} from "@jsengine/en
 import type {ItemStore} from "@jsengine/engine/items";
 import {MemoryItemStore} from "@jsengine/engine/items";
 import {describe, expect, test} from "@jsengine/engine/testing";
+import {CraftingConfig, CraftRecipe} from "../../generated/resources";
 import {afterBlow, craft, missingFor, repairWith} from "./craft";
 import type {Recipe} from "./craft";
+import {chosenOf, mostWornOut, workAt} from "./stationWork";
 import {putOn, takeBasicTool, wornAt, WornPlace} from "./tools";
 
 const SCRAP = "scrap";
@@ -28,6 +30,26 @@ function rig(size = 6, store: ItemStore = new MemoryItemStore()) {
     items.open(worn, "worn/1");
     return {items, bag, worn, belongings: {bag, worn}, addsUp: () => items.differences().length === 0 && items.copiedIds().length === 0};
 }
+
+describe("the work at a station", () => {
+    const made = (id: string): CraftRecipe => Object.assign(new CraftRecipe(), {id, station: "bench", makes: id, count: 1, work: 100, needs: []}), config = Object.assign(new CraftingConfig(), {recipes: [made(STEEL_PICK), made(PLATE)], repair: made(""), repairsBelow: 0.8});
+
+    test("offers a repair last, and only for better things that are worn enough", () => {
+        const {items, bag, belongings} = rig();
+        items.make(bag, {kind: ROUGH_PICK, count: 1});
+        items.make(bag, {kind: STEEL_PICK, count: 1});
+        items.wear(bag, 0, 9);
+        items.wear(bag, 1, 1);
+        expect([mostWornOut(belongings, KINDS, 0.8), workAt("bench", config, belongings, KINDS).length, workAt("smelter", config, belongings, KINDS).length]).toEqual([undefined, 2, 0]);
+        items.wear(bag, 1, 4);
+        expect(workAt("bench", config, belongings, KINDS).map(({repairs}) => repairs?.kind)).toEqual([undefined, undefined, STEEL_PICK]);
+    });
+
+    test("a choice stays in the list when the repair is done", () => {
+        const {belongings} = rig(), works = workAt("bench", config, belongings, KINDS);
+        expect([chosenOf(works, 2)?.recipe.id, chosenOf(works, 0)?.recipe.id, chosenOf([], 0)]).toEqual([PLATE, STEEL_PICK, undefined]);
+    });
+});
 
 describe("crafting", () => {
     test("uses what it needs and makes the thing, in one step", () => {

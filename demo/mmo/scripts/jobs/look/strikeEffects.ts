@@ -6,7 +6,7 @@ import {rumbleEveryPad} from "@jsengine/engine/input";
 import {particlesOf} from "@jsengine/engine/particles";
 import {JobLook} from "../../../generated/resources";
 import type {StrikeLook} from "../../../generated/resources";
-import {StrikeResult} from "../jobComponents";
+import {NOTHING_GAINED, StrikeResult} from "../jobComponents";
 import type {Strike} from "../jobComponents";
 
 const EFFECTS_DEPTH = 0.4;
@@ -33,11 +33,11 @@ export function playHeard(world: World, sound: VariedSound, {isOwn, distanceUnit
     if (volume > SILENT) playVariedSound(world, sound, {volume, pitch});
 }
 
-export function playStrike(world: World, {x, y, result, freedPiece}: Readonly<Strike>, heard: Heard, streak: number): void {
+export function playStrike(world: World, {x, y, result, gained}: Readonly<Strike>, heard: Heard, streak: number): void {
     const look = world.resources.get(JobLook), {effect, sound, shake, rumble, pitchEachStreak} = strikeLookOf(look, result);
     particlesOf(world).burst(effect, x, y, EFFECTS_DEPTH);
     playHeard(world, sound, heard, NORMAL + pitchEachStreak * Math.min(look.highestStreak, streak));
-    if (freedPiece) {
+    if (gained !== NOTHING_GAINED) {
         particlesOf(world).burst(look.pieceEffect, x, y, EFFECTS_DEPTH);
         playHeard(world, look.sounds.pieceFreed, heard);
     }

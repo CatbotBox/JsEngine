@@ -90,6 +90,10 @@
       "toolTaken": "VariedSound",
       "pieceFreed": "VariedSound",
       "pieceCaught": "VariedSound"
+    },
+    "GearPicture": {
+      "item": "string",
+      "animation": "asset<spriteAnimation>?"
     }
   },
   "schema": {
@@ -109,7 +113,10 @@
     "gainText": "GainTextLook",
     "tool": "ToolLook",
     "strikes": "StrikeLooks",
-    "sounds": "JobSounds"
+    "sounds": "JobSounds",
+    "gear": [
+      "GearPicture"
+    ]
   },
   "fields": {
     "glintPrefab": {
@@ -289,6 +296,20 @@
         "pitchJitterFraction": 0.03,
         "volumeJitterFraction": 0.05
       }
-    }
+    },
+    "gear": [
+      {
+        "item": "plateJacket",
+        "animation": {
+          "path": "sprites/jacketOn.spriteanim.json"
+        }
+      },
+      {
+        "item": "springBoots",
+        "animation": {
+          "path": "sprites/bootsOn.spriteanim.json"
+        }
+      }
+    ]
   }
 }

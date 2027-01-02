@@ -11,14 +11,18 @@ import {PipeLooks, PipesConfig} from "../../../generated/resources";
 import {Worker} from "../../jobs/jobComponents";
 import {ownWorkerIn} from "../../jobs/look/ownWorker";
 import {playHeard} from "../../jobs/look/strikeEffects";
-import {PipeWork, PipeWorkStage} from "../pipeComponents";
-import {LoweredBridge, NOT_SEEN_YET, PipeWorkLook} from "./pipeLookComponents";
+import {NEVER_TICK, PipeWork, PipeWorkStage} from "../pipeComponents";
+import {LoweredBridge, NOT_SEEN_YET, PipeWorkLook, RolledShutter} from "./pipeLookComponents";
 import {PipeLookSystem} from "./pipeLookSystem";
 
 const PIPE_LOOKS_FILE = "assets/pipeLooks.asset.json";
 const BRIDGE_PREFAB_FIELD = "PipeLooks.bridgePrefab";
 const WORK_ROWS = {read: {work: PipeWork}, write: {look: PipeWorkLook}};
 const BRIDGE_ROWS = {read: {bridge: LoweredBridge}, write: {position: LocalPosition, scale: LocalScale, sprite: Sprite}};
+const PICTURE_ROWS = {read: {sprite: Sprite, position: LocalPosition}};
+const SHUTTER_ROWS = {read: {shutter: RolledShutter}, write: {position: LocalPosition, scale: LocalScale}};
+const WITH_ENTITIES = {includeEntity: true} as const;
+const SHUTTER_WITHIN_UNITS = 40;
 const WHOLE = 1;
 const HALF = 0.5;
 const LEAST_SCALE = 0.02;
@@ -29,6 +33,8 @@ export class PipeWorkLookSystem extends System {
     private readonly _works = this.createEntityQuery([PipeWork, PipeWorkLook]);
     private readonly _bridges = this.createEntityQuery([LoweredBridge, LocalPosition, LocalScale, Sprite]);
     private readonly _workers = this.createEntityQuery([Worker, GhostOwner]);
+    private readonly _pictures = this.createEntityQuery([Sprite, LocalPosition]);
+    private readonly _shutters = this.createEntityQuery([RolledShutter, LocalPosition, LocalScale]);
     private readonly _bridged = new Set<number>();
 
     public override networkRoles(): NetworkRoles {
@@ -52,16 +58,18 @@ export class PipeWorkLookSystem extends System {
         this.requireResourceForUpdate(PipesConfig);
         this.requireAnyForUpdate(this._works);
         this.requireAnyForUpdate(this._bridges);
+        this.requireAnyForUpdate(this._shutters);
     }
 
     public onUpdate(): void {
         this._works.stream(WORK_ROWS).consume(({work, look}) => {
             const isNews = look.seenStageTick !== NOT_SEEN_YET && look.seenStageTick !== work.stageTick;
             if (isNews) this.celebrate(work);
-            if (work.stage === PipeWorkStage.Awake && !this._bridged.has(work.work)) this.hangBridge(work);
+            if (work.hasOpened && !this._bridged.has(work.work)) this.hangBridge(work, look.seenStageTick === NOT_SEEN_YET);
             look.seenStageTick = work.stageTick;
         });
         this.lowerBridges();
+        this.rollShutters();
     }
 
     private celebrate({work, stage}: Readonly<PipeWork>): void {
@@ -75,12 +83,35 @@ export class PipeWorkLookSystem extends System {
         rumbleEveryPad(world, awakeRumble);
     }
 
-    private hangBridge({work, stageTick}: Readonly<PipeWork>): void {
+    private hangBridge({work, stageTick}: Readonly<PipeWork>, wasOpen: boolean): void {
         const {resources} = this.world, {x, y, bridge: {leftUnits, topUnits, heightUnits, widthUnits}} = resources.get(PipesConfig).works[work];
         this._bridged.add(work);
+        const startsTick = wasOpen ? NEVER_TICK : stageTick;
+        if (resources.get(PipesConfig).works[work].shutter.length > 0) {
+            this.rollUp(work, startsTick);
+            return;
+        }
         const spawned = resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(resources.get(PipeLooks).bridgePrefab, BRIDGE_PREFAB_FIELD, PIPE_LOOKS_FILE));
-        Object.assign(spawned.rootComponent(LoweredBridge), {startsTick: stageTick, leftUnits: x + leftUnits, widthUnits});
+        Object.assign(spawned.rootComponent(LoweredBridge), {startsTick, leftUnits: x + leftUnits, widthUnits});
         spawned.rootComponent(LocalPosition).y = y + topUnits + heightUnits * HALF;
+    }
+
+    private rollUp(work: number, startsTick: number): void {
+        const {x, y, shutter} = this.world.resources.get(PipesConfig).works[work], buffer = commandBufferOf(this.world);
+        this._pictures.stream(PICTURE_ROWS, WITH_ENTITIES).consume(({entity, sprite, position}) => {
+            const {image} = sprite;
+            if (image?.sourcePath === undefined || !shutter.some(name => image.sourcePath!.endsWith(name)) || Math.hypot(position.x - x, position.y - y) > SHUTTER_WITHIN_UNITS) return;
+            buffer.addComponents(entity, [new LocalScale(), Object.assign(new RolledShutter(), {startsTick, topUnits: position.y - image.heightUnits * HALF, heightUnits: image.heightUnits})]);
+        });
+    }
+
+    private rollShutters(): void {
+        const {resources, loopTiming} = this.world, tick = resources.getOrCreate(PredictionTick).tick, {bridgeLowersMs, shutterLeaves} = resources.get(PipeLooks);
+        this._shutters.stream(SHUTTER_ROWS).consume(({shutter: {startsTick, topUnits, heightUnits}, position, scale}) => {
+            const share = Math.min(WHOLE, Math.max(0, (tick - startsTick) * loopTiming.tickDeltaMs / bridgeLowersMs)), left = WHOLE - (WHOLE - shutterLeaves) * share * share;
+            scale.y = left;
+            position.y = topUnits + heightUnits * left * HALF;
+        });
     }
 
     private lowerBridges(): void {

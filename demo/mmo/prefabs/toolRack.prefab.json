@@ -35,7 +35,7 @@
         },
         "LocalPosition": {
           "xyz": [
-            -2,
+            -2.6,
             0,
             -0.1
           ]
@@ -71,7 +71,7 @@
         },
         "LocalPosition": {
           "xyz": [
-            2,
+            0,
             0,
             -0.1
           ]
@@ -94,6 +94,42 @@
         },
         "ToolPeg": {
           "job": "builder"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "hammer on the rack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            2.6,
+            0,
+            -0.1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/hammer.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "toolPeg",
+          "action": "Take hammer",
+          "tool": "",
+          "exceptTool": "hammer",
+          "reachUnits": 5
+        },
+        "ToolPeg": {
+          "job": "crafter"
         }
       }
     }

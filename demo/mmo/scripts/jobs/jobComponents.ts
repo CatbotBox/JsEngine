@@ -8,7 +8,7 @@ export const NO_HEAP = 0;
 export const NEVER_TICK = 0;
 
 const NOTHING = 0;
-const NO_PIECE = false;
+export const NOTHING_GAINED = -1;
 
 export const StrikeResult = {
     Good: "Good",
@@ -53,7 +53,7 @@ export class Strike extends Component {
         .enum("result", StrikeResult).replicated()
         .number("x").replicated()
         .number("y").replicated()
-        .boolean("freedPiece").replicated()
+        .integer("gained").replicated()
         .category(MMO_CATEGORY)
         .build();
 
@@ -62,7 +62,7 @@ export class Strike extends Component {
     public result: StrikeResult = StrikeResult.Good;
     public x = NOTHING;
     public y = NOTHING;
-    public freedPiece = NO_PIECE;
+    public gained: Int = NOTHING_GAINED;
 }
 
 export class EmptiedHeaps extends Component {
@@ -94,7 +94,7 @@ export class ToolPeg extends Component {
     public job = "";
 }
 
-export class ScrapHeap extends Component {
+export class WorkSpot extends Component {
     public static readonly category = MMO_CATEGORY;
 
     public coreUnits = 0;

@@ -52,7 +52,8 @@
     "turnWord": "string",
     "awakeShake": "PipeShake",
     "awakeRumble": "PipeRumble",
-    "sounds": "PipeSounds"
+    "sounds": "PipeSounds",
+    "shutterLeaves": "number"
   },
   "fields": {
     "bridgePrefab": {
@@ -149,6 +150,7 @@
         "pitchJitterFraction": 0.03,
         "volumeJitterFraction": 0.05
       }
-    }
+    },
+    "shutterLeaves": 0.15
   }
 }
