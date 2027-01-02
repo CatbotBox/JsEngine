@@ -11,7 +11,7 @@ import {EDITOR_MESSAGE_TYPE} from "../../editor/editorProtocol";
 import {DEV_RELOAD_DEFINE} from "../../hosts/web/devReload";
 import type {FileVersions} from "../../hosts/web/fileVersions";
 import {projectAssetManifestPath} from "../../hosts/web/projectAssetManifest";
-import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
+import type {AssetManifestFile, AssetManifestPack, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {CliError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
@@ -33,6 +33,8 @@ import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
 import {fileVersionOf} from "../fileVersion";
+import {isPackable, MOST_PACKED_FILE_BYTES, packsOf} from "./filePacks";
+import type {PackableFile} from "./filePacks";
 import {projectDataFilesUnder} from "./projectDataFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
@@ -103,7 +105,7 @@ interface BuiltProject {
 interface FirstLoad {
     readonly page: string;
     readonly files: readonly string[];
-    readonly upFront: readonly AssetManifestFile[];
+    readonly upFront: readonly (AssetManifestFile | AssetManifestPack)[];
 }
 
 const SITE_PATH_SEPARATOR = "/";
@@ -127,6 +129,7 @@ const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
 const PROJECT_ASSET_LIST = projectAssetManifestPath(WEB_PROJECT_DIRECTORY);
 const FILES_WRITTEN_LAST: ReadonlySet<string> = new Set([PROJECT_ASSET_LIST, SITE_PAGE]);
 
+const NO_PACKS: readonly AssetManifestPack[] = [];
 const KB = 1024;
 const MB = 1024 * 1024;
 const DEV_MANIFEST_INDENT_SPACES = 1;
@@ -154,13 +157,22 @@ function roleOf(entry: EntryPoint): BundleRole {
     return entry.role ?? DEFAULT_BUNDLE_ROLE;
 }
 
-function transferBytes(file: AssetManifestFile): number {
+function transferBytes(file: AssetManifestFile | AssetManifestPack): number {
     if (file.statOnly === true) return 0;
     return file.gzipParts?.reduce((sum, part) => sum + part, 0) ?? file.size;
 }
 
-function upFrontFiles(manifest: ProjectAssetManifest): AssetManifestFile[] {
-    return manifest.files.filter(file => file.statOnly !== true && file.lazy !== true);
+function packsIn({packs = NO_PACKS}: ProjectAssetManifest): readonly AssetManifestPack[] {
+    return packs;
+}
+
+function packedPathsIn(manifest: ProjectAssetManifest): ReadonlySet<string> {
+    return new Set(packsIn(manifest).flatMap(({files}) => files.map(({path}) => path)));
+}
+
+function upFrontFiles(manifest: ProjectAssetManifest): (AssetManifestFile | AssetManifestPack)[] {
+    const packed = packedPathsIn(manifest);
+    return [...manifest.files.filter(file => !packed.has(file.path)), ...packsIn(manifest)].filter(file => file.statOnly !== true && file.lazy !== true);
 }
 
 function hostedAssetFile(projectPath: string, file: AssetManifestFile): AssetManifestFile {
@@ -320,8 +332,8 @@ class WebSiteBuild {
         const page = this.projectPage(project);
         if (this.isInstallable(project)) this.writeHomeScreenAppOf(project);
         if (this.worksWithoutProjectServer(project)) await writeInPageProjects(join(this.out, project.slug));
-        const assets = await this.writeProjectAssets(project);
         const dataFiles = this.writeProjectDataFiles(project, project.folder);
+        const assets = await this.writeProjectAssets(project, dataFiles);
         const hostedDataFiles = hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path)));
         this.writeAssetListAndPage(project, assets.manifest, page);
         return {project, manifest: assets.manifest, dataFiles, hostedDataFiles, assetFiles: assets.files};
@@ -334,7 +346,7 @@ class WebSiteBuild {
             writeFileSync(pageFile, page);
             return;
         }
-        const versions = fileVersionsIn(folder, outputFiles(folder).map(path => slashed(relative(folder, path))));
+        const packed = packedPathsIn(manifest), versions = fileVersionsIn(folder, outputFiles(folder).map(path => slashed(relative(folder, path))).filter(path => !packed.has(path)));
         const list = Buffer.from(JSON.stringify({...manifest, versions}));
         writeFileSync(listFile, list);
         writeFileSync(pageFile, this.versionedPage(project, page, {...versions, [PROJECT_ASSET_LIST]: fileVersionOf(list)}));
@@ -430,8 +442,8 @@ class WebSiteBuild {
         return {...own, files};
     }
 
-    private async writeProjectAssets(project: SiteProject): Promise<WrittenAssets> {
-        const built = await this.projectAssetManifest(project);
+    private async writeProjectAssets(project: SiteProject, dataFiles: readonly string[]): Promise<WrittenAssets> {
+        const built = await this.projectAssetManifest(project), splashFiles = new Set(built.splashFiles), packable: PackableFile[] = [];
         const written: string[] = [];
         const files = built.files.map((sourceFile): AssetManifestFile => {
             if (sourceFile.statOnly === true) return sourceFile;
@@ -446,12 +458,28 @@ class WebSiteBuild {
                     return {...file, gzipParts};
                 }
             }
+            if (this.options.prod && isPackable(file, splashFiles)) packable.push({path: file.path, bytes, startOf: file.startOf});
             writeFileSync(target, bytes);
             written.push(this.siteRelative(target));
             return file;
         });
-        const manifest: ProjectAssetManifest = {prefabs: built.prefabs, files, ...(built.splashFiles === undefined ? {} : {splashFiles: built.splashFiles})};
+        const packs = this.writePacks(project, [...packable, ...this.packableDataFiles(project, dataFiles)]);
+        written.push(...packs.flatMap(({path, gzipParts}) => gzipParts === undefined ? [path] : gzipParts.map((_, part) => gzipPartPath(path, part))).map(path => posix.join(project.slug, path)));
+        const manifest: ProjectAssetManifest = {prefabs: built.prefabs, files, ...(packs.length === 0 ? {} : {packs}), ...(built.splashFiles === undefined ? {} : {splashFiles: built.splashFiles})};
         return {manifest, files: written};
+    }
+
+    private packableDataFiles(project: SiteProject, dataFiles: readonly string[]): PackableFile[] {
+        if (!this.options.prod) return [];
+        return dataFiles.filter(path => this.sizeOf(path) <= MOST_PACKED_FILE_BYTES).map(path => ({path: posix.relative(project.slug, path), bytes: readFileSync(join(this.out, path))}));
+    }
+
+    private writePacks(project: SiteProject, files: readonly PackableFile[]): AssetManifestPack[] {
+        return packsOf(files).map(({path, bytes, files: places, startOf}): AssetManifestPack => {
+            const target = this.projectFileTarget(project, path, join(project.folder, path)), gzipParts = this.gzipPartSizesIfWorthIt(bytes, target);
+            if (gzipParts === undefined) writeFileSync(target, bytes);
+            return {path, size: bytes.length, ...(gzipParts === undefined ? {} : {gzipParts}), ...(startOf === undefined ? {} : {lazy: true}), files: places};
+        });
     }
 
     private writeProjectDataFiles(project: SiteProject, folder: string): string[] {
@@ -497,7 +525,7 @@ class WebSiteBuild {
         return [
             ...landing,
             ...built.flatMap(({project, manifest, dataFiles}) => {
-                const page = posix.join(project.slug, SITE_PAGE);
+                const page = posix.join(project.slug, SITE_PAGE), packed = packedPathsIn(manifest);
                 return RENDER_BACKEND_KINDS.map((backend): FirstLoad => {
                     const worker = posix.join(project.slug, webBundleFile(webWorkerBundle(project.slug, backend)));
                     return {
@@ -509,7 +537,7 @@ class WebSiteBuild {
                             worker,
                             ...this.chunksOf(worker).withEntry,
                             posix.join(project.slug, PROJECT_ASSET_LIST),
-                            ...dataFiles,
+                            ...dataFiles.filter(path => !packed.has(posix.relative(project.slug, path))),
                         ],
                         upFront: upFrontFiles(manifest),
                     };

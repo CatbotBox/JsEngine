@@ -221,6 +221,45 @@ describe("PreloadedFileSource gzip parts", () => {
     });
 });
 
+describe("PreloadedFileSource packs", () => {
+    const PACK = {path: "packs/0.pack", size: 9, files: [{path: "a.png", size: 2, offset: 0}, {path: "b.png", size: 3, offset: 2}, {path: "level.json", size: 4, offset: 5}]};
+    const LISTED = [{path: "a.png", size: 2, mtimeMs: 1}, {path: "b.png", size: 3, mtimeMs: 2}, {path: "big.bin", size: 3}];
+    const NOTHING_FIRST: readonly string[] = [];
+
+    test("one request brings every file of a pack, also those that only the pack lists", async () => {
+        const site = new FakeSite({"packs/0.pack": "AABBB{11}", "big.bin": "BIG"}), files = site.fileSource(), reports: PreloadProgress[] = [];
+        await files.preloadListed(LISTED, NOTHING_FIRST, progress => reports.push(progress), [PACK]);
+        expect(site.requested).toEqual(["packs/0.pack", "big.bin"]);
+        expect(["a.png", "b.png", "level.json", "big.bin"].map(path => files.readText(path))).toEqual(["AA", "BBB", "{11}", "BIG"]);
+        expect([files.stat("b.png"), reports[0], reports.at(-1)]).toEqual([{size: 3, mtimeMs: 2}, {loadedFiles: 0, totalFiles: 2, loadedBytes: 0, totalBytes: 12}, {loadedFiles: 2, totalFiles: 2, loadedBytes: 12, totalBytes: 12}]);
+    });
+
+    test("a compressed pack is unpacked, and a changed copy of one file leaves the others alone", async () => {
+        const {served, parts} = gzipParts(PACK.path, new TextEncoder().encode("AABBB{11}"), []), files = new FakeSite(served).fileSource();
+        await files.preloadListed(LISTED.slice(0, 2), NOTHING_FIRST, undefined, [{...PACK, gzipParts: parts}]);
+        files.readBytes("a.png").fill(0);
+        expect(files.readText("b.png")).toBe("BBB");
+    });
+
+    test("a pack that isn't needed yet waits for the first file that is, and is fetched once for all who ask", async () => {
+        const site = new FakeSite({"packs/0.pack": "AABBB{11}"}), files = site.fileSource();
+        await files.preloadListed(LISTED.slice(0, 2).map(file => ({...file, lazy: true})), NOTHING_FIRST, undefined, [{...PACK, lazy: true}]);
+        expect([site.requested, files.isPending("level.json")]).toEqual([[], true]);
+        await Promise.all([files.ensureLoaded(["a.png", "b.png"]), files.ensureLoaded(["level.json"])]);
+        expect([site.requested, files.readText("level.json")]).toEqual([["packs/0.pack"], "{11}"]);
+    });
+
+    test("a pack that failed can be asked for again, and one of an older page says so", async () => {
+        const served: ServedFiles = {}, files = new FakeSite(served).fileSource();
+        files.useVersions({"packs/0.pack": "a1"});
+        const load = (): Promise<void> => files.preloadListed(LISTED.slice(0, 2), NOTHING_FIRST, undefined, [PACK]);
+        expect([await failureOf(load()), files.isPending("a.png")]).toEqual([OUTDATED_PAGE_TEXT, true]);
+        served["packs/0.pack?v=a1"] = "AABBB{11}";
+        await load();
+        expect(files.readText("a.png")).toBe("AA");
+    });
+});
+
 describe("PreloadedFileSource with file versions", () => {
     const text = "one two three four ".repeat(50), {served: partsServed, parts} = gzipParts("big one.txt", new TextEncoder().encode(text), [20]);
     const versions = {"plain file.txt": "a1", "big one.txt.gz.part0": "b0", "big one.txt.gz.part1": "b1", "later.txt": "c1", "data/unlisted.json": "d1"};

@@ -131,7 +131,9 @@ describe("the file versions of a production build", () => {
             const versionOnDisk = (file: string) => fileVersionOf(readFileSync(join(site.folder, file)));
             const versionsOnDisk = (files: readonly string[]) => Object.fromEntries(files.map(file => [file, versionOnDisk(file)]));
             const page = site.read(pageFile), list = site.read(listFile), slug = projectSlug(site.folder), bundles = RENDER_BACKEND_KINDS.flatMap(backend => [`${slug}-${backend}.js`, site.workerFile(backend)]);
-            expect(site.manifest().versions).toEqual(versionsOnDisk(site.files.filter(file => file !== listFile && file !== pageFile)));
+            const packed = new Set((site.manifest().packs ?? []).flatMap(({files}) => files.map(({path}) => path)));
+            expect(packed.size > 0).toBe(true);
+            expect(site.manifest().versions).toEqual(versionsOnDisk(site.files.filter(file => file !== listFile && file !== pageFile && !packed.has(file))));
             expect([`${HOSTED_PATH}/${HOSTED_NOTE_FILE}`, "scenes/main.scene.json", GUIDE_FILE].filter(file => site.manifest().versions?.[file] === undefined)).toEqual([]);
             expect(site.files.some(file => file.startsWith(CHUNKS_FOLDER) && site.importsOf(file, STATIC_IMPORT).some(imported => bundles.includes(imported)))).toBe(false);
             expect(JSON.parse(LISTED_VERSIONS.exec(page)?.[1] ?? "{}")).toEqual(versionsOnDisk([...bundles, listFile]));

@@ -11,6 +11,17 @@ export interface AssetManifestFile extends PreloadEntry {
     readonly startOf?: string;
 }
 
+export interface PackedFile {
+    readonly path: string;
+    readonly size: number;
+    readonly offset: number;
+}
+
+export interface AssetManifestPack extends PreloadEntry {
+    readonly size: number;
+    readonly files: readonly PackedFile[];
+}
+
 export interface AssetManifestPrefab {
     readonly name: string;
     readonly path: string;
@@ -21,6 +32,7 @@ export interface AssetManifestPrefab {
 export interface ProjectAssetManifest {
     readonly prefabs: readonly AssetManifestPrefab[];
     readonly files: readonly AssetManifestFile[];
+    readonly packs?: readonly AssetManifestPack[];
     readonly splashFiles?: readonly string[];
     readonly versions?: FileVersions;
 }
