@@ -9,6 +9,7 @@ import * as motionSchemas from "../motion/schemas";
 import * as networkSchemas from "../network/schemas";
 import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "../particles/particleSchemas";
 import {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "../tileMaps/tileSchemas";
+import {NETWORK_TILE_MAP_SCHEMA_ENTRY} from "../tileMaps/online/schemas";
 import * as pathSchemas from "../pathfinding/pathSchemas";
 import * as physicsSchemas from "../physics/schemas";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
@@ -86,6 +87,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     TILE_SET_SCHEMA_ENTRY,
     TILE_MAP_SCHEMA_ENTRY,
     TILE_COLLIDER_SCHEMA_ENTRY,
+    NETWORK_TILE_MAP_SCHEMA_ENTRY,
     pathSchemas.PATH_GRID_SCHEMA_ENTRY,
     pathSchemas.PATH_TILES_SCHEMA_ENTRY,
     pathSchemas.PATH_COLLIDERS_SCHEMA_ENTRY,

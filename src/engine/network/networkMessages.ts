@@ -1,6 +1,6 @@
 export {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 
-export const NETWORK_PROTOCOL_VERSION = 7;
+export const NETWORK_PROTOCOL_VERSION = 8;
 export const UNKNOWN_REPLICATION_HASH = 0;
 export const UNKNOWN_INPUT_COMMAND_HASH = 0;
 export const NO_REPORTED_INPUT_TICK = 0;
@@ -14,6 +14,7 @@ export const NetworkMessageKind = {
     Snapshot: 5,
     InputCommands: 6,
     GameMessage: 7,
+    TilePieces: 20,
 } as const;
 
 export type NetworkMessageKind = typeof NetworkMessageKind[keyof typeof NetworkMessageKind];
@@ -68,4 +69,9 @@ export interface GameMessage {
     readonly payload: Uint8Array;
 }
 
-export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage;
+export interface TilePiecesMessage {
+    readonly kind: typeof NetworkMessageKind.TilePieces;
+    readonly payload: Uint8Array;
+}
+
+export type NetworkMessage = HelloMessage | WelcomeMessage | RejectMessage | LoadSceneMessage | SnapshotMessage | InputCommandsMessage | GameMessage | TilePiecesMessage;

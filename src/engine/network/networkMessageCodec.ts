@@ -32,6 +32,8 @@ function kindName(kind: number): string {
             return "Snapshot";
         case NetworkMessageKind.InputCommands:
             return "InputCommands";
+        case NetworkMessageKind.TilePieces:
+            return "TilePieces";
         default:
             return `kind ${kind}`;
     }
@@ -103,6 +105,7 @@ export class NetworkMessageCodec {
                 return encodeSnapshot(message);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.TilePieces:
                 return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
         }
     }
@@ -150,6 +153,7 @@ export class NetworkMessageCodec {
                 return this.decodeSnapshot(reader);
             case NetworkMessageKind.InputCommands:
             case NetworkMessageKind.GameMessage:
+            case NetworkMessageKind.TilePieces:
                 return {kind, payload: reader.rest()};
             default:
                 throw new MalformedNetworkMessageError(`received a message of unknown kind ${kind}`);
