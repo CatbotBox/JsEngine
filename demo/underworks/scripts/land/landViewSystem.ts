@@ -1,20 +1,19 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {Camera, RenderBounds} from "@jsengine/engine/rendering";
-import {Sprite, SpriteImage} from "@jsengine/engine/rendering/2d";
+import {Sprite, SpriteFoot, SpriteImage} from "@jsengine/engine/rendering/2d";
 import {pieceAlong, TileMap, TileMapSpriteSystem} from "@jsengine/engine/tileMaps";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import {LandLook} from "../../generated/resources";
 import {LandGround} from "../land/groundComponents";
 import {FollowCameraSystem} from "../diggers/followCameraSystem";
 import {LandCrown, LandPiece, Overhead} from "./landComponents";
-import {crownDepthAt, LandDepths} from "./landDepths";
+import {LandDepths} from "./landDepths";
 import {LandPainter, OVERLAP_PX, PAINTED_TILES} from "./landPainter";
 import {LandPlan} from "./landPlan";
 import type {PlacedThing} from "./landPlan";
 
 const PIECE_ENTITY_NAME = "land";
-const CROWN_ENTITY_NAME = "crown";
 const FEW_PIECES = 6;
 const PIECES_PER_BUSY_TICK = 4;
 const KEPT_BEYOND_PIECES = 1;
@@ -126,24 +125,34 @@ export class LandViewSystem extends System {
     }
 
     private show(map: TileMap, column: number, row: number): void {
-        const key = `${column},${row}`, before = this._shown.get(key), {picture, highThings} = this._painter!.paint(column, row), buffer = commandBufferOf(this.world), halfSide = (PAINTED_TILES * this._tilePx + OVERLAP_PX) * HALF / this._pixelsPerUnit;
+        const key = `${column},${row}`, before = this._shown.get(key), {picture, standingThings} = this._painter!.paint(column, row), buffer = commandBufferOf(this.world), halfSide = (PAINTED_TILES * this._tilePx + OVERLAP_PX) * HALF / this._pixelsPerUnit;
         const image = SpriteImage.fromPixels(picture.widthPx, picture.heightPx, picture.rgba, this._pixelsPerUnit);
         const land = buffer.createEntity(PIECE_ENTITY_NAME, [new LocalPosition(column * this.pieceUnits + halfSide, row * this.pieceUnits + halfSide, LandDepths.Land), new LocalToWorld(), new RenderBounds(), new Sprite(image), new LandPiece()]);
-        this._shown.set(key, {column, row, version: this.versionOf(map, column, row), entities: [land, ...highThings.map(thing => this.growCrown(thing))]});
+        this._shown.set(key, {column, row, version: this.versionOf(map, column, row), entities: [land, ...standingThings.flatMap(thing => this.raise(thing))]});
         if (before !== undefined) this.hide(before);
     }
 
-    private growCrown({thing: {look}, xPx, yPx, chance}: PlacedThing): Entity {
-        const image = look.high!, perUnit = this._pixelsPerUnit, crown = new LandCrown(), overhead = new Overhead(), x = xPx / perUnit, y = (yPx + look.highFootPx) / perUnit - image.heightUnits * HALF;
+    private raise({thing: {look}, xPx, yPx, chance, stands}: PlacedThing): Entity[] {
+        const perUnit = this._pixelsPerUnit, x = xPx / perUnit, footY = yPx / perUnit, raised: Entity[] = [];
+        const raise = (image: SpriteImage, bottomPx: number, own: readonly Component[] = []): number => {
+            const y = (yPx + bottomPx) / perUnit - image.heightUnits * HALF, foot = new SpriteFoot();
+            foot.belowUnits = footY - y;
+            raised.push(commandBufferOf(this.world).createEntity(look.name, [new LocalPosition(x, y, LandDepths.Standing), new LocalToWorld(), new RenderBounds(), new Sprite(image), foot, ...own]));
+            return y;
+        };
+        if (stands && look.low !== undefined) raise(look.low, look.footPx);
+        if (look.high === undefined) return raised;
+        const crown = new LandCrown(), overhead = new Overhead(), y = raise(look.high, look.highFootPx, [crown, overhead]);
         crown.restingX = x;
         crown.wave = chance * FULL_TURN_RAD;
         crown.sways = look.sways;
         overhead.centreX = x;
         overhead.centreY = y;
-        overhead.halfWidthUnits = image.widthUnits * HALF;
-        overhead.halfHeightUnits = image.heightUnits * HALF;
+        overhead.footY = footY;
+        overhead.halfWidthUnits = look.high.widthUnits * HALF;
+        overhead.halfHeightUnits = look.high.heightUnits * HALF;
         overhead.fadedOpacity = this.world.resources.get(LandLook).crownFade;
-        return commandBufferOf(this.world).createEntity(CROWN_ENTITY_NAME, [new LocalPosition(x, y, crownDepthAt(yPx / perUnit)), new LocalToWorld(), new RenderBounds(), new Sprite(image), crown, overhead]);
+        return raised;
     }
 
     private hideOutside({firstColumn, lastColumn, firstRow, lastRow}: ViewedPieces): void {

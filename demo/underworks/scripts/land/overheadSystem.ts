@@ -11,6 +11,9 @@ const SHOWN = 1;
 const DIGGER_ROWS = {read: {owner: GhostOwner, position: LocalPosition}};
 const HIDDEN = 0;
 const BODY_UNITS = 1.5;
+const SOLES_UNITS = 1.75;
+const TOUCHING_X_UNITS = 3.25;
+const TOUCHING_Y_UNITS = 4;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const SEEN_THROUGH_ROWS = {read: {parent: Parent}, write: {sprite: Sprite}};
 const OVERHEAD_ROWS = {read: {overhead: Overhead}, write: {sprite: Sprite}};
@@ -23,6 +26,7 @@ export class OverheadSystem extends System {
     private readonly _covered = new Set<Entity>();
     private readonly _diggerXs: number[] = [];
     private readonly _diggerYs: number[] = [];
+    private readonly _waiting: number[] = [];
     private _ownX = Number.NaN;
     private _ownY = Number.NaN;
 
@@ -52,7 +56,21 @@ export class OverheadSystem extends System {
             sprite.opacity = sprite.opacity < wanted ? Math.min(wanted, sprite.opacity + step) : Math.max(wanted, sprite.opacity - step);
             return undefined;
         });
+        this.coverTouching();
         this.showCovered(seenThroughOpacity);
+    }
+
+    private coverTouching(): void {
+        const entities = this._diggerEntities, xs = this._diggerXs, ys = this._diggerYs, covered = this._covered, waiting = this._waiting;
+        waiting.length = 0;
+        entities.forEach((entity, index) => {
+            if (covered.has(entity)) waiting.push(index);
+        });
+        for (let from = waiting.pop(); from !== undefined; from = waiting.pop()) for (let index = 0; index < entities.length; index++) {
+            if (Math.abs(xs[index] - xs[from]) >= TOUCHING_X_UNITS || Math.abs(ys[index] - ys[from]) >= TOUCHING_Y_UNITS || covered.has(entities[index])) continue;
+            covered.add(entities[index]);
+            waiting.push(index);
+        }
     }
 
     private showCovered(opacity: number): void {
@@ -79,15 +97,16 @@ export class OverheadSystem extends System {
         });
     }
 
-    private isOver({centreX, centreY, halfWidthUnits, halfHeightUnits, forAnyone}: Readonly<Overhead>, seenUnits: number): boolean {
+    private isOver({centreX, centreY, footY, halfWidthUnits, halfHeightUnits, forAnyone}: Readonly<Overhead>, seenUnits: number): boolean {
         const fromOwnX = Math.abs(this._ownX - centreX), fromOwnY = Math.abs(this._ownY - centreY), ys = this._diggerYs;
         if (fromOwnX > halfWidthUnits + seenUnits || fromOwnY > halfHeightUnits + seenUnits) return false;
         let isOverAnyone = false;
         this._diggerXs.forEach((x, index) => {
+            if (ys[index] + SOLES_UNITS >= footY) return;
             if (Math.abs(x - centreX) >= halfWidthUnits + BODY_UNITS || Math.abs(ys[index] - centreY) >= halfHeightUnits + BODY_UNITS) return;
             this._covered.add(this._diggerEntities[index]);
             isOverAnyone = true;
         });
-        return fromOwnX < halfWidthUnits && fromOwnY < halfHeightUnits || forAnyone && isOverAnyone;
+        return this._ownY + SOLES_UNITS < footY && fromOwnX < halfWidthUnits && fromOwnY < halfHeightUnits || forAnyone && isOverAnyone;
     }
 }

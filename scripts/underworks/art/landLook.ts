@@ -158,7 +158,7 @@ function imageOf(nameOrNone: string | undefined): {readonly path: string} | null
 
 export const LAND_LOOK_TYPES = {
     GroundLook: {name: "string", picture: "asset<spriteImage>?", patch: "asset<spriteImage>?", patchShare: "number", face: "asset<spriteImage>?", rise: "integer", slabPx: "integer", roughness: "number"},
-    ThingLook: {name: "string", low: "asset<spriteImage>?", high: "asset<spriteImage>?", footPx: "integer", highFootPx: "integer", spreadPx: "integer", sways: "boolean"},
+    ThingLook: {name: "string", low: "asset<spriteImage>?", high: "asset<spriteImage>?", footPx: "integer", highFootPx: "integer", spreadPx: "integer", sways: "boolean", stands: "boolean"},
     TileLook: {tile: "string", ground: "string", things: ["string"]},
     ScatterLook: {ground: "string", things: ["string"], share: "number"},
     AirLook: {grounds: ["string"], effect: "asset<ParticleEffect>?", light: "rgb", lightShare: "number"},
@@ -173,7 +173,7 @@ export function landLookFields(things: readonly ThingPicture[], seed: number): o
         seed,
         ...VIEW,
         grounds: GROUNDS.map(({name, picture, patch, patchShare = 0, face, rise = 0, slabPx = ORGANIC_PX, roughness = NO_ROUGHNESS}) => ({name, picture: imageOf(picture), patch: imageOf(patch), patchShare, face: imageOf(face), rise, slabPx, roughness})),
-        things: [{name: "nothing", low: null, high: null, footPx: 0, highFootPx: 0, spreadPx: 0, sways: false}, ...things.map(({name, low, high, footPx, highFootPx = 0, spreadPx, sways = false}) => ({name, low: imageOf(low === undefined ? undefined : `${name}Low`), high: imageOf(high === undefined ? undefined : `${name}High`), footPx, highFootPx, spreadPx, sways}))],
+        things: [{name: "nothing", low: null, high: null, footPx: 0, highFootPx: 0, spreadPx: 0, sways: false, stands: false}, ...things.map(({name, low, high, footPx, highFootPx = 0, spreadPx, sways = false, stands = false}) => ({name, low: imageOf(low === undefined ? undefined : `${name}Low`), high: imageOf(high === undefined ? undefined : `${name}High`), footPx, highFootPx, spreadPx, sways, stands}))],
         tiles: LAND_TILES.map(({tile, ground, things: shown = []}) => ({tile, ground, things: shown})),
         scatter: SCATTER,
     };

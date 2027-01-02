@@ -28,6 +28,7 @@ export interface PlacedThing {
     readonly xPx: number;
     readonly yPx: number;
     readonly chance: number;
+    readonly stands: boolean;
 }
 
 interface Scatter {
@@ -78,6 +79,7 @@ export class LandPlan {
         const thing = things[Math.floor(chanceAt(column, row, PICK_SEED) * things.length)], spread = thing.look.spreadPx;
         return {
             thing,
+            stands: isFixed && thing.look.stands,
             xPx: Math.round((column + MIDDLE) * this._tilePx + (chanceAt(column, row, RIGHT_SEED) - MIDDLE) * spread),
             yPx: Math.round((row + MIDDLE) * this._tilePx + (chanceAt(column, row, DOWN_SEED) - MIDDLE) * spread),
             chance: chanceAt(column, row, THING_SEED),
