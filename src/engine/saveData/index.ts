@@ -8,7 +8,7 @@ export type {SaveDataProcesses} from "./saveDataProcesses";
 export {isSaveDataKey, requireSaveDataKey} from "./saveDataKeys";
 export {isSaveDocumentVersion, SAVE_DOCUMENT_FORMAT, saveDocumentText, savedDocument, savedEnvelopeOf} from "./saveDocument";
 export type {SaveDocument, SavedEnvelope} from "./saveDocument";
-export {SAVED_AMOUNT, SAVED_COUNT, SAVED_FLAG, SAVED_TEXT, savedAs, savedChoice, savedGuard, savedList, savedMap, savedOptional, savedOr, savedRecord, savedSet} from "./savedShapes";
+export {SAVED_AMOUNT, SAVED_COUNT, SAVED_FLAG, SAVED_NUMBER, SAVED_TEXT, savedAs, savedChoice, savedGuard, savedList, savedMap, savedOptional, savedOr, savedRecord, savedSet} from "./savedShapes";
 export type {SavedIn, SavedShape} from "./savedShapes";
 export {insertRanked, NOT_RANKED} from "./rankedList";
 export {FixedCalendarDate, todayText} from "./calendarDate";
