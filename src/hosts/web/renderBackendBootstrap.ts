@@ -14,6 +14,10 @@ export const WEBGPU_UNUSABLE_REASON = "WebGPU is not usable in this browser (no 
 
 export type RenderBackendScripts = Readonly<Record<"cells" | "pixels", string>> & {readonly gpu?: string};
 
+export interface IsolationAwaitingView {
+    readonly jsengineIsolationSettled?: Promise<void>;
+}
+
 export interface RenderBackendScriptOptions {
     readonly defaultBackend?: RenderBackendKind;
 }
@@ -102,6 +106,8 @@ function showScriptNotLoaded(): void {
 }
 
 async function loadChosenRenderBackendScript(scripts: RenderBackendScripts, options: RenderBackendScriptOptions): Promise<void> {
+    const {jsengineIsolationSettled: isolationSettled} = globalThis as IsolationAwaitingView;
+    if (isolationSettled !== undefined) await isolationSettled;
     const requested = renderBackendFromQuery(location.search, options.defaultBackend);
     const gpuScript = scripts.gpu !== undefined;
     const usable = requested === GPU_BACKEND && gpuScript && await webGpuUsable(navigator, HTMLCanvasElement.prototype);

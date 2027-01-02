@@ -110,11 +110,12 @@ const SITE_PATH_SEPARATOR = "/";
 const SITE_PAGE = "index.html";
 const LANDING_PAGE = "index.html";
 const ISOLATION_SCRIPT = "coi-serviceworker.js";
+const ISOLATION_SCRIPT_PARTS: readonly string[] = ["firstVisitIsolation.js", ISOLATION_SCRIPT];
 const PAGE_STYLESHEET = "demo.css";
 const FAVICON_FILE = "favicon.ico";
 const HOST_HEADERS_FILE = "_headers";
-const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
-const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET, ISOLATION_SCRIPT];
+const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE];
+const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET];
 const EDITOR_ROLE: BundleRole = "editor";
 const DEFAULT_BUNDLE_ROLE: BundleRole = "game";
 const SAME_FOLDER = "";
@@ -180,6 +181,10 @@ function guard(problems: readonly string[], message: string): void {
 function copyInto(fromDirectory: string, names: readonly string[], toDirectory: string): void {
     mkdirSync(toDirectory, {recursive: true});
     for (const name of names) copyFileSync(join(fromDirectory, name), join(toDirectory, name));
+}
+
+function writeIsolationScript(toDirectory: string): void {
+    writeFileSync(join(toDirectory, ISOLATION_SCRIPT), ISOLATION_SCRIPT_PARTS.map(part => readFileSync(join(WEB, part), "utf8")).join("\n"));
 }
 
 function isEditorApp(project: SiteProject): boolean {
@@ -309,6 +314,7 @@ class WebSiteBuild {
         writeFileSync(join(this.out, HOST_HEADERS_FILE), this.options.prod ? `${everywhere.trimEnd()}\n${staticEditorFolderHeaders(configuredPublicAddresses())}` : everywhere);
         if (this.showcase) {
             copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
+            writeIsolationScript(this.out);
             copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_ICO_FILE), join(this.out, FAVICON_FILE));
         }
         writeFileSync(join(this.out, GITHUB_PAGES_NO_JEKYLL), "");
@@ -316,6 +322,7 @@ class WebSiteBuild {
 
     private async writeProject(project: SiteProject): Promise<BuiltProject> {
         copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
+        writeIsolationScript(join(this.out, project.slug));
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         const page = this.projectPage(project);
         if (this.isInstallable(project)) this.writeHomeScreenAppOf(project);
