@@ -1,4 +1,4 @@
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import type {BlueprintCatalog} from "./blueprintCatalog";
 
 export function requirableComponentsOf(catalog: BlueprintCatalog, path: string): readonly string[] {

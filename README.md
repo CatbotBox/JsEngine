@@ -105,16 +105,17 @@ early. The game's systems and start scene start when the splash ends. In web and
 the assets download, and the game waits for both to finish. Editor play and servers skip it.
 
 `jsengine inspect` prints a project's data without opening the files: `schemas [Type...]`, `systems` (update order),
-`scene|prefab <file> [entity]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]` and
-`project`; add `--json` for scripts.
+`scene|prefab <file> [entity [Type.key]]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]`,
+`blueprint <file> [node]` and `project`. Long output becomes an overview; name a part, use `--find <text>` or add `--full`.
+[The command line](docs/guides/command-line.md) has the shortest way for the common jobs.
 
 `jsengine data` changes them the way the editor would and saves in the editor's format: `set` (an entity's
-`Type.key[.path]`, or a data asset's `field.path`), `add-component`, `remove-component`, `create-entity`,
-`destroy-entity`, `reparent` and `rename`; values are checked against the schemas, `--dry-run` writes nothing.
+`Type.key[.path]`, a data asset's `field.path` or a blueprint's `node.key`), `add-component`, `remove-component`,
+`create-entity`, `destroy-entity`, `reparent`, `rename` and `paint` (tiles); values are checked against the schemas, `--dry-run` writes nothing.
 
 `jsengine world` queries and drives a running world instead: `start` builds the project as the editor does and runs
 it headless in a background process (one per project, starting in edit mode), then `entities`, `get <entity>
-[Type[.key]]` (non-default fields unless `--all`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
+[Type[.key]]` (non-default fields unless `--full`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
 `edit` (stop play and restore the scene), `status` and `stop`. Changes stay in the world; the files are untouched.
 
 ### Editor extensions

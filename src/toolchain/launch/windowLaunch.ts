@@ -3,6 +3,7 @@ import type {EditorSharing, GameServerFiles} from "../../editor/desktop";
 import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
 import {buildGameServers, builtGameServerOf} from "../build/gameServerBuild";
 import {buildWebSite} from "../build/webBuild";
+import type {BuildListing} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
 import {bundleMainProcess, electronEnvironment} from "../build/windowBuild";
@@ -47,8 +48,8 @@ export function devicePixelRatioOf(options: ParsedOptions): string | undefined {
 }
 const WINDOW_TARGET: HostTarget = "window";
 
-export async function buildWindowSite(project?: string): Promise<WindowSiteBuild> {
-    const features = await buildWebSite({prod: false, target: WINDOW_TARGET, project, regenerate: true});
+export async function buildWindowSite(project?: string, listing: BuildListing = "summary"): Promise<WindowSiteBuild> {
+    const features = await buildWebSite({prod: false, target: WINDOW_TARGET, project, regenerate: true, listing});
     return {mainProcess: await bundleMainProcess(), features};
 }
 

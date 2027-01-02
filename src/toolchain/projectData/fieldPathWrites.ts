@@ -1,11 +1,12 @@
 import {isSceneJsonObject} from "../../engine/scene";
 import type {FieldType, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {usageError} from "../cliArguments";
-import {closeMatchHint} from "./closeMatchHint";
+import {validNamesHint} from "./closeMatchHint";
 import {fieldAtPath, fieldPathText} from "./fieldPath";
 import type {FieldPath} from "./fieldPath";
 
 const FIRST_INDEX = 0;
+const TEXT_LINE: FieldType = {kind: "string", nullable: false};
 
 function subPathLabel(rootLabel: string, path: FieldPath, length: number): string {
     return length === FIRST_INDEX ? rootLabel : `${rootLabel}.${fieldPathText(path.slice(FIRST_INDEX, length))}`;
@@ -20,10 +21,14 @@ export function fieldTypeAt(type: FieldType, path: FieldPath, rootLabel: string)
             current = current.element;
             return;
         }
+        if (current.kind === "textLines" && typeof segment === "number") {
+            current = TEXT_LINE;
+            return;
+        }
         if (current.kind === "struct") {
             const key = String(segment);
             const member = current.fields.find(field => field.key === key);
-            if (member === undefined) throw usageError(`${label} has no field "${key}"${closeMatchHint(key, current.fields.map(field => field.key))}`);
+            if (member === undefined) throw usageError(`${label} has no field "${key}"${validNamesHint(key, current.fields.map(field => field.key))}`);
             current = member;
             return;
         }

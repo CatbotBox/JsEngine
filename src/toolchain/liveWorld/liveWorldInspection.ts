@@ -1,26 +1,23 @@
 import type {Entity} from "../../engine/core";
-import {PARENT_COMPONENT_NAME} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneFieldValues} from "../../engine/scene";
 import type {EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorSceneRef, EditorServiceState, ListEntitiesResult} from "../../editor/editorProtocol";
 import {usageError} from "../cliArguments";
-import {closeMatchHint} from "../projectData/closeMatchHint";
+import {validNamesHint} from "../projectData/closeMatchHint";
+import {ComponentNameTexts, TOP_DEPTH} from "../projectData/componentNames";
+import {forestWith} from "../projectData/entityForest";
+import type {EntityNode} from "../projectData/entityForest";
 import {entityNamedIn} from "../projectData/sceneEntities";
-import {componentFieldsOf, componentNode, entityLabel} from "../projectData/sceneInspection";
-import type {FieldSelection} from "../projectData/sceneInspection";
+import {componentFieldsOf, componentNodes, entityLabel, hasText, nothingFound} from "../projectData/sceneInspection";
+import type {FieldSelection, TreeSelection} from "../projectData/sceneInspection";
 import {textNode} from "../projectData/textTree";
 import type {Inspection, TextNode} from "../projectData/textTree";
 
-export interface LiveEntityNode {
-    readonly entity: EditorEntitySummary;
-    readonly children: readonly LiveEntityNode[];
-}
+export type LiveEntityNode = EntityNode<EditorEntitySummary>;
 
 type LiveEntityHeader = Pick<EditorEntitySummary, "entity" | "name" | "enabled">;
 
 export const THE_WORLD = "the world";
 
-const CHILDREN_COMPONENT_NAME = "Children";
-const STRUCTURE_COMPONENTS: ReadonlySet<string> = new Set([PARENT_COMPONENT_NAME, CHILDREN_COMPONENT_NAME]);
 const NAME_SEPARATOR = ", ";
 const NOT_INSPECTABLE_LABEL = "not inspectable";
 const ONE_SCENE = 1;
@@ -31,7 +28,7 @@ export function liveEntityLabel(entity: LiveEntityHeader): string {
 }
 
 export function liveEntityNamed(entities: readonly EditorEntitySummary[], nameOrId: string): EditorEntitySummary {
-    return entityNamedIn({entities, idOf: entity => entity.entity, nameOf: entity => entity.name}, nameOrId, THE_WORLD);
+    return entityNamedIn({entities, idOf: entity => entity.entity, nameOf: entity => entity.name, listingCommand: "jsengine world entities"}, nameOrId, THE_WORLD);
 }
 
 export function liveEntityForest(entities: readonly EditorEntitySummary[]): LiveEntityNode[] {
@@ -51,19 +48,21 @@ export function liveEntityForest(entities: readonly EditorEntitySummary[]): Live
     return nodesUnder(ROOT);
 }
 
-function treeLine(entity: EditorEntitySummary): string {
-    const names = entity.componentTypeNames.filter(name => !STRUCTURE_COMPONENTS.has(name));
-    const prefab = entity.prefabSourcePath === null ? "" : ` (prefab ${entity.prefabSourcePath})`;
-    return names.length === 0 ? liveEntityLabel(entity) + prefab : `${liveEntityLabel(entity)}${prefab}: ${names.join(NAME_SEPARATOR)}`;
+function prefabText({prefabSourcePath}: EditorEntitySummary): string {
+    return prefabSourcePath === null ? "" : ` (prefab ${prefabSourcePath})`;
 }
 
-function treeNode(node: LiveEntityNode): TextNode {
-    return textNode(treeLine(node.entity), node.children.map(treeNode));
-}
-
-function treeJson(node: LiveEntityNode): object {
-    const {entity, recordId, name, enabled, prefabSourcePath, componentTypeNames} = node.entity;
-    return {id: entity, recordId, name, enabled, prefab: prefabSourcePath, components: componentTypeNames, children: node.children.map(treeJson)};
+function treeJson({entity: summary, children}: LiveEntityNode): object {
+    const {entity, recordId, name, enabled, prefabSourcePath, componentTypeNames} = summary;
+    return {
+        id: entity,
+        recordId,
+        name,
+        ...(enabled ? {} : {enabled}),
+        ...(prefabSourcePath === null ? {} : {prefab: prefabSourcePath}),
+        components: componentTypeNames,
+        ...(children.length === 0 ? {} : {children: children.map(treeJson)}),
+    };
 }
 
 function sceneLabel(scene: EditorSceneRef, activeSceneId: number): string {
@@ -71,20 +70,28 @@ function sceneLabel(scene: EditorSceneRef, activeSceneId: number): string {
     return `scene ${scene.path ?? `#${scene.id}`}${active}`;
 }
 
-export function liveEntityTree(list: ListEntitiesResult): Inspection {
-    const forest = liveEntityForest(list.entities);
+export function liveEntityTree(list: ListEntitiesResult, {extent, textOrNone}: TreeSelection): Inspection {
+    const everyEntity = liveEntityForest(list.entities);
+    const lowerText = textOrNone?.toLowerCase();
+    const forest = lowerText === undefined ? everyEntity : forestWith(everyEntity, ({name, componentTypeNames}) => hasText({name, componentNames: componentTypeNames}, lowerText));
+    if (forest.length === 0 && textOrNone !== undefined) throw nothingFound(THE_WORLD, textOrNone);
+    const texts = new ComponentNameTexts(extent);
+    const nodesAt = (nodes: readonly LiveEntityNode[], depth: number): TextNode[] => nodes.map(({entity, children}) => {
+        const line = liveEntityLabel(entity) + prefabText(entity) + texts.textOf(entity.entity, entity.componentTypeNames, depth);
+        return textNode(line, nodesAt(children, depth + 1));
+    });
     const json = {scenes: list.scenes, activeSceneId: list.activeSceneId, entities: forest.map(treeJson)};
-    if (list.scenes.length <= ONE_SCENE) return {json, nodes: forest.map(treeNode)};
+    if (list.scenes.length <= ONE_SCENE) return {json, nodes: [...nodesAt(forest, TOP_DEPTH), ...texts.noteNodes()]};
     const known = new Set(list.scenes.map(scene => scene.id));
-    const sceneNodes = list.scenes.map(scene => textNode(sceneLabel(scene, list.activeSceneId), forest.filter(node => node.entity.sceneId === scene.id).map(treeNode)));
-    const unplaced = forest.filter(node => !known.has(node.entity.sceneId)).map(treeNode);
-    return {json, nodes: [...sceneNodes, ...unplaced]};
+    const sceneNodes = list.scenes.map(scene => textNode(sceneLabel(scene, list.activeSceneId), nodesAt(forest.filter(node => node.entity.sceneId === scene.id), TOP_DEPTH)));
+    const unplaced = nodesAt(forest.filter(node => !known.has(node.entity.sceneId)), TOP_DEPTH);
+    return {json, nodes: [...sceneNodes, ...unplaced, ...texts.noteNodes()]};
 }
 
 export function componentOfEntity(details: EditorEntityDetails, typeName: string): EditorComponentDetails {
     const component = details.components.find(candidate => candidate.typeName === typeName);
     if (component !== undefined) return component;
-    throw usageError(`${liveEntityLabel(details)} has no ${typeName}${closeMatchHint(typeName, details.components.map(candidate => candidate.typeName))}`);
+    throw usageError(`${liveEntityLabel(details)} has no ${typeName}${validNamesHint(typeName, details.components.map(candidate => candidate.typeName))}`);
 }
 
 export function liveEntityInspection(registry: ComponentSchemaRegistry, details: EditorEntityDetails, selection: FieldSelection, onlyTypeOrNone: string | undefined): Inspection {
@@ -95,7 +102,7 @@ export function liveEntityInspection(registry: ComponentSchemaRegistry, details:
     const {entity, recordId, name, enabled, parent} = details;
     return {
         json: {entity: {id: entity, recordId, name, enabled, parent}, components: inspectable, notInspectable},
-        nodes: [textNode(liveEntityLabel(details), [...inspectable.map(componentNode), ...notInspectableNodes])],
+        nodes: [textNode(liveEntityLabel(details), [...componentNodes(inspectable), ...notInspectableNodes])],
     };
 }
 

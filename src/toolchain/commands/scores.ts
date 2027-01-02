@@ -1,4 +1,5 @@
 import {errorText} from "../../engine/debugging/errorText";
+import {limitedLines} from "../output/textLimits";
 import {isBoardId, playerNameOf, TEAM_NAME_SEPARATOR, teamNameFrom} from "../../engine/leaderboards";
 import type {LeaderboardRow} from "../../engine/leaderboards";
 import {CliError, EXIT_SUCCESS, parseArguments, usageError} from "../cliArguments";
@@ -26,7 +27,8 @@ const COLUMN_GAP = "  ";
 const DETAIL_GAP = " ";
 const ONE = 1;
 
-const OPTIONS = {[ONLINE_DATA_OPTION]: {kind: "value"}} as const;
+const OPTIONS = {[ONLINE_DATA_OPTION]: {kind: "value"}, full: {kind: "flag"}} as const;
+const MAX_LINES_LISTED = 100;
 
 interface ExpectedArguments {
     readonly fewest: number;
@@ -112,7 +114,9 @@ function listScores(parsed: ParsedArguments): CommandResult {
     const [text] = parsed.positionals, game = text === undefined ? undefined : gameOf(text);
     return useStore(parsed, (store, scoresFile) => {
         const boards = store.boards(game);
-        console.log(boards.length === 0 ? `no scores${game === undefined ? "" : ` for ${game}`} in ${scoresFile}` : boards.flatMap(boardLines).join("\n"));
+        const lines = boards.flatMap(boardLines);
+        const shown = parsed.options.flag("full") ? lines : limitedLines(lines, MAX_LINES_LISTED, "give one game; --full shows everything");
+        console.log(boards.length === 0 ? `no scores${game === undefined ? "" : ` for ${game}`} in ${scoresFile}` : shown.join("\n"));
     });
 }
 

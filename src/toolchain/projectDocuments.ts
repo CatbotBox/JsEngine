@@ -3,7 +3,7 @@ import {SCENE_FILE_SUFFIX} from "../engine/project/projectManifest";
 import {DATA_ASSET_FILE_SUFFIX, PREFAB_FILE_SUFFIX} from "../engine/scene";
 import {DISK_FILE_SYSTEM} from "./files/diskFileSystem";
 import type {ToolchainFileSystem} from "./files/toolchainFileSystem";
-import {compareText} from "./generate/projectSources";
+import {compareText} from "./textOrder";
 import {hasProjectManifest} from "./project";
 import {GENERATED_FOLDER} from "./projectLayout";
 import {slashed} from "./repoPaths";

@@ -1,0 +1,54 @@
+{
+  "generate the first time, then again": {
+    "before": 3987,
+    "characters": 128
+  },
+  "find out what is in a project": {
+    "before": 18145,
+    "characters": 4284
+  },
+  "find an object in a scene and change one value": {
+    "before": 3422,
+    "characters": 2367
+  },
+  "add an object with components": {
+    "before": 4500,
+    "characters": 1052
+  },
+  "learn the fields of two component types": {
+    "before": 21797,
+    "characters": 3169
+  },
+  "change one number deep in a data asset": {
+    "before": 26576,
+    "characters": 415
+  },
+  "look through a whole data asset": {
+    "before": 26365,
+    "characters": 1757
+  },
+  "look at a running world": {
+    "before": 2759,
+    "characters": 1850
+  },
+  "paint a few tiles": {
+    "before": 4854,
+    "characters": 538
+  },
+  "change a blueprint": {
+    "before": 5686,
+    "characters": 1870
+  },
+  "find out why a build fails: a missing import": {
+    "before": 2491,
+    "characters": 595
+  },
+  "find out why a game does not start: an error while it loads": {
+    "before": 2445,
+    "characters": 580
+  },
+  "build for every target": {
+    "before": 2148,
+    "characters": 625
+  }
+}

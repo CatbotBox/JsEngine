@@ -1,4 +1,4 @@
-import {compareText} from "./projectSources";
+import {compareText} from "../textOrder";
 import type {ExportReference} from "./projectSources";
 
 const LOCAL_NAME_SEPARATOR = "_";
