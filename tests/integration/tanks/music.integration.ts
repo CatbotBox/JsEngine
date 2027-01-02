@@ -53,11 +53,11 @@ const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes",
 const MAX_ONLINE_TICKS = 10 * FRAMES_PER_SECOND;
 const FIRST_PLAYER = 1;
 
-const TITLE = "musicTitle.ogg";
-const BATTLE = "musicBattle.ogg";
-const BATTLE_INTENSE = "musicBattleIntense.ogg";
-const STAGE_CLEAR_STING = "musicStageClear.ogg";
-const GAME_OVER_STING = "musicGameOver.ogg";
+const TITLE = "musicTitle.mp3";
+const BATTLE = "musicBattle.mp3";
+const BATTLE_INTENSE = "musicBattleIntense.mp3";
+const STAGE_CLEAR_STING = "musicStageClear.mp3";
+const GAME_OVER_STING = "musicGameOver.mp3";
 const MUSIC_FILES = [TITLE, BATTLE, BATTLE_INTENSE, STAGE_CLEAR_STING, GAME_OVER_STING];
 const FIRE_SOUND = "fire.wav";
 

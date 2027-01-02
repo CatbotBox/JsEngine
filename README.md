@@ -119,16 +119,17 @@ early. The game's systems and start scene start when the splash ends. In web and
 the assets download, and the game waits for both to finish. Editor play and servers skip it.
 
 `jsengine inspect` prints a project's data without opening the files: `schemas [Type...]`, `systems` (update order),
-`scene|prefab <file> [entity]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]` and
-`project`; add `--json` for scripts.
+`scene|prefab <file> [entity [Type.key]]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]`,
+`blueprint <file> [node]` and `project`. Long output becomes an overview; name a part, use `--find <text>` or add `--full`.
+[The command line](docs/guides/command-line.md) has the shortest way for the common jobs.
 
 `jsengine data` changes them the way the editor would and saves in the editor's format: `set` (an entity's
-`Type.key[.path]`, or a data asset's `field.path`), `add-component`, `remove-component`, `create-entity`,
-`destroy-entity`, `reparent` and `rename`; values are checked against the schemas, `--dry-run` writes nothing.
+`Type.key[.path]`, a data asset's `field.path` or a blueprint's `node.key`), `add-component`, `remove-component`,
+`create-entity`, `destroy-entity`, `reparent`, `rename` and `paint` (tiles); values are checked against the schemas, `--dry-run` writes nothing.
 
 `jsengine world` queries and drives a running world instead: `start` builds the project as the editor does and runs
 it headless in a background process (one per project, starting in edit mode), then `entities`, `get <entity>
-[Type[.key]]` (non-default fields unless `--all`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
+[Type[.key]]` (non-default fields unless `--full`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
 `edit` (stop play and restore the scene), `status` and `stop`. Changes stay in the world; the files are untouched.
 
 ### Editor extensions
@@ -238,7 +239,7 @@ and where its name and icon come from.
   and [Softcover books dropped](https://commons.wikimedia.org/wiki/File:Softcover_books_dropped.ogg) by stilgar;
   [Turning a page](https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg) by planish;
   [Wooden desk drawer](https://commons.wikimedia.org/wiki/File:Wooden_desk_drawer.ogg) by hugh.
-- `demo/shopkeeper/sounds/music*.ogg`: the frame drum and tambourine come from the
+- `demo/shopkeeper/sounds/music*.mp3`: the frame drum and tambourine come from the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, Sam Gossner and
   contributors, CC0 1.0. `scripts/fetchRecordings.ts` downloads every recording listed in
   `scripts/shopkeeper/shopRecordings.ts` into the folder named by `SOUND_RECORDINGS`.

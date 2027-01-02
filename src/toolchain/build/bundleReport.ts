@@ -9,6 +9,7 @@ import {REPO_ROOT, repoRelative} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {RunTarget} from "../targets";
 import type {BundleRecord} from "./bundleBaseline";
+import {bundleLogLines} from "./bundleLogs";
 import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig} from "./bundleMetafile";
 import type {FeatureCheckBundle} from "./featureDetection";
@@ -78,7 +79,7 @@ async function buildBundle(spec: BundleSpec): Promise<BuiltBundle> {
     };
     const result = await bundleProjectCode(spec.folder, config);
     const key = bundleKey(spec);
-    if (!result.success) throw new CliError(`bundling ${key} (${repoRelative(spec.entry)}) failed:`, result.logs.map(String));
+    if (!result.success) throw new CliError(`bundling ${key} (${repoRelative(spec.entry)}) failed:`, bundleLogLines(result.logs));
     const inputs = bundleInputsOf(spec.entry, requireMetafile(result, key));
     const minifiedBytes = result.outputs.reduce((sum, output) => sum + output.size, 0);
     return {

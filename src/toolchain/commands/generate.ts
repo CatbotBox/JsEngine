@@ -4,6 +4,7 @@ import {CliError, EXIT_FAILURE, EXIT_SUCCESS, parseOptions, usageError} from "..
 import {checkGeneratedFiles, writeGeneratedFiles} from "../generate/generatedFiles";
 import type {GeneratedFiles, ProjectGeneration} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
+import {countText} from "../output/textLimits";
 import {displayPath, projectFolderOf} from "../project";
 import {slashed} from "../repoPaths";
 import {PROJECT_OPTION} from "../targets";
@@ -64,6 +65,6 @@ export async function generateCommand(args: readonly string[]): Promise<CommandR
         return EXIT_SUCCESS;
     }
     const problems = reportGeneratedFiles(checkGeneratedFiles(folder), "check");
-    if (problems.length > 0) throw new CliError(`${problems.join("; ")}; run ${generateCommandFor(folder)}`);
+    if (problems.length > 0) throw new CliError(`${countText(problems.length, "generated file")} outdated; run ${generateCommandFor(folder)}`, problems);
     return EXIT_SUCCESS;
 }

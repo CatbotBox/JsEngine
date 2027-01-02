@@ -1,5 +1,6 @@
 import {TOUCH_CONTROLS_CHANNEL_NAME} from "../../engine/input/touchControlsCommands";
 import {readTouchControlsCommand} from "../../engine/input/touchControlsCommandDecoding";
+import {layoutViewportSizeOf, watchElementSizes} from "./elementSizeWatch";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 import {mountSafeAreaProbe} from "./safeAreaInsets";
@@ -56,7 +57,7 @@ function viewOf(container: HTMLElement): Window & typeof globalThis {
     return container.ownerDocument.defaultView ?? window;
 }
 
-function domTouchOverlayPage(container: HTMLElement, safeArea: SafeAreaProbe): TouchOverlayPage<HTMLElement> {
+function domTouchOverlayPage(container: HTMLElement, safeArea: SafeAreaProbe<HTMLElement>): TouchOverlayPage<HTMLElement> {
     const page = container.ownerDocument;
     const view = viewOf(container);
     return {
@@ -77,7 +78,8 @@ function domTouchOverlayPage(container: HTMLElement, safeArea: SafeAreaProbe): T
         screenAngleDegrees: () => screenAngleOf(view),
         deviceKind: () => deviceKindOf(view.navigator.userAgent),
         startTimer: (run, delayMs) => startTimerIn(view, run, delayMs),
-        viewportSize: () => ({widthPx: view.innerWidth, heightPx: view.innerHeight}),
+        viewportSize: () => layoutViewportSizeOf(page),
+        onLaidOutSizeChange: changed => watchElementSizes(view, [container, safeArea.element], changed),
         safeAreaInsets: () => safeArea.insets(),
         reserveAroundContainer: area => reserveAroundContainer(container, view, area),
     };

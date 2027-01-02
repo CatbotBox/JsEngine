@@ -10,7 +10,7 @@ import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecod
 import {DESKTOP_WINDOW, reportHostWindow} from "../hostWindow";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "tanks", "sounds");
-const SOUND_SUFFIXES = [".wav", ".ogg"];
+const SOUND_SUFFIXES = [".wav", ".mp3"];
 const TAKE_NUMBER = /\d+(?=\.wav$)/;
 const NO_PLAYS = 0;
 const UNMATCHED_FILE = "unmatched";

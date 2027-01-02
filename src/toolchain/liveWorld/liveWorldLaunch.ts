@@ -34,6 +34,8 @@ const KILL_TIMEOUT_MS = 5_000;
 const POLL_INTERVAL_MS = 100;
 const MS_PER_SECOND = 1000;
 const LOG_TAIL_LINES = 20;
+const LOG_TIME = /^\d{4}-\d\d-\d\dT[\d:.]+Z (error: )?/;
+const LOG_PROGRESS = /^(info: |stopped$)/;
 const TRUNCATE = "w";
 const LINE_BREAK = /\r?\n/;
 const UTF8 = "utf8";
@@ -43,7 +45,9 @@ const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 export function logTail(logPath: string): string[] {
     try {
-        return readFileSync(logPath, UTF8).split(LINE_BREAK).filter(line => line.trim().length > 0).slice(-LOG_TAIL_LINES);
+        const lines = readFileSync(logPath, UTF8).split(LINE_BREAK).filter(line => line.trim().length > 0).map(line => line.replace(LOG_TIME, ""));
+        const telling = lines.filter(line => !LOG_PROGRESS.test(line));
+        return (telling.length === 0 ? lines : telling).slice(-LOG_TAIL_LINES);
     } catch {
         return [];
     }
@@ -93,13 +97,13 @@ async function launchHost(request: LiveWorldStartRequest, starting: StartingLive
         if (!ours) await endWithin(host, HOST_EXIT_GRACE_MS);
         if (host.ended) {
             removeLiveWorldRecord(statePath, starting.startId);
-            throw new CliError(`the world for ${project.label} did not start; the end of ${logPath}:`, logTail(logPath));
+            throw new CliError(`the world for ${project.label} did not start:`, logTail(logPath));
         }
         if (!ours) throw new CliError(`another jsengine world command replaced this start of the world for ${project.label}; it stops on its own`);
         if (performance.now() > deadline) {
             child.kill();
             removeLiveWorldRecord(statePath, starting.startId);
-            throw new CliError(`the world for ${project.label} did not start within ${START_TIMEOUT_MS / MS_PER_SECOND} s; the end of ${logPath}:`, logTail(logPath));
+            throw new CliError(`the world for ${project.label} did not start within ${START_TIMEOUT_MS / MS_PER_SECOND} s; its log ends with:`, logTail(logPath));
         }
         await sleep(POLL_INTERVAL_MS);
     }

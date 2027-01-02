@@ -7,6 +7,7 @@ import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
 import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
 import {ENGINE_IMPORT_PREFIX, GENERATED_FOLDER} from "../projectLayout";
+import {compareText} from "../textOrder";
 import {PROJECT_COMPILER_SETTINGS} from "../compilerSettings";
 import {ProjectReach} from "../projectReach";
 import {entryPointSegments, isPublicEntryPoint} from "../publicEntryPoints";
@@ -79,10 +80,6 @@ export function toPosix(path: string): string {
 export function isInside(directory: string, target: string): boolean {
     const path = relative(directory, target);
     return path !== "" && !path.startsWith("..") && !isAbsolute(path);
-}
-
-export function compareText(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function isProjectSourceFile(name: string): boolean {

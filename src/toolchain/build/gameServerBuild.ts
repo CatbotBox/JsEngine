@@ -6,6 +6,7 @@ import {displayPath} from "../project";
 import {HOSTED_SERVER_MAIN_FILE, projectSlug} from "../projectLayout";
 import {builtProjectSite, siteProjectFolders} from "../projectSites";
 import {featureDefines, HOSTED_SERVER_TARGET} from "../targets";
+import {bundleLogLines} from "./bundleLogs";
 import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
@@ -35,7 +36,7 @@ async function buildGameServer(projectFolder: string, main: string, scriptsFolde
         define: featureDefines(HOSTED_SERVER_TARGET),
         plugins: [ENGINE_IMPORT_CHECK],
     });
-    if (!result.success) throw new CliError(`bundling the ${bundle} failed:`, result.logs.map(String));
+    if (!result.success) throw new CliError(`bundling the ${bundle} failed:`, bundleLogLines(result.logs));
     const inputs = bundleInputsOf(main, requireMetafile(result, bundle));
     requireTargetFeatures(targetFeatureReport(HOSTED_SERVER_TARGET, checkBundleFeatures([{...inputs, name: bundle, target: HOSTED_SERVER_TARGET}])));
 }

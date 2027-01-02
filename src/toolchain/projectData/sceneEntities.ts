@@ -1,16 +1,15 @@
 import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../../engine/scene";
 import type {SceneDocument, SceneEntityRecord} from "../../engine/scene";
 import {usageError} from "../cliArguments";
-import {closeMatchHint} from "./closeMatchHint";
+import {limitedNames} from "../output/textLimits";
+import {validNamesHint} from "./closeMatchHint";
+import type {EntityNode} from "./entityForest";
 
-export interface SceneEntityNode {
-    readonly entity: SceneEntityRecord;
-    readonly children: readonly SceneEntityNode[];
-}
+export type SceneEntityNode = EntityNode<SceneEntityRecord>;
 
 const ENTITY_ID = /^\d+$/;
 const UNORDERED_SIBLING = Number.POSITIVE_INFINITY;
-const ID_SEPARATOR = ", ";
+const MAX_IDS_LISTED = 12;
 
 export function parentIdOf(entity: SceneEntityRecord): number | undefined {
     const parent = entity.components[PARENT_COMPONENT_NAME]?.[PARENT_ENTITY_KEY];
@@ -43,10 +42,11 @@ export interface AddressedEntities<T> {
     readonly entities: readonly T[];
     readonly idOf: (entity: T) => number;
     readonly nameOf: (entity: T) => string | null;
+    readonly listingCommand: string;
 }
 
 export function entityNamedIn<T>(addressed: AddressedEntities<T>, nameOrId: string, containerLabel: string): T {
-    const {entities, idOf, nameOf} = addressed;
+    const {entities, idOf, nameOf, listingCommand} = addressed;
     if (ENTITY_ID.test(nameOrId)) {
         const id = Number(nameOrId);
         const byId = entities.find(entity => idOf(entity) === id);
@@ -54,11 +54,11 @@ export function entityNamedIn<T>(addressed: AddressedEntities<T>, nameOrId: stri
     }
     const named = entities.filter(entity => nameOf(entity) === nameOrId);
     if (named.length === 1) return named[0];
-    if (named.length > 1) throw usageError(`${containerLabel} has ${named.length} entities named "${nameOrId}" (ids ${named.map(idOf).join(ID_SEPARATOR)}); give an id instead`);
+    if (named.length > 1) throw usageError(`${containerLabel} has ${named.length} entities named "${nameOrId}" (ids ${limitedNames(named.map(entity => String(idOf(entity))), MAX_IDS_LISTED)}); give an id instead`);
     const names = entities.flatMap(entity => nameOf(entity) ?? []);
-    throw usageError(`${containerLabel} has no entity named or numbered "${nameOrId}"${closeMatchHint(nameOrId, names)}`);
+    throw usageError(`${containerLabel} has no entity named or numbered "${nameOrId}"${validNamesHint(nameOrId, names, listingCommand)}`);
 }
 
 export function sceneEntityNamed(document: SceneDocument, nameOrId: string, documentLabel: string): SceneEntityRecord {
-    return entityNamedIn({entities: document.entities, idOf: entity => entity.id, nameOf: entity => entity.name}, nameOrId, documentLabel);
+    return entityNamedIn({entities: document.entities, idOf: entity => entity.id, nameOf: entity => entity.name, listingCommand: `jsengine inspect scene ${documentLabel}`}, nameOrId, documentLabel);
 }

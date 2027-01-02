@@ -3,7 +3,7 @@ import type {AssetCommands, ProjectItem} from "./assetCommands";
 import {commandEntryFor, MENU_SEPARATOR, submenuEntry} from "./commandMenuEntries";
 import type {MenuEntry} from "./commandMenuEntries";
 import type {Command} from "./commandRegistry";
-import {isAssetKind, isImageKind, opensExternally} from "./projectFiles";
+import {isAssetKind, isImageKind, isTextKind, opensInEditor} from "./projectFiles";
 
 export interface ProjectMenuCommands {
     readonly assets: AssetCommands;
@@ -55,17 +55,24 @@ export function projectFolderMenu(commands: ProjectMenuCommands, folder: string,
     return entries;
 }
 
+function openingEntries(assets: AssetCommands, item: ProjectItem): MenuEntry[] {
+    const isExternal = assets.hasExternalEditor(), entries: MenuEntry[] = [];
+    if (isExternal || opensInEditor(item.kind)) entries.push(commandEntryFor(assets.open, item));
+    if (isExternal && isTextKind(item.kind)) entries.push(commandEntryFor(assets.openInCodePanel, item.path));
+    if (isExternal && item.kind === "blueprint") entries.push(commandEntryFor(assets.openExternally, item.path));
+    return entries;
+}
+
 export function projectItemMenu(commands: ProjectMenuCommands, item: ProjectItem, selection: readonly string[] = [item.path]): MenuEntry[] {
     const assets = commands.assets;
     const targets = selectionIncluding(item.path, selection);
-    const entries: MenuEntry[] = [commandEntryFor(assets.open, item)];
-    if (opensExternally(item.kind)) entries.push(commandEntryFor(assets.openExternally, item.path));
+    const entries = openingEntries(assets, item);
     if (item.kind === "scene") entries.push(commandEntryFor(assets.openSceneAdditive, item.path), commandEntryFor(commands.file.setStartScene, item.path));
     if (isAssetKind(item.kind)) entries.push(commandEntryFor(assets.addToScene, item.path));
     if (isImageKind(item.kind)) entries.push(commandEntryFor(assets.createTileSet, item.path));
     if (isAsepriteImportCandidate(item.path)) entries.push(commandEntryFor(assets.importAseprite, item.path));
+    if (entries.length > 0) entries.push(MENU_SEPARATOR);
     entries.push(
-        MENU_SEPARATOR,
         commandEntryFor(assets.showInExplorer, item.path),
         MENU_SEPARATOR,
         commandEntryFor(assets.rename, item.path),

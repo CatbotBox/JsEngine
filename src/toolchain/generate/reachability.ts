@@ -7,7 +7,8 @@ import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTy
 import type {FieldType} from "../../engine/scene/fieldSchema";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
 import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList, DataTypeRule} from "./engineCatalog";
-import {compareText, listProjectFiles} from "./projectSources";
+import {listProjectFiles} from "./projectSources";
+import {compareText} from "../textOrder";
 import type {ProjectSources} from "./projectSources";
 
 export const UNKNOWN_DATA_TYPE_WARNING = "which no engine, backend or project schema provides";

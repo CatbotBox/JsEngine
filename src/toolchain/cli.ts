@@ -1,12 +1,16 @@
 #!/usr/bin/env bun
 import {TOOLCHAIN_SERVER_COMMAND} from "../editor/desktop/toolchainServerProtocol";
-import {CliError, EXIT_FAILURE, EXIT_USAGE, usageError} from "./cliArguments";
+import {EXIT_USAGE, usageError} from "./cliArguments";
 import {KEEP_RUNNING} from "./commands/command";
 import type {Command, CommandResult} from "./commands/command";
 import {helpCommand} from "./commands/help";
+import {COMMAND_NAMES, isCommandName} from "./commands/helpTexts";
+import type {CommandName} from "./commands/helpTexts";
+import {printError} from "./output/errorOutput";
+import {closeMatchHint} from "./projectData/closeMatchHint";
 import {reportWgslModuleChanges, writeWgslModules} from "./generate/wgslModules";
 
-const COMMANDS: Readonly<Record<string, Command>> = {
+const COMMANDS: Readonly<Record<CommandName, Command>> = {
     run: async args => (await import("./commands/run")).runCommand(args),
     build: async args => (await import("./commands/build")).buildCommand(args),
     package: async args => (await import("./commands/package")).packageCommand(args),
@@ -21,32 +25,19 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     scores: async args => (await import("./commands/scores")).scoresCommand(args),
     world: async args => (await import("./commands/world")).worldCommand(args),
     [TOOLCHAIN_SERVER_COMMAND]: async args => (await import("./commands/toolchainServer")).toolchainServerCommand(args),
-    help: helpCommand,
 };
 
 const BUILDING_COMMANDS: readonly string[] = ["run", "build", "package", "serve", "edit"];
+const HELP_COMMAND = "help";
 const HELP_FLAGS: readonly string[] = ["--help", "-h"];
-const ERROR_PREFIX = "jsengine: ";
-const DETAIL_INDENT = "  ";
-
-function printError(error: unknown): number {
-    if (!(error instanceof CliError)) {
-        console.error(ERROR_PREFIX + (error instanceof Error ? error.stack ?? error.message : String(error)));
-        return EXIT_FAILURE;
-    }
-    console.error(ERROR_PREFIX + error.message);
-    for (const detail of error.details) console.error(DETAIL_INDENT + detail);
-    return error.exitCode;
-}
-
 export async function runCli(argv: readonly string[]): Promise<CommandResult> {
     const [name, ...args] = argv;
     try {
-        if (name === undefined || HELP_FLAGS.includes(name)) return await helpCommand();
-        const command = COMMANDS[name];
-        if (command === undefined) throw usageError(`unknown command "${name}"; use one of ${Object.keys(COMMANDS).join(", ")}`);
+        if (name === undefined || name === HELP_COMMAND || HELP_FLAGS.includes(name)) return await helpCommand(args);
+        if (!isCommandName(name)) throw usageError(`unknown command "${name}"${closeMatchHint(name, COMMAND_NAMES)}; jsengine help lists them`);
+        if (args.some(arg => HELP_FLAGS.includes(arg))) return await helpCommand([name]);
         if (BUILDING_COMMANDS.includes(name)) reportWgslModuleChanges(writeWgslModules());
-        return await command(args);
+        return await COMMANDS[name](args);
     } catch (error) {
         return printError(error);
     }
@@ -54,7 +45,7 @@ export async function runCli(argv: readonly string[]): Promise<CommandResult> {
 
 async function main(): Promise<void> {
     if (typeof Bun === "undefined") {
-        console.error(`${ERROR_PREFIX}jsengine runs under bun (https://bun.sh); start it with bun`);
+        console.error(`jsengine: this runs under bun (https://bun.sh); start it with bun`);
         process.exit(EXIT_USAGE);
     }
     const result = await runCli(process.argv.slice(2));

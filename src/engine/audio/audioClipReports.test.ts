@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
-import {capturedConsole} from "../testing/consoleCapture";
+import {capturedConsole, consoleMessagesDuring} from "../testing/consoleCapture";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
@@ -56,7 +56,8 @@ describe("what the host reports about clips and voices", () => {
         AudioSource.loadClip(world, broken);
         expect([playedKinds(), pop.durationSeconds, broken.problem]).toEqual([["loadClip", "loadClip"], undefined, undefined]);
         report(AUDIO_REPLY_OPCODES.clipDecoded, [FIRST_CLIP, POP_SECONDS]);
-        report(AUDIO_REPLY_OPCODES.clipFailed, [SECOND_CLIP], NOT_AUDIO);
+        const warnings = consoleMessagesDuring("warn", () => report(AUDIO_REPLY_OPCODES.clipFailed, [SECOND_CLIP], NOT_AUDIO));
+        expect([warnings.length, warnings[0].includes(broken.sourcePath), warnings[0].includes(NOT_AUDIO)]).toEqual([1, true, true]);
         expect([pop.durationSeconds, pop.problem, broken.durationSeconds, broken.problem]).toEqual([POP_SECONDS, undefined, undefined, NOT_AUDIO]);
     });
 

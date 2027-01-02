@@ -13,7 +13,7 @@ import {projectOpenerOf} from "./projectSessionOpening";
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
 const ORIGIN = "http://localhost:8080";
-const OWN = {build: true, pickFolder: false, browse: true, showInFolder: false};
+const OWN = {build: true, pickFolder: false, browse: true, showInFolder: false, openExternally: false};
 const SHARED = {...OWN, browse: false, sharedProjectOnly: true};
 const OWNER = ownerRightsOf("key");
 

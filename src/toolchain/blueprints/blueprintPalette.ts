@@ -1,7 +1,7 @@
 import type {BlueprintNode, BlueprintNodePosition} from "../../engine/blueprints/blueprintDocument";
 import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {BlueprintPaletteEntry, BlueprintReportPin} from "../../editor/project/blueprintReportApi";
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import type {BlueprintNodeDefinition} from "./blueprintNodeDefinition";
 import {blueprintNodeCategory, blueprintNodeTitle} from "./blueprintNodeLabels";
 import {BLUEPRINT_NODES} from "./blueprintNodes";

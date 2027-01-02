@@ -1422,10 +1422,10 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.ogg"
+        "path": "sounds/musicTitle.mp3"
       },
       "shop": {
-        "path": "sounds/musicShop.ogg"
+        "path": "sounds/musicShop.mp3"
       },
       "fadeInMs": 1500,
       "fadeOutMs": 1000,
