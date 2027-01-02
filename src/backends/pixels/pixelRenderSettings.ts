@@ -15,15 +15,20 @@ export class PixelRenderSettings extends Resource {
     public pixelsPerScreenUnitX: number = DEFAULT_PIXELS_PER_SCREEN_UNIT_X;
     public fitWidthUnits: number = NO_FIT_UNITS;
     public fitHeightUnits: number = NO_FIT_UNITS;
+    public fitAreaSquareUnits: number = NO_FIT_UNITS;
 
     public fitsView(): boolean {
         return this.fitWidthUnits > NO_FIT_UNITS && this.fitHeightUnits > NO_FIT_UNITS;
     }
 
     public wholePixelsPerScreenUnitX(presentedOrUndefined?: PixelPresenterSize): number {
-        const fitted = this.fitsView() && presentedOrUndefined !== undefined && !hasNoPixels(presentedOrUndefined);
-        const requested = fitted ? Math.min(presentedOrUndefined.widthPx / this.fitWidthUnits, presentedOrUndefined.heightPx / this.fitHeightUnits) : this.pixelsPerScreenUnitX;
+        const requested = presentedOrUndefined === undefined || hasNoPixels(presentedOrUndefined) ? this.pixelsPerScreenUnitX : this.fittedPixelsPerScreenUnitX(presentedOrUndefined);
         return Number.isFinite(requested) && requested >= MIN_PIXELS_PER_SCREEN_UNIT_X ? Math.floor(requested) : MIN_PIXELS_PER_SCREEN_UNIT_X;
+    }
+
+    private fittedPixelsPerScreenUnitX({widthPx, heightPx}: PixelPresenterSize): number {
+        if (this.fitAreaSquareUnits > NO_FIT_UNITS) return Math.sqrt(widthPx * heightPx / this.fitAreaSquareUnits);
+        return this.fitsView() ? Math.min(widthPx / this.fitWidthUnits, heightPx / this.fitHeightUnits) : this.pixelsPerScreenUnitX;
     }
 }
 
