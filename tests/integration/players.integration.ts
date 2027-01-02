@@ -237,7 +237,7 @@ function checkFixture(): void {
 async function checkJoinFlood(): Promise<void> {
     const flood: WebSocket[] = [];
     for (let address = 0; address < FLOOD_ADDRESSES; address++) {
-        const from = socketWith({"X-Forwarded-For": `198.51.100.${address}`});
+        const from = socketWith({"X-Forwarded-For": `198.51.100.${address}`}) as unknown as {new (url: string): WebSocket};
         for (let k = 0; k < PER_ADDRESS; k++) {
             const socket = new from(`ws://127.0.0.1:${server.port}`);
             socket.onerror = () => undefined;
