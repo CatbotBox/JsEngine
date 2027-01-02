@@ -219,8 +219,8 @@ export function sceneAndPrefabPaths(entries: readonly ProjectEntry[]): string[] 
         .sort((a, b) => a.localeCompare(b));
 }
 
-const EDITOR_DOCUMENT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["scene", "prefab", "dataAsset"]);
-const EXTERNALLY_EDITED_KINDS: ReadonlySet<ProjectFileKind> = new Set(["code", "blueprint"]);
+const EDITOR_DOCUMENT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["scene", "prefab", "dataAsset", "blueprint", "code", "other"]);
+const EXTERNALLY_EDITED_KINDS: ReadonlySet<ProjectFileKind> = new Set(["code", "blueprint", "other"]);
 
 export function opensInEditor(kind: ProjectFileKind): boolean {
     return EDITOR_DOCUMENT_KINDS.has(kind);

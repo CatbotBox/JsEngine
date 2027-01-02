@@ -3859,6 +3859,398 @@
       }
     },
     {
+      "id": 188,
+      "name": "codePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "code",
+          "title": "Code",
+          "minimumWidth": 20,
+          "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
+        }
+      }
+    },
+    {
+      "id": 189,
+      "name": "codeEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 188
+        },
+        "UiText": {
+          "text": "No file is open. Open a script from the Project panel, or an error in the Console, to edit it here.",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppCodeEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 190,
+      "name": "codeView",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 188
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppCodeView": {}
+      }
+    },
+    {
+      "id": 191,
+      "name": "codeTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 190
+        },
+        "UiTabs": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppCodeTabs": {}
+      }
+    },
+    {
+      "id": 192,
+      "name": "codeFind",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 190
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiBox": {},
+        "EditorAppCodeFind": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        }
+      }
+    },
+    {
+      "id": 193,
+      "name": "codeFindRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 192
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 194,
+      "name": "codeFindText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiTextField": {
+          "placeholder": "Find"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "nativeField"
+        },
+        "EditorAppCodeFindText": {}
+      }
+    },
+    {
+      "id": 195,
+      "name": "codeFindCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppCodeFindCount": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 196,
+      "name": "codeFindCase",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Match Case"
+        },
+        "EditorAppCodeFindCase": {}
+      }
+    },
+    {
+      "id": 197,
+      "name": "codeFindPrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Prev"
+        },
+        "EditorAppCodeFindAction": {
+          "action": "previous"
+        }
+      }
+    },
+    {
+      "id": 198,
+      "name": "codeFindNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Next"
+        },
+        "EditorAppCodeFindAction": {
+          "action": "next"
+        }
+      }
+    },
+    {
+      "id": 199,
+      "name": "codeFindClose",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 193
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "✕"
+        },
+        "EditorAppCodeFindAction": {
+          "action": "close"
+        }
+      }
+    },
+    {
+      "id": 200,
+      "name": "codeReplaceRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 192
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 201,
+      "name": "codeReplaceText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 200
+        },
+        "UiTextField": {
+          "placeholder": "Replace with"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "nativeField"
+        },
+        "EditorAppCodeReplaceText": {}
+      }
+    },
+    {
+      "id": 202,
+      "name": "codeReplace",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 200
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Replace"
+        },
+        "EditorAppCodeFindAction": {
+          "action": "replace"
+        }
+      }
+    },
+    {
+      "id": 203,
+      "name": "codeReplaceAll",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 200
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Replace All"
+        },
+        "EditorAppCodeFindAction": {
+          "action": "replaceAll"
+        }
+      }
+    },
+    {
+      "id": 204,
+      "name": "codeScroll",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 190
+        },
+        "UiScroll": {
+          "horizontalScrollEnabled": true,
+          "verticalScrollEnabled": true
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
+      }
+    },
+    {
+      "id": 205,
+      "name": "codeText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 204
+        },
+        "UiCodeArea": {},
+        "UiTextField": {
+          "selectOnFocus": false
+        },
+        "UiInteractable": {
+          "click": false
+        },
+        "EditorAppCodeText": {}
+      }
+    },
+    {
+      "id": 206,
+      "name": "codeStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 190
+        },
+        "UiText": {
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppCodeStatus": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
       "id": 141,
       "name": "fileInspector",
       "enabled": false,

@@ -46,11 +46,11 @@ describe("the editor's panels in the dock", () => {
     });
 
     test("Add Tab offers every closed panel, and for Scene the first view when it is closed or else the next free instance", () => {
-        expect(addableDockPanels(sample())).toEqual(["systems", "entitySystems", "scene:2", "ui", "blueprint", "settings", "assets", "network"]);
+        expect(addableDockPanels(sample())).toEqual(["systems", "entitySystems", "scene:2", "ui", "blueprint", "code", "settings", "assets", "network"]);
         const withSecond = movePanel(sample(), "scene:2", {stack: "stack-5", index: 1});
-        expect(addableDockPanels(withSecond)).toEqual(["systems", "entitySystems", "scene:3", "ui", "blueprint", "settings", "assets", "network"]);
-        expect(addableDockPanels(closePanel(withSecond, "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "blueprint", "settings", "assets", "network"]);
-        expect(addableDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "blueprint", "settings", "assets", "network"]);
+        expect(addableDockPanels(withSecond)).toEqual(["systems", "entitySystems", "scene:3", "ui", "blueprint", "code", "settings", "assets", "network"]);
+        expect(addableDockPanels(closePanel(withSecond, "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "blueprint", "code", "settings", "assets", "network"]);
+        expect(addableDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "blueprint", "code", "settings", "assets", "network"]);
     });
 
     test("a version 3 layout keeps its instances through its text, a version 2 layout still reads, and bad instance ids are dropped", () => {
@@ -77,7 +77,7 @@ describe("the editor's panels in the dock", () => {
         });
         const parsed = parseEditorDockLayout(text);
         expect(shape(parsed?.root)).toBe("row([*scene] [*game])");
-        expect(parsed === undefined ? [] : addableDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "scene:2", "ui", "blueprint", "project", "console", "history", "settings", "assets", "network"]);
+        expect(parsed === undefined ? [] : addableDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "scene:2", "ui", "blueprint", "code", "project", "console", "history", "settings", "assets", "network"]);
     });
 
     test("client views are never offered or remembered once closed, and survive a stored layout", () => {
@@ -85,7 +85,7 @@ describe("the editor's panels in the dock", () => {
         expect([isClientViewId(first), isClientViewId("client:0"), isClientViewId("client"), isDockPanelId(second), isFirstDockPanelInstance(first)]).toEqual([true, false, false, true, false]);
         expect(dockPanelKindOf(second)).toBe("game");
         const withClients = movePanel(movePanel(sample(), first, {stack: "stack-6", edge: "right"}), second, {stack: "stack-6", index: 1});
-        expect(addableDockPanels(withClients)).toEqual(["systems", "entitySystems", "scene:2", "ui", "blueprint", "settings", "assets", "network"]);
+        expect(addableDockPanels(withClients)).toEqual(["systems", "entitySystems", "scene:2", "ui", "blueprint", "code", "settings", "assets", "network"]);
         expect(parseEditorDockLayout(dockLayoutText(withClients))).toEqual(withClients);
         const closed = closePanel(closePanel(withClients, first, EDITOR_DOCK_RULES), second, EDITOR_DOCK_RULES);
         expect(closed.closed).toEqual([]);

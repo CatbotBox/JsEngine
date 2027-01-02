@@ -50,7 +50,8 @@ import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 import type {GameHostingOptions} from "./gameHosting";
 import type {ServedPlayers} from "./servedPlayers";
-import {WITHOUT_CODE_TEXTS} from "./guestAccess";
+import {BROKEN_CODE_TEXTS, WITHOUT_CODE_TEXTS} from "./guestAccess";
+import type {ReadOnlyTexts} from "./guestAccess";
 import {HostedGameLink} from "../project/hostedGameLink";
 import type {HttpFetch} from "../project/httpFetch";
 import type {HostedGameFetch} from "../project/hostedGameLink";
@@ -86,6 +87,8 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>;
     readonly prompts?: ChoicePrompts;
     readonly onGameCodeBuilt?: (build: GameCodeBuild) => void;
+    readonly onGameCodeFailed?: (errors: readonly string[]) => void;
+    readonly onGameCodeRepaired?: () => void;
     readonly pulseClock?: PulseClock;
     readonly requestTimeoutMs?: number;
 }
@@ -272,12 +275,16 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role, ...project.withoutCode ? {readOnlyTexts: WITHOUT_CODE_TEXTS} : {}};
+        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role, ...this.readOnlyTexts(project)};
         return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject}, extras);
     }
 
     public get withoutCode(): boolean {
         return this.project?.withoutCode === true;
+    }
+
+    public get codeErrors(): readonly string[] | undefined {
+        return this.project?.codeErrors;
     }
 
     public get projectIdOrNone(): string | undefined {
@@ -315,7 +322,8 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         project.events.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) this.reportFailedBuild(data.errors);
         });
-        this.options.onGameCodeBuilt?.(project);
+        if (project.codeErrors === undefined) this.options.onGameCodeBuilt?.(project);
+        else this.reportFailedBuild(project.codeErrors);
         await this.startWorld(project, project);
         return !this.disposed;
     }
@@ -364,7 +372,13 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         else this.reportFailedBuild(built.errors);
     }
 
+    private readOnlyTexts({withoutCode, codeErrors}: OpenedProjectWorld): {readonly readOnlyTexts?: ReadOnlyTexts} {
+        if (codeErrors !== undefined) return {readOnlyTexts: BROKEN_CODE_TEXTS};
+        return withoutCode ? {readOnlyTexts: WITHOUT_CODE_TEXTS} : {};
+    }
+
     private reportFailedBuild(errors: readonly string[]): void {
+        this.options.onGameCodeFailed?.(errors);
         this.report("error", `The game code did not build:${LINE_BREAK}${errors.join(LINE_BREAK)}`);
     }
 
@@ -578,6 +592,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const project = this.project;
         if (this.disposed || project === undefined) return;
         this.options.onGameCodeBuilt?.(built);
+        if (project.codeErrors !== undefined) {
+            this.options.onGameCodeRepaired?.();
+            return;
+        }
         if (this.isNewestBuild(built)) return;
         this.queued = built;
         if (this.starting !== undefined) this.starting.abort();

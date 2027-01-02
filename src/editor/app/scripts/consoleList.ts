@@ -9,6 +9,7 @@ import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {consoleListLines, expandedStacks, remappedLineIndices} from "./consoleLines";
 import type {ConsoleListLine} from "./consoleLines";
 import {EditorAppConsolePanel} from "./consolePanelState";
+import {openCodeNamedIn} from "./codeOpening";
 import {actOnConsoleRows} from "./consoleRowActions";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
@@ -45,7 +46,10 @@ export class EditorAppConsoleListSystem extends EditorAppSystem {
         const resources = this.world.resources;
         const panel = resources.getOrCreate(EditorAppConsolePanel);
         const events = resources.tryGet(UiEvents), project = resources.getOrCreate(EditorAppProject);
-        if (events !== undefined) actOnConsoleRows(this.entityManager, events, panel, source => project.blueprints.reveal(source.path, source.nodeId));
+        if (events !== undefined) actOnConsoleRows(this.entityManager, events, panel, {
+            openBlueprint: source => project.blueprints.reveal(source.path, source.nodeId),
+            openCode: text => openCodeNamedIn(project, text),
+        });
         const previous = panel.lines;
         const rebuilt = this.rebuildLines(project, panel);
         const lines = panel.lines;

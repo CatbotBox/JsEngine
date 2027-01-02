@@ -6,7 +6,7 @@ import {errorText} from "@jsengine/engine/debugging";
 const STAY = false;
 
 export function editorAppHasUnsavedDocuments(project: EditorAppProject): boolean {
-    return project.workspace?.scenes.dirty === true || project.dataAssets?.dirty === true || project.projectSettings?.dirty === true || project.blueprints.editors()?.anyDirty === true;
+    return project.workspace?.scenes.dirty === true || project.dataAssets?.dirty === true || project.projectSettings?.dirty === true || project.blueprints.editors()?.anyDirty === true || project.code.documents?.anyDirty === true;
 }
 
 export async function saveUnsavedDocuments(project: EditorAppProject): Promise<void> {
@@ -14,6 +14,7 @@ export async function saveUnsavedDocuments(project: EditorAppProject): Promise<v
     await dataAssets?.saveAll();
     if (settings?.dirty === true) await settings.save();
     await blueprints?.saveAll();
+    await project.code.documents?.saveAll();
     await workspace?.scenes.saveAll();
 }
 

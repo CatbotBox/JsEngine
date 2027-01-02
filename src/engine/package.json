@@ -52,6 +52,7 @@
     "./ui/audio": "./ui/audio/index.ts",
     "./ui/boxPaint": "./ui/boxPaint/index.ts",
     "./ui/checkbox": "./ui/checkbox/index.ts",
+    "./ui/codeArea": "./ui/codeArea/index.ts",
     "./ui/curve": "./ui/curve/index.ts",
     "./ui/font": "./ui/font/index.ts",
     "./ui/gameMenu": "./ui/gameMenu/index.ts",

@@ -109,7 +109,7 @@ export class ProjectServerClient {
     }
 
     public async buildOrLatest(projectId: string, gameTarget?: GameTarget): Promise<BuildProjectResult> {
-        return this.sharedProjectOnly && !this.capabilities.build ? await this.latestBuild(projectId) : await this.build(projectId, gameTarget);
+        return this.sharedProjectOnly && !this.capabilities.build ? await this.latestBuild(projectId) : await this.requestBuild(projectId, {gameTarget, orWithoutCode: true});
     }
 
     public async pickFolder(): Promise<string | null> {
@@ -132,8 +132,7 @@ export class ProjectServerClient {
     }
 
     public async build(projectId: string, gameTarget?: GameTarget): Promise<BuildProjectResult> {
-        const body: BuildProjectRequest = gameTarget === undefined ? {} : {gameTarget};
-        return await this.post<BuildProjectResult>(`${encodeURIComponent(projectId)}/build`, body);
+        return await this.requestBuild(projectId, {gameTarget});
     }
 
     public async generate(projectId: string): Promise<GenerateProjectReport> {
@@ -187,6 +186,10 @@ export class ProjectServerClient {
 
     public files(projectId: string, rootLabel: string, events: ServerEventStream): HttpProjectFileSystem {
         return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, ownerRights: this.sharedProjectOnly ? NO_OWNER_RIGHTS : this.ownerRights});
+    }
+
+    private requestBuild(projectId: string, request: BuildProjectRequest): Promise<BuildProjectResult> {
+        return this.post<BuildProjectResult>(`${encodeURIComponent(projectId)}/build`, request);
     }
 
     private editorSettingsRoute(projectId: string): string {

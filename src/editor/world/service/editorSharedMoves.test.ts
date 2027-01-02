@@ -76,8 +76,8 @@ async function join({server, room}: SharedProject, name: string, role: CollabRol
     let session: CollabSession | undefined;
     const collaboration: WorkspaceCollaborationFactory = {attach: workspace => session = new CollabSession(workspace, {transport: new CollabTestLink(room, {role}), url: () => TEST_SESSION_URL, name})};
     const prompts = new RecordingEditorPrompts(), workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, prompts}, {collaboration, role});
-    const documents = {changed: () => ({workspace, blueprints: NOT_OPEN, dataAssets: NOT_OPEN, settings: NOT_OPEN}), saveAll: async () => void await workspace.scenes.saveAll()};
-    const panel = new ProjectPanel(workspace, {prompts, documents, openBlueprint: () => undefined});
+    const documents = {changed: () => ({workspace, blueprints: NOT_OPEN, dataAssets: NOT_OPEN, code: NOT_OPEN, settings: NOT_OPEN}), saveAll: async () => void await workspace.scenes.saveAll()};
+    const panel = new ProjectPanel(workspace, {prompts, documents, openBlueprint: () => undefined, openCode: () => undefined});
     cleanups.push(() => {
         panel.dispose();
         events.close();

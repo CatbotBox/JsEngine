@@ -25,6 +25,7 @@ interface PlaywrightPage {
 interface PlaywrightContext {
     addInitScript(script: {readonly content: string}): Promise<void>;
     newPage(): Promise<PlaywrightPage>;
+    pages(): readonly PlaywrightPage[];
     close(): Promise<void>;
 }
 
@@ -160,6 +161,10 @@ class PlaywrightBrowser implements TestBrowser {
 
     public async closeTab(): Promise<void> {
         await this.page.close();
+    }
+
+    public async closeOtherTabs(): Promise<void> {
+        for (const page of this.context.pages()) if (page !== this.page) await page.close();
     }
 
     public async killed(): Promise<string> {

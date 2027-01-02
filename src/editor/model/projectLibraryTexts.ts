@@ -46,3 +46,4 @@ export function storageTexts({trouble, keptByBrowser, usedBytes, offeredBytes}: 
             return {note, warningOrNone: `The browser's storage is nearly full: about ${Math.max(0, Math.round((offeredBytes - usedBytes) / BYTES_PER_MEGABYTE))} MB are left. Export and delete projects you don't need here.`};
     }
 }
+export const BROKEN_CODE_NOTICE = "The project's code does not build, so the project opened without it and its scenes can only be looked at. Correct the code in the Code panel and save it; the whole project then opens by itself.";

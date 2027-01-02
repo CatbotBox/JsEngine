@@ -1,6 +1,7 @@
 import {errorText} from "../../engine/debugging/errorText";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {BlueprintEditors} from "./blueprints/blueprintEditors";
+import type {CodeDocuments} from "./code/codeDocuments";
 import type {DataAssetsPanel} from "./dataAssetsPanel";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {InputMapDraft} from "./inputMapDraft";
@@ -53,6 +54,7 @@ export interface KeptChanges {
     readonly sceneTabs: readonly KeptSceneTab[];
     readonly blueprints: readonly KeptText[];
     readonly dataAssets: readonly KeptText[];
+    readonly code: readonly KeptText[];
     readonly settings?: KeptProjectSettings;
 }
 
@@ -60,6 +62,7 @@ export interface ChangedDocuments {
     readonly workspace: EditorWorkspace;
     readonly blueprints: BlueprintEditors | undefined;
     readonly dataAssets: DataAssetsPanel | undefined;
+    readonly code: CodeDocuments | undefined;
     readonly settings: Pick<ProjectSettingsModel, "changesToKeep"> | undefined;
 }
 
@@ -71,26 +74,26 @@ interface TextRestorer {
     restoreChanges(kept: KeptText): Promise<void>;
 }
 
-export const NOTHING_KEPT: KeptChanges = {sceneTabs: [], blueprints: [], dataAssets: []};
+export const NOTHING_KEPT: KeptChanges = {sceneTabs: [], blueprints: [], dataAssets: [], code: []};
 
 const PROJECT_SETTINGS_NAME = "the project settings";
 const NAME_SEPARATOR = ", ";
 const NO_SETTINGS: KeptProjectSettings = {};
 
-export function changesToKeep({workspace, blueprints, dataAssets, settings}: ChangedDocuments): KeptChanges | undefined {
+export function changesToKeep({workspace, blueprints, dataAssets, code, settings}: ChangedDocuments): KeptChanges | undefined {
     const sceneTabs = workspace.scenes.changesToKeep();
     if (sceneTabs === undefined) return undefined;
-    return {sceneTabs, blueprints: blueprints?.changesToKeep() ?? [], dataAssets: dataAssets?.changesToKeep() ?? [], settings: settings?.changesToKeep()};
+    return {sceneTabs, blueprints: blueprints?.changesToKeep() ?? [], dataAssets: dataAssets?.changesToKeep() ?? [], code: code?.changesToKeep() ?? [], settings: settings?.changesToKeep()};
 }
 
-export function holdsChanges({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): boolean {
-    return sceneTabs.length > 0 || blueprints.length > 0 || dataAssets.length > 0 || settings !== undefined;
+export function holdsChanges({sceneTabs, blueprints, dataAssets, code, settings}: KeptChanges): boolean {
+    return sceneTabs.length > 0 || blueprints.length > 0 || dataAssets.length > 0 || code.length > 0 || settings !== undefined;
 }
 
-function partsOf({sceneTabs, blueprints, dataAssets, settings: {manifest, inputMap, network} = NO_SETTINGS}: KeptChanges): unknown[] {
+function partsOf({sceneTabs, blueprints, dataAssets, code, settings: {manifest, inputMap, network} = NO_SETTINGS}: KeptChanges): unknown[] {
     return [
         ...sceneTabs.flatMap(({kind, shown, scenes}) => [kind, shown, ...scenes.flatMap(({path, loaded, active, changes}) => [path, loaded, active, changes])]),
-        ...[...blueprints, ...dataAssets].flatMap(({path, text, baseVersion}) => [path, text, baseVersion]),
+        ...[...blueprints, ...dataAssets, ...code].flatMap(({path, text, baseVersion}) => [path, text, baseVersion]),
         manifest?.draft, inputMap?.draft, network,
     ];
 }
@@ -104,8 +107,8 @@ export function namesOfKeptTab(tab: KeptSceneTab): string[] {
     return tab.scenes.flatMap(scene => scene.changes === undefined ? [] : [scene.path ?? sceneEntryName(scene)]);
 }
 
-export function namesOfChanges({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): string[] {
-    return [...sceneTabs.flatMap(namesOfKeptTab), ...[...blueprints, ...dataAssets].map(({path}) => path), ...settings === undefined ? [] : [PROJECT_SETTINGS_NAME]];
+export function namesOfChanges({sceneTabs, blueprints, dataAssets, code, settings}: KeptChanges): string[] {
+    return [...sceneTabs.flatMap(namesOfKeptTab), ...[...blueprints, ...dataAssets, ...code].map(({path}) => path), ...settings === undefined ? [] : [PROJECT_SETTINGS_NAME]];
 }
 
 export function namesText(names: readonly string[]): string {
@@ -135,7 +138,7 @@ export async function restoreKeptChanges(documents: RestoringDocuments, kept: Ke
         }
         return failed;
     };
-    const failed: KeptChanges = {sceneTabs, blueprints: await restoreTexts(kept.blueprints, documents.blueprints), dataAssets: await restoreTexts(kept.dataAssets, documents.dataAssets)};
+    const failed: KeptChanges = {sceneTabs, blueprints: await restoreTexts(kept.blueprints, documents.blueprints), dataAssets: await restoreTexts(kept.dataAssets, documents.dataAssets), code: await restoreTexts(kept.code, documents.code)};
     if (kept.settings !== undefined) {
         documents.openSettings(kept.settings);
         restored.push(PROJECT_SETTINGS_NAME);

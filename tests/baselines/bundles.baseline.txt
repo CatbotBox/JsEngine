@@ -15,14 +15,14 @@ demo/3d web pixels page: 48 modules, 41155 bytes minified
 demo/3d web pixels worker: 484 modules, 562195 bytes minified
 demo/3d web gpu page: 49 modules, 41644 bytes minified
 demo/3d web gpu worker: 544 modules, 659724 bytes minified
-demo/swarm terminal cells main: 934 modules, 1039106 bytes minified
+demo/swarm terminal cells main: 934 modules, 1038855 bytes minified
 demo/swarm web all bootstrap: 9 modules, 2872 bytes minified
 demo/swarm web cells page: 94 modules, 111418 bytes minified
-demo/swarm web cells worker: 929 modules, 1037380 bytes minified
+demo/swarm web cells worker: 929 modules, 1037129 bytes minified
 demo/swarm web pixels page: 96 modules, 105650 bytes minified
-demo/swarm web pixels worker: 963 modules, 1067963 bytes minified
+demo/swarm web pixels worker: 963 modules, 1067712 bytes minified
 demo/swarm web gpu page: 98 modules, 106300 bytes minified
-demo/swarm web gpu worker: 1015 modules, 1158081 bytes minified
+demo/swarm web gpu worker: 1015 modules, 1157830 bytes minified
 demo/widgets terminal cells main: 662 modules, 694529 bytes minified
 demo/widgets web all bootstrap: 9 modules, 2966 bytes minified
 demo/widgets web cells page: 59 modules, 60326 bytes minified
@@ -39,38 +39,38 @@ demo/audio web pixels page: 59 modules, 54208 bytes minified
 demo/audio web pixels worker: 346 modules, 375727 bytes minified
 demo/audio web gpu page: 60 modules, 54700 bytes minified
 demo/audio web gpu worker: 404 modules, 468723 bytes minified
-demo/marble terminal cells main: 817 modules, 951406 bytes minified
+demo/marble terminal cells main: 817 modules, 951155 bytes minified
 demo/marble web all bootstrap: 9 modules, 2875 bytes minified
 demo/marble web cells page: 94 modules, 111425 bytes minified
-demo/marble web cells worker: 819 modules, 960875 bytes minified
+demo/marble web cells worker: 819 modules, 960624 bytes minified
 demo/marble web pixels page: 96 modules, 105657 bytes minified
-demo/marble web pixels worker: 846 modules, 988036 bytes minified
+demo/marble web pixels worker: 846 modules, 987785 bytes minified
 demo/marble web gpu page: 98 modules, 106308 bytes minified
-demo/marble web gpu worker: 900 modules, 1082625 bytes minified
-demo/shopkeeper terminal cells main: 662 modules, 750139 bytes minified
+demo/marble web gpu worker: 900 modules, 1082374 bytes minified
+demo/shopkeeper terminal cells main: 662 modules, 749888 bytes minified
 demo/shopkeeper web all bootstrap: 9 modules, 2887 bytes minified
 demo/shopkeeper web cells page: 94 modules, 111428 bytes minified
-demo/shopkeeper web cells worker: 663 modules, 759447 bytes minified
+demo/shopkeeper web cells worker: 663 modules, 759196 bytes minified
 demo/shopkeeper web pixels page: 94 modules, 105337 bytes minified
-demo/shopkeeper web pixels worker: 686 modules, 781983 bytes minified
+demo/shopkeeper web pixels worker: 686 modules, 781732 bytes minified
 demo/shopkeeper web gpu page: 95 modules, 105871 bytes minified
-demo/shopkeeper web gpu worker: 739 modules, 872493 bytes minified
-demo/tanks terminal cells main: 925 modules, 1100015 bytes minified
+demo/shopkeeper web gpu worker: 739 modules, 872242 bytes minified
+demo/tanks terminal cells main: 925 modules, 1099764 bytes minified
 demo/tanks web all bootstrap: 9 modules, 2872 bytes minified
 demo/tanks web cells page: 94 modules, 111418 bytes minified
-demo/tanks web cells worker: 918 modules, 1097939 bytes minified
+demo/tanks web cells worker: 918 modules, 1097688 bytes minified
 demo/tanks web pixels page: 94 modules, 105327 bytes minified
-demo/tanks web pixels worker: 954 modules, 1127903 bytes minified
+demo/tanks web pixels worker: 954 modules, 1127652 bytes minified
 demo/tanks web gpu page: 95 modules, 105856 bytes minified
-demo/tanks web gpu worker: 1011 modules, 1221987 bytes minified
-src/editor/app terminal cells main: 1814 modules, 2145761 bytes minified
+demo/tanks web gpu worker: 1011 modules, 1221736 bytes minified
+src/editor/app terminal cells main: 1845 modules, 2185370 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 79 modules, 78442 bytes minified
-src/editor/app web cells worker: 1816 modules, 2144914 bytes minified
+src/editor/app web cells worker: 1847 modules, 2184549 bytes minified
 src/editor/app web pixels page: 81 modules, 72688 bytes minified
-src/editor/app web pixels worker: 1833 modules, 2163770 bytes minified
+src/editor/app web pixels worker: 1864 modules, 2203426 bytes minified
 src/editor/app web gpu page: 83 modules, 73337 bytes minified
-src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
+src/editor/app web gpu worker: 1963 modules, 2342561 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/game.ts: 1,4,6,8
@@ -1130,7 +1130,6 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/app/scripts/blueprintPinMarkers.ts: 65,68,70,72
   src/editor/app/scripts/blueprintShownNodes.ts: 65,68,70,72
   src/editor/app/scripts/blueprintStatusLine.ts: 65,68,70,72
-  src/editor/app/scripts/blueprintTabStrip.ts: 65,68,70,72
   src/editor/app/scripts/blueprintTabs.ts: 65,68,70,72
   src/editor/app/scripts/blueprintVariableCommits.ts: 65,68,70,72
   src/editor/app/scripts/blueprintViewPanel.ts: 65,68,70,72
@@ -1146,6 +1145,14 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/app/scripts/choicePromptModal.ts: 65,68,70,72
   src/editor/app/scripts/clientGameViews.ts: 65,68,70,72
   src/editor/app/scripts/clipDrawer.ts: 65,68,70,72
+  src/editor/app/scripts/codeComponents.ts: 65,68,70,72
+  src/editor/app/scripts/codeFinding.ts: 65,68,70,72
+  src/editor/app/scripts/codeKeys.ts: 65,68,70,72
+  src/editor/app/scripts/codeOpening.ts: 65,68,70,72
+  src/editor/app/scripts/codeRepairing.ts: 65,68,70,72
+  src/editor/app/scripts/codeStatus.ts: 65,68,70,72
+  src/editor/app/scripts/codeTabs.ts: 65,68,70,72
+  src/editor/app/scripts/codeView.ts: 65,68,70,72
   src/editor/app/scripts/collaboratorColors.ts: 65,68,70,72
   src/editor/app/scripts/colorDrawer.ts: 65,68,70,72
   src/editor/app/scripts/commandKeys.ts: 65,68,70,72
@@ -1180,9 +1187,12 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/app/scripts/dockPanelTitle.ts: 65,68,70,72
   src/editor/app/scripts/dockTabMenu.ts: 65,68,70,72
   src/editor/app/scripts/documentStatus.ts: 65,68,70,72
+  src/editor/app/scripts/documentTabStrip.ts: 65,68,70,72
+  src/editor/app/scripts/documentTabs.ts: 65,68,70,72
   src/editor/app/scripts/draftAssetLoader.ts: 65,68,70,72
   src/editor/app/scripts/dropdownChevrons.ts: 65,68,70,72
   src/editor/app/scripts/editorAppBlueprints.ts: 65,68,70,72
+  src/editor/app/scripts/editorAppCode.ts: 65,68,70,72
   src/editor/app/scripts/editorAppCommands.ts: 65,68,70,72
   src/editor/app/scripts/editorAppComponent.ts: 65,68,70,72
   src/editor/app/scripts/editorAppDialogs.ts: 65,68,70,72
@@ -1411,6 +1421,7 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/app/scripts/windowAppLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBlueprintLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBoxPaints.ts: 65,68,70,72
+  src/editor/app/scripts/windowCodeColors.ts: 65,68,70,72
   src/editor/app/scripts/windowColors.ts: 65,68,70,72
   src/editor/app/scripts/windowConsoleLook.ts: 65,68,70,72
   src/editor/app/scripts/windowControlThemes.ts: 65,68,70,72
@@ -1503,6 +1514,10 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/model/changedControlsQuestion.ts: 65,68,70,72
   src/editor/model/clipSettingsFiles.ts: 65,68,70,72
   src/editor/model/closedFoldouts.ts: 65,68,70,72
+  src/editor/model/code/codeDocument.ts: 65,68,70,72
+  src/editor/model/code/codeDocuments.ts: 65,68,70,72
+  src/editor/model/code/codeMarks.ts: 65,68,70,72
+  src/editor/model/code/codePlaces.ts: 65,68,70,72
   src/editor/model/codeOutline.ts: 65,68,70,72
   src/editor/model/collabChat.ts: 65,68,70,72
   src/editor/model/collabConnector.ts: 65,68,70,72
@@ -1580,7 +1595,6 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/model/folderPicking.ts: 65,68,70,72
   src/editor/model/gameCodeReport.ts: 65,68,70,72
   src/editor/model/gameHosting.ts: 65,68,70,72
-  src/editor/model/gameIsolation.ts: 65,68,70,72
   src/editor/model/gameStats.ts: 65,68,70,72
   src/editor/model/gameTargetCommand.ts: 65,68,70,72
   src/editor/model/gameTargetNames.ts: 65,68,70,72
@@ -1813,7 +1827,6 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/editor/project/httpFetch.ts: 65,68,70,72
   src/editor/project/httpProjectFileSystem.ts: 65,68,70,72
   src/editor/project/inPageProjects.ts: 65,68,70,72
-  src/editor/project/namedScripts.ts: 65,68,70,72
   src/editor/project/networkPlaySettings.ts: 65,68,70,72
   src/editor/project/newProjectTemplates.ts: 65,68,70,72
   src/editor/project/ownerRights.ts: 65,68,70,72
@@ -2647,6 +2660,24 @@ src/editor/app web gpu worker: 1932 modules, 2302907 bytes minified
   src/engine/ui/checkbox/uiCheckboxSystem.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxTheme.ts: 22,24,30,32,41,44,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiSwitchPainter.ts: 22,24,30,32,46,48,62,64-65,68,70,72
+  src/engine/ui/codeArea/codeBrackets.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeDocument.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeEditing.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeLayout.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeSearch.ts: 65,68,70,72
+  src/engine/ui/codeArea/codeTokens.ts: 65,68,70,72
+  src/engine/ui/codeArea/typeScriptLanguage.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeArea.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDraw.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDrawer.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaDrawerSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaKeys.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaPointer.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaSchema.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaState.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaTabSystem.ts: 65,68,70,72
+  src/engine/ui/codeArea/uiCodeAreaViewSystem.ts: 65,68,70,72
   src/engine/ui/controlHint/controlHintText.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controlHint/controlHintTextSchema.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controlHint/controlHintTextSystem.ts: 17,20,22,24,41,44,46,48,57,60,62,64-65,68,70,72

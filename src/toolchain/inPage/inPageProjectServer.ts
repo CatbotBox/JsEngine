@@ -37,7 +37,7 @@ import type {ProjectManifestValidation} from "../../engine/project/projectManife
 import {ServerSentEventChannel} from "../../hosts/desktop/serverSentEvents";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
 import {InPageProjectFiles} from "./inPageProjectFiles";
-import type {InPageToolchain} from "./inPageToolchain";
+import type {InPageBuild, InPageToolchain} from "./inPageToolchain";
 import {MEMORY_PROJECTS_FOLDER} from "./memoryProjectsFolder";
 import {ProjectLibraryKeeper} from "./projectLibraryKeeper";
 import type {ProjectLibraryOptions} from "./projectLibraryKeeper";
@@ -270,6 +270,7 @@ export class InPageProjectServer {
             case "PUT": {
                 this.requireChangeable(project);
                 const contents = new Uint8Array(await request.arrayBuffer());
+                if (path === PROJECT_MANIFEST_FILE) this.requireValidManifest(project, contents);
                 await files.write(path, contents, expectedVersionOf(request));
                 this.announce(project, {paths: [path]});
                 return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))});
@@ -281,6 +282,11 @@ export class InPageProjectServer {
             default:
                 throw new HttpError(HTTP_METHOD_NOT_ALLOWED, `${request.method} does not work on a file`);
         }
+    }
+
+    private requireValidManifest({files}: InPageProject, contents: Uint8Array): void {
+        const validation = validateProjectManifest(new TextDecoder().decode(contents), path => files.textOrNone(path) !== undefined);
+        if (!validation.ok) throw new HttpError(HTTP_BAD_REQUEST, `${PROJECT_MANIFEST_FILE} would not open any more: ${validation.problems.join("; ")}`);
     }
 
     private async open(id: string): Promise<OpenProjectResult> {
@@ -316,10 +322,11 @@ export class InPageProjectServer {
         return validateProjectManifest(files.textOrNone(PROJECT_MANIFEST_FILE), path => files.textOrNone(path) !== undefined);
     }
 
-    private async buildAsked(project: InPageProject, {gameTarget}: JsonBody): Promise<BuildProjectResult> {
+    private async buildAsked(project: InPageProject, {gameTarget, orWithoutCode}: JsonBody): Promise<BuildProjectResult> {
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, "the request names no game target the editor knows");
         if (gameTarget !== undefined) project.gameTarget = gameTarget;
         const former = project.latestBuild?.workerUrl, built = await this.build(project);
+        if (!isBuildSuccess(built) && orWithoutCode === true) return await this.buildWithoutCode(project, built.errors);
         if (isBuildSuccess(built) && built.workerUrl !== former) project.events.send(PROJECT_EVENT_REBUILT, built);
         return built;
     }
@@ -330,8 +337,17 @@ export class InPageProjectServer {
         const gameTarget = project.gameTarget ??= this.editorSettings(project).gameTarget ?? DEFAULT_GAME_TARGET;
         const toolchain = await this.options.toolchain(), {folder} = project.files;
         const built = project.stored.mayRun ? toolchain.build(folder, gameTarget) : toolchain.buildWithoutCode(folder, gameTarget);
-        if (!built.ok) return {errors: built.errors};
-        const {code, warnings, typeDiagnostics} = built;
+        return built.ok ? await this.published(project, built, gameTarget) : {errors: built.errors};
+    }
+
+    private async buildWithoutCode(project: InPageProject, codeErrors: readonly string[]): Promise<BuildProjectResult> {
+        const {gameTarget} = project, built = gameTarget === undefined ? undefined : (await this.options.toolchain()).buildWithoutCode(project.files.folder, gameTarget);
+        if (gameTarget === undefined || built?.ok !== true) return {errors: codeErrors};
+        project.lastBuildFailed = true;
+        return {...await this.published(project, built, gameTarget), codeErrors};
+    }
+
+    private async published(project: InPageProject, {code, warnings, typeDiagnostics}: Extract<InPageBuild, {readonly ok: true}>, gameTarget: GameTarget): Promise<BuiltProject> {
         const version = await projectFileVersionOf(code);
         project.latestCode = code;
         return project.latestBuild = {workerUrl: `${PROJECT_API_PREFIX}${encodeURIComponent(project.stored.id)}/${PROJECT_WORKER_FILE}?v=${version}`, gameTarget, warnings, typeDiagnostics};

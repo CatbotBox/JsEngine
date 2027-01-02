@@ -45,6 +45,7 @@ import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
 import type {DockPanelKind} from "../../project/dockPanelIds";
 import {appOtherDocuments} from "./appOtherDocuments";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
+import type {EditorAppCode} from "./editorAppCode";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import {RefusedRename} from "./refusedRename";
 import type {EditorAppSceneViews} from "./sceneViews";
@@ -70,6 +71,8 @@ export interface EditorAppCommandSources {
 
     buildUnavailableReason(): string | undefined;
 
+    codeBroken(): boolean;
+
     closeProject(): void;
 
     closeProjectProblem(): string | undefined;
@@ -80,6 +83,7 @@ export interface EditorAppCommandSources {
     readonly gameTarget: GameTargetCommandOptions;
     readonly sceneViews: EditorAppSceneViews;
     readonly blueprints: EditorAppBlueprints;
+    readonly code: EditorAppCode;
 }
 
 export class EditorAppCommands implements EditorCommands {
@@ -120,7 +124,7 @@ export class EditorAppCommands implements EditorCommands {
             runProjectCode: () => sources.exporting.runProjectCode(),
             offersProjectCode: () => sources.exporting.offersProjectCode(),
             closeProjectProblem: () => sources.closeProjectProblem(),
-            otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints),
+            otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints, sources.code, () => sources.codeBroken()),
             buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);

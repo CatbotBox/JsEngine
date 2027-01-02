@@ -1390,7 +1390,7 @@ async function waitFor(condition: () => boolean, timeoutMs: number = QUIET_TIMEO
 
 describe("unsaved changes an ended editor left, brought back in a shared session", () => {
     async function keepingOf({workspace}: Client, {saveData}: OpenedSaves): Promise<ChangeKeeping> {
-        const documents = {workspace, blueprints: undefined, dataAssets: undefined, settings: undefined};
+        const documents = {workspace, blueprints: undefined, dataAssets: undefined, code: undefined, settings: undefined};
         return new ChangeKeeping(await KeptChangeRecords.of(saveData, PROJECT_NAME), {documents: () => documents, openSettings: () => undefined});
     }
 

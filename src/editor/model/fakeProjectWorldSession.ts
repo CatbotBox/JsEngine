@@ -24,6 +24,7 @@ type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "se
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
     public withoutCode = false;
+    public codeErrors: readonly string[] | undefined;
     public running = true;
     public textInput: ProjectWorldTextInput | undefined = new ProjectWorldTextInput();
     public failing = false;

@@ -54,6 +54,7 @@ import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiAudio from "../../engine/ui/audio";
+import * as uiCodeArea from "../../engine/ui/codeArea";
 import * as uiCurve from "../../engine/ui/curve";
 import * as uiFont from "../../engine/ui/font";
 import * as uiGameMenu from "../../engine/ui/gameMenu";
@@ -162,6 +163,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
+    {entryPoint: "engine/ui/codeArea", exports: uiCodeArea},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
     {entryPoint: "engine/ui/font", exports: uiFont},
     {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
@@ -214,6 +216,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
+    {entryPoint: "engine/ui/codeArea", exports: uiCodeArea},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
     {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
@@ -297,6 +300,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             uiGrid.UI_GRID_SCHEMA_ENTRY,
             uiNotice.UI_TOAST_SCHEMA_ENTRY,
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
+            uiCodeArea.UI_CODE_AREA_SCHEMA_ENTRY,
             uiRichText.UI_RICH_TEXT_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
@@ -382,6 +386,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: uiTextArea.UI_TEXT_AREA_SYSTEMS,
         broughtBy: [uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiCodeArea.UI_CODE_AREA_SYSTEMS,
+        broughtBy: [uiCodeArea.UI_CODE_AREA_SCHEMA_ENTRY],
     },
     {
         systems: uiRichText.UI_RICH_TEXT_SYSTEMS,

@@ -39,6 +39,7 @@ export interface TestBrowser {
     keepDownloadsIn(folder: string): Promise<void>;
     otherTab(): Promise<TestBrowser>;
     closeTab(): Promise<void>;
+    closeOtherTabs(): Promise<void>;
     killed(): Promise<string>;
     close(): Promise<void>;
 }

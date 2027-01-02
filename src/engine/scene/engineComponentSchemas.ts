@@ -29,6 +29,7 @@ import {QUIT_OFFER_SCHEMA_ENTRY} from "../ui/gameMenu/quitOfferSchema";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
 import {UI_RICH_TEXT_LINK_PIECE_SCHEMA_ENTRY, UI_RICH_TEXT_LINK_SCHEMA_ENTRY, UI_RICH_TEXT_SCHEMA_ENTRY, UI_RICH_TEXT_STATE_SCHEMA_ENTRY} from "../ui/richText/uiRichTextSchema";
+import {UI_CODE_AREA_SCHEMA_ENTRY, UI_CODE_AREA_STATE_SCHEMA_ENTRY} from "../ui/codeArea/uiCodeAreaSchema";
 import {UI_TEXT_AREA_SCHEMA_ENTRY, UI_TEXT_AREA_STATE_SCHEMA_ENTRY} from "../ui/textArea/uiTextAreaSchema";
 import {UI_TOAST_SCHEMA_ENTRY, UI_TOAST_STACK_SCHEMA_ENTRY} from "../ui/notice/uiToastSchema";
 import {UI_SCREEN_FIT_SCHEMA_ENTRY} from "../ui/node/uiScreenFitSchema";
@@ -177,6 +178,8 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY,
     UI_TEXT_AREA_SCHEMA_ENTRY,
     UI_TEXT_AREA_STATE_SCHEMA_ENTRY,
+    UI_CODE_AREA_SCHEMA_ENTRY,
+    UI_CODE_AREA_STATE_SCHEMA_ENTRY,
     UI_RICH_TEXT_SCHEMA_ENTRY,
     UI_RICH_TEXT_STATE_SCHEMA_ENTRY,
     UI_RICH_TEXT_LINK_SCHEMA_ENTRY,

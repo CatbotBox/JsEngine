@@ -14,6 +14,7 @@ import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
+import {EditorAppCode} from "./editorAppCode";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppUi} from "./editorAppUi";
 import {gameTargetOptionsOf} from "./projectTargets";
@@ -53,7 +54,7 @@ function fixture() {
         },
     } as unknown as EditorAppSceneViews;
     const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined,
-            exporting: {exportZip: () => undefined, exportZipProblem: () => undefined, runProjectCode: () => undefined, offersProjectCode: () => false}, worldTroubleOrNone: () => undefined, serverTrouble: {prompts: new EditorAppProject().prompts, controlsOrNone: () => undefined, notice: () => undefined}, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints}, new EditorAppUi(() => {
+            exporting: {exportZip: () => undefined, exportZipProblem: () => undefined, runProjectCode: () => undefined, offersProjectCode: () => false}, worldTroubleOrNone: () => undefined, serverTrouble: {prompts: new EditorAppProject().prompts, controlsOrNone: () => undefined, notice: () => undefined}, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, codeBroken: () => false, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppProject().blueprints, code: new EditorAppCode()}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews, () => {
         throw new Error("the command keys test quits nothing");

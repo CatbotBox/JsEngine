@@ -36,7 +36,7 @@ describe("editor menu bar", () => {
             "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Tile Map", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
         expect(labels(menuNamed(menus, "Window"))).toEqual([
-            "Maximize on Play", "Stats", "Others' Selections", "-", "Scene", "New Scene View", "Game", "UI", "Blueprint", "Hierarchy", "System Hierarchy", "Inspector", "Entity Systems", "-", "Project", "Console", "History", "Settings", "Data Assets", "Network", "-", "Reset Layout",
+            "Maximize on Play", "Stats", "Others' Selections", "-", "Scene", "New Scene View", "Game", "UI", "Blueprint", "Code", "Hierarchy", "System Hierarchy", "Inspector", "Entity Systems", "-", "Project", "Console", "History", "Settings", "Data Assets", "Network", "-", "Reset Layout",
         ]);
         expect(labels(menuNamed(menus, "Help"))).toEqual(["Command Palette…", "Keyboard Shortcuts"]);
     });
@@ -90,19 +90,20 @@ describe("editor context menus", () => {
         const editor = fakeEditor();
         editor.mount();
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.scene.json", kind: "scene"})))).toEqual(["Open", "Open Scene Additive", "Set as Start Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
-        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Open in Editor", "Add to Scene", "Create Tile Set", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "a.png", kind: "image"})))).toEqual(["Open in External Editor", "Add to Scene", "Create Tile Set", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         const code = menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"}));
-        expect(action(code, "Open in Editor").disabled).toBe(true);
+        expect([action(code, "Open").disabled, action(code, "Open in External Editor").disabled]).toEqual([false, true]);
         editor.workspace.openExternally = true;
-        action(menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in Editor").run();
-        expect(editor.calls).toEqual(["open game.ts"]);
+        action(menuItemsOf(projectItemMenu(editor.commands, {path: "game.ts", kind: "code"})), "Open in External Editor").run();
+        action(code, "Open").run();
+        expect(editor.calls).toEqual(["open externally game.ts", "open game.ts"]);
     });
 
     test("a .json file of no other kind offers Import Aseprite Animation, which the palette runs on the Project selection", () => {
         const editor = fakeEditor();
         editor.mount();
         const json = menuItemsOf(projectItemMenu(editor.commands, {path: "art/hero.json", kind: "other"}));
-        expect(labels(json)).toEqual(["Open in Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(json)).toEqual(["Open", "Open in External Editor", "Import Aseprite Animation", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         action(json, "Import Aseprite Animation").run();
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "art/hero.spriteanim.json", kind: "spriteAnimation"}))).includes("Import Aseprite Animation")).toBe(false);
         expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: "notes.txt", kind: "other"}))).includes("Import Aseprite Animation")).toBe(false);

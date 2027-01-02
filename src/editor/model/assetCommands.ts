@@ -36,6 +36,7 @@ export interface ProjectOperations {
     showInExplorer(path: string): Promise<void>;
     reload(): Promise<void>;
     open(path: string, kind: ProjectFileKind): void;
+    openExternally(path: string): Promise<void>;
     rename(path: string): Promise<void>;
     duplicate(paths: readonly string[]): Promise<void>;
     remove(paths: readonly string[]): Promise<void>;
@@ -53,6 +54,7 @@ export interface AssetCommands {
     readonly showInExplorer: Command<string>;
     readonly refresh: Command<void>;
     readonly open: Command<ProjectItem>;
+    readonly openExternally: Command<string>;
     readonly openSceneAdditive: Command<string>;
     readonly addToScene: Command<string>;
     readonly rename: Command<string>;
@@ -67,7 +69,7 @@ export const SHOW_IN_EXPLORER_UNAVAILABLE_REASON = "Show in Explorer needs the d
 export const NOTHING_SELECTED_IN_PROJECT_REASON = "No files are selected in the Project panel";
 
 const OPEN_LABEL = "Open";
-const OPEN_IN_EDITOR_LABEL = "Open in Editor";
+const OPEN_EXTERNALLY_LABEL = "Open in External Editor";
 const ALREADY_OPEN_REASON = "This scene is already open";
 const SINGLE_PATH = 1;
 const NO_PATHS: readonly string[] = [];
@@ -129,9 +131,14 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
         }),
         open: registry.addTargeted<ProjectItem>({
             id: "assets.open", category: ASSETS_CATEGORY, label: OPEN_LABEL,
-            labelFor: item => opensInEditor(item.kind) ? OPEN_LABEL : OPEN_IN_EDITOR_LABEL,
+            labelFor: item => opensInEditor(item.kind) ? OPEN_LABEL : OPEN_EXTERNALLY_LABEL,
             disabledReason: item => blocked() ?? (opensInEditor(item.kind) || files().openExternally !== undefined ? undefined : EXTERNAL_EDITOR_UNAVAILABLE_TEXT),
             run: item => project().open(item.path, item.kind),
+        }),
+        openExternally: registry.addTargeted<string>({
+            id: "assets.openExternally", category: ASSETS_CATEGORY, label: OPEN_EXTERNALLY_LABEL,
+            disabledReason: () => blocked() ?? (files().openExternally === undefined ? EXTERNAL_EDITOR_UNAVAILABLE_TEXT : undefined),
+            run: path => void project().openExternally(path),
         }),
         addToScene: registry.addTargeted<string>({
             id: "assets.addToScene", category: ASSETS_CATEGORY, label: "Add to Scene", disabledReason: unwritable,

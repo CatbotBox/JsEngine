@@ -2,6 +2,7 @@ import {projectFileBytes, ProjectFileConflictError, projectFileVersionOf} from "
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorPrompts} from "./editorPrompts";
+import type {EditorNoticeLevel} from "./editorSession";
 import type {LoadedFileVersions} from "./loadedFileVersions";
 
 export type FileConflictChoice = "overwrite" | "reload";
@@ -38,4 +39,34 @@ export async function writeExpectingVersion(files: ProjectFileSystem, versions: 
     const version = await projectFileVersionOf(bytes);
     await files.write(path, bytes, expectedVersion);
     versions.remember(path, version);
+}
+
+export interface SavingDocuments {
+    readonly fileVersions: LoadedFileVersions;
+    readonly prompts: ChoicePrompts;
+
+    files(): ProjectFileSystem;
+
+    notice(level: EditorNoticeLevel, text: string): void;
+}
+
+export type DocumentWriteOutcome = "saved" | "reloadTheirs" | "kept";
+
+export async function writeAskingOnConflict(host: SavingDocuments, path: string, text: string): Promise<DocumentWriteOutcome> {
+    const files = host.files(), versions = host.fileVersions;
+    try {
+        await writeExpectingVersion(files, versions, path, text, versions.of(path));
+        return "saved";
+    } catch (error) {
+        const conflict = conflictOf(error);
+        if (conflict === undefined) throw error;
+        const choice = await askForFileConflictChoice(host.prompts, conflict);
+        if (choice === "overwrite") {
+            await writeExpectingVersion(files, versions, path, text, versionToOverwrite(conflict));
+            return "saved";
+        }
+        if (choice === "reload") return "reloadTheirs";
+        host.notice("info", `${path} was not saved; your changes are still open`);
+        return "kept";
+    }
 }
