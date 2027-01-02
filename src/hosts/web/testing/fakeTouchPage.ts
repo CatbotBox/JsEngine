@@ -68,6 +68,7 @@ export class FakePage implements TouchOverlayPage<FakeElement> {
     public active: unknown = this.canvas;
     public sensor: TouchOrientationSensor | undefined = undefined;
     public device = TouchDeviceKind.Unknown;
+    public readonly sizeListeners = new Set<() => void>();
     public readonly timers = new Set<{readonly run: () => void; readonly delayMs: number}>();
 
     public constructor(private readonly coarse: boolean) {
@@ -101,6 +102,10 @@ export class FakePage implements TouchOverlayPage<FakeElement> {
         }
     }
     public readonly viewportSize = (): TouchOverlaySize => this.viewport;
+    public readonly onLaidOutSizeChange = (changed: () => void): (() => void) => {
+        this.sizeListeners.add(changed);
+        return () => void this.sizeListeners.delete(changed);
+    };
     public readonly safeAreaInsets = (): SafeAreaInsets => this.insets;
 
     public reserveAroundContainer(area: ReservedTouchArea): void {

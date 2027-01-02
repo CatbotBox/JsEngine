@@ -11,7 +11,7 @@ import {TANKS_SONGS} from "./tanks/music";
 import {TANKS_SOUNDS} from "./tanks/sounds";
 import {writeWidgetsSounds} from "./widgets/sounds";
 import {writeDemoSounds} from "./audio/demoSounds";
-import {vorbisEncoderIsInstalled} from "./audio/oggFile";
+import {mp3EncoderIsInstalled} from "./audio/encodedAudio";
 import {Recordings} from "./audio/recordings";
 
 const FIRST_ARGUMENT = 2;
@@ -76,8 +76,8 @@ if (unknownDemo !== undefined) {
     console.error(`"${unknownDemo}" is not a demo with generated sounds: use ${Object.keys(WRITERS).join(", ")}, or no name for all of them`);
     process.exit(1);
 }
-if (!vorbisEncoderIsInstalled()) {
-    console.error("the music is stored as Ogg Vorbis, so this needs ffmpeg with the libvorbis encoder on the PATH");
+if (!mp3EncoderIsInstalled()) {
+    console.error("the music is stored as MP3, so this needs ffmpeg with the libmp3lame encoder on the PATH");
     process.exit(1);
 }
 for (const demo of demosAsked.length === 0 ? Object.keys(WRITERS) : demosAsked) console.log(`wrote ${WRITERS[demo]().join(", ")}`);

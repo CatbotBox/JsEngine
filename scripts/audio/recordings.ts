@@ -1,7 +1,7 @@
 import type * as FileSystem from "fs";
 import {FilterMode, filterInPlace} from "./filters";
 import {loudestMoment} from "./loudness";
-import {decodeAudio} from "./oggFile";
+import {decodeAudio} from "./encodedAudio";
 import {atSpeed} from "./playbackSpeed";
 import {gainOfDecibels, samplesIn} from "./renderRate";
 import {StereoBuffer} from "./stereoBuffer";

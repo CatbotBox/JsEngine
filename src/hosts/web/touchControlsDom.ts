@@ -116,6 +116,7 @@ export interface TouchOverlayPage<E extends TouchOverlayElement> {
     deviceKind(): TouchDeviceKind;
     startTimer(run: () => void, delayMs: number): () => void;
     viewportSize(): TouchOverlaySize;
+    onLaidOutSizeChange(changed: () => void): () => void;
     safeAreaInsets(): SafeAreaInsets;
     reserveAroundContainer(area: ReservedTouchArea): void;
 }

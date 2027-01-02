@@ -12,6 +12,8 @@ import {
     UPDATE_FIELDS,
 } from "../../engine/audio/audioCommands";
 import {LAST_BUS_INDEX, MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
+import {mp3LoopOf} from "../../engine/audio/mp3LoopTags";
+import type {AudioLoop} from "../../engine/audio/mp3LoopTags";
 import {errorText} from "../../engine/debugging/errorText";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import type {HostCommandReplier} from "./hostCommandRouter";
@@ -43,6 +45,7 @@ function repliesToNobody(): void {
 
 class ClipState {
     public buffer: WebAudioBuffer | undefined = undefined;
+    public loop: AudioLoop | undefined = undefined;
     public loading = false;
     public failed = false;
     public readonly waitingVoices: number[] = [];
@@ -169,6 +172,7 @@ export class WebAudioPlayer {
         const clip = this.clipState(id);
         if (clip.loading) return;
         clip.loading = true;
+        clip.loop = mp3LoopOf(new Uint8Array(bytes));
         this.context.decodeAudioData(bytes).then(
             buffer => this.clipDecoded(id, clip, buffer),
             (error: unknown) => this.clipFailed(id, clip, error),
@@ -213,7 +217,6 @@ export class WebAudioPlayer {
         }
         waiting.length = 0;
         this.reply({opcode: AUDIO_REPLY_OPCODES.clipFailed, fields: [id], textOrNone: errorText(error)});
-        this.warnOnce(`Audio could not decode clip ${id}; its voices stay silent: ${String(error)}`);
     }
 
     private playVoice(reader: HostCommandReader): void {
@@ -356,6 +359,11 @@ export class WebAudioPlayer {
         const source = context.createBufferSource(), gainNode = context.createGain(), pannerNode = context.createStereoPanner();
         source.buffer = buffer;
         source.loop = voice.loop;
+        const loop = this.clips.get(voice.clip)?.loop;
+        if (loop !== undefined) {
+            source.loopStart = loop.startSeconds;
+            source.loopEnd = loop.endSeconds;
+        }
         source.playbackRate.value = voice.rate;
         gainNode.gain.value = voice.gain;
         pannerNode.pan.value = voice.pan;

@@ -2893,13 +2893,13 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.ogg"
+        "path": "sounds/musicTitle.mp3"
       },
       "gameplay": {
-        "path": "sounds/musicGameplay.ogg"
+        "path": "sounds/musicGameplay.mp3"
       },
       "boss": {
-        "path": "sounds/musicBoss.ogg"
+        "path": "sounds/musicBoss.mp3"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,

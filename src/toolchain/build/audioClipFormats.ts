@@ -5,7 +5,7 @@ export interface AudioClipFormat {
     readonly varyingSupport?: string;
 }
 
-const OGG_DECODING_VARIES_BY_BROWSER = "browsers differ in decoding Ogg Vorbis and Opus (older Safari decodes neither); .wav and .mp3 play in every browser";
+const OGG_DECODING_VARIES_BY_BROWSER = "Safari before version 18.4 decodes neither Ogg Vorbis nor Ogg Opus, and later ones not everywhere; .wav and .mp3 play in every browser, and an .mp3 loops without a gap when its LOOPSTART and LOOPLENGTH tags name the part to repeat";
 
 export const AUDIO_CLIP_FORMATS: Readonly<Record<HostTarget, readonly AudioClipFormat[]>> = {
     web: [
