@@ -5,6 +5,7 @@ const SEPARATOR = "/";
 const ROOT_FOLDER = "/";
 const UNKNOWN_TIME_MS = 0;
 const MISSING_FILE_CODE = "ENOENT";
+const NO_CONTENTS = "";
 
 type EntryKind = "file" | "folder" | "link";
 
@@ -12,6 +13,7 @@ interface MemoryFile {
     readonly version: number;
     readonly writtenAtMs: number;
     readonly bytesOrText: Uint8Array | string;
+    readonly sizeElsewhereOrNone?: number;
     textOrNone: string | undefined;
 }
 
@@ -69,14 +71,23 @@ export class MemoryFileSystem implements ToolchainFileSystem {
     }
 
     public readText(path: string): string {
-        const file = this.fileAt(path);
+        const file = this.heldFileAt(path);
         file.textOrNone ??= typeof file.bytesOrText === "string" ? file.bytesOrText : new TextDecoder("utf-8", {ignoreBOM: true}).decode(file.bytesOrText);
         return file.textOrNone;
     }
 
     public readBytes(path: string): Uint8Array<ArrayBuffer> {
-        const {bytesOrText} = this.fileAt(path);
+        const {bytesOrText} = this.heldFileAt(path);
         return typeof bytesOrText === "string" ? new TextEncoder().encode(bytesOrText) : bytesOrText.slice();
+    }
+
+    public isHeld(path: string): boolean {
+        return this.fileAt(path).sizeElsewhereOrNone === undefined;
+    }
+
+    public sizeOf(path: string): number {
+        const {bytesOrText, sizeElsewhereOrNone} = this.fileAt(path);
+        return sizeElsewhereOrNone ?? (typeof bytesOrText === "string" ? new TextEncoder().encode(bytesOrText).length : bytesOrText.length);
     }
 
     public writtenAtMs(path: string): number {
@@ -88,10 +99,11 @@ export class MemoryFileSystem implements ToolchainFileSystem {
     }
 
     public write(path: string, bytesOrText: Uint8Array | string, writtenAtMs: number = UNKNOWN_TIME_MS): void {
-        const target = this.resolved(path);
-        if (this.folders.has(target)) throw new Error(`${path} is a folder`);
-        this.files.set(target, {version: ++this.writes, writtenAtMs, bytesOrText, textOrNone: undefined});
-        this.list(target, "file");
+        this.put(path, {version: ++this.writes, writtenAtMs, bytesOrText, textOrNone: undefined});
+    }
+
+    public noteFileElsewhere(path: string, size: number, writtenAtMs: number): void {
+        this.put(path, {version: ++this.writes, writtenAtMs, bytesOrText: NO_CONTENTS, sizeElsewhereOrNone: size, textOrNone: undefined});
     }
 
     public remove(path: string): void {
@@ -139,6 +151,19 @@ export class MemoryFileSystem implements ToolchainFileSystem {
 
     private removeEntry(path: string): void {
         if (!this.links.delete(path)) this.remove(path);
+    }
+
+    private put(path: string, file: MemoryFile): void {
+        const target = this.resolved(path);
+        if (this.folders.has(target)) throw new Error(`${path} is a folder`);
+        this.files.set(target, file);
+        this.list(target, "file");
+    }
+
+    private heldFileAt(path: string): MemoryFile {
+        const file = this.fileAt(path);
+        if (file.sizeElsewhereOrNone !== undefined) throw new Error(`${path} is too large to be held in memory`);
+        return file;
     }
 
     private fileAt(path: string): MemoryFile {

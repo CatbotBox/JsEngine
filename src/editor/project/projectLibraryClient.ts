@@ -42,6 +42,10 @@ export class ProjectLibraryClient {
         return this.project(LibraryAction.AllowCode, {id});
     }
 
+    public openFolder(folderId: number): Promise<LibraryProject> {
+        return this.project(LibraryAction.OpenFolder, {folderId});
+    }
+
     public async delete(id: string): Promise<void> {
         await this.post(LibraryAction.Delete, JSON.stringify({id}));
     }
@@ -54,7 +58,7 @@ export class ProjectLibraryClient {
         return new Uint8Array(await (await this.post(LibraryAction.Export, JSON.stringify({id}))).arrayBuffer());
     }
 
-    private async project(action: LibraryAction, body: Readonly<Record<string, string>>): Promise<LibraryProject> {
+    private async project(action: LibraryAction, body: Readonly<Record<string, string | number>>): Promise<LibraryProject> {
         return await this.projectIn(await this.post(action, JSON.stringify(body)));
     }
 

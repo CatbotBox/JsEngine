@@ -5,14 +5,14 @@ import {errorText} from "../../src/engine/debugging/errorText";
 import {IN_PAGE_PROJECTS_FOLDER, IN_PAGE_PROJECTS_MANIFEST_FILE} from "../../src/editor/project/inPageProjects";
 import type {InPageProjectsManifest} from "../../src/editor/project/inPageProjects";
 import {HTTP_NOT_FOUND, PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
-import {buildWebSite} from "../../src/toolchain/build/webBuild";
 import {exampleFilesDocument} from "../../src/toolchain/inPage/exampleFiles";
 import {projectFilePaths} from "../../src/toolchain/inPage/memoryProject";
 import {projectSlug} from "../../src/toolchain/projectLayout";
 import {editorAppFolder} from "../../src/toolchain/projectSites";
-import {webDistOf} from "../../src/toolchain/repoPaths";
 import {Chromium, installedChromiumOrNone} from "../support/inPageEditor/chromium";
+import {builtEditorFolder} from "../support/inPageEditor/builtEditorSite";
 import {EditorPage, GAME_VIEW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
+import {FOLDER_GAME, OPFS_PICKER, openFolderFromBrowserStorage} from "../support/inPageEditor/openedFolders";
 import {HOSTILE_ATTEMPTS, HOSTILE_RESULT, hostileScript} from "../support/inPageEditor/hostileProject";
 import {checkACrashBreaksNothing, checkFullStorage, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
 import type {KeptProjectsPlace} from "../support/inPageEditor/keptProjects";
@@ -28,7 +28,6 @@ interface AttemptOutcome {
 }
 
 const ROOT = resolve(__dirname, "..", "..");
-const PROD = true;
 const PROJECT_ADDRESSES: readonly string[] = ["capabilities", "open", "create", "browse", "pick-folder", "first-game/files", "first-game/file/scripts/coins.ts", "first-game/build", "first-game/worker.js", "first-game/events"];
 const PICTURES_VARIABLE = "JSENGINE_PICTURES";
 const PICTURES_FOLDER = process.env[PICTURES_VARIABLE];
@@ -52,17 +51,17 @@ const DONE = "done";
 const CONTROL_PAGE = "control.html";
 const COUNT_SOUNDS = "{const start = AudioBufferSourceNode.prototype.start; window.startedSounds = 0; AudioBufferSourceNode.prototype.start = function (...args) { window.startedSounds++; return start.apply(this, args); };}";
 const SECRET_ANSWERER = "{window.secrets = new BroadcastChannel('jsengine-secret'); secrets.onmessage = () => secrets.postMessage('visitor-secret');}";
+const STORED_FOLDER_FILES = `(async () => {
+    const texts = {}, read = async (folder, prefix) => { for await (const entry of folder.values()) if (entry.kind === "directory") await read(entry, prefix + entry.name + "/"); else texts[prefix + entry.name] = await (await entry.getFile()).text(); };
+    await read(await (await navigator.storage.getDirectory()).getDirectoryHandle("${FOLDER_GAME}"), "");
+    return JSON.stringify(Object.entries(texts).sort());
+})()`;
 const KEEP_SECRETS = `(async () => {
     localStorage.setItem("name", "visitor-secret"); document.cookie = "name=visitor-secret";
     await new Promise(done => { const open = indexedDB.open("other-game"); open.onsuccess = done; });
     const writable = await (await (await navigator.storage.getDirectory()).getFileHandle("other-project.txt", {create: true})).createWritable();
     await writable.write("visitor-secret"); await writable.close();
 })()`;
-
-async function builtEditorFolder(): Promise<string> {
-    await buildWebSite({target: "web", project: editorAppFolder(), prod: PROD, regenerate: false});
-    return join(webDistOf(PROD), projectSlug(editorAppFolder()));
-}
 
 function filesIn(folder: string): Record<string, Uint8Array> {
     return Object.fromEntries(projectFilePaths(folder).map(path => [path, new Uint8Array(readFileSync(join(folder, path)))]));
@@ -182,6 +181,8 @@ function scriptWithoutTypes(script: string): string {
 }
 
 async function checkHostileProject(browser: Chromium, editor: EditorPage, sites: RecordedSites, hostile: string): Promise<void> {
+    await openFolderFromBrowserStorage(browser, editor, filesIn(join(ROOT, TEST_EXAMPLES[HOSTILE])));
+    await keepPicture(browser, "folder-before-the-hostile-game");
     await browser.open(`${sites.site}/${CONTROL_PAGE}`);
     await sleep(LATE_REQUESTS_MS);
     await browser.evaluate(KEEP_SECRETS);
@@ -192,12 +193,14 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
     const unprotected = await outcomes(browser), askedUnprotected = sites.takeAsked();
     const succeeded = [...unprotected].filter(([, {got}]) => got !== undefined).map(([name]) => name);
     log(`without protection ${succeeded.length} attempts succeed and ${askedUnprotected.length} requests leave: ${succeeded.join(", ")}`);
-    expect(succeeded.includes("OPFS") && succeeded.includes("IndexedDB") && succeeded.includes("read the saved projects") && succeeded.includes("delete the saved projects") && succeeded.includes("talk to other pages of the site"), "the same attempts read the storage in an ordinary worker");
+    expect(succeeded.includes("OPFS") && succeeded.includes("IndexedDB") && succeeded.includes("read the saved projects") && succeeded.includes("delete the saved projects") && succeeded.includes("talk to other pages of the site") && succeeded.includes("take the handle of an opened folder"), "the same attempts read the storage in an ordinary worker");
     expect(askedUnprotected.some(asked => asked.startsWith("site /online/")) && askedUnprotected.some(asked => asked.startsWith("other site")), "the same attempts reach both sites from an ordinary worker");
 
     await editor.forgetProject(FIRST_GAME);
+    await openFolderFromBrowserStorage(browser, editor, filesIn(join(ROOT, TEST_EXAMPLES[HOSTILE])));
     await editor.open(FIRST_GAME, "pixels");
     await editor.replaceInFile(SCORE_SCRIPT, "`Score: ", "`Precious: ");
+    const folderBefore = await browser.evaluate<string>(STORED_FOLDER_FILES);
     const savedBefore = JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE));
     browser.consoleLines.splice(0);
     await editor.open(HOSTILE, "pixels");
@@ -211,6 +214,9 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
     expect(JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE)) === savedBefore, "the other saved projects are as they were");
     await editor.open(FIRST_GAME, "pixels");
     expect((await editor.fileText(SCORE_SCRIPT)).includes("`Precious: "), "and so are their files");
+    const folder = (await editor.projects()).find(({id}) => id === FOLDER_GAME);
+    expect(folder?.inFolder !== undefined, "the folder the visitor opened is still listed");
+    expect(folderBefore.includes(SCORE_SCRIPT) && await browser.evaluate<string>(STORED_FOLDER_FILES) === folderBefore, "and every file in it is as it was");
     expect(asked.length === 0, `no request of a hostile game reaches the site outside the editor's folder or another site${asked.length === 0 ? "" : `: ${asked.join(", ")}`}`);
 }
 
@@ -247,7 +253,7 @@ async function main(): Promise<void> {
         addTestExamples(copied, hostile);
         const browser = await Chromium.start(executable);
         try {
-            await browser.call("Page.addScriptToEvaluateOnNewDocument", {source: COUNT_SOUNDS});
+            for (const source of [COUNT_SOUNDS, OPFS_PICKER]) await browser.call("Page.addScriptToEvaluateOnNewDocument", {source});
             const editor = new EditorPage(browser, sites.site);
             await browser.open(`${sites.site}/app/?backend=pixels`);
             await sleep(LATE_REQUESTS_MS * 2);

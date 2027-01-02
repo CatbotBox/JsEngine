@@ -6,7 +6,7 @@ import type {ProjectLibraryClient} from "../project/projectLibraryClient";
 import {PROJECT_ZIP_ENDING} from "../project/projectZip";
 import type {EditorPrompts} from "./editorPrompts";
 import {newProjectFolderName} from "./newProjectForm";
-import {LOOK_ONLY_TEXT, RUN_CODE_QUESTION, RUN_CODE_TEXT, RUN_CODE_TITLE} from "./projectLibraryTexts";
+import {CHOOSE_A_FOLDER, FORGET_FOLDER_TEXT, folderRefused, folderStays, LOOK_ONLY_TEXT, RUN_CODE_QUESTION, RUN_CODE_TEXT, RUN_CODE_TITLE} from "./projectLibraryTexts";
 
 export interface HostFileAccess {
     readonly offered: boolean;
@@ -15,11 +15,18 @@ export interface HostFileAccess {
     keepStorage(): Promise<boolean>;
 }
 
+export interface HostFolderAccess {
+    offered(): Promise<boolean>;
+    pick(): Promise<{readonly id: number, readonly name: string} | undefined>;
+    allow(folderId: number): Promise<boolean>;
+}
+
 export interface ProjectLibraryPlace {
     readonly client: ProjectLibraryClient;
     readonly examples: readonly ExampleProject[];
     readonly onPhone: boolean;
     readonly files: HostFileAccess;
+    readonly folders?: HostFolderAccess;
     readonly prompts: EditorPrompts;
 }
 
@@ -45,6 +52,7 @@ export class ProjectLibraryModel {
     private workingOn: string | undefined;
     private firstShown = 0;
     private askedToKeep = false;
+    private mayOpenFolders = false;
 
     public constructor(private readonly place: ProjectLibraryPlace) {
         this.examples = place.examples;
@@ -71,6 +79,10 @@ export class ProjectLibraryModel {
         return this.workingOn;
     }
 
+    public get offersFolders(): boolean {
+        return this.mayOpenFolders;
+    }
+
     public get hasNewer(): boolean {
         return this.firstShown > 0;
     }
@@ -88,7 +100,7 @@ export class ProjectLibraryModel {
     }
 
     public async refresh(): Promise<void> {
-        this.library = await this.place.client.library();
+        [this.library, this.mayOpenFolders] = await Promise.all([this.place.client.library(), this.place.folders?.offered() ?? false]);
         if (this.firstShown >= this.projects.length) this.firstShown = 0;
     }
 
@@ -106,6 +118,7 @@ export class ProjectLibraryModel {
     }
 
     public async delete(project: LibraryProject): Promise<void> {
+        if (project.inFolder !== undefined) return await this.forgetFolder(project, project.inFolder.name);
         const kept = project.exportedAtMsOrNull !== null && project.exportedAtMsOrNull >= project.changedAtMs ? "You have exported it since its last change." : "You have not exported it since its last change.";
         const answer = await this.place.prompts.askForChoice<typeof DELETE | typeof EXPORT_FIRST>({
             title: `Delete ${project.name}?`,
@@ -135,10 +148,33 @@ export class ProjectLibraryModel {
         return imported;
     }
 
+    public async openFolder(): Promise<LibraryProject | undefined> {
+        return await this.working(CHOOSE_A_FOLDER, async () => {
+            const folder = await this.place.folders?.pick();
+            if (folder === undefined) return undefined;
+            this.workingOn = `Looking into ${folder.name}…`;
+            return await this.place.client.openFolder(folder.id);
+        });
+    }
+
+    public async allowed(project: LibraryProject): Promise<LibraryProject | undefined> {
+        const {inFolder} = project, {folders} = this.place;
+        if (inFolder === undefined || folders === undefined) return project;
+        return await this.working(`Asking for the folder ${inFolder.name}…`, async () => {
+            if (await folders.allow(inFolder.id)) return project;
+            throw new Error(folderRefused(inFolder.name));
+        });
+    }
+
     public async askToKeepStorage(): Promise<void> {
         if (this.askedToKeep || this.storage?.keptByBrowser === true || !this.place.files.offered) return;
         this.askedToKeep = true;
         await this.place.files.keepStorage().catch(() => false);
+    }
+
+    private async forgetFolder(project: LibraryProject, folderName: string): Promise<void> {
+        const answer = await this.place.prompts.askForChoice<typeof DELETE>({title: `Remove ${project.name} from the list?`, message: folderStays(folderName), choices: [{label: FORGET_FOLDER_TEXT, value: DELETE, primary: true}]});
+        if (answer === DELETE) await this.working(`Removing ${project.name} from the list…`, () => this.place.client.delete(project.id));
     }
 
     private async working<Result>(text: string, work: () => Promise<Result>): Promise<Result | undefined> {

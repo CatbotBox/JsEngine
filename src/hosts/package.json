@@ -20,6 +20,8 @@
     "./web/gamepad": "./web/gamepad/index.ts",
     "./web/gpu": "./web/gpu/index.ts",
     "./web/hostFiles": "./web/hostFiles/index.ts",
+    "./web/folders": "./web/folders/index.ts",
+    "./web/hostFolders": "./web/hostFolders/index.ts",
     "./web/pixels": "./web/pixels/index.ts",
     "./web/screenOrientation": "./web/screenOrientation/index.ts",
     "./web/screenWake": "./web/screenWake/index.ts",

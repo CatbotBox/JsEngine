@@ -16,6 +16,18 @@ export const RUN_CODE_TEXT = "Run It";
 export const LOOK_ONLY_TEXT = "Look Without Running";
 export const LOOKING_ONLY_NOTICE = "You see the scenes without running the project's code. Parts that only its code can show are missing, and nothing can be changed. File > Run This Project's Code… runs it.";
 
+export const OPEN_FOLDER_TEXT = "Open a Folder…";
+export const FORGET_FOLDER_TEXT = "Remove From List";
+export const CHOOSE_A_FOLDER = "Choose the folder of a project…";
+
+export function folderRefused(folderName: string): string {
+    return `The browser was not allowed to use the folder ${folderName}, so it was not opened. Press the project again to be asked once more.`;
+}
+
+export function folderStays(folderName: string): string {
+    return `Only the entry in this list goes. The folder ${folderName} and its files stay on your computer as they are.`;
+}
+
 function counted(count: number, unit: string): string {
     return count === 1 ? `1 ${unit} ago` : `${count} ${unit}s ago`;
 }
@@ -27,7 +39,8 @@ export function agoText(elapsedMs: number): string {
     return counted(Math.floor(elapsedMs / DAY_MS), "day");
 }
 
-export function libraryProjectText({changedAtMs, exportedAtMsOrNull, origin}: LibraryProject, nowMs: number): string {
+export function libraryProjectText({changedAtMs, exportedAtMsOrNull, origin, inFolder}: LibraryProject, nowMs: number): string {
+    if (inFolder !== undefined) return `folder ${inFolder.name} on this computer, used ${agoText(nowMs - changedAtMs)}`;
     const exported = exportedAtMsOrNull === null ? "never exported" : `exported ${agoText(nowMs - exportedAtMsOrNull)}${changedAtMs > exportedAtMsOrNull ? ", changed since" : ""}`;
     return `changed ${agoText(nowMs - changedAtMs)}, ${exported}${origin === ProjectOrigin.SomebodyElse ? ", imported" : ""}`;
 }

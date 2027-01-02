@@ -41,6 +41,15 @@ describe("editor menu bar", () => {
         expect(labels(menuNamed(menus, "Help"))).toEqual(["Command Palette…", "Keyboard Shortcuts"]);
     });
 
+    test("the File menu opens a folder only where the browser can", () => {
+        const editor = fakeEditor();
+        editor.offerFolders();
+        const file = menuNamed(menuBarItems(editor), "File");
+        expect(labels(file).slice(-3)).toEqual(["-", "Open a Folder…", "Close Project"]);
+        action(file, "Open a Folder…").run();
+        expect(editor.calls).toEqual(["openFolder"]);
+    });
+
     test("a dock tab's menu closes, maximizes and adds closed panels beside it, after the panel's own entries", () => {
         const editor = fakeEditor();
         const tabMenu = (panel: DockPanelId, closed: readonly DockPanelId[], leading: readonly MenuEntry[] = []): MenuItem[] => menuItemsOf(dockTabMenu(editor.commands, panel, closed, leading));

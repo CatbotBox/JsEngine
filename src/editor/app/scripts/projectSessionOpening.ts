@@ -1,5 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {hostFilesOf} from "@jsengine/engine/hostFiles";
+import {hostFoldersOf} from "@jsengine/engine/hostFolders";
 import {HostCommands} from "@jsengine/engine/hostCommands";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
@@ -148,7 +149,7 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
 }
 
 function libraryOf(world: World, project: EditorAppProject, {examples}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
-    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts});
+    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, onPhone: isPhone(), files: hostFilesOf(world), folders: hostFoldersOf(world), prompts: project.prompts});
 }
 
 async function mayOpen(project: EditorAppProject, {fetch}: ProjectWorldHost, projectId: string): Promise<boolean> {

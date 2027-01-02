@@ -3,6 +3,7 @@ import {serveFetchRelay} from "../../editor/project/fetchRelayServing";
 import type {FetchRelayServedPort} from "../../editor/project/fetchRelayServing";
 import {IN_PAGE_PROJECTS_MANIFEST_FILE, isInPageProjectsManifest} from "../../editor/project/inPageProjects";
 import {errorText} from "../../engine/debugging/errorText";
+import {BrowserKeptFolders, browserFolderWatchSources} from "../../hosts/web/folders";
 import {BrowserProjectStore} from "./browserProjectStore";
 import {BrowserProjectLocks, MemoryProjectLocks} from "./projectLocks";
 import {MemoryProjectStore} from "./projectStore";
@@ -51,6 +52,8 @@ async function startServer(): Promise<InPageProjectServer> {
     return new InPageProjectServer({
         fileSystem,
         store: store ?? new MemoryProjectStore(),
+        folders: new BrowserKeptFolders(indexedDB),
+        folderWatch: browserFolderWatchSources(),
         keepsProjects: store !== undefined,
         locks: locks === undefined ? new MemoryProjectLocks() : new BrowserProjectLocks(locks),
         room: browserStorageRoom(storage),

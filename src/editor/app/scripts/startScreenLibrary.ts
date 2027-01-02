@@ -4,7 +4,7 @@ import type {UiEvents} from "@jsengine/engine/ui";
 import {NEW_PROJECT_BUTTON_TEXT} from "../../model/newProjectForm";
 import {PROJECTS_PER_PAGE} from "../../model/projectLibraryModel";
 import type {ProjectLibraryModel} from "../../model/projectLibraryModel";
-import {libraryProjectText, storageTexts} from "../../model/projectLibraryTexts";
+import {FORGET_FOLDER_TEXT, libraryProjectText, OPEN_FOLDER_TEXT, storageTexts} from "../../model/projectLibraryTexts";
 import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {buttonParts, columnLayout, DIALOG_ROW_GAP, fixedWidth, NO_TEXT, rowLayout, showDisabled, showEnabled, showText, textOf, wrappedTextParts} from "./dialogTree";
 import type {DialogTree} from "./dialogTree";
@@ -29,6 +29,7 @@ export interface StartScreenLibrary {
     readonly older: Entity;
     readonly newProject: Entity;
     readonly import: Entity;
+    readonly openFolder: Entity;
     readonly examples: readonly Entity[];
     readonly note: Entity;
     readonly warning: Entity;
@@ -43,6 +44,7 @@ export const BEST_ON_COMPUTER_TEXT = "Best on a computer: the editor needs a big
 export const IMPORT_TEXT = "Import a Zip…";
 export const MAX_EXAMPLE_PROJECTS = 4;
 
+const DELETE_TEXT = "Delete";
 const NAME_WIDTH = 24;
 const STATE_WIDTH = 52;
 const LIBRARY_TEXT_WIDTH = 96;
@@ -52,7 +54,7 @@ function projectSlot(tree: DialogTree, parent: Entity, index: number): LibraryPr
     const row = tree.add(parent, `project${index}`, [columnLayout(NO_GAP)]), line = tree.add(row, `project${index}Line`, [rowLayout(DIALOG_ROW_GAP)]);
     const button = (name: string, text: string): Entity => tree.add(line, `project${index}${name}`, buttonParts(text));
     const open = tree.add(line, `project${index}Open`, [new UiButton(), textOf(NO_TEXT), fixedWidth(NAME_WIDTH)]);
-    const rename = button("Rename", "Rename"), duplicate = button("Duplicate", "Duplicate"), exporting = button("Export", "Export"), deleting = button("Delete", "Delete");
+    const rename = button("Rename", "Rename"), duplicate = button("Duplicate", "Duplicate"), exporting = button("Export", "Export"), deleting = button("Delete", DELETE_TEXT);
     const state = tree.add(row, `project${index}State`, [textOf(NO_TEXT, tree.look.note), fixedWidth(STATE_WIDTH)]);
     return {row, open, state, rename, duplicate, export: exporting, delete: deleting};
 }
@@ -67,13 +69,13 @@ export function spawnStartScreenLibrary(tree: DialogTree, parent: Entity): Start
     const pages = tree.add(root, "pages", [rowLayout(DIALOG_ROW_GAP)]);
     const newer = tree.add(pages, "newer", buttonParts("Newer")), older = tree.add(pages, "older", buttonParts("Older"));
     const making = tree.add(root, "making", [rowLayout(DIALOG_ROW_GAP)]);
-    const newProject = tree.add(making, "libraryNewProject", buttonParts(NEW_PROJECT_BUTTON_TEXT)), importing = tree.add(making, "import", buttonParts(IMPORT_TEXT));
+    const newProject = tree.add(making, "libraryNewProject", buttonParts(NEW_PROJECT_BUTTON_TEXT)), importing = tree.add(making, "import", buttonParts(IMPORT_TEXT)), openFolder = tree.add(making, "openProjectFolder", buttonParts(OPEN_FOLDER_TEXT));
     tree.add(root, "examplesHeading", [textOf(EXAMPLES_HEADING)]);
     const examplesRow = tree.add(root, "examples", [rowLayout(DIALOG_ROW_GAP)]);
     const examples = Array.from({length: MAX_EXAMPLE_PROJECTS}, (_, index) => tree.add(examplesRow, `example${index}`, buttonParts(NO_TEXT)));
     const note = tree.add(root, "storageNote", wrappedTextParts(NO_TEXT, width, tree.look.note));
     const busy = tree.add(root, "libraryBusy", wrappedTextParts(NO_TEXT, width, tree.look.note)), problem = tree.add(root, "libraryProblem", wrappedTextParts(NO_TEXT, width, tree.look.problem));
-    return {root, onPhone, none, slots, pages, newer, older, newProject, import: importing, examples, note, warning, busy, problem};
+    return {root, onPhone, none, slots, pages, newer, older, newProject, import: importing, openFolder, examples, note, warning, busy, problem};
 }
 
 function showLine(world: World, entity: Entity, textOrNone: string | undefined): void {
@@ -93,12 +95,15 @@ export function showStartScreenLibrary(world: World, shown: StartScreenLibrary, 
         showEnabled(world, slot.row, project !== undefined);
         showText(world, slot.open, project?.name ?? NO_TEXT);
         showText(world, slot.state, project === undefined ? NO_TEXT : libraryProjectText(project, nowMs));
+        for (const button of [slot.rename, slot.duplicate, slot.export]) showEnabled(world, button, project?.inFolder === undefined);
+        showText(world, slot.delete, project?.inFolder === undefined ? DELETE_TEXT : FORGET_FOLDER_TEXT);
         for (const button of [slot.open, slot.rename, slot.duplicate, slot.export, slot.delete]) showDisabled(world, button, !resting);
     }
     showEnabled(world, shown.pages, model.hasNewer || model.hasOlder);
     showDisabled(world, shown.newer, !model.hasNewer);
     showDisabled(world, shown.older, !model.hasOlder);
-    for (const button of [shown.newProject, shown.import]) showDisabled(world, button, !resting);
+    showEnabled(world, shown.openFolder, model.offersFolders);
+    for (const button of [shown.newProject, shown.import, shown.openFolder]) showDisabled(world, button, !resting);
     for (const [index, button] of shown.examples.entries()) {
         const example = model.examples[index];
         showEnabled(world, button, example !== undefined);
@@ -118,7 +123,7 @@ function followProjects(shown: StartScreenLibrary, events: UiEvents, model: Proj
         if (project === undefined) continue;
         if (events.clicked(slot.open)) {
             void model.askToKeepStorage();
-            void start.open(project.id, opener);
+            void start.openNext(model.allowed(project), opener);
         }
         if (events.clicked(slot.rename)) void model.rename(project);
         if (events.clicked(slot.duplicate)) void model.duplicate(project);
@@ -135,6 +140,7 @@ export function followStartScreenLibrary(shown: StartScreenLibrary, events: UiEv
     if (events.clicked(shown.older)) model.showOlder();
     if (events.clicked(shown.newProject)) start.openNewProject();
     if (events.clicked(shown.import)) void start.openNext(model.import(), opener);
+    if (events.clicked(shown.openFolder)) void start.openNext(model.openFolder(), opener);
     for (const [index, button] of shown.examples.entries()) {
         const example = model.examples[index];
         if (example !== undefined && events.clicked(button)) void start.openNext(model.copyExample(example), opener);

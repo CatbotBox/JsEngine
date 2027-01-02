@@ -29,11 +29,23 @@ async function runProjectCode(project: EditorAppProject): Promise<void> {
     await start?.open(id, project.opener);
 }
 
+async function openFolder(project: EditorAppProject): Promise<void> {
+    const start = project.start, library = start?.library;
+    if (start === undefined || library === undefined) return;
+    const chosen = await library.openFolder();
+    if (library.problem !== undefined) project.notice("error", library.problem);
+    if (chosen === undefined || chosen.id === project.session?.services?.path) return;
+    await closeEditorAppProject(project);
+    await start.open(chosen.id, project.opener);
+}
+
 export function projectExportingOf(project: EditorAppProject): ProjectExporting {
     return {
         exportZip: () => void exportZip(project),
         exportZipProblem: () => project.session?.services === undefined ? NO_PROJECT_OPEN_REASON : project.hostFiles?.offered === true ? undefined : NO_FILE_SAVING,
         runProjectCode: () => void runProjectCode(project),
+        openFolder: () => void openFolder(project),
+        offersFolders: () => project.start?.library?.offersFolders === true,
         offersProjectCode: () => project.session?.withoutCode === true,
     };
 }

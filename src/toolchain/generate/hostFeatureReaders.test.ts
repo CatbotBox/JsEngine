@@ -111,7 +111,7 @@ describe("engine code that reads what a host feature installs", () => {
                 }
             }
         }
-        expect(watched.sort()).toEqual(["DevicePixelRatio", "HostFiles", "LaunchParameters", "LocalGameServer", "SaveData"]);
+        expect(watched.sort()).toEqual(["DevicePixelRatio", "HostFiles", "HostFolders", "LaunchParameters", "LocalGameServer", "SaveData"]);
         expect(missing).toEqual([]);
     });
 });

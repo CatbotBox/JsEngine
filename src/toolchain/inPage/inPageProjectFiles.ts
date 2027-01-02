@@ -11,9 +11,13 @@ import {HTTP_NOT_FOUND} from "../../editor/project/projectServerApi";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {projectRelativePath} from "../../engine/project/projectPaths";
 import type {MemoryFileSystem} from "../files/memoryFileSystem";
-import type {EntryChanges, StoredEntry} from "./projectStore";
+import type {EntryChanges, ShownChanges, ShownEntry, StoredEntry} from "./projectStore";
 
-export type KeepEntries = (changes: EntryChanges) => Promise<void>;
+export interface ProjectKeeping {
+    keep(changes: EntryChanges): Promise<void>;
+
+    bytesElsewhere(path: string): Promise<Uint8Array<ArrayBuffer>>;
+}
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
@@ -27,13 +31,23 @@ function byPath(a: ProjectEntry, b: ProjectEntry): number {
 }
 
 export class InPageProjectFiles {
-    public constructor(private readonly fileSystem: MemoryFileSystem, public readonly folder: string, private readonly nowMs: () => number, private readonly keep: KeepEntries) {
+    public constructor(private readonly fileSystem: MemoryFileSystem, public readonly folder: string, private readonly nowMs: () => number, private readonly keeping: ProjectKeeping) {
     }
 
-    public mount(entries: readonly StoredEntry[]): void {
+    public mount(entries: readonly ShownEntry[]): void {
         if (this.fileSystem.exists(this.folder)) this.fileSystem.remove(this.folder);
         this.fileSystem.makeFolder(this.folder);
-        this.apply({written: entries, removed: []});
+        this.show({written: entries, removed: []});
+    }
+
+    public show({written, removed}: ShownChanges): void {
+        for (const path of removed) if (this.fileSystem.exists(this.placeOf(path))) this.fileSystem.remove(this.placeOf(path));
+        for (const entry of written) {
+            const place = this.placeOf(entry.path);
+            if ("sizeOnDisk" in entry) this.fileSystem.noteFileElsewhere(place, entry.sizeOnDisk, entry.writtenAtMs);
+            else if (entry.bytesOrNullForFolder === null) this.fileSystem.makeFolder(place);
+            else this.fileSystem.write(place, entry.bytesOrNullForFolder, entry.writtenAtMs);
+        }
     }
 
     public unmount(): void {
@@ -44,10 +58,22 @@ export class InPageProjectFiles {
         return this.entriesUnder(PROJECT_ROOT).sort(byPath);
     }
 
-    public read(path: string): Uint8Array<ArrayBuffer> {
+    public async read(path: string): Promise<Uint8Array<ArrayBuffer>> {
         const place = this.placeOf(path);
         if (!this.fileSystem.isFile(place)) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
-        return this.fileSystem.readBytes(place);
+        return this.fileSystem.isHeld(place) ? this.fileSystem.readBytes(place) : await this.keeping.bytesElsewhere(this.insidePath(path));
+    }
+
+    public entriesIn(folder: string): ShownEntry[] {
+        const place = this.placeOf(folder);
+        return this.fileSystem.isFolder(place) ? this.entriesUnder(folder).map(({path, kind, size, mtimeMs}) => {
+            if (kind === "directory") return {path, bytesOrNullForFolder: null, writtenAtMs: mtimeMs};
+            return this.fileSystem.isHeld(this.placeOf(path)) ? {path, bytesOrNullForFolder: this.fileSystem.readBytes(this.placeOf(path)), writtenAtMs: mtimeMs} : {path, sizeOnDisk: size, writtenAtMs: mtimeMs};
+        }) : [];
+    }
+
+    public async versionOrNull(path: string): Promise<ProjectFileVersion | null> {
+        return this.fileSystem.isFile(this.placeOf(path)) ? await projectFileVersionOf(await this.read(path)) : null;
     }
 
     public textOrNone(path: string): string | undefined {
@@ -77,7 +103,7 @@ export class InPageProjectFiles {
     }
 
     public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
-        return {...await fileUsesIn(this.filesNamingPaths(), filesUnder(paths, this.filePaths())), unsavedEdits: []};
+        return {...await fileUsesIn(await this.filesNamingPaths(), filesUnder(paths, this.filePaths())), unsavedEdits: []};
     }
 
     public async move(request: MoveFilesRequest): Promise<MoveFilesResult> {
@@ -88,14 +114,14 @@ export class InPageProjectFiles {
             if (placeTo.startsWith(placeFrom + SEPARATOR)) throw new HttpError(HTTP_BAD_REQUEST, `cannot move ${from} into itself`);
         }
         if (new Set(request.moves.map(({to}) => to)).size < request.moves.length) throw new HttpError(HTTP_BAD_REQUEST, "two files or folders cannot get the same name");
-        const planned = await plannedUpdates(this.filePaths(), this.filesNamingPaths(), request);
+        const planned = await plannedUpdates(this.filePaths(), await this.filesNamingPaths(), request);
         const texts = new Map(planned.map(({path, after}) => [path, after])), removed: string[] = [], written: StoredEntry[] = [];
         for (const {path, kind, mtimeMs} of this.list()) {
             const moved = movedPath(path, request.moves), changed = texts.get(path);
             if (moved === path && changed === undefined) continue;
             if (moved !== path) removed.push(path);
             if (kind === "directory") written.push({path: moved, bytesOrNullForFolder: null, writtenAtMs: mtimeMs});
-            else written.push(changed === undefined ? {path: moved, bytesOrNullForFolder: this.read(path), writtenAtMs: mtimeMs} : this.entry(moved, changed));
+            else written.push(changed === undefined ? {path: moved, bytesOrNullForFolder: await this.read(path), writtenAtMs: mtimeMs} : this.entry(moved, changed));
         }
         await this.change({written: [...request.moves.flatMap(({to}) => this.missingFoldersOf(to)), ...written], removed});
         return {updated: planned.map(({updated}) => updated)};
@@ -112,16 +138,8 @@ export class InPageProjectFiles {
     }
 
     private async change(changes: EntryChanges): Promise<void> {
-        await this.keep(changes);
-        this.apply(changes);
-    }
-
-    private apply({written, removed}: EntryChanges): void {
-        for (const path of removed) if (this.fileSystem.exists(this.placeOf(path))) this.fileSystem.remove(this.placeOf(path));
-        for (const {path, bytesOrNullForFolder, writtenAtMs} of written) {
-            if (bytesOrNullForFolder === null) this.fileSystem.makeFolder(this.placeOf(path));
-            else this.fileSystem.write(this.placeOf(path), bytesOrNullForFolder, writtenAtMs);
-        }
+        await this.keeping.keep(changes);
+        this.show(changes);
     }
 
     private entry(path: string, contents: Uint8Array): StoredEntry {
@@ -137,14 +155,13 @@ export class InPageProjectFiles {
 
     private async requireVersion(path: string, expectedVersion: ProjectFileVersion | undefined): Promise<void> {
         if (expectedVersion === undefined) return;
-        const place = this.placeOf(path);
-        throwIfVersionDiffers(path, this.fileSystem.isFile(place) ? await projectFileVersionOf(this.fileSystem.readBytes(place)) : null, expectedVersion);
+        throwIfVersionDiffers(path, await this.versionOrNull(path), expectedVersion);
     }
 
     private entriesUnder(folder: string): ProjectEntry[] {
         return this.fileSystem.entriesOf(join(this.folder, folder)).flatMap((entry): ProjectEntry[] => {
             const path = folder === PROJECT_ROOT ? entry.name : folder + SEPARATOR + entry.name, place = join(this.folder, path);
-            if (entry.isFile()) return [{path, kind: "file", size: this.fileSystem.readBytes(place).length, mtimeMs: this.fileSystem.writtenAtMs(place)}];
+            if (entry.isFile()) return [{path, kind: "file", size: this.fileSystem.sizeOf(place), mtimeMs: this.fileSystem.writtenAtMs(place)}];
             if (!entry.isDirectory() || FOLDERS_NOT_LISTED.has(entry.name)) return [];
             const isOtherProject = this.fileSystem.isFile(join(place, PROJECT_MANIFEST_FILE));
             const listed: ProjectEntry = {path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: 0, ...isOtherProject ? {isOtherProject} : {}};
@@ -156,7 +173,7 @@ export class InPageProjectFiles {
         return this.list().filter(entry => entry.kind === "file").map(entry => entry.path);
     }
 
-    private filesNamingPaths(): ProjectFileContents[] {
-        return this.filePaths().filter(mayNameProjectFiles).map(path => ({path, contents: this.read(path)}));
+    private async filesNamingPaths(): Promise<ProjectFileContents[]> {
+        return await Promise.all(this.filePaths().filter(mayNameProjectFiles).map(async path => ({path, contents: await this.read(path)})));
     }
 }

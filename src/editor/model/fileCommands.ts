@@ -2,6 +2,7 @@ import type {Command} from "./commandRegistry";
 import {FILE_CATEGORY, setStartSceneCommand} from "./startSceneCommand";
 import {editingProblem} from "./workspaceCommandScope";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
+import {OPEN_FOLDER_TEXT} from "./projectLibraryTexts";
 
 export interface FileCommands {
     readonly newScene: Command<void>;
@@ -19,6 +20,10 @@ export interface FileCommands {
     readonly closeProject: Command<void>;
 
     offersProjectCode(): boolean;
+
+    readonly openFolder: Command<void>;
+
+    offersFolders(): boolean;
 }
 
 export interface OtherDocuments {
@@ -52,6 +57,10 @@ export interface FileCommandHooks {
 
     offersProjectCode(): boolean;
 
+    openFolder?(): void;
+
+    offersFolders?(): boolean;
+
     buildUnavailableReason(): string | undefined;
 
     closeProjectProblem?(): string | undefined;
@@ -61,6 +70,7 @@ export const NO_RECENT_SCENES_REASON = "No recent scenes";
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const CODE_RUNS_REASON = "The project's code runs already";
+const NO_FOLDERS_REASON = "This browser cannot open a folder of your computer here";
 const OPEN_RECENT_LABEL = "Open Recent";
 
 export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCommandHooks): FileCommands {
@@ -101,6 +111,8 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
         exportZip: registry.add({id: "file.exportZip", category: FILE_CATEGORY, label: "Export Project as Zip…", disabledReason: () => hooks.exportZipProblem(), run: () => hooks.exportZip()}),
         runProjectCode: registry.add({id: "file.runProjectCode", category: FILE_CATEGORY, label: "Run This Project's Code…", disabledReason: () => hooks.offersProjectCode() ? undefined : CODE_RUNS_REASON, run: () => hooks.runProjectCode()}),
         offersProjectCode: () => hooks.offersProjectCode(),
+        openFolder: registry.add({id: "file.openFolder", category: FILE_CATEGORY, label: OPEN_FOLDER_TEXT, disabledReason: () => hooks.offersFolders?.() === true ? undefined : NO_FOLDERS_REASON, run: () => hooks.openFolder?.()}),
+        offersFolders: () => hooks.offersFolders?.() === true,
         closeProject: registry.add({id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.(), run: () => hooks.closeProject()}),
     };
 }

@@ -74,6 +74,8 @@ export interface FakeEditor {
     readonly workspace: FakeWorkspace;
     readonly scenes: FakeScenes;
     mount(): void;
+
+    offerFolders(): void;
 }
 
 export interface FakeScenes {
@@ -223,7 +225,7 @@ export function fakeEditor(): FakeEditor {
         open: (path: string) => calls.push(`open ${path}`),
         importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
     } as unknown as ProjectOperations;
-    const registry = new CommandRegistry();
+    const registry = new CommandRegistry(), offering = {folders: false};
     const scope = new WorkspaceCommandScope(registry, () => mounted ? openWorkspace : undefined);
     const playControls = fakePlayControls(scope, workspace, calls);
     const commands: EditorCommands = {
@@ -240,6 +242,8 @@ export function fakeEditor(): FakeEditor {
             exportZipProblem: () => undefined,
             runProjectCode: () => undefined,
             offersProjectCode: () => false,
+            openFolder: () => calls.push("openFolder"),
+            offersFolders: () => offering.folders,
         }),
         scene: registerSceneCommands(scope),
         edit: registerEditCommands(scope, {
@@ -300,7 +304,7 @@ export function fakeEditor(): FakeEditor {
         component: registerComponentCommands(scope),
         prefab: registerPrefabCommands(scope),
     };
-    return {registry, commands, calls, workspace, scenes, mount: () => mounted = true};
+    return {registry, commands, calls, workspace, scenes, mount: () => mounted = true, offerFolders: () => offering.folders = true};
 }
 
 function commandItem(entry: CommandMenuEntry): MenuAction {

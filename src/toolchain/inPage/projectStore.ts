@@ -11,6 +11,19 @@ export interface EntryChanges {
     readonly removed: readonly string[];
 }
 
+export interface EntryOnDisk {
+    readonly path: string;
+    readonly sizeOnDisk: number;
+    readonly writtenAtMs: number;
+}
+
+export type ShownEntry = StoredEntry | EntryOnDisk;
+
+export interface ShownChanges {
+    readonly written: readonly ShownEntry[];
+    readonly removed: readonly string[];
+}
+
 export class ProjectIdTakenError extends Error {
 }
 

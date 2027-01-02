@@ -6,6 +6,7 @@ import type {HttpFetch} from "../../editor/project/httpFetch";
 import type {ServerEventStream, StreamingFetch} from "../../editor/project/serverEvents";
 import {nextTask} from "../../engine/testing/promises";
 import {MemoryFileSystem} from "../files/memoryFileSystem";
+import {FakeWatching, MemoryKeptFolders} from "../../hosts/web/folders/folderTestFixtures";
 import {InPageProjectServer, LOOKED_AT_ONLY, NOT_IN_A_BROWSER} from "./inPageProjectServer";
 import {projectZipOf} from "../../editor/project/projectZip";
 import {ProjectLibraryClient} from "../../editor/project/projectLibraryClient";
@@ -68,6 +69,8 @@ class Tab {
             fileSystem: this.fileSystem,
             store,
             keepsProjects: true,
+            folders: new MemoryKeptFolders(),
+            folderWatch: new FakeWatching().sources(false),
             locks,
             room: async () => browser.room ?? {usedBytes: 0, offeredBytes: 1e10, keptByBrowser: true},
             examples: [{name: GAME, title: "First game", description: ""}],

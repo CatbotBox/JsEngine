@@ -5,7 +5,7 @@ import {UiText, UiTextField} from "@jsengine/engine/ui";
 import {NEW_PROJECT_NAME_NEEDED, NEW_PROJECT_TITLE, NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import {ProjectLibraryModel} from "../../model/projectLibraryModel";
-import {KEPT_HERE_ONLY, STORAGE_FULL_NOW} from "../../model/projectLibraryTexts";
+import {FORGET_FOLDER_TEXT, folderRefused, folderStays, KEPT_HERE_ONLY, OPEN_FOLDER_TEXT, STORAGE_FULL_NOW} from "../../model/projectLibraryTexts";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
@@ -64,6 +64,32 @@ function storedProject(id: string, name: string): LibraryProject {
     return {id, name, createdAtMs: 0, changedAtMs: 0, exportedAtMsOrNull: null, origin: ProjectOrigin.Own, mayRun: true};
 }
 
+function folderProject(folderId: number): LibraryProject {
+    return {...storedProject("race", "Space Race"), origin: ProjectOrigin.SomebodyElse, inFolder: {id: folderId, name: "race-folder"}};
+}
+
+class FakeFolders {
+    public picked: {readonly id: number, readonly name: string} | undefined = {id: 7, name: "race-folder"};
+    public allows = true;
+
+    public constructor(private readonly done: string[]) {
+    }
+
+    public async offered(): Promise<boolean> {
+        return true;
+    }
+
+    public async pick() {
+        this.done.push("pick folder");
+        return this.picked;
+    }
+
+    public async allow(folderId: number): Promise<boolean> {
+        this.done.push(`ask for ${folderId}`);
+        return this.allows;
+    }
+}
+
 class FakeLibrary {
     public readonly offered = true;
     public readonly done: string[] = [];
@@ -110,6 +136,10 @@ class FakeLibrary {
     public async keepStorage(): Promise<boolean> {
         this.done.push("keep storage");
         return false;
+    }
+
+    public async openFolder(folderId: number): Promise<LibraryProject> {
+        return this.added(`open folder ${folderId}`, folderProject(folderId));
     }
 
     private added(done: string, project: LibraryProject): LibraryProject {
@@ -181,9 +211,9 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([text("recent0Open"), app.world.entityManager.isEnabled(app.named("startScreen.recent1")), readRecentProjects(storage).map(project => project.name)]).toEqual(["2D", false, ["2D"]]);
     });
 
-    function useLibrary(kept: FakeLibrary, onPhone: boolean = false): void {
+    function useLibrary(kept: FakeLibrary, onPhone: boolean = false, folders?: FakeFolders): void {
         const {prompts} = app.project;
-        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [{name: "first-game", title: "First game", description: "collect coins"}], onPhone, files: kept, prompts});
+        opener.library = new ProjectLibraryModel({client: kept as unknown as ProjectLibraryClient, examples: [{name: "first-game", title: "First game", description: "collect coins"}], onPhone, files: kept, folders, prompts});
     }
 
     test("on a website it lists the visitor's projects and says where they are kept", async () => {
@@ -197,6 +227,55 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "opened", path: "space", name: "Space Race", isInLibrary: true});
         await app.settle();
         expect([opener.asked, app.modalCount, readRecentProjects(editorKeyValueStorage(editorAppStorageOf(app.world)))]).toEqual([["space"], 0, []]);
+    });
+
+    function isShown(name: string): boolean {
+        return app.world.entityManager.isEnabled(app.named(`startScreen.${name}`));
+    }
+
+    test("a folder is offered only where the browser can open one, and is picked, remembered and opened", async () => {
+        start("");
+        const kept = new FakeLibrary(), folders = new FakeFolders(kept.done);
+        useLibrary(kept, false, folders);
+        await app.settle();
+        expect([isShown("openProjectFolder"), text("openProjectFolder")]).toEqual([true, OPEN_FOLDER_TEXT]);
+        folders.picked = undefined;
+        await app.click(app.named("startScreen.openProjectFolder"));
+        await app.settle();
+        expect(opener.asked).toEqual([]);
+        folders.picked = {id: 7, name: "race-folder"};
+        await app.click(app.named("startScreen.openProjectFolder"));
+        await app.settle();
+        expect([kept.done.filter(each => each !== "keep storage"), opener.asked]).toEqual([["pick folder", "pick folder", "open folder 7"], ["race"]]);
+        app.dispose();
+        start("");
+        useLibrary(new FakeLibrary());
+        await app.settle();
+        expect(isShown("openProjectFolder")).toBe(false);
+    });
+
+    test("a remembered folder asks the browser with one press, and removing it says that the files stay", async () => {
+        start("");
+        const kept = new FakeLibrary(folderProject(7)), folders = new FakeFolders(kept.done);
+        folders.allows = false;
+        useLibrary(kept, false, folders);
+        await app.settle();
+        expect([text("project0State").startsWith("folder race-folder on this computer"), isShown("project0Rename"), isShown("project0Duplicate"), isShown("project0Export"), text("project0Delete")]).toEqual([true, false, false, false, FORGET_FOLDER_TEXT]);
+        await app.click(app.named("startScreen.project0Open"));
+        await app.settle();
+        expect([kept.done.filter(each => each !== "keep storage"), opener.asked, text("libraryProblem")]).toEqual([["ask for 7"], [], folderRefused("race-folder")]);
+        folders.allows = true;
+        await app.click(app.named("startScreen.project0Open"));
+        await app.settle();
+        expect(opener.asked).toEqual(["race"]);
+        opener.answer({kind: "failed", problem: "gone"});
+        await app.settle();
+        await app.click(app.named("startScreen.project0Delete"));
+        const [question] = app.project.prompts.pendingChoices.splice(0);
+        expect([question.options.message, question.options.choices.map(({label}) => label)]).toEqual([folderStays("race-folder"), [FORGET_FOLDER_TEXT]]);
+        question.answer("delete");
+        await app.settle();
+        expect(kept.done.at(-1)).toBe("delete race");
     });
 
     test("an example is copied before it opens, and a zip is picked, imported and opened", async () => {
@@ -264,6 +343,23 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "opened", path: "/repo/demo/3d", name: "3D"});
         const reopened = await app.openWorkspace();
         expect([opener.asked, app.modalCount, reopened === workspace, app.project.workspace]).toEqual([["demo/2d", "demo/3d"], 0, false, reopened]);
+    });
+
+    test("Open a Folder in the File menu leaves the open project only once a folder was chosen", async () => {
+        start("?project=demo/2d");
+        const kept = new FakeLibrary(), folders = new FakeFolders(kept.done);
+        useLibrary(kept, false, folders);
+        await app.settle();
+        opener.answer({kind: "opened", path: "/repo/demo/2d", name: "2D"});
+        const workspace = await app.openWorkspace(), {openFolder} = app.project.commands.file;
+        folders.picked = undefined;
+        openFolder.runWith(undefined);
+        await app.settle();
+        expect([app.project.workspace === workspace, opener.asked]).toEqual([true, ["demo/2d"]]);
+        folders.picked = {id: 7, name: "race-folder"};
+        openFolder.runWith(undefined);
+        await app.settle();
+        expect([app.project.workspace === workspace, opener.asked]).toEqual([false, ["demo/2d", "race"]]);
     });
 
     test("a typed folder that is not a project shows why and keeps the screen open", async () => {

@@ -47,6 +47,7 @@ function fileMenu(commands: EditorCommands): MenuEntry[] {
         commandEntry(file.exportZip),
         ...file.offersProjectCode() ? [commandEntry(file.runProjectCode)] : [],
         MENU_SEPARATOR,
+        ...file.offersFolders() ? [commandEntry(file.openFolder)] : [],
         commandEntry(file.closeProject),
     ];
 }

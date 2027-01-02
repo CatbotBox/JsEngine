@@ -24,7 +24,7 @@ export const PLAY_BUTTON = {x: 737, y: 41};
 export const STOP_BUTTON = {x: 706, y: 41};
 export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete";
 const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
-const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, PAGE_BUTTONS_HEIGHT = 41, IMPORT_X = 600;
+const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, PAGE_BUTTONS_HEIGHT = 41, IMPORT_X = 600, OPEN_FOLDER_X = 715;
 const HIERARCHY_X = 50, FIRST_HIERARCHY_ROW_Y = 171, HIERARCHY_ROW_HEIGHT = 20.9;
 export const PLAYER_ROW = 1;
 export const POSITION_X_FIELD = {x: 1231, y: 170};
@@ -104,7 +104,16 @@ export class EditorPage {
     }
 
     public async clickImport(): Promise<void> {
-        await this.browser.click(IMPORT_X, await this.startScreenTop() + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT);
+        await this.browser.click(IMPORT_X, await this.makingRowY());
+    }
+
+    public async clickOpenFolder(): Promise<void> {
+        await this.browser.click(OPEN_FOLDER_X, await this.makingRowY());
+    }
+
+    private async makingRowY(): Promise<number> {
+        const pages = (await this.projects()).length > PROJECTS_PER_PAGE ? PAGE_BUTTONS_HEIGHT : 0;
+        return await this.startScreenTop() + FIRST_PROJECT_Y + await this.shownProjects() * PROJECT_ROW_HEIGHT + pages;
     }
 
     private async shownProjects(): Promise<number> {

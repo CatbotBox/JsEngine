@@ -55,7 +55,7 @@ const ENTITY_KEYS_FOCUSED = true;
 const HISTORY_PANEL: DockPanelKind = "history";
 const ASSETS_PANEL: DockPanelKind = "assets";
 
-export type ProjectExporting = Pick<FileCommandHooks, "exportZip" | "exportZipProblem" | "runProjectCode" | "offersProjectCode">;
+export type ProjectExporting = Pick<FileCommandHooks, "exportZip" | "exportZipProblem" | "runProjectCode" | "offersProjectCode" | "openFolder" | "offersFolders">;
 
 export interface EditorAppCommandSources {
     workspaceOrNone(): EditorWorkspace | undefined;
@@ -119,6 +119,8 @@ export class EditorAppCommands implements EditorCommands {
             exportZipProblem: () => sources.exporting.exportZipProblem(),
             runProjectCode: () => sources.exporting.runProjectCode(),
             offersProjectCode: () => sources.exporting.offersProjectCode(),
+            openFolder: () => sources.exporting.openFolder?.(),
+            offersFolders: () => sources.exporting.offersFolders?.() === true,
             closeProjectProblem: () => sources.closeProjectProblem(),
             otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints),
             buildUnavailableReason: () => sources.buildUnavailableReason(),

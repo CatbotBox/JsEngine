@@ -2,11 +2,14 @@ import {HttpError} from "../../editor/desktop/httpError";
 import {newProjectFolderName} from "../../editor/model/newProjectForm";
 import type {ExampleProject} from "../../editor/project/inPageProjects";
 import {ProjectOrigin, StorageTrouble} from "../../editor/project/projectLibraryApi";
-import type {LibraryProject, LibraryStorage, NewLibraryProject, ProjectLibrary} from "../../editor/project/projectLibraryApi";
+import type {LibraryProject, LibraryStorage, NewLibraryProject, ProjectFolder, ProjectLibrary} from "../../editor/project/projectLibraryApi";
 import {HTTP_NOT_FOUND} from "../../editor/project/projectServerApi";
 import {projectFilesInZip, projectZipOf} from "../../editor/project/projectZip";
+import type {ZippedFile} from "../../editor/project/projectZip";
 import {ZipProblem} from "../../editor/project/zipReading";
 import {PROJECT_MANIFEST_FILE, projectNameProblem, validateProjectManifest} from "../../engine/project/projectManifest";
+import {folderProblemText, READ_AND_WRITE} from "../../hosts/web/folders";
+import type {FolderHandle, KeptFolders} from "../../hosts/web/folders";
 import {starterProjectFiles} from "../newProject/starterProjectFiles";
 import type {ProjectLocks, ReleaseProject} from "./projectLocks";
 import {NO_ENTRY_CHANGES, ProjectIdTakenError, StorageFullError} from "./projectStore";
@@ -17,12 +20,19 @@ export type ProjectBytes = Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
 
 export interface ProjectLibraryOptions {
     readonly store: ProjectStore;
+    readonly folders: KeptFolders;
     readonly keepsProjects: boolean;
     readonly locks: ProjectLocks;
     readonly room: StorageRoomReading;
     readonly examples: readonly ExampleProject[];
     readonly readExample: (name: string) => Promise<ProjectBytes>;
     readonly nowMs: () => number;
+}
+
+interface AddedProject {
+    readonly wantedId?: string;
+    readonly mayRun?: boolean;
+    readonly inFolder?: ProjectFolder;
 }
 
 const HTTP_BAD_REQUEST = 400;
@@ -38,6 +48,7 @@ const NAMES_OF_ADDRESSES: ReadonlySet<string> = new Set(["library", "capabilitie
 
 export const OPEN_ELSEWHERE = "This project is open in another tab. Go on there, or close it there first.";
 export const STORAGE_FULL = "The browser's storage is full, so this was not saved. Your change is still here: export or delete a project, or free space on this computer, and save again.";
+export const ONLY_WHEN_KEPT_HERE = "This project is in a folder on your computer, so this works on the folder itself: open the project, or use your computer's own file manager.";
 export const PROJECT_NAME_NEEDED = "The project needs a name.";
 
 function textBytes(text: string): Uint8Array<ArrayBuffer> {
@@ -47,6 +58,18 @@ function textBytes(text: string): Uint8Array<ArrayBuffer> {
 function withName(manifest: Uint8Array, name: string): Uint8Array<ArrayBuffer> {
     const fields = JSON.parse(new TextDecoder().decode(manifest)) as Readonly<Record<string, unknown>>;
     return textBytes(`${JSON.stringify({...fields, name}, null, JSON_INDENT)}\n`);
+}
+
+export function folderAccessNeeded(folderName: string): string {
+    return `The browser asks again before the folder ${folderName} can be used. Choose it under "Your projects" and allow it.`;
+}
+
+export function folderForgotten(folderName: string): string {
+    return `This browser does not remember the folder ${folderName} any more. Open the folder again.`;
+}
+
+export function noProjectInFolder(folderName: string): string {
+    return `The folder ${folderName} holds no JsEngine project: there is no ${PROJECT_MANIFEST_FILE} in it. Nothing in it was changed.`;
 }
 
 function nameIn(manifest: Uint8Array | null | undefined): string | undefined {
@@ -89,12 +112,41 @@ export class ProjectLibraryKeeper {
     public async copyExample(name: string): Promise<LibraryProject> {
         const example = this.options.examples.find(each => each.name === name);
         if (example === undefined) throw new HttpError(HTTP_NOT_FOUND, `${name} is not one of the examples: ${this.options.examples.map(each => each.name).join(", ")}`);
-        return await this.added(example.title, this.entriesOf(await this.options.readExample(name)), ProjectOrigin.Own, name);
+        return await this.added(example.title, this.entriesOf(await this.options.readExample(name)), ProjectOrigin.Own, {wantedId: name});
+    }
+
+    public async openFolder(folderId: number): Promise<LibraryProject> {
+        const known = (await this.options.store.projects()).find(({inFolder}) => inFolder?.id === folderId);
+        if (known !== undefined) return known;
+        const handle = await this.options.folders.folderOrNone(folderId);
+        if (handle === undefined) throw new HttpError(HTTP_NOT_FOUND, folderForgotten("you chose"));
+        try {
+            const manifest = await this.manifestIn(handle);
+            return await this.added(nameIn(manifest) ?? handle.name, [], ProjectOrigin.SomebodyElse, {inFolder: {id: folderId, name: handle.name}});
+        } catch (error) {
+            await this.options.folders.forget(folderId).catch(() => undefined);
+            throw error;
+        }
+    }
+
+    public async folderOf({inFolder}: LibraryProject): Promise<FolderHandle | undefined> {
+        if (inFolder === undefined) return undefined;
+        const handle = await this.options.folders.folderOrNone(inFolder.id);
+        if (handle === undefined) throw new HttpError(HTTP_NOT_FOUND, folderForgotten(inFolder.name));
+        await this.manifestIn(handle);
+        return handle;
+    }
+
+    public async noteFolder(project: LibraryProject, manifest: Uint8Array | null | undefined): Promise<LibraryProject> {
+        const {exportedAtMsOrNull, mayRun} = await this.project(project.id);
+        const changed = {...project, exportedAtMsOrNull, mayRun, name: nameIn(manifest) ?? project.name, changedAtMs: this.options.nowMs()};
+        await this.options.store.change(changed, NO_ENTRY_CHANGES);
+        return changed;
     }
 
     public async copy(id: string): Promise<LibraryProject> {
-        const project = await this.project(id);
-        return await this.added(project.name, await this.options.store.entriesOf(id), project.origin, undefined, project.mayRun);
+        const project = await this.projectKeptHere(id);
+        return await this.added(project.name, await this.options.store.entriesOf(id), project.origin, {mayRun: project.mayRun});
     }
 
     public async import(zip: Uint8Array<ArrayBuffer>): Promise<LibraryProject> {
@@ -109,6 +161,7 @@ export class ProjectLibraryKeeper {
 
     public async rename(id: string, name: string): Promise<LibraryProject> {
         this.requireName(name);
+        await this.projectKeptHere(id);
         return await this.whileHeld(id, async project => {
             const manifest = (await this.options.store.entriesOf(id)).find(entry => entry.path === PROJECT_MANIFEST_FILE)?.bytesOrNullForFolder;
             if (manifest === undefined || manifest === null) throw new HttpError(HTTP_CONFLICT, `The project has no ${PROJECT_MANIFEST_FILE}, which holds its name.`);
@@ -117,7 +170,10 @@ export class ProjectLibraryKeeper {
     }
 
     public async delete(id: string): Promise<void> {
-        await this.whileHeld(id, () => this.options.store.remove(id));
+        await this.whileHeld(id, async ({inFolder}) => {
+            await this.options.store.remove(id);
+            if (inFolder !== undefined) await this.options.folders.forget(inFolder.id);
+        });
     }
 
     public async allowCode(id: string): Promise<LibraryProject> {
@@ -127,8 +183,12 @@ export class ProjectLibraryKeeper {
     }
 
     public async zipOf(id: string): Promise<Uint8Array<ArrayBuffer>> {
-        const project = await this.project(id), files = (await this.options.store.entriesOf(id)).flatMap(({path, bytesOrNullForFolder, writtenAtMs}) => bytesOrNullForFolder === null ? [] : [{path, bytes: bytesOrNullForFolder, modifiedMs: writtenAtMs}]);
-        const zip = await projectZipOf(newProjectFolderName(project.name), files);
+        const project = await this.projectKeptHere(id);
+        return await this.zipped(project, (await this.options.store.entriesOf(id)).flatMap(({path, bytesOrNullForFolder, writtenAtMs}) => bytesOrNullForFolder === null ? [] : [{path, bytes: bytesOrNullForFolder, modifiedMs: writtenAtMs}]));
+    }
+
+    public async zipped({id, name}: LibraryProject, files: readonly ZippedFile[]): Promise<Uint8Array<ArrayBuffer>> {
+        const zip = await projectZipOf(newProjectFolderName(name), files);
         await this.options.store.change({...await this.project(id), exportedAtMsOrNull: this.options.nowMs()}, NO_ENTRY_CHANGES).catch(() => undefined);
         return zip;
     }
@@ -157,6 +217,24 @@ export class ProjectLibraryKeeper {
         return changed;
     }
 
+    private async projectKeptHere(id: string): Promise<LibraryProject> {
+        const project = await this.project(id);
+        if (project.inFolder !== undefined) throw new HttpError(HTTP_CONFLICT, ONLY_WHEN_KEPT_HERE);
+        return project;
+    }
+
+    private async manifestIn(handle: FolderHandle): Promise<Uint8Array> {
+        if (await handle.queryPermission(READ_AND_WRITE) !== "granted") throw new HttpError(HTTP_CONFLICT, folderAccessNeeded(handle.name));
+        try {
+            for await (const {kind, name} of handle.values()) {
+                if (kind === "file" && name === PROJECT_MANIFEST_FILE) return new Uint8Array(await (await (await handle.getFileHandle(name)).getFile()).arrayBuffer());
+            }
+        } catch (error) {
+            throw new HttpError(HTTP_CONFLICT, folderProblemText(error, handle.name));
+        }
+        throw new HttpError(HTTP_BAD_REQUEST, noProjectInFolder(handle.name));
+    }
+
     private async whileHeld<Result>(id: string, work: (project: LibraryProject) => Promise<Result>): Promise<Result> {
         const project = await this.project(id), heldBefore = this.held.has(id);
         await this.hold(id);
@@ -167,14 +245,14 @@ export class ProjectLibraryKeeper {
         }
     }
 
-    private async added(name: string, entries: readonly StoredEntry[], origin: ProjectOrigin, wantedId: string = newProjectFolderName(name), mayRun: boolean = origin === ProjectOrigin.Own): Promise<LibraryProject> {
+    private async added(name: string, entries: readonly StoredEntry[], origin: ProjectOrigin, {wantedId = newProjectFolderName(name), mayRun = origin === ProjectOrigin.Own, inFolder}: AddedProject = {}): Promise<LibraryProject> {
         const names = new Set((await this.options.store.projects()).map(project => project.name)), nowMs = this.options.nowMs();
-        const freeName = this.firstFree(name.trim(), names, " ");
+        const freeName = inFolder === undefined ? this.firstFree(name.trim(), names, " ") : name.trim();
         const named = freeName === name.trim() && nameIn(entries.find(entry => entry.path === PROJECT_MANIFEST_FILE)?.bytesOrNullForFolder) === freeName ? entries
             : entries.map(entry => entry.path === PROJECT_MANIFEST_FILE && entry.bytesOrNullForFolder !== null ? {...entry, bytesOrNullForFolder: withName(entry.bytesOrNullForFolder, freeName)} : entry);
         for (;;) {
             const ids = new Set([...NAMES_OF_ADDRESSES, ...(await this.options.store.projects()).map(project => project.id)]);
-            const project: LibraryProject = {id: this.firstFree(wantedId, ids, "-"), name: freeName, createdAtMs: nowMs, changedAtMs: nowMs, exportedAtMsOrNull: null, origin, mayRun};
+            const project: LibraryProject = {id: this.firstFree(wantedId, ids, "-"), name: freeName, createdAtMs: nowMs, changedAtMs: nowMs, exportedAtMsOrNull: null, origin, mayRun, ...inFolder === undefined ? {} : {inFolder}};
             try {
                 await this.stored(() => this.options.store.add(project, named));
                 return project;

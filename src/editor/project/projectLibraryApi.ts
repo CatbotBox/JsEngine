@@ -16,6 +16,11 @@ export const StorageTrouble = {
 
 export type StorageTrouble = typeof StorageTrouble[keyof typeof StorageTrouble];
 
+export interface ProjectFolder {
+    readonly id: number;
+    readonly name: string;
+}
+
 export interface LibraryProject {
     readonly id: string;
     readonly name: string;
@@ -24,6 +29,7 @@ export interface LibraryProject {
     readonly exportedAtMsOrNull: number | null;
     readonly origin: ProjectOrigin;
     readonly mayRun: boolean;
+    readonly inFolder?: ProjectFolder;
 }
 
 export interface LibraryStorage {
@@ -53,6 +59,7 @@ export const LibraryAction = {
     Import: "import",
     Export: "export",
     AllowCode: "allow-code",
+    OpenFolder: "open-folder",
 } as const;
 
 export type LibraryAction = typeof LibraryAction[keyof typeof LibraryAction];
@@ -65,9 +72,13 @@ function isOneOf(value: unknown, values: Readonly<Record<string, string>>): bool
     return typeof value === "string" && Object.values(values).includes(value);
 }
 
+function isProjectFolderOrNone(value: unknown): boolean {
+    return value === undefined || (isRecord(value) && typeof value.id === "number" && typeof value.name === "string");
+}
+
 export function isLibraryProject(value: unknown): value is LibraryProject {
     return isRecord(value) && typeof value.id === "string" && typeof value.name === "string" && typeof value.createdAtMs === "number" && typeof value.changedAtMs === "number"
-        && (value.exportedAtMsOrNull === null || typeof value.exportedAtMsOrNull === "number") && isOneOf(value.origin, ProjectOrigin) && typeof value.mayRun === "boolean";
+        && (value.exportedAtMsOrNull === null || typeof value.exportedAtMsOrNull === "number") && isOneOf(value.origin, ProjectOrigin) && typeof value.mayRun === "boolean" && isProjectFolderOrNone(value.inFolder);
 }
 
 export function isProjectLibrary(value: unknown): value is ProjectLibrary {

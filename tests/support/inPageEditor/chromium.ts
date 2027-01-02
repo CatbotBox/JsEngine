@@ -75,8 +75,9 @@ export class Chromium {
         socket.addEventListener("message", event => this.received(JSON.parse(String(event.data)) as DevToolsMessage));
     }
 
-    public static async start(executable: string, profile: string = mkdtempSync(join(tmpdir(), "jsengine-chromium-"))): Promise<Chromium> {
+    public static async start(executable: string, profile: string = mkdtempSync(join(tmpdir(), "jsengine-chromium-")), firstArguments: readonly string[] = []): Promise<Chromium> {
         const child = spawn(executable, [
+            ...firstArguments,
             "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${WINDOW.width},${WINDOW.height}`,
             "--no-first-run", "--disable-background-networking", "--disable-component-update", "--mute-audio", "--enable-unsafe-webgpu", "about:blank",
         ], {stdio: ["ignore", "ignore", "pipe"]});
@@ -116,6 +117,10 @@ export class Chromium {
     public async answerFileQuestions(path: string): Promise<void> {
         this.pickedPath = path;
         await this.call("Page.setInterceptFileChooserDialog", {enabled: true});
+    }
+
+    public async dropFolder(path: string, x: number, y: number): Promise<void> {
+        for (const type of ["dragEnter", "dragOver", "drop"]) await this.call("Input.dispatchDragEvent", {type, x, y, data: {items: [], files: [path], dragOperationsMask: 1}});
     }
 
     public async keepDownloadsIn(folder: string): Promise<void> {
@@ -203,7 +208,7 @@ export class Chromium {
 
     public async close(): Promise<void> {
         const ended = new Promise(done => this.child.once("exit", done));
-        await this.call("Browser.close").catch(() => undefined);
+        this.call("Browser.close").catch(() => undefined);
         await Promise.race([ended, sleep(START_DEADLINE_MS).then(() => this.child.kill())]);
         rmSync(this.profile, {recursive: true, force: true, maxRetries: 10, retryDelay: POLL_MS});
     }
