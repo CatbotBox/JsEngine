@@ -1,4 +1,5 @@
 import {isIP} from "net";
+import {IPV6_NETWORK_SUFFIX} from "../../engine/online/onlineAddress";
 
 const FORWARDED_FOR_HEADER = "x-forwarded-for";
 const ENTRY_SEPARATOR = ",";
@@ -13,7 +14,6 @@ const IPV6_ZERO_RUN = "::";
 const IPV6_ZONE_MARK = "%";
 const IPV6_GROUPS = 8;
 const IPV6_NETWORK_GROUPS = 4;
-const IPV6_NETWORK_SUFFIX = "::/64";
 const MAPPED_IPV4_PREFIX = "0:0:0:0:0:ffff:";
 const MAPPED_IPV4_GROUPS = 2;
 const IPV6_LOOPBACK = "0:0:0:0:0:0:0:1";

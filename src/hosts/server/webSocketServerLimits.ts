@@ -4,6 +4,7 @@ export interface WebSocketServerLimits {
     readonly maxMessageBytes?: number;
     readonly maxUnsentBytes?: number;
     readonly allowedOriginsOrNoneForAll?: readonly string[];
+    readonly warnWithoutClientAddress?: boolean;
 }
 
 export interface ChosenWebSocketServerLimits {
@@ -24,6 +25,21 @@ export const UPGRADE_REQUIRED_BODY = "expected a WebSocket upgrade";
 export function chosenWebSocketServerLimits(limits: WebSocketServerLimits): ChosenWebSocketServerLimits {
     const maxMessageBytes = limits.maxMessageBytes ?? DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
     return {maxMessageBytes, maxUnsentBytes: limits.maxUnsentBytes ?? maxMessageBytes * DEFAULT_UNSENT_MESSAGES};
+}
+
+export const ADDRESSLESS_CONNECTION_WARNING = "A player connected with no network address. If this server is reachable from the internet, put it behind a proxy that sets X-Forwarded-For; without an address the per-address and per-network limits can't hold anyone back.";
+
+export class AddresslessConnectionWarning {
+    private warned = false;
+
+    public constructor(private readonly active: boolean) {
+    }
+
+    public noteClientKey(clientKeyOrNone: string | undefined): void {
+        if (!this.active || this.warned || clientKeyOrNone !== undefined) return;
+        this.warned = true;
+        console.warn(ADDRESSLESS_CONNECTION_WARNING);
+    }
 }
 
 export function isAllowedOrigin(originOrNull: string | null, allowedOrNoneForAll: readonly string[] | undefined): boolean {

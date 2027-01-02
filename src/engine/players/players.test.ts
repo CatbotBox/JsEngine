@@ -11,6 +11,7 @@ import {NetworkMessageCodec} from "../network/networkMessageCodec";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "../network/networkMessages";
 import type {NetworkMessage} from "../network/networkMessages";
 import type {NetworkServerConnection} from "../network/networkServer";
+import type {AdmittedPlayer} from "../network/serverIdentity";
 import type {NetworkTransportConnection} from "../network/networkTransport";
 import {inputCommandLayoutOf} from "../network/inputCommandLayout";
 import {ownedGhostsIn, pilotInputMap} from "../testing/inputCommandRig";
@@ -25,6 +26,10 @@ import {LocalPosition} from "../translation/localPosition";
 import {askForMoveCode, moveCharacterHere, PlayerNotice, startAsNewPlayer} from "./playerKeyring";
 import {PlayerDoorSystem} from "./playerSystems";
 import {bytesOfHex, hexOf, playerCredentialFor, playerProofOf, randomBytes} from "./playerCredential";
+import type {PlayerCredential} from "./playerCredential";
+import {MemoryPlayerKeyStore} from "./playerKeyStore";
+import {PlayerSettings} from "./playerSettings";
+import {ServerPlayers} from "./serverPlayers";
 
 const JOIN_TICKS = 40;
 const SECOND = RIG_TICKS_PER_SECOND;
@@ -238,7 +243,43 @@ describe("the same key twice", () => {
             await new Promise(resolve => setTimeout(resolve, 10));
         }
         expect(both.map(({client}) => client.state).sort()).toEqual([NetworkClientState.Connected, NetworkClientState.Disconnected]);
-        expect(rig.keys.records.size).toBe(1);
+        expect(connectionsOf(rig).length).toBe(1);
+    });
+});
+
+describe("a crowd of new players", () => {
+    test("is not kept on the server, and a newcomer from elsewhere still joins when a flood has filled the total", async () => {
+        const rig = new PlayerRig(settings => {
+            settings.rejoinSeconds = 0;
+            settings.newPlayersEachAddress = 1000;
+            settings.newPlayersInTotal = 3;
+        });
+        for (let i = 0; i < 3; i++) {
+            const flood = await joined(rig, {address: HOME});
+            flood.client.disconnect();
+            await rig.run(3);
+        }
+        expect(rig.keys.records.size).toBe(0);
+        const elsewhere = await joined(rig, {address: ELSEWHERE});
+        expect(elsewhere.client.state).toBe(NetworkClientState.Connected);
+        const crowded = await rig.player({address: HOME});
+        await rig.run(JOIN_TICKS);
+        expect(crowded.client.rejectReason).toBe(NetworkRejectReason.TooManyNewPlayers);
+    });
+
+    test("from one IPv6 /48 are counted across its /64s, so it can't pose as endless networks, while another /48 still gets in", () => {
+        let clock = 0;
+        const store = new MemoryPlayerKeyStore(), settings = new PlayerSettings();
+        settings.newPlayersEachAddress = 2;
+        const players = new ServerPlayers(settings, () => store, () => clock), serverUrl = "memory://players:2";
+        const joinsFrom = (networkKey: string): boolean => {
+            const credential = playerCredentialFor(randomBytes(16), serverUrl), challenge = players.challengeFor(credential.tag);
+            return typeof players.admit(credential.tag, challenge, {proof: playerProofOf(credential, challenge.nonce), verifierOrNone: credential.verifier, moveCode: ""}, networkKey) !== "number";
+        };
+        let admitted = 0;
+        for (let sixtyFour = 0; sixtyFour < 100; sixtyFour++) if (joinsFrom(`2001:db8:1:${sixtyFour.toString(16)}::/64`)) admitted++;
+        expect(admitted).toBe(32);
+        expect(joinsFrom("2001:db8:2:0::/64")).toBe(true);
     });
 });
 
@@ -470,6 +511,21 @@ describe("the limits of a server", () => {
         expect([server.pendingCount, connectionsOf(rig).length]).toEqual([0, 1]);
     });
 
+    test("that are full free a place from the source that crowds them most, so a lone newcomer is not pushed out by a flood", async () => {
+        const rig = new PlayerRig((_, network) => {
+            network.maxJoining = 3;
+            network.maxConnectionsPerAddress = 0;
+        });
+        const newcomer = new Intruder(rig, "203.0.113.9");
+        await rig.run(2);
+        for (let i = 0; i < 15; i++) {
+            void new Intruder(rig, "198.51.100.1");
+            await rig.run(1);
+        }
+        expect(newcomer.link.state).not.toBe(NetworkLinkState.Closed);
+        expect(rig.server.server.pendingCount).toBe(3);
+    });
+
     test("new players from one address are limited, known ones are not", async () => {
         const rig = new PlayerRig(settings => {
             settings.newPlayersEachAddress = 2;
@@ -483,6 +539,31 @@ describe("the limits of a server", () => {
         expect(third.client.rejectReason).toBe(NetworkRejectReason.TooManyNewPlayers);
         await joined(rig, {address: HOME, browser: known.browser});
         await joined(rig, {address: ELSEWHERE});
+    });
+});
+
+describe("the shared move-code total", () => {
+    const STANDALONE_SERVER_URL = "memory://players:1";
+    const WRONG_GUESSES = 300;
+
+    function admits(players: ServerPlayers, credential: PlayerCredential, address: string | undefined, moveCode: string): AdmittedPlayer | NetworkRejectReason {
+        const challenge = players.challengeFor(credential.tag);
+        return players.admit(credential.tag, challenge, {proof: playerProofOf(credential, challenge.nonce), verifierOrNone: credential.verifier, moveCode}, address);
+    }
+
+    test("is far above what per-address guessing reaches, so a clean owner's code still works after a storm of wrong guesses that would have used up the old total", () => {
+        let clock = 0;
+        const store = new MemoryPlayerKeyStore(), players = new ServerPlayers(new PlayerSettings(), () => store, () => clock);
+        const owner = playerCredentialFor(randomBytes(16), STANDALONE_SERVER_URL);
+        expect(typeof admits(players, owner, "owner.home", "")).not.toBe("number");
+        const moveCode = players.newMoveCodeFor(owner.tag);
+        let lockedOutByTotal = false;
+        for (let i = 0; i < WRONG_GUESSES; i++) {
+            if (admits(players, playerCredentialFor(randomBytes(16), STANDALONE_SERVER_URL), `198.51.100.${i}`, "ABCD-2345") === NetworkRejectReason.TooManyMoveTries) lockedOutByTotal = true;
+        }
+        const phone = playerCredentialFor(randomBytes(16), STANDALONE_SERVER_URL);
+        expect(lockedOutByTotal).toBe(false);
+        expect(typeof admits(players, phone, "owners.clean.phone", moveCode?.code ?? "")).not.toBe("number");
     });
 });
 

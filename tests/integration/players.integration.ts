@@ -38,6 +38,9 @@ const PLACES = 6;
 const SAVED_AFTER_MS = 2500;
 const KEY_DIGITS = 32;
 const FOLDER_PREFIX = "jsengine-players-";
+const FLOOD_ADDRESSES = 120;
+const FLOOD_OPEN = 200;
+const STRANGER_COUNT = 4;
 
 interface Visitor {
     readonly id: number;
@@ -231,12 +234,98 @@ function checkFixture(): void {
     expect(readFileSync(WEB_WORKER_MAIN, "utf8").includes("installSaveData"), "a game with PlayerSettings keeps its key in the browser");
 }
 
+async function checkJoinFlood(): Promise<void> {
+    const flood: WebSocket[] = [];
+    for (let address = 0; address < FLOOD_ADDRESSES; address++) {
+        const from = socketWith({"X-Forwarded-For": `198.51.100.${address}`}) as unknown as {new (url: string): WebSocket};
+        for (let k = 0; k < PER_ADDRESS; k++) {
+            const socket = new from(`ws://127.0.0.1:${server.port}`);
+            socket.onerror = () => undefined;
+            flood.push(socket);
+        }
+    }
+    await until(() => flood.filter(({readyState}) => readyState === WebSocket.OPEN).length >= FLOOD_OPEN, STEP_MS);
+    const newcomer = await playerWith();
+    expect(await until(() => isConnected(newcomer), STEP_MS), "a real newcomer joins through a flood of half-open connections from many made-up addresses");
+    const returning = await playerWith({}, newcomer.browser);
+    expect(await until(() => isConnected(returning) || newcomer.client.rejectReason === NetworkRejectReason.PlayingElsewhere, STEP_MS), "a returning player gets through the flood too");
+    for (const socket of flood) socket.close();
+    await leaveAll();
+}
+
+async function checkOneKeyTwice(): Promise<void> {
+    const browser = new MemorySaveDataStore(), older = await playerWith({}, browser);
+    await until(() => isConnected(older) && server.visitors.length === 1);
+    const {playerId} = server.visitors[0];
+    const newer = await playerWith({}, browser);
+    await until(() => isConnected(newer) && server.visitors.length === 1);
+    expect(server.visitors.length === 1 && server.visitors[0].playerId === playerId, "two joins with one key at once play one character, not two");
+    expect(older.client.rejectReason === NetworkRejectReason.PlayingElsewhere, "the older window is told it plays elsewhere");
+    await leaveAll();
+}
+
+async function checkCodeTwice(): Promise<void> {
+    const old = await playerWith();
+    await until(() => isConnected(old) && server.visitors.length === 1);
+    const {playerId} = server.visitors[0];
+    askForMoveCode(old.world);
+    await until(() => playerKeyringOf(old.world).moveCode !== undefined);
+    const code = playerKeyringOf(old.world).moveCode!;
+    const first = await playerWith(), second = await playerWith();
+    moveCharacterHere(first.world, code);
+    moveCharacterHere(second.world, code);
+    await until(() => [first, second].every(mover => mover.client.rejectReason !== undefined || isConnected(mover)), STEP_MS);
+    await until(() => server.visitors.some(({playerId: id}) => id === playerId));
+    const holders = server.visitors.filter(({playerId: id}) => id === playerId).length;
+    expect(holders === 1, `a code used twice at once moves the character once (${holders} hold it)`);
+    await leaveAll();
+}
+
+async function checkStrangersNotKept(folder: string): Promise<void> {
+    await server.kill();
+    await server.start(0, {JSENGINE_SAVED_WORLD: folder});
+    const strangers: Player[] = [];
+    for (let i = 0; i < STRANGER_COUNT; i++) strangers.push(await playerWith());
+    await until(() => server.visitors.length === STRANGER_COUNT);
+    const strangerIds = server.visitors.map(({playerId}) => playerId);
+    await until(() => false, SAVED_AFTER_MS);
+    const files = readdirSync(folder).filter(name => name.startsWith("world.")).map(name => readFileSync(join(folder, name), "latin1")).join("");
+    expect(strangerIds.length === STRANGER_COUNT && strangerIds.every(id => !files.includes(id)), `the ${STRANGER_COUNT} strangers who never moved leave no record in the saved world (checkSavedKeys shows a moved character is kept)`);
+    await leaveAll();
+    await server.kill();
+}
+
+async function checkCrashMidMove(folder: string): Promise<void> {
+    await server.kill();
+    await server.start(0, {JSENGINE_SAVED_WORLD: folder});
+    const old = await playerWith();
+    await until(() => isConnected(old) && server.visitors.length === 1);
+    const movedId = server.visitors[0].playerId;
+    askForMoveCode(old.world);
+    await until(() => playerKeyringOf(old.world).moveCode !== undefined);
+    const phone = await playerWith();
+    moveCharacterHere(phone.world, playerKeyringOf(old.world).moveCode ?? "");
+    await until(() => isConnected(phone) && old.client.rejectReason === NetworkRejectReason.PlayerMoved);
+    const {port} = server;
+    await server.kill();
+    await server.start(port, {JSENGINE_SAVED_WORLD: folder});
+    old.client.reconnect();
+    await until(() => [old, phone].some(isConnected), START_MS);
+    await until(() => false, SOON_MS);
+    const holders = server.visitors.filter(({playerId}) => playerId === movedId).length;
+    expect(holders <= 1, `a crash in the middle of a move never leaves the character in two places (${holders} hold it)`);
+    await leaveAll();
+    await server.kill();
+}
+
 async function main(): Promise<void> {
     checkFixture();
     await server.start(0);
     try {
-        for (const check of [checkPlayer, checkMove, checkAddresses, checkHalfOpen, checkWaiting, checkOrigins]) await check();
+        for (const check of [checkPlayer, checkMove, checkAddresses, checkHalfOpen, checkWaiting, checkOrigins, checkJoinFlood, checkOneKeyTwice, checkCodeTwice]) await check();
         await inTemporaryFolder(FOLDER_PREFIX, checkSavedKeys);
+        await inTemporaryFolder(FOLDER_PREFIX, checkStrangersNotKept);
+        await inTemporaryFolder(FOLDER_PREFIX, checkCrashMidMove);
     } finally {
         await server.kill();
     }

@@ -113,7 +113,7 @@ And these are in `PlayerSettings`:
 | `moveCodeMinutes` | 10 | how long a move code is valid |
 | `moveCodesEachPlayer` | 5 | codes for one player in 10 minutes |
 | `moveTriesEachAddress` | 10 | codes tried from one address in 10 minutes |
-| `moveTriesInTotal` | 100 | codes tried by everybody in 10 minutes |
+| `moveTriesInTotal` | 1000000 | codes tried by everybody in 10 minutes; a ceiling so high that guessing stays hopeless long before it bites, while each address is still held to its own share |
 | `newPlayersEachAddress` | 30 | new players from one address in an hour |
 | `newPlayersInTotal` | 3000 | new players in an hour |
 

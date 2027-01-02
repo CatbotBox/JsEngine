@@ -8,7 +8,7 @@
     "moveCodeMinutes": 10,
     "moveCodesEachPlayer": 5,
     "moveTriesEachAddress": 10,
-    "moveTriesInTotal": 100,
+    "moveTriesInTotal": 1000000,
     "newPlayersEachAddress": 30,
     "newPlayersInTotal": 3000
   }
