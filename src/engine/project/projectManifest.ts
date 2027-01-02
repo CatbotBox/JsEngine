@@ -11,7 +11,9 @@ import {targetsProblems} from "./projectTargetsValidation";
 import type {ProjectTargets} from "./projectTargets";
 import {UI_FONT_MANIFEST_KEY, uiFontProblems} from "./projectUiFont";
 import type {ProjectUiFont} from "./projectUiFont";
+import {characterCount, holdsUnshowableCharacters, oneLineText} from "./oneLineText";
 
+export const MAX_PROJECT_NAME_CHARACTERS = 80;
 export const PROJECT_MANIFEST_FILE = "jsengine.project.json";
 export const PROJECT_ENTRY_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs"];
 export const SCENE_FILE_SUFFIX = ".scene.json";
@@ -25,6 +27,7 @@ export const ORIENTATION_MANIFEST_KEY = "orientation";
 export const INCLUDE_LIST_KEY = "include";
 export const EXCLUDE_LIST_KEY = "exclude";
 
+const MAX_PROBLEM_CHARACTERS = 400;
 const PROJECT_DATA_DOCUMENT_SUFFIXES: readonly string[] = [SCENE_FILE_SUFFIX, PREFAB_FILE_SUFFIX, DATA_ASSET_FILE_SUFFIX];
 
 export function isProjectDataDocument(path: string): boolean {
@@ -199,7 +202,14 @@ function orientationProblems(value: unknown): {readonly orientation?: GameOrient
 export function projectNameProblem(name: unknown): string | undefined {
     if (name === undefined) return `"name" is missing: give the project a name`;
     if (typeof name !== "string" || name.trim().length === 0) return `"name" must be a non-empty string, got ${JSON.stringify(name)}`;
+    const characters = characterCount(name.trim());
+    if (characters > MAX_PROJECT_NAME_CHARACTERS) return `"name" has ${characters} characters; a project's name has at most ${MAX_PROJECT_NAME_CHARACTERS}`;
+    if (holdsUnshowableCharacters(name.trim())) return `"name" holds a line break or another character that cannot be shown in a name`;
     return undefined;
+}
+
+function refused(problems: readonly string[]): ProjectManifestValidation {
+    return {ok: false, problems: problems.map(problem => oneLineText(problem, MAX_PROBLEM_CHARACTERS))};
 }
 
 export function validateProjectManifest(text: string | undefined, entryExists?: (path: string) => boolean): ProjectManifestValidation {
@@ -208,9 +218,9 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     try {
         parsed = JSON.parse(text);
     } catch (error) {
-        return {ok: false, problems: [`${PROJECT_MANIFEST_FILE} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`]};
+        return refused([`${PROJECT_MANIFEST_FILE} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`]);
     }
-    if (!isManifestObject(parsed)) return {ok: false, problems: [`${PROJECT_MANIFEST_FILE} must hold a JSON object, got ${JSON.stringify(parsed)}`]};
+    if (!isManifestObject(parsed)) return refused([`${PROJECT_MANIFEST_FILE} must hold a JSON object, got ${JSON.stringify(parsed)}`]);
     const problems: string[] = [];
     const name = parsed.name;
     const nameProblem = projectNameProblem(name);
@@ -229,7 +239,7 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const keepScreenOn = keepScreenOnProblems(parsed[KEEP_SCREEN_ON_MANIFEST_KEY]);
     const orientation = orientationProblems(parsed[ORIENTATION_MANIFEST_KEY]);
     problems.push(...orientation.problems, ...keepScreenOn.problems, ...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems, ...projects.problems);
-    if (problems.length > 0) return {ok: false, problems};
+    if (problems.length > 0) return refused(problems);
     const manifest: ProjectManifest = {
         name: (name as string).trim(),
         ...(entry.entry === undefined ? {} : {entry: entry.entry}),
