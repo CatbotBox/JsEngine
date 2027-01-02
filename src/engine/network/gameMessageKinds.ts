@@ -33,6 +33,7 @@ interface Bucket {
     filledMs: number;
 }
 
+const HIGHEST_GAME_NUMBER = 199;
 const HIGHEST_NUMBER = 255;
 const DEFAULT_MAX_BYTES = 256;
 const FEWEST_AT_ONCE = 1;
@@ -41,8 +42,16 @@ const UTF8 = "utf-8";
 const FATAL_ON_INVALID_UTF8 = {fatal: true};
 
 export function gameMessage<T>(rules: GameMessageRules<T>): GameMessageKind<T> {
+    return checkedGameMessage(rules, HIGHEST_GAME_NUMBER);
+}
+
+export function engineGameMessage<T>(rules: GameMessageRules<T>): GameMessageKind<T> {
+    return checkedGameMessage(rules, HIGHEST_NUMBER);
+}
+
+function checkedGameMessage<T>(rules: GameMessageRules<T>, highestNumber: number): GameMessageKind<T> {
     const {number, name, perSecond, atOnce = Math.max(FEWEST_AT_ONCE, perSecond), maxBytes = DEFAULT_MAX_BYTES} = rules;
-    if (!Number.isInteger(number) || number < 0 || number > HIGHEST_NUMBER) throw new Error(`The game message "${name}" needs a whole number from 0 to ${HIGHEST_NUMBER}, not ${number}`);
+    if (!Number.isInteger(number) || number < 0 || number > highestNumber) throw new Error(`The game message "${name}" needs a whole number from 0 to ${highestNumber}, not ${number}`);
     if (!(perSecond > 0) || !(atOnce >= FEWEST_AT_ONCE)) throw new Error(`The game message "${name}" must allow some messages: perSecond above 0 and atOnce from ${FEWEST_AT_ONCE} up`);
     return {...rules, atOnce, maxBytes};
 }
