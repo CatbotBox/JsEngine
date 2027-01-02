@@ -15,6 +15,7 @@ The **Data Assets** panel then shows its tiles. Each has a `letter`, and these v
 | `name` | what your code calls the tile |
 | `solid` | bodies can't pass, when the map also has a `TileCollider` |
 | `walkCost` | how much slower it is to cross, for entities that find their own way |
+| `clearsTo` | the `name` of the tile it becomes when somebody clears it away; your code decides who may, and empty means it stays |
 | `frames`, `frameMs` | how many pictures of the sheet it plays one after the other, and how long each stays |
 | `edges` | 16 pictures follow each other on the sheet, and the map picks one by which neighbours are the same tile |
 
@@ -127,7 +128,7 @@ import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
 
 const known = tilesKnownTo(this.world, map, owner.connectionId);
 const {x, y} = slide.move(map, position.x, position.y, alongX, alongY, radiusUnits, known);
-if (digs) putTile(this.world, map, column, row, "rubble");
+if (clears && kind.clearsTo !== CANNOT_BE_CLEARED) putTile(this.world, map, column, row, kind.clearsTo);
 ```
 
 - `tilesKnownTo` says which pieces this player has. Pass it to `TileSlide`, and nobody walks into a piece they haven't got, neither on

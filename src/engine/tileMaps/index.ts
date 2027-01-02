@@ -15,7 +15,7 @@ export type {TileMapBounds, TileRectangle} from "./tileRectangle";
 export {connectedTiles, tilesInRectangle, tilesOnLine} from "./tileSpans";
 export type {ConnectedTiles, TilePlace, TileSpan} from "./tileSpans";
 export {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "./tileSchemas";
-export {TileKind, TileNumber, TileSet} from "./tileSet";
+export {CANNOT_BE_CLEARED, TileKind, TileNumber, TileSet} from "./tileSet";
 export {EVERY_TILE_KNOWN, TileSlide} from "./tileSlide";
 export type {TileKnowledge} from "./tileSlide";
 export {TilePieceWatch} from "./tilePieceWatch";
