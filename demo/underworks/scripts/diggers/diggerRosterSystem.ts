@@ -3,7 +3,7 @@ import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/cor
 import {seededRandomOf} from "@jsengine/engine/math";
 import type {Random} from "@jsengine/engine/math";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
-import {GhostOwner, NetworkServer, NetworkViewpoint, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {GhostOwner, NetworkServer, NetworkSettings, NetworkViewpoint, NO_GHOST_OWNER, positionQuantizeStepOf, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {keepPlayerKeys} from "@jsengine/engine/players";
 import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
@@ -103,7 +103,8 @@ export class DiggerRosterSystem extends System {
         Object.assign(spawned.rootComponent(Digger), {...name, suit: savedOrNone?.look.suit ?? random.indexBelow(config.suits.length)});
         if (savedOrNone !== undefined) takeUpWork(this.world, savedOrNone.work, spawned.rootComponent(Worker), spawned.rootComponent(Gathered));
         const position = spawned.rootComponent(LocalPosition);
-        if (savedOrNone?.mapEdition === this.world.resources.get(SavedLand).tiles.edition && this.world.resources.get(LandTiles).hasRoomAt(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits)) Object.assign(position, savedOrNone.place);
+        const {resources} = this.world, roundingStepUnits = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
+        if (savedOrNone?.mapEdition === resources.get(SavedLand).tiles.edition && resources.get(LandTiles).hasRoomAtRounded(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits, roundingStepUnits)) Object.assign(position, savedOrNone.place);
         else this.place(position, arrival.position, arrival.area, random, config.walk.bodyRadiusUnits);
         if (key !== undefined) {
             this._keys.set(ownerId, key);

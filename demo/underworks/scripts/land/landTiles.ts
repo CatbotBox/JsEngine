@@ -5,6 +5,8 @@ import type {TileKnowledge} from "@jsengine/engine/tileMaps";
 import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
 import {LandGround} from "./groundComponents";
 
+const NO_RADIUS = 0;
+
 export class LandTiles extends Resource {
     public readonly slide = new TileSlide();
     private _grounds: EntityQuery<[typeof LandGround, typeof TileMap]> | undefined;
@@ -57,6 +59,10 @@ export class LandTiles extends Resource {
 
     public hasRoomAt(x: number, y: number, radiusUnits: number): boolean {
         return this.slide.isFree(this.ground(), x, y, radiusUnits);
+    }
+
+    public hasRoomAtRounded(x: number, y: number, radiusUnits: number, roundingStepUnits: number): boolean {
+        return this.hasRoomAt(x, y, Math.max(NO_RADIUS, radiusUnits - roundingStepUnits));
     }
 
     public get shown(): TileMap {
