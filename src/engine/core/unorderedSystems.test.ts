@@ -176,6 +176,28 @@ describe("unorderedSystems", () => {
         expect(foundIn(systems, [[new Heat(), new Tag(), new Other()]])).toEqual(["tagged other: Heat written written"]);
     });
 
+    test("a set of components that an entity only passed through before any system ran is not a meeting", () => {
+        const world = new World({platform: new MemoryPlatform()}), recorder = new QueryAccessRecorder(world), em = world.entityManager;
+        world.getOrCreateSystem(user(writes, {on: [Heat, Tag]}));
+        world.getOrCreateSystem(user(reads));
+        const passing = em.createEntity("e", [new Heat(), new Tag()]);
+        em.removeComponent(passing, Tag);
+        const stepRecorded = (): number => {
+            recorder.attach();
+            try {
+                world.step();
+            } finally {
+                recorder.detach();
+            }
+            return unorderedSystems(world, recorder).length;
+        };
+        expect(stepRecorded()).toBe(0);
+        em.addComponent(passing, new Tag());
+        expect(stepRecorded()).toBe(1);
+        em.destroyEntity(passing);
+        expect(stepRecorded()).toBe(1);
+    });
+
     test("a group stands for everything in it, and its own systems are compared too", () => {
         class Inner extends SystemGroup {
         }

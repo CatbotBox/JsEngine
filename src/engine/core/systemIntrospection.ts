@@ -28,6 +28,7 @@ export interface SystemDescription {
 
 const NO_STREAMS: readonly StreamAccess[] = [];
 const NOTHING_RECORDED = 0;
+const NO_ENTITIES = 0;
 const ROLE_SEPARATOR = "|";
 const ID_SEPARATOR = ",";
 
@@ -58,13 +59,14 @@ function updatingSystemIn(group: SystemGroup | undefined): System | undefined {
 export class QueryAccessRecorder {
     private readonly streams = new WeakMap<EntityQuery, Map<string, StreamAccess>>();
     private readonly runners = new WeakMap<StreamAccess, System>();
+    private readonly archetypesStreamedWithEntities = new WeakSet<EntityArchetype<AnyCT>>();
     private recorded = NOTHING_RECORDED;
     private readonly observe = (query: EntityQuery, spec: QueryStreamSpec): void => this.record(query, spec);
 
     public constructor(private readonly world: World) {
     }
 
-    public get recordedAccesses(): number {
+    public get recordedObservations(): number {
         return this.recorded;
     }
 
@@ -78,6 +80,7 @@ export class QueryAccessRecorder {
 
     public record(query: EntityQuery, spec: QueryStreamSpec): void {
         if (query.source.world !== this.world) return;
+        this.recordArchetypesWithEntities(query);
         let byKey = this.streams.get(query);
         if (byKey === undefined) this.streams.set(query, byKey = new Map());
         const key = accessKeyOf(spec);
@@ -87,6 +90,18 @@ export class QueryAccessRecorder {
         this.recorded++;
         const runner = updatingSystemIn(this.world.rootSystemGroup);
         if (runner !== undefined) this.runners.set(access, runner);
+    }
+
+    private recordArchetypesWithEntities(query: EntityQuery): void {
+        for (const archetype of query.archetypes) {
+            if (archetype.entityCountIncludingDisabled === NO_ENTITIES || this.archetypesStreamedWithEntities.has(archetype)) continue;
+            this.archetypesStreamedWithEntities.add(archetype);
+            this.recorded++;
+        }
+    }
+
+    public hasSeenEntitiesIn(archetype: EntityArchetype<AnyCT>): boolean {
+        return this.archetypesStreamedWithEntities.has(archetype);
     }
 
     public runnerOrUndefined(stream: StreamAccess): System | undefined {
