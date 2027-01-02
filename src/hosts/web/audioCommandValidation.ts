@@ -1,5 +1,5 @@
 import {AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
-import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
+import {LAST_BUS_INDEX, MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
 
 const FIRST_ID = 1;
 const MIN_PAN = -1;
@@ -22,7 +22,7 @@ export function isId(value: number): boolean {
 }
 
 export function isBus(value: number): boolean {
-    return Number.isInteger(value) && value >= MASTER_BUS_INDEX;
+    return Number.isInteger(value) && value >= MASTER_BUS_INDEX && value <= LAST_BUS_INDEX;
 }
 
 export function isGain(value: number): boolean {

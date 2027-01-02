@@ -7,6 +7,7 @@ import type {FakeGainNode} from "../../engine/testing/webAudioFakes";
 import type {HostCommandAnswer} from "./hostCommandRouter";
 import {PARAM_SMOOTHING_SECONDS, WebAudioPlayer} from "./webAudioPlayer";
 import {HALF} from "../../engine/math/units";
+import {LAST_BUS_INDEX} from "../../engine/audio/audioDefaults";
 
 const CLIP = 1;
 const OTHER_CLIP = 2;
@@ -252,5 +253,15 @@ describe("WebAudioPlayer", () => {
                 expect([context.gains[1].gain.targets, context.sources[0].playbackRate.targets]).toEqual([[], []]);
             }
         }
+    });
+});
+
+describe("bus numbers", () => {
+    test("beyond the last bus are ignored instead of making that many buses", async () => {
+        const page = await pageWithClip(), gains = page.context.gains.length;
+        const {warnings} = await capturedConsole(() => page.play(busGain(LAST_BUS_INDEX + 1, HALF), busGain(1e9, HALF), playVoice(VOICE, CLIP, 1e9), updateVoice(VOICE, 1e9, FULL, 0, NORMAL_RATE, NOT_LOOPING)));
+        expect([page.context.gains.length, page.player.voiceCount, warnings.length]).toEqual([gains, 0, 1]);
+        page.play(busGain(LAST_BUS_INDEX, HALF));
+        expect(page.context.gains.length).toBe(gains + 1);
     });
 });

@@ -4,6 +4,7 @@ import type {HttpFetch} from "../project/httpFetch";
 import {DeferredProjectWorker} from "./deferredProjectWorker";
 import type {ScriptWorkerSpawner} from "./fetchedBundleWorkers";
 import type {ProjectWorkerFactory} from "./projectWorker";
+import {SizeCheckedWorker} from "./sizeCheckedWorker";
 
 const NO_STORE: RequestCache = "no-store";
 
@@ -44,7 +45,7 @@ async function scriptText(fetch: HttpFetch, workerUrl: string, baseUrl: string):
 
 export function isolatedBundleWorkers(fetch: HttpFetch, baseUrl: string, spawnScript: ScriptWorkerSpawner): ProjectWorkerFactory {
     return workerUrl => new DeferredProjectWorker(scriptText(fetch, workerUrl, baseUrl).then(script => {
-        const worker = spawnScript(ISOLATED_SCRIPT_RUNNER_URL);
+        const worker = new SizeCheckedWorker(spawnScript(ISOLATED_SCRIPT_RUNNER_URL));
         worker.postMessage(script);
         return worker;
     }));
