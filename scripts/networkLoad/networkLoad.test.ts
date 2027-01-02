@@ -64,8 +64,8 @@ if (hasFeature("bun")) describe("a load run", () => {
         expect([result.joined, result.lost, result.privateKbPerSecond > 0]).toEqual([PLAYERS, [], true]);
     }, RUN_TIMEOUT_MS);
 
-    test("can run Underworks, where the bots find their way over the land", async () => {
-        const result = await runLoad({...SMALL_SCENARIO, game: LoadGameName.Underworks}, {botProcesses: 2, watchers: PLAYERS, joinsPerSecond: 50, measuredSeconds: 1, settleMs: 500});
+    test("can run the MMO Game, where the bots find their way over the land", async () => {
+        const result = await runLoad({...SMALL_SCENARIO, game: LoadGameName.Mmo}, {botProcesses: 2, watchers: PLAYERS, joinsPerSecond: 50, measuredSeconds: 1, settleMs: 500});
         expect([result.joined, result.lost, result.seenGhosts]).toEqual([PLAYERS, [], PLAYERS]);
     }, RUN_TIMEOUT_MS);
 });
