@@ -10,6 +10,7 @@ import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {DRONE_PREFAB_PATH, PILOT_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
 import {joinedProbe, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
 import {ghostMoverOf} from "../testing/ghostMover";
+import {Beacon} from "../testing/replicationComponents";
 import {Ghost} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
 import {NetworkClientState} from "./networkClient";
@@ -47,6 +48,9 @@ const PACKED_ROCKS = 12;
 const PACKED_SNAPSHOTS = 10;
 const MESSAGE_KIND_BYTES = 1;
 const FRAME_HEADER_BYTES = 1;
+const RAISED_LEVEL = 9;
+const PLACES_OUTSIDE_X: readonly number[] = [30, 50, 80];
+const CAP_BELOW_AN_EMPTY_SNAPSHOT_BYTES = 10;
 const UNSENDABLE_CAP_BYTES = 30;
 const JOIN_TICKS = 20;
 const LATE_BUDGET_BYTES = 160;
@@ -211,6 +215,23 @@ describe("ghost relevancy", () => {
         expect(probe.knownGhostIds()).toEqual([FIRST_ID, SECOND_ID, THIRD_ID]);
     });
 
+    test("a ghost that changed while its despawn could not be sent, and then came back, reaches the connection with that change", () => {
+        const linkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS};
+        const rig = bandwidthRig(settings => settings.relevancyRadiusUnits = RADIUS_UNITS, linkSettings), probe = joinedProbe(rig);
+        watchFromX(rig, probe.connectionId, ORIGIN_X);
+        const drone = spawnAt(rig, DRONE_PREFAB_PATH, INSIDE_X);
+        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
+        linkSettings.maxMessageBytes = CAP_BELOW_AN_EMPTY_SNAPSHOT_BYTES;
+        moveTo(rig, drone, BEYOND_EXIT_X);
+        rig.server.world.entityManager.getComponent<Beacon>(drone, Beacon)!.level = RAISED_LEVEL;
+        consoleMessagesDuring("error", () => runSnapshots(rig, [probe], 1));
+        linkSettings.maxMessageBytes = DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
+        moveTo(rig, drone, IN_MARGIN_X);
+        runSnapshots(rig, [probe], 1);
+        expect(probe.despawns()).toEqual([]);
+        expect(probe.valuesOf(FIRST_ID)).toEqual({Beacon: [RAISED_LEVEL], LocalPosition: [IN_MARGIN_X, 0, 0]});
+    });
+
     test("two connections with different viewpoints see different ghosts", () => {
         const rig = relevancyRig();
         const near = joinedProbe(rig);
@@ -274,6 +295,23 @@ describe("ghost priority and the snapshot budget", () => {
         rockAt(rig, MIDDLE_X);
         runSnapshots(rig, [probe], SETTLE_SNAPSHOTS + 2);
         expect(probe.spawnedIds()).toEqual([SECOND_ID, THIRD_ID, FIRST_ID]);
+    });
+
+    test("ghosts that wait for their turn and leave the radius lose their place in the line", () => {
+        const rig = bandwidthRig(settings => {
+            settings.snapshotBudgetBytes = ONE_BYTE_BUDGET;
+            settings.relevancyRadiusUnits = RADIUS_UNITS;
+        });
+        const probe = joinedProbe(rig);
+        watchFromX(rig, probe.connectionId, ORIGIN_X);
+        for (let i = 0; i < SETTLE_SNAPSHOTS * 2; i++) rockAt(rig, ORIGIN_X, ghost => ghost.importance = HIGH_IMPORTANCE);
+        const waiting = PLACES_OUTSIDE_X.map(() => rockAt(rig, ORIGIN_X, ghost => ghost.importance = LOW_IMPORTANCE));
+        const priorities = (): number[] => waiting.map((_, i) => serverGhostsOf(rig).priorityOf(probe.connectionId, SETTLE_SNAPSHOTS * 2 + 1 + i));
+        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
+        expect(priorities().every(priority => priority > 0)).toBe(true);
+        waiting.forEach((rock, i) => moveTo(rig, rock, PLACES_OUTSIDE_X[i]));
+        runSnapshots(rig, [probe], 1);
+        expect(priorities()).toEqual(waiting.map(() => 0));
     });
 
     test("no starvation: a less important ghost that keeps changing is still sent while more important ones fill every snapshot", () => {

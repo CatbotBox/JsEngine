@@ -60,8 +60,7 @@ function tap(input: Input, key: Key): void {
 
 class SnapshotSendTimer {
     public readonly snapshotMs: number[] = [];
-    public readonly compared: number[] = [];
-    public readonly stampSkipped: number[] = [];
+    public readonly changed: number[] = [];
 
     public constructor(world: World) {
         const system = world.getOrCreateSystem(GhostSendSystem);
@@ -73,8 +72,7 @@ class SnapshotSendTimer {
             if (world.time.tickCount % TICKS_PER_SNAPSHOT !== NO_SNAPSHOT_DUE) return;
             const ghosts = world.resources.get(ServerGhosts);
             this.snapshotMs.push(elapsedMs);
-            this.compared.push(ghosts.comparedGhosts);
-            this.stampSkipped.push(ghosts.stampSkippedGhosts);
+            this.changed.push(ghosts.changedGhosts);
         };
     }
 }
@@ -170,7 +168,7 @@ async function main(): Promise<void> {
         + `${(median(steady) / median(steadyDeltaCounts)).toFixed(BYTE_DECIMALS)} B per changed ghost`);
     log(`  at 20 snapshots/s: ${kb(median(steady) * TICKS_PER_SECOND / TICKS_PER_SNAPSHOT)} KB/s median per client before deflate`);
     log("");
-    log(`change stamps per snapshot (median): ${median(timer.compared)} ghosts compared, ${median(timer.stampSkipped)} skipped unchanged by stamp`);
+    log(`changed ghosts per snapshot on the server (median): ${median(timer.changed)}`);
     log(`server GhostSendSystem on snapshot ticks (gather, compare, encode, send; two clients): median ${formatMs(median(timer.snapshotMs))} ms, `
         + `max ${formatMs(max(timer.snapshotMs))} ms; N0 gather ${N0_GATHER_MS} ms + delta encode ${N0_DELTA_ENCODE_MS} ms`);
     log(`server world step (game + network) median ${formatMs(median(stepMs))} ms, max ${formatMs(max(stepMs))} ms`);

@@ -1,4 +1,5 @@
 import type {Component} from "../core/component";
+import {carriedCountOf, GhostChangeEncoder, IMPLIED_COMPONENT_COUNT, MASK_BITS_PER_BYTE} from "./ghostChangeEncoder";
 import {NetworkByteReader, NetworkByteWriter} from "./networkBytes";
 import type {MalformedNetworkMessageError} from "./networkMessages";
 import {
@@ -8,9 +9,7 @@ import {
     decodeReplicatedSlotDelta,
     encodeReplicatedComponent,
     encodeReplicatedComponentWire,
-    encodeReplicatedSlotDelta,
 } from "./replicatedFieldCodec";
-import {replicatedComponentDiffers, replicatedSlotDiffers} from "./replicatedValueDiff";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 
 const SnapshotStage = {
@@ -34,10 +33,8 @@ const NO_PREFAB_INDEX = 0;
 const NO_PREFAB_PATH = "";
 const NO_SERVER_TICK = 0;
 const NOT_CARRIED = 0;
-const MASK_BITS_PER_BYTE = 8;
 const NO_MASK_BITS = 0;
 const INITIAL_MASK_BYTES = 4;
-const IMPLIED_COMPONENT_COUNT = 1;
 const PREFAB_INDEX_FIELD_FACTOR = 2;
 const PREDICTED_SPAWN_KEY_FLAG = 1;
 const NO_PREDICTED_SPAWN_KEY_FLAG = 0;
@@ -48,14 +45,6 @@ export const NO_PREDICTED_SPAWN_ORDINAL = -1;
 
 export function changeMaskBytes(bitCount: number): number {
     return Math.ceil(bitCount / MASK_BITS_PER_BYTE);
-}
-
-function carriedCountOf(componentCount: number, carried: Uint8Array): number {
-    let count = 0;
-    for (let c = 0; c < componentCount; c++) {
-        if (carried[c] !== NOT_CARRIED) count++;
-    }
-    return count;
 }
 
 class ChangeMask {
@@ -84,16 +73,16 @@ class ChangeMask {
 
 export class SnapshotWriter {
     private readonly writer: NetworkByteWriter;
+    private readonly changes: GhostChangeEncoder;
     private stage: SnapshotStage = SnapshotStage.Idle;
     private itemsLeft = NONE_LEFT;
     private componentsLeft = NONE_LEFT;
     private previousGhostId = NO_GHOST_ID;
-    private maskByte = NO_MASK_BITS;
-    private maskBits = 0;
     private serverTick = NO_SERVER_TICK;
 
     public constructor(initialCapacityBytes?: number) {
         this.writer = new NetworkByteWriter(initialCapacityBytes);
+        this.changes = new GhostChangeEncoder(this.writer);
     }
 
     public get capacity(): number {
@@ -183,55 +172,20 @@ export class SnapshotWriter {
         this.requireItem(SnapshotStage.Deltas, "ghostDelta");
         this.writeGhostId(ghostId, "ghostDelta");
         this.itemsLeft--;
-        const components = layout.components;
-        const isMaskImplied = carriedCountOf(components.length, carried) === IMPLIED_COMPONENT_COUNT;
-        if (!isMaskImplied) {
-            this.beginMask();
-            for (let c = 0; c < components.length; c++) {
-                if (carried[c] !== NOT_CARRIED) this.maskBit(replicatedComponentDiffers(components[c], current, baseline));
-            }
-            this.finishMask();
-        }
-        for (let c = 0; c < components.length; c++) {
-            if (carried[c] === NOT_CARRIED) continue;
-            if (isMaskImplied || replicatedComponentDiffers(components[c], current, baseline)) this.componentDelta(components[c], current, baseline);
-        }
+        this.changes.encode(layout, carried, current, baseline);
+    }
+
+    public encodedGhostDelta(ghostId: number, source: NetworkByteWriter, start: number, end: number): void {
+        this.requireItem(SnapshotStage.Deltas, "encodedGhostDelta");
+        this.writeGhostId(ghostId, "encodedGhostDelta");
+        this.itemsLeft--;
+        this.writer.copyFrom(source, start, end);
     }
 
     public finish(): Uint8Array {
         this.requireSectionDone(SnapshotStage.Deltas, "finish");
         this.stage = SnapshotStage.Finished;
         return this.writer.bytes();
-    }
-
-    private componentDelta(component: ReplicatedComponentLayout, current: Float64Array, baseline: Float64Array): void {
-        const fields = component.fields, firstSlot = component.slotOffset;
-        this.beginMask();
-        for (let s = firstSlot; s < firstSlot + component.slotCount; s++) this.maskBit(replicatedSlotDiffers(current, baseline, s));
-        this.finishMask();
-        for (let f = 0; f < fields.length; f++) {
-            const field = fields[f], fieldSlot = firstSlot + field.slotOffset;
-            for (let s = fieldSlot; s < fieldSlot + field.slotCount; s++) {
-                if (replicatedSlotDiffers(current, baseline, s)) encodeReplicatedSlotDelta(this.writer, component, field, current, baseline, s);
-            }
-        }
-    }
-
-    private beginMask(): void {
-        this.maskByte = NO_MASK_BITS;
-        this.maskBits = 0;
-    }
-
-    private maskBit(set: boolean): void {
-        if (set) this.maskByte |= 1 << (this.maskBits % MASK_BITS_PER_BYTE);
-        this.maskBits++;
-        if (this.maskBits % MASK_BITS_PER_BYTE !== 0) return;
-        this.writer.u8(this.maskByte);
-        this.maskByte = NO_MASK_BITS;
-    }
-
-    private finishMask(): void {
-        if (this.maskBits % MASK_BITS_PER_BYTE !== 0) this.writer.u8(this.maskByte);
     }
 
     private writeGhostId(ghostId: number, call: string): void {

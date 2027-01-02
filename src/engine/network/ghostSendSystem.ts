@@ -21,7 +21,7 @@ import type {SnapshotBandwidthSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {NetworkViewpoint} from "./networkViewpoint";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
-import {NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
+import {NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 import {ticksPerSnapshotOf} from "./snapshotCadence";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
@@ -40,7 +40,6 @@ const UNREGISTERED_GHOST_ROWS = {read: {ghost: Ghost}, optional: {owner: GhostOw
 const PLACEMENT_ROWS = {read: {id: NetworkId, ghost: Ghost}, optional: {localToWorld: LocalToWorld}};
 const VIEWPOINT_ROWS = {read: {connection: NetworkConnection, viewpoint: NetworkViewpoint}};
 const WITH_ENTITY: EntityStreamOptions<true> = {includeEntity: true};
-const INCLUDE_DISABLED = true;
 const NO_SNAPSHOT_DUE = 0;
 
 export class GhostSendSystem extends System {
@@ -48,7 +47,6 @@ export class GhostSendSystem extends System {
     private readonly placements = this.createEntityQuery([NetworkId, Ghost]);
     private readonly viewpoints = this.createEntityQuery([NetworkConnection, NetworkViewpoint]);
     private readonly gatherStreams = new Map<number, GatherStream>();
-    private readonly changedRows: EntityStreamOptions = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: NO_CHANGE_STAMP};
     private placedGhosts: ServerGhosts | undefined;
     private placedSnapshot = NO_SNAPSHOT;
 
@@ -85,11 +83,11 @@ export class GhostSendSystem extends System {
         ghosts.dropDespawned(this.entityManager);
         if (server.connectionCount === 0) return;
         const bandwidth: SnapshotBandwidthSettings = this.world.resources.tryGet(NetworkSettings) ?? DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS;
-        const snapshot = ghosts.beginSnapshot(this.world.changeStamps.advance());
-        this.gather(ghosts, layout, snapshot, ghosts.changedSinceStamp);
+        const snapshot = ghosts.beginSnapshot();
+        this.gather(ghosts, layout, snapshot);
         this.gatherPlacements(ghosts, snapshot);
         if (bandwidth.relevancyRadiusUnits > NO_RELEVANCY_RADIUS) this.resolveViewpoints(ghosts);
-        ghosts.settleComponents(snapshot, layout);
+        ghosts.settle(snapshot, layout);
         ghosts.sendSnapshots(server.connections, tick, layout, snapshot, bandwidth);
         stats.lastSnapshotBytes = ghosts.lastSnapshotBytes;
         stats.deferredGhostCount = ghosts.deferredGhosts;
@@ -113,17 +111,13 @@ export class GhostSendSystem extends System {
         ghosts.assignPredictedSpawnOrdinals();
     }
 
-    private gather(ghosts: ServerGhosts, layout: ReplicationLayout, snapshot: number, changedSince: number): void {
-        const components = layout.components, changedRows = this.changedRows;
-        changedRows.filterLastUpdated = changedSince;
+    private gather(ghosts: ServerGhosts, layout: ReplicationLayout, snapshot: number): void {
+        const components = layout.components;
         for (let c = 0; c < components.length; c++) {
             const component = components[c];
             const {query, spec} = this.gatherStreamOf(component);
             query.stream(spec, INCLUDING_DISABLED).consume(row => {
                 ghosts.ghostWithId(row.id.id)?.gather(component, row.component as Component, snapshot);
-            });
-            query.stream(spec, changedRows).consume(row => {
-                ghosts.ghostWithId(row.id.id)?.markChanged(snapshot);
             });
         }
     }

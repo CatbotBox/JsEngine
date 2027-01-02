@@ -20,7 +20,7 @@ import {NetworkSettings, NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import {NetworkViewpoint} from "./networkViewpoint";
 import {replicationLayoutOf} from "./replicationLayout";
 
-const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 101];
 const TICKS = 600;
 const SETTLE_TICKS = 240;
 const MOST_CLIENTS = 6;

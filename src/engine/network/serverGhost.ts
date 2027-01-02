@@ -3,12 +3,14 @@ import type {Entity} from "../core/entity";
 import {DEFAULT_GHOST_IMPORTANCE, NO_GHOST_SPAWN_ORDINAL, NO_GHOST_SPAWN_TICK} from "./ghost";
 import {NO_GHOST_OWNER} from "./ghostOwner";
 import {readReplicatedComponentWire} from "./replicatedFieldCodec";
+import {replicatedValuesDiffer} from "./replicatedValueDiff";
 import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
 
 export const EMPTY_COMPONENT_SET_VERSION = 0;
 
 const NEVER_GATHERED = -1;
-const NEVER_CHANGED = -1;
+const NEVER_SHARED = -1;
+const NO_BYTES = 0;
 const NEVER_PLACED = -1;
 const NO_COMPONENTS = 0;
 const CARRIED = 1;
@@ -18,11 +20,15 @@ const CONNECTION_ID_FIELD = 0;
 
 export class ServerGhost {
     public readonly values: Float64Array;
+    public readonly previousValues: Float64Array;
     public readonly carried: Uint8Array;
     private readonly gatheredSnapshots: Float64Array;
     private _componentCount = NO_COMPONENTS;
     private _componentSetVersion = EMPTY_COMPONENT_SET_VERSION;
-    private changedSnapshot = NEVER_CHANGED;
+    private _hasChanged = false;
+    private sharedSnapshot = NEVER_SHARED;
+    private _sharedChangeStart = NO_BYTES;
+    private _sharedChangeEnd = NO_BYTES;
     private _ownerId = NO_GHOST_OWNER;
     private _importance = DEFAULT_GHOST_IMPORTANCE;
     private _alwaysRelevant = false;
@@ -42,6 +48,7 @@ export class ServerGhost {
         layout: ReplicationLayout,
     ) {
         this.values = new Float64Array(layout.slotCount);
+        this.previousValues = new Float64Array(layout.slotCount);
         this.carried = new Uint8Array(layout.components.length);
         this.gatheredSnapshots = new Float64Array(layout.components.length).fill(NEVER_GATHERED);
     }
@@ -52,6 +59,18 @@ export class ServerGhost {
 
     public get componentSetVersion(): number {
         return this._componentSetVersion;
+    }
+
+    public get hasChanged(): boolean {
+        return this._hasChanged;
+    }
+
+    public get sharedChangeStart(): number {
+        return this._sharedChangeStart;
+    }
+
+    public get sharedChangeEnd(): number {
+        return this._sharedChangeEnd;
     }
 
     public get ownerId(): number {
@@ -128,15 +147,21 @@ export class ServerGhost {
         return this.placedSnapshot === snapshot;
     }
 
-    public markChanged(snapshot: number): void {
-        this.changedSnapshot = snapshot;
+    public keepPreviousValues(): void {
+        if (this._hasChanged) this.previousValues.set(this.values);
     }
 
-    public wasChangedIn(snapshot: number): boolean {
-        return this.changedSnapshot === snapshot;
+    public hasSharedChangeIn(snapshot: number): boolean {
+        return this.sharedSnapshot === snapshot;
     }
 
-    public settleComponents(snapshot: number, ownerOrNone: ReplicatedComponentLayout | undefined): void {
+    public shareChange(start: number, end: number, snapshot: number): void {
+        this._sharedChangeStart = start;
+        this._sharedChangeEnd = end;
+        this.sharedSnapshot = snapshot;
+    }
+
+    public settle(snapshot: number, layout: ReplicationLayout, ownerOrNone: ReplicatedComponentLayout | undefined): void {
         const gathered = this.gatheredSnapshots, carried = this.carried;
         let count = NO_COMPONENTS;
         let setChanged = false;
@@ -150,6 +175,7 @@ export class ServerGhost {
         }
         this._componentCount = count;
         if (setChanged) this._componentSetVersion++;
+        this._hasChanged = replicatedValuesDiffer(layout, carried, this.values, this.previousValues);
         this._ownerId = this.ownerIn(ownerOrNone);
     }
 
