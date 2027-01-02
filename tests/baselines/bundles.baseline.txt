@@ -1,12 +1,12 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 481 modules, 504227 bytes minified
+demo/2d terminal cells main: 481 modules, 504617 bytes minified
 demo/2d web all bootstrap: 9 modules, 2951 bytes minified
 demo/2d web cells page: 59 modules, 56272 bytes minified
-demo/2d web cells worker: 481 modules, 511491 bytes minified
+demo/2d web cells worker: 481 modules, 511881 bytes minified
 demo/2d web pixels page: 59 modules, 50158 bytes minified
-demo/2d web pixels worker: 503 modules, 533667 bytes minified
+demo/2d web pixels worker: 503 modules, 534057 bytes minified
 demo/2d web gpu page: 60 modules, 50647 bytes minified
-demo/2d web gpu worker: 560 modules, 627248 bytes minified
+demo/2d web gpu worker: 560 modules, 627638 bytes minified
 demo/3d terminal cells main: 465 modules, 534217 bytes minified
 demo/3d web all bootstrap: 9 modules, 2951 bytes minified
 demo/3d web cells page: 49 modules, 47684 bytes minified
@@ -63,14 +63,14 @@ demo/tanks web pixels page: 98 modules, 110179 bytes minified
 demo/tanks web pixels worker: 963 modules, 1149346 bytes minified
 demo/tanks web gpu page: 99 modules, 110708 bytes minified
 demo/tanks web gpu worker: 1020 modules, 1243349 bytes minified
-demo/underworks terminal cells main: 513 modules, 564805 bytes minified
+demo/underworks terminal cells main: 514 modules, 565350 bytes minified
 demo/underworks web all bootstrap: 9 modules, 2887 bytes minified
-demo/underworks web cells page: 90 modules, 104879 bytes minified
-demo/underworks web cells worker: 513 modules, 572045 bytes minified
-demo/underworks web pixels page: 90 modules, 98789 bytes minified
-demo/underworks web pixels worker: 537 modules, 594848 bytes minified
-demo/underworks web gpu page: 91 modules, 99327 bytes minified
-demo/underworks web gpu worker: 595 modules, 688443 bytes minified
+demo/underworks web cells page: 90 modules, 104877 bytes minified
+demo/underworks web cells worker: 514 modules, 572592 bytes minified
+demo/underworks web pixels page: 90 modules, 98787 bytes minified
+demo/underworks web pixels worker: 538 modules, 595395 bytes minified
+demo/underworks web gpu page: 91 modules, 99325 bytes minified
+demo/underworks web gpu worker: 596 modules, 688990 bytes minified
 src/editor/app terminal cells main: 1855 modules, 2197576 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2866 bytes minified
 src/editor/app web cells page: 81 modules, 80980 bytes minified
@@ -2678,6 +2678,7 @@ src/editor/app web gpu worker: 1973 modules, 2354983 bytes minified
   src/engine/tileMaps/tileMapSpriteSystem.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tileMapSystem.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tilePainting.ts: 73,76,78,80
+  src/engine/tileMaps/tilePictureByName.ts: 65,68,70,72
   src/engine/tileMaps/tilePictures.ts: 1,4,6,8,65,68,70,72
   src/engine/tileMaps/tilePiece.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72-73,76,78,80
   src/engine/tileMaps/tilePieceWatch.ts: 65,68,70,72
