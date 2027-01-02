@@ -49,6 +49,7 @@ export interface ProjectCapabilities {
     readonly pickFolder: boolean;
     readonly browse: boolean;
     readonly showInFolder: boolean;
+    readonly openExternally: boolean;
     readonly sharedProjectOnly?: boolean;
     readonly readOnlyGuest?: boolean;
 }

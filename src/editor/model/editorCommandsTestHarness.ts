@@ -222,6 +222,7 @@ export function fakeEditor(): FakeEditor {
         remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
         open: (path: string) => calls.push(`open ${path}`),
         openExternally: (path: string) => calls.push(`open externally ${path}`),
+        openInCodePanel: (path: string) => calls.push(`open in code panel ${path}`),
         importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
     } as unknown as ProjectOperations;
     const registry = new CommandRegistry();
