@@ -54,6 +54,8 @@ const LISTENING = /DevTools listening on (ws:\S+)/;
 const START_DEADLINE_MS = 20_000;
 const TABS_TO_RESTORE = ["Default", "Sessions"];
 const CLOSE_DEADLINE_MS = 10_000;
+const ANSWER_DEADLINE_MS = 120_000;
+const SHOWN_PARAMETER_CHARACTERS = 200;
 const POLL_MS = 50;
 const EVERY_PAGE = "";
 const CONTROL_KEY = 2;
@@ -199,7 +201,20 @@ class Chromium implements TestBrowser {
     private call(method: string, params: Parameters = {}, sessionId?: string): Promise<Answer> {
         const id = ++this.lastCall;
         return new Promise((resolve, reject) => {
-            this.calls.set(id, {resolve, reject});
+            const deadline = setTimeout(() => {
+                this.calls.delete(id);
+                reject(new Error(`the browser did not answer ${method} ${JSON.stringify(params).slice(0, SHOWN_PARAMETER_CHARACTERS)} within ${ANSWER_DEADLINE_MS} ms`));
+            }, ANSWER_DEADLINE_MS);
+            this.calls.set(id, {
+                resolve: answer => {
+                    clearTimeout(deadline);
+                    resolve(answer);
+                },
+                reject: error => {
+                    clearTimeout(deadline);
+                    reject(error);
+                },
+            });
             this.socket.send(JSON.stringify({id, method, params, sessionId}));
         });
     }
