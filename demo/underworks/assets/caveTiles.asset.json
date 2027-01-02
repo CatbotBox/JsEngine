@@ -96,6 +96,18 @@
         "solid": false,
         "walkCost": 1,
         "numbers": []
+      },
+      {
+        "letter": "s",
+        "name": "softRock",
+        "cell": 37,
+        "frames": 1,
+        "frameMs": 100,
+        "edges": true,
+        "solid": true,
+        "walkCost": 1,
+        "numbers": [],
+        "clearsTo": "pebbleFloor"
       }
     ]
   }

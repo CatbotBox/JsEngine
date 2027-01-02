@@ -5,8 +5,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalRotation, Parent} from "@jsengine/engine/translation";
 import {JobLook, JobsConfig} from "../../../generated/resources";
 import type {ToolPose, ToolPoses} from "../../../generated/resources";
-import {DiggerFacing, DiggerPose} from "../../diggers/diggerComponents";
-import {DiggerPoseSystem} from "../../diggers/diggerPoseSystem";
+import {DiggerFacing, GroundTool} from "../../diggers/diggerComponents";
 import {HeapPlaces} from "../heapPlaces";
 import {GlintChase, NO_HEAP, Strike, Worker} from "../jobComponents";
 import {jobOf} from "../jobList";
@@ -55,7 +54,7 @@ export class HeldToolSystem extends System {
     }
 
     public override updateAfter(): readonly SystemCtor<System>[] {
-        return [StrikeEffectsSystem, DiggerPoseSystem];
+        return [StrikeEffectsSystem];
     }
 
     protected override onCreate(): void {
@@ -68,7 +67,7 @@ export class HeldToolSystem extends System {
         const entities = this.entityManager, heaps = this.world.resources.getOrCreate(HeapPlaces), config = this.world.resources.get(JobsConfig), {tool} = this.world.resources.get(JobLook);
         this._tools.stream(TOOL_ROWS).consume(({parent: {entity}, sprite, position, rotation}) => {
             const worker = entities.getComponent<Worker>(entity, Worker), strike = entities.getComponent<Strike>(entity, Strike), look = entities.getComponent<WorkLook>(entity, WorkLook);
-            const digger = entities.getComponent<DiggerPose>(entity, DiggerPose), at = entities.getComponent<LocalPosition>(entity, LocalPosition);
+            const digger = entities.getComponent<GroundTool>(entity, GroundTool), at = entities.getComponent<LocalPosition>(entity, LocalPosition);
             if (worker === undefined || strike === undefined || look === undefined || digger === undefined || at === undefined) return Unchanged;
             const picture = jobOf(config, worker.job)?.picture;
             sprite.image = picture ?? sprite.image;

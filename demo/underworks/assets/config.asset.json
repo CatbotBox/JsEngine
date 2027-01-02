@@ -31,6 +31,11 @@
       "refused": "string",
       "outdated": "string",
       "retryMs": "number"
+    },
+    "ClearingConfig": {
+      "reachUnits": "number",
+      "cooldownMs": "number",
+      "refusedPrefab": "asset<prefab>?"
     }
   },
   "schema": {
@@ -41,7 +46,8 @@
     ],
     "names": "NamesConfig",
     "camera": "FollowConfig",
-    "joining": "JoiningConfig"
+    "joining": "JoiningConfig",
+    "clearing": "ClearingConfig"
   },
   "fields": {
     "diggerPrefab": {
@@ -179,6 +185,13 @@
       "refused": "Nobody answers there. Trying again...",
       "outdated": "This page is older than the game. Please reload it.",
       "retryMs": 3000
+    },
+    "clearing": {
+      "reachUnits": 3,
+      "cooldownMs": 350,
+      "refusedPrefab": {
+        "path": "prefabs/refusedTile.prefab.json"
+      }
     }
   }
 }

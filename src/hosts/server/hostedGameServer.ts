@@ -8,6 +8,7 @@ import {GzipPartFiles} from "./gzipPartFiles";
 import {HostedServerReach, isHostedGameServerRequest} from "./hostedGameServerMessages";
 import type {HostedGameServerReport, HostedGameServerRequest, HostedGameServerSignOfLife, HostedGameServerStartRequest, HostedGameServerTeamScore} from "./hostedGameServerMessages";
 import {hostedGameServerParentOf} from "./hostedGameServerParent";
+import {serverOnlyFolderOf, ServerOnlyFiles} from "./serverOnlyFiles";
 import type {HostedGameServerParent, StartedProcess} from "./hostedGameServerParent";
 
 export interface HostedGameServerOptions {
@@ -21,6 +22,7 @@ interface WatchingParent extends HostedGameServerParent {
 }
 
 const STOPPED_EXIT_CODE = 0;
+const SCRIPT_ARGUMENT = 1;
 const CRASHED_EXIT_CODE = 1;
 const CLOSE_FRAMES_SENT_MS = 100;
 const LOOPBACK_HOSTNAME = "127.0.0.1";
@@ -48,7 +50,9 @@ class HostedGameServer {
 
     private async listen({port, directory, reach}: HostedGameServerStartRequest): Promise<void> {
         const isLoopbackOnly = reach === HostedServerReach.ThisComputer;
-        const world = new App({platform: this.platform}).createWorld();
+        const script = process.argv[SCRIPT_ARGUMENT];
+        const files = script === undefined ? this.platform.files : new ServerOnlyFiles(this.platform.files, directory, serverOnlyFolderOf(script));
+        const world = new App({platform: {...this.platform, files}}).createWorld();
         try {
             this.running = await startGameServer(world, port, started => this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined);
         } catch (error) {

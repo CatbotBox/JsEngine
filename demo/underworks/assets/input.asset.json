@@ -169,6 +169,20 @@
         "taps": false
       },
       {
+        "name": "clear",
+        "keys": [
+          "Space",
+          "E"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "quit",
         "keys": [],
         "chords": [

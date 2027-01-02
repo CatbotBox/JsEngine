@@ -10,6 +10,7 @@
     },
     "UseText": {
       "key": "KeyHint",
+      "clear": "string",
       "needsTool": "string",
       "noJob": "string"
     },
@@ -42,6 +43,7 @@
         "pad": "(A)",
         "touch": ""
       },
+      "clear": "Clear",
       "needsTool": "Needs a {tool}",
       "noJob": "Take a tool from the rack"
     },

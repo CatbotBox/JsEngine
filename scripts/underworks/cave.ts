@@ -27,6 +27,9 @@ const PEBBLE_CHANCE = 0.06;
 const RIVET_SPACING_TILES = 3;
 const LANDMARK_TILES = 4;
 const HALF = 0.5;
+const SOFT_PATCH_TILES = 6;
+const SOFT_FROM = 0.58;
+const SOFT_REACH_TILES = 4;
 
 const START_HALL: TileRectangle = {left: 183, top: 206, columns: 34, rows: 19};
 const MACHINE_HALL: TileRectangle = {left: 185, top: 182, columns: 30, rows: 20};
@@ -88,6 +91,19 @@ function carveRoom(grid: CaveGrid, room: TileRectangle): void {
     });
 }
 
+function isNearOpen(grid: CaveGrid, x: number, y: number): boolean {
+    for (let down = -SOFT_REACH_TILES; down <= SOFT_REACH_TILES; down++) for (let right = -SOFT_REACH_TILES; right <= SOFT_REACH_TILES; right++) if (grid.isOpen(x + right, y + down)) return true;
+    return false;
+}
+
+function softenRock(grid: CaveGrid, random: Random, isKeptHard: (x: number, y: number) => boolean): void {
+    const patches = new CaveNoise(random, CAVE_TILES, SOFT_PATCH_TILES), soft: TileSpot[] = [];
+    for (let y = 0; y < CAVE_TILES; y++) for (let x = 0; x < CAVE_TILES; x++) {
+        if (grid.letterAt(x, y) === CaveLetter.Rock && !isKeptHard(x, y) && patches.at(x, y) > SOFT_FROM && isNearOpen(grid, x, y)) soft.push({x, y});
+    }
+    for (const {x, y} of soft) grid.put(x, y, CaveLetter.SoftRock);
+}
+
 function dressFloors(grid: CaveGrid, random: Random): void {
     const patches = new CaveNoise(random, CAVE_TILES, FLOOR_PATCH_TILES);
     for (let y = 0; y < CAVE_TILES; y++) for (let x = 0; x < CAVE_TILES; x++) {
@@ -129,5 +145,6 @@ export function caveFromSeed(seed: number): Cave {
     grid.closeNarrowGaps();
     grid.closeUnreachable([START, BEHIND_GATE]);
     dressFloors(grid, random);
+    softenRock(grid, random, isKeptClosed);
     return {grid, landmarks};
 }

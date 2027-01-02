@@ -6,8 +6,6 @@ import {pixelTextImage, Sprite} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {JobLook, JobsConfig} from "../../../generated/resources";
-import {DiggerPose} from "../../diggers/diggerComponents";
-import {DiggerPoseSystem, facingAlong} from "../../diggers/diggerPoseSystem";
 import {HeapPlaces} from "../heapPlaces";
 import type {HeapPlace} from "../heapPlaces";
 import {GlintChase, Strike, StrikeResult, Worker} from "../jobComponents";
@@ -38,7 +36,7 @@ export class StrikeEffectsSystem extends System {
     }
 
     public override updateAfter(): readonly SystemCtor<System>[] {
-        return [PredictedSimulationGroup, DiggerPoseSystem];
+        return [PredictedSimulationGroup];
     }
 
     public override updateBefore(): readonly SystemCtor<System>[] {
@@ -63,7 +61,7 @@ export class StrikeEffectsSystem extends System {
                 look.sinceStrikeMs = JUST_NOW_MS;
                 playStrike(world, strike, heard, chase.streak);
                 const heap = this.heapStruckBy(strike);
-                if (heap !== undefined) this.shakeHeap(entity, heap, position);
+                if (heap !== undefined) this.shakeHeap(heap);
                 if (strike.freedPiece) this.freePiece(entity, strike);
                 if (heard.isOwn && heap !== undefined) this.showGain(strike, heap);
             }
@@ -76,10 +74,9 @@ export class StrikeEffectsSystem extends System {
         return this.world.resources.getOrCreate(HeapPlaces).all.find(heap => Math.hypot(heap.x - x, heap.y - y) <= heap.coreUnits + EDGE_UNITS);
     }
 
-    private shakeHeap(worker: Entity, {entity, x, y}: HeapPlace, from: Readonly<LocalPosition>): void {
-        const look = this.entityManager.getComponent<HeapLook>(entity, HeapLook), pose = this.entityManager.getComponent<DiggerPose>(worker, DiggerPose);
+    private shakeHeap({entity}: HeapPlace): void {
+        const look = this.entityManager.getComponent<HeapLook>(entity, HeapLook);
         if (look !== undefined) look.sinceHitMs = JUST_NOW_MS;
-        if (pose !== undefined) pose.facing = facingAlong(x - from.x, y - from.y);
     }
 
     private freePiece(owner: Entity, {x, y}: Readonly<Strike>): void {

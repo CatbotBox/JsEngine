@@ -4,8 +4,12 @@ import {GamepadButton, lastInputDeviceOf, TouchControls} from "@jsengine/engine/
 import {InteractionSpot, Interactor} from "@jsengine/engine/interaction";
 import {GhostOwner, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
+import {LocalPosition} from "@jsengine/engine/translation";
 import {writeUiText} from "@jsengine/engine/ui";
-import {ScreensConfig} from "../../generated/resources";
+import {ScreensConfig, UnderworksConfig} from "../../generated/resources";
+import {CaveTiles} from "../cave/caveTiles";
+import {ALONG} from "../diggers/clearingSystem";
+import {GroundTool} from "../diggers/diggerComponents";
 import {Gathered, NO_JOB, Worker} from "../jobs/jobComponents";
 import {ownWorkerIn} from "../jobs/look/ownWorker";
 import {GatheredCount, GatheredPart} from "./screenComponents";
@@ -67,10 +71,17 @@ export class WorkHudSystem extends System {
         if (interactor === undefined || worker === undefined) return {button: NO_WORDS, prompt: NO_WORDS};
         const other = entities.getComponent<InteractionSpot>(interactor.spotForOtherTool, InteractionSpot);
         return useWordsFor({
-            spotOrNone: entities.getComponent<InteractionSpot>(interactor.spot, InteractionSpot),
+            actionOrNone: entities.getComponent<InteractionSpot>(interactor.spot, InteractionSpot)?.action ?? (this.standsBeforeSoftRock(own) ? resources.get(ScreensConfig).use.clear : undefined),
             missingToolOrNone: other?.tool,
             hasJob: worker.job !== NO_JOB,
         }, resources.get(ScreensConfig).use, lastInputDeviceOf(this.world));
+    }
+
+    private standsBeforeSoftRock(own: ReturnType<typeof ownWorkerIn>): boolean {
+        const {resources} = this.world, tiles = resources.getOrCreate(CaveTiles), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), tool = this.entityManager.getComponent<GroundTool>(own, GroundTool);
+        if (at === undefined || tool === undefined || !tiles.find(this.world)) return false;
+        const {x, y} = ALONG[tool.facing], {reachUnits} = resources.get(UnderworksConfig).clearing;
+        return tiles.canClear(at.x + x * reachUnits, at.y + y * reachUnits);
     }
 
     private showUse({button, prompt}: UseWords): void {

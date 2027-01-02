@@ -18,6 +18,7 @@ export interface TileRectangle {
 
 export const CaveLetter = {
     Rock: "#",
+    SoftRock: "s",
     MachineWall: "M",
     Base: "B",
     Floor: "_",
@@ -29,7 +30,7 @@ export const CaveLetter = {
 
 export type CaveLetter = typeof CaveLetter[keyof typeof CaveLetter];
 
-const SOLID_LETTERS: readonly CaveLetter[] = [CaveLetter.Rock, CaveLetter.MachineWall, CaveLetter.Base];
+const SOLID_LETTERS: readonly CaveLetter[] = [CaveLetter.Rock, CaveLetter.SoftRock, CaveLetter.MachineWall, CaveLetter.Base];
 
 export function isSolidLetter(letter: string): boolean {
     return SOLID_LETTERS.some(solid => solid === letter);
