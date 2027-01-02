@@ -23,5 +23,6 @@
   },
   "dependencies": {
     "@jsengine/engine": "workspace:*"
-  }
+  },
+  "sideEffects": false
 }
