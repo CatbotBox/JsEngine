@@ -59,6 +59,16 @@ describe("items in containers", () => {
         expect([items.madeAndUsed("scrap"), items.differences()]).toEqual([{made: 25, used: 0}, []]);
     });
 
+    test("a repaired tool has all its uses again and stays the same thing, and what doesn't wear is left alone", () => {
+        const bag = container(3), items = itemsWith(bag);
+        items.make(bag, {kind: "pick", count: 1, maker: "Mia"});
+        items.make(bag, {kind: "scrap", count: 2});
+        items.wear(bag, 0, 2);
+        const {id} = bag.at(0);
+        expect([items.repair(bag, 0), items.repair(bag, 1), items.repair(bag, 2)?.reason]).toEqual([undefined, undefined, "notHere"]);
+        expect([contentOf(bag), bag.at(0).id === id, items.differences()]).toEqual(["1 pick/3#Mia, 2 scrap, -", true, []]);
+    });
+
     test("wear, break and are used up, and only the same ones join", () => {
         const bag = container(3), items = itemsWith(bag);
         items.make(bag, {kind: "pick", count: 1});
