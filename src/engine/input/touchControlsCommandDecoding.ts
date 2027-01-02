@@ -1,3 +1,4 @@
+import {TOUCH_RECT_FIELDS} from "../ui/input/uiTouchTargets";
 import type {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 import type {GamepadButton} from "./gamepadButton";
@@ -38,6 +39,13 @@ export interface TouchControlsLayout {
     readonly buttons: readonly TouchControlsLayoutButton[];
 }
 
+export interface ScreenShare {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+}
+
 export type TouchControlsCommand =
     | {readonly kind: "showLayout"; readonly layout: TouchControlsLayout}
     | {readonly kind: "remove"}
@@ -45,8 +53,7 @@ export type TouchControlsCommand =
     | {readonly kind: "recalibrateTilt"}
     | {readonly kind: "conceal"}
     | {readonly kind: "reveal"}
-    | {readonly kind: "shareWithUi"}
-    | {readonly kind: "stopSharingWithUi"};
+    | {readonly kind: "interfaceRects"; readonly rects: readonly ScreenShare[]};
 
 const FIRST_BUTTON = 0;
 
@@ -72,6 +79,13 @@ function readGyro(reader: HostCommandReader): TouchControlsGyroLayout {
         xDirection: readGyroDirection(reader, SHOW_LAYOUT_FIELDS.gyroXDirection),
         yDirection: readGyroDirection(reader, SHOW_LAYOUT_FIELDS.gyroYDirection),
     };
+}
+
+function readInterfaceRects(reader: HostCommandReader): ScreenShare[] {
+    return Array.from({length: Math.floor(reader.fieldCount / TOUCH_RECT_FIELDS)}, (_, index) => {
+        const first = index * TOUCH_RECT_FIELDS;
+        return {left: reader.field(first), top: reader.field(first + 1), width: reader.field(first + 2), height: reader.field(first + 3)};
+    });
 }
 
 function readLayout(reader: HostCommandReader): TouchControlsLayout {
@@ -115,10 +129,8 @@ export function readTouchControlsCommand(reader: HostCommandReader): TouchContro
             return {kind: "conceal"};
         case TOUCH_CONTROLS_OPCODES.reveal:
             return {kind: "reveal"};
-        case TOUCH_CONTROLS_OPCODES.shareWithUi:
-            return {kind: "shareWithUi"};
-        case TOUCH_CONTROLS_OPCODES.stopSharingWithUi:
-            return {kind: "stopSharingWithUi"};
+        case TOUCH_CONTROLS_OPCODES.interfaceRects:
+            return {kind: "interfaceRects", rects: readInterfaceRects(reader)};
         default:
             throw new Error(`readTouchControlsCommand: ${reader.opcode} is not a touch controls opcode`);
     }

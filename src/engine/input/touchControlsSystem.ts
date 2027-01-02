@@ -15,6 +15,8 @@ import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsP
 import {TouchStickStyle} from "./touchControlsStickStyle";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 
+const NO_TARGETS_SENT = 0;
+
 class SentButton {
     public constructor(public readonly button: GamepadButton, public readonly label: string) {
     }
@@ -86,7 +88,7 @@ export class TouchControlsSystem extends System {
     private layoutSent = false;
     private sentRecalibrations = 0;
     private sentConcealed = false;
-    private sentSharing = false;
+    private sentTargetsVersion = NO_TARGETS_SENT;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem];
@@ -108,13 +110,13 @@ export class TouchControlsSystem extends System {
         if (!this.layoutSent) {
             this.sentRecalibrations = controls.tiltRecalibrations;
             this.sentConcealed = false;
-            this.sentSharing = false;
+            this.sentTargetsVersion = NO_TARGETS_SENT;
         }
         if (!this.layoutSent || !this.sent.matches(controls)) this.sendLayout(commands, controls);
         if (controls.tiltRecalibrations !== this.sentRecalibrations) this.sendRecalibrateTilt(commands, controls);
         if (controls.concealed !== this.sentConcealed) this.sendConcealment(commands, controls);
-        const isSharing = resources.tryGet(UiTouchTargets)?.anyShown === true;
-        if (isSharing !== this.sentSharing) this.sendSharing(commands, isSharing);
+        const targets = resources.tryGet(UiTouchTargets);
+        if (targets !== undefined && targets.version !== this.sentTargetsVersion) this.sendInterfaceRects(commands, targets);
         if (this.watchedSwitchFromTouch() && controls.visibility === TouchControlsVisibility.Auto) this.sendSwitchedFromTouch(commands);
     }
 
@@ -141,9 +143,10 @@ export class TouchControlsSystem extends System {
         commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), controls.concealed ? TOUCH_CONTROLS_OPCODES.conceal : TOUCH_CONTROLS_OPCODES.reveal);
     }
 
-    private sendSharing(commands: HostCommands, isSharing: boolean): void {
-        this.sentSharing = isSharing;
-        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), isSharing ? TOUCH_CONTROLS_OPCODES.shareWithUi : TOUCH_CONTROLS_OPCODES.stopSharingWithUi);
+    private sendInterfaceRects(commands: HostCommands, {rects, version}: UiTouchTargets): void {
+        this.sentTargetsVersion = version;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.interfaceRects);
+        for (const value of rects) commands.pushField(value);
     }
 
     private sendRemove(commands: HostCommands): void {
