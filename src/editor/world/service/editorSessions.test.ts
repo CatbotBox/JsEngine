@@ -371,7 +371,7 @@ describe("editor snapshots", () => {
         const harnessed = editorWorld(() => undefined, {register: registerScoreboard});
         const resources = (await ask(harnessed, {op: "describeSchemas"})).resources;
         expect(resources.map(resource => resource.typeName)).toEqual([
-            "ParticleEffect", "TileSet", "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "TouchControls", "UiDisplaySettings", "UiScreenFit", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "Scoreboard",
+            "ParticleEffect", "TileSet", "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "TouchControls", "UiDisplaySettings", "UiScreenFit", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "PlayerSettings", "Scoreboard",
         ]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.find(resource => resource.typeName === "GamepadLayouts")?.fields.map(field => [field.key, field.kind])).toEqual([["layouts", "list"]]);

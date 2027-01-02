@@ -59,6 +59,7 @@ let siteFolder: string;
 let clock: ManualClock;
 let children: FakeChildren;
 let sockets: FakeMatchSocket[];
+let clientsPassedOn: (string | undefined)[];
 let site: MatchSite;
 let printed: CapturedConsole;
 let answersAtOnce: boolean;
@@ -165,9 +166,11 @@ describe("the matches of a site", () => {
         clock = new ManualClock();
         children = new FakeChildren();
         sockets = [];
+        clientsPassedOn = [];
         answersAtOnce = true;
         teamScores = [];
-        site = new MatchSite({siteFolder, headers: ISOLATION_HEADERS, clock, keepTeamScore: (...kept) => teamScores.push(kept), startChild: children.start, bodyDeadlineMs: BODY_DEADLINE_MS, openSocket: port => {
+        site = new MatchSite({siteFolder, headers: ISOLATION_HEADERS, clock, keepTeamScore: (...kept) => teamScores.push(kept), startChild: children.start, bodyDeadlineMs: BODY_DEADLINE_MS, openSocket: (port, clientOrNone) => {
+            clientsPassedOn.push(clientOrNone);
             const socket = new FakeMatchSocket(port);
             sockets.push(socket);
             return socket;
@@ -298,7 +301,7 @@ describe("the matches of a site", () => {
     });
 
     test("let a seat in once, within ten seconds, over a socket", async () => {
-        const seat = await seatOf(quickPlay(TANKS)), other = await seatOf(quickPlay(SWARM)), late = await seatOf(quickPlay(TANKS));
+        const seat = await seatOf(quickPlay(TANKS, {client: CLIENT})), other = await seatOf(quickPlay(SWARM)), late = await seatOf(quickPlay(TANKS));
         for (const [game, wrong] of [[TANKS, {...seat, seat: WRONG_SEAT}], [TANKS, {...seat, seat: ""}], [TANKS, {...seat, seat: seat.seat.toUpperCase().slice(1)}], [TANKS, {...seat, code: "ZZZZZZ"}], [TANKS, {...seat, code: other.code}], [SWARM, seat], [SWARM, {...seat, code: other.code}]] as const) {
             expect([wrong, await socketRefusal(game, wrong)]).toEqual([wrong, [404, "ended"]]);
         }
@@ -308,6 +311,7 @@ describe("the matches of a site", () => {
         handlers.received(Uint8Array.of(7));
         socket.deliver(Uint8Array.of(8).buffer);
         expect([socket.sent, browser.received]).toEqual([[[7]], [[8]]]);
+        expect(clientsPassedOn).toEqual([CLIENT]);
         clock.pass(SEAT_HOLD_MS);
         expect(await socketRefusal(TANKS, late)).toEqual([404, "ended"]);
         expect(sockets.length).toBe(1);

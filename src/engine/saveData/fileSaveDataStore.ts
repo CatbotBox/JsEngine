@@ -8,7 +8,7 @@ export interface SaveDataFileSystem {
     mkdirSync(path: string, options: {recursive: true}): unknown;
     readdirSync(path: string): string[];
     readFileSync(path: string, encoding: "utf8"): string;
-    writeFileSync(path: string, text: string, encoding: "utf8"): void;
+    writeFileSync(path: string, text: string, options: {encoding: "utf8", mode: number}): void;
     renameSync(oldPath: string, newPath: string): void;
     rmSync(path: string, options: {force: true}): void;
 }
@@ -18,6 +18,7 @@ export const SAVE_DATA_HOLDER_EXTENSION = ".holder";
 
 const PENDING_FILE_EXTENSION = ".pending";
 const TEXT_ENCODING = "utf8";
+const ONLY_FOR_THIS_USER = {encoding: TEXT_ENCODING, mode: 0o600} as const;
 const CREATE_PARENTS = {recursive: true} as const;
 const IGNORE_MISSING = {force: true} as const;
 
@@ -39,7 +40,7 @@ export class FileSaveDataStore implements SaveDataStore {
     public async write(key: string, text: string): Promise<void> {
         this._files.mkdirSync(this.location, CREATE_PARENTS);
         const path = this.pathOf(key), pending = path + PENDING_FILE_EXTENSION;
-        this._files.writeFileSync(pending, text, TEXT_ENCODING);
+        this._files.writeFileSync(pending, text, ONLY_FOR_THIS_USER);
         this._files.renameSync(pending, path);
     }
 
@@ -52,7 +53,7 @@ export class FileSaveDataStore implements SaveDataStore {
         const path = this.pathOf(key, SAVE_DATA_HOLDER_EXTENSION);
         if (this._files.existsSync(path) && this._processes.runsElsewhere(this._files.readFileSync(path, TEXT_ENCODING))) return false;
         this._files.mkdirSync(this.location, CREATE_PARENTS);
-        this._files.writeFileSync(path, this._processes.ownMark(), TEXT_ENCODING);
+        this._files.writeFileSync(path, this._processes.ownMark(), ONLY_FOR_THIS_USER);
         return true;
     }
 

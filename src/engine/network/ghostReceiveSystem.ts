@@ -64,7 +64,7 @@ export class GhostReceiveSystem extends System {
         const ghosts = resources.getOrCreate(ClientGhosts);
         const stats = resources.getOrCreate(NetworkStats);
         const commands = commandBufferOf(this.world);
-        if (ghosts.connectionId !== client.connectionId) ghosts.reset(commands, client.connectionId);
+        if (ghosts.session !== client.session) ghosts.reset(commands, client.connectionId, client.session);
         this.receiveAll(client, ghosts, stats, commands);
         ghosts.expirePredictedSpawns(commands);
         stats.ghostCount = ghosts.ghostCount;

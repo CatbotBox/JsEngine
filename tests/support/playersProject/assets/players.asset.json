@@ -1,0 +1,8 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "PlayerSettings",
+  "fields": {
+    "rejoinSeconds": 3
+  }
+}

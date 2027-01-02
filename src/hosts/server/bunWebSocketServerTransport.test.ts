@@ -5,7 +5,7 @@ import {hasFeature} from "../../engine/platform";
 import {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
 import {BunWebSocketUpgrades} from "./bunWebSocketUpgrades";
 import {webSocketFrame, WebSocketOpcode} from "./webSocketFrames";
-import {acceptorInto, bytesOf, clientFrame, HEADERS_END, patterned, rawClient, upgradedClient, waitUntil} from "./webSocketTestClient";
+import {acceptorInto, bytesOf, clientFrame, HEADERS_END, patterned, rawClient, upgradedClient, upgradeText, waitUntil} from "./webSocketTestClient";
 import type {Accepted} from "./webSocketTestClient";
 
 const LOOPBACK = "127.0.0.1";
@@ -42,6 +42,18 @@ if (hasFeature("bun")) describe("bun's WebSocket server transport", () => {
         expect(texting.server.closes[0][0]).toBe(NetworkCloseReason.MalformedMessage);
         expect(flooding.server.received).toEqual([]);
         for (const each of [talking, texting, flooding]) each.client.socket.destroy();
+    });
+
+    test("a visitor behind a proxy on this computer is known by the address the proxy wrote last, and pages from elsewhere can be kept out", async () => {
+        const behindProxy = rawClient(listener.port, upgradeText({"X-Forwarded-For": "1.1.1.1, 203.0.113.7"})), direct = rawClient(listener.port, upgradeText());
+        expect(await waitUntil(() => accepted.length === 2)).toBe(true);
+        expect(accepted.map(({connection}) => connection.clientAddressOrNone).sort()).toEqual(["203.0.113.7", undefined]);
+        const choosy = new BunWebSocketServerTransport({hostname: LOOPBACK, allowedOriginsOrNoneForAll: ["https://games.example.test"]}).listen(ANY_FREE_PORT, acceptorInto(accepted));
+        const own = rawClient(choosy.port, upgradeText({Origin: "https://Games.example.test"})), foreign = rawClient(choosy.port, upgradeText({Origin: "https://elsewhere.example.test"})), program = rawClient(choosy.port, upgradeText());
+        expect(await waitUntil(() => [own, foreign, program].every(client => client.text().includes(HEADERS_END)))).toBe(true);
+        expect([own, foreign, program].map(client => client.text().split(" ")[1])).toEqual(["101", "403", "101"]);
+        for (const each of [behindProxy, direct, own, foreign, program]) each.socket.destroy();
+        choosy.close();
     });
 
     test("a client that stops reading is cut off instead of missing messages", async () => {

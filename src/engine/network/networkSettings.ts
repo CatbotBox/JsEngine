@@ -3,6 +3,7 @@ import type {World} from "../core/world";
 import type {Int} from "../scene/fieldTypeAliases";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
+import type {ServerConnectionLimits} from "./networkServer";
 import {DEFAULT_CLIENT_RECEIVE_LIMITS} from "./receiveAllowance";
 import type {ReceiveLimits} from "./receiveAllowance";
 
@@ -13,6 +14,13 @@ export const DEFAULT_RELEVANCY_RADIUS_UNITS = 0;
 export const NO_SNAPSHOT_BUDGET_BYTES = 0;
 export const DEFAULT_CORRECTION_SMOOTHING_MS = 100;
 export const DEFAULT_CORRECTION_SNAP_DISTANCE_UNITS = 10;
+
+export const DEFAULT_CONNECTION_LIMITS: ServerConnectionLimits = {
+    maxConnections: 200,
+    maxConnectionsPerAddress: 16,
+    maxJoining: 256,
+    joinTimeoutMs: 10_000,
+};
 
 export interface PredictionCorrectionSettings {
     readonly correctionSmoothingMs: number;
@@ -38,6 +46,10 @@ export class NetworkSettings extends Resource implements SnapshotBandwidthSettin
     public maxMessageBytes: Int = DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
     public maxClientBytesPerSecond: Int = DEFAULT_CLIENT_RECEIVE_LIMITS.bytesPerSecond;
     public maxClientMessagesPerSecond: Int = DEFAULT_CLIENT_RECEIVE_LIMITS.messagesPerSecond;
+    public maxConnections: Int = DEFAULT_CONNECTION_LIMITS.maxConnections;
+    public maxConnectionsPerAddress: Int = DEFAULT_CONNECTION_LIMITS.maxConnectionsPerAddress;
+    public maxJoining: Int = DEFAULT_CONNECTION_LIMITS.maxJoining;
+    public joinTimeoutMs = DEFAULT_CONNECTION_LIMITS.joinTimeoutMs;
     public pingIntervalMs = DEFAULT_NETWORK_LINK_SETTINGS.pingIntervalMs;
     public timeoutMs = DEFAULT_NETWORK_LINK_SETTINGS.timeoutMs;
     public snapshotsPerSecond: Int = DEFAULT_SNAPSHOTS_PER_SECOND;

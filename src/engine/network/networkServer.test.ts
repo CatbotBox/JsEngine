@@ -25,7 +25,7 @@ import {replicationLayoutOf} from "./replicationLayout";
 import {startServedWorld} from "./servedWorld";
 
 const HANDSHAKE_MS = 100;
-const UNKNOWN_MESSAGE_KIND = 9;
+const UNKNOWN_MESSAGE_KIND = 99;
 const PAST_TIMEOUT_MS = 800;
 const ANY_FREE_PORT = 0;
 const FIRST_ID = 1;
@@ -33,7 +33,7 @@ const SECOND_ID = 2;
 const QUICK_TIMEOUT: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: 50, timeoutMs: 500};
 const OTHER_REPLICATION_HASH = 0x12345678;
 const POSITION_STEP = 0.03125;
-const HELLO_PAYLOAD_BYTES = 11;
+const HELLO_PAYLOAD_BYTES = 12;
 const STATS_WINDOW_PASSED_MS = 1100;
 const SECOND_MS = 1000;
 const MESSAGES_AFTER_A_STALL = 610;

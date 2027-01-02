@@ -3,6 +3,7 @@ import {DEFAULT_NETWORK_LINK_SETTINGS} from "../../engine/network";
 export interface WebSocketServerLimits {
     readonly maxMessageBytes?: number;
     readonly maxUnsentBytes?: number;
+    readonly allowedOriginsOrNoneForAll?: readonly string[];
 }
 
 export interface ChosenWebSocketServerLimits {
@@ -15,11 +16,18 @@ const ADDRESS_IN_USE_CODE = "EADDRINUSE";
 
 export const LISTENER_CLOSED_DETAIL = "the listener that accepted this connection closed";
 export const UPGRADE_REQUIRED_STATUS = 426;
+export const FOREIGN_PAGE_STATUS = 403;
+export const FOREIGN_PAGE_BODY = "this server takes no players from that page";
+export const ORIGIN_HEADER = "origin";
 export const UPGRADE_REQUIRED_BODY = "expected a WebSocket upgrade";
 
 export function chosenWebSocketServerLimits(limits: WebSocketServerLimits): ChosenWebSocketServerLimits {
     const maxMessageBytes = limits.maxMessageBytes ?? DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes;
     return {maxMessageBytes, maxUnsentBytes: limits.maxUnsentBytes ?? maxMessageBytes * DEFAULT_UNSENT_MESSAGES};
+}
+
+export function isAllowedOrigin(originOrNull: string | null, allowedOrNoneForAll: readonly string[] | undefined): boolean {
+    return originOrNull === null || allowedOrNoneForAll === undefined || allowedOrNoneForAll.includes(originOrNull.toLowerCase());
 }
 
 export function tooFarBehindDetail(maxUnsentBytes: number): string {

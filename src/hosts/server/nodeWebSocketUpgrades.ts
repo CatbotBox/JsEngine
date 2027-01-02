@@ -10,7 +10,8 @@ import {
 } from "../../engine/network";
 import type {NetworkTransportAcceptor, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network";
 import {webSocketCloseFrame, webSocketFrame, WebSocketFrameReader, WebSocketOpcode, WEBSOCKET_PROTOCOL_ERROR_CODE, WEBSOCKET_UNSUPPORTED_DATA_CODE} from "./webSocketFrames";
-import {chosenWebSocketServerLimits, LISTENER_CLOSED_DETAIL, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
+import {clientKeyOf} from "./clientAddress";
+import {chosenWebSocketServerLimits, FOREIGN_PAGE_BODY, FOREIGN_PAGE_STATUS, isAllowedOrigin, LISTENER_CLOSED_DETAIL, ORIGIN_HEADER, tooFarBehindDetail, UPGRADE_REQUIRED_BODY, UPGRADE_REQUIRED_STATUS} from "./webSocketServerLimits";
 import type {ChosenWebSocketServerLimits, WebSocketServerLimits} from "./webSocketServerLimits";
 
 const WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -72,7 +73,7 @@ class NodeWebSocketConnection implements NetworkTransportConnection {
     private finished = false;
     private readonly reader: WebSocketFrameReader;
 
-    public constructor(private readonly socket: Duplex, private readonly limits: ChosenWebSocketServerLimits, private readonly closeGraceMs: number, private readonly connections: Set<NodeWebSocketConnection>) {
+    public constructor(private readonly socket: Duplex, private readonly limits: ChosenWebSocketServerLimits, private readonly closeGraceMs: number, private readonly connections: Set<NodeWebSocketConnection>, public readonly clientAddressOrNone: string | undefined) {
         this.reader = new WebSocketFrameReader({
             message: bytes => this.handlers!.received(bytes),
             ping: payload => this.write(webSocketFrame(WebSocketOpcode.Pong, payload)),
@@ -141,23 +142,26 @@ class NodeWebSocketConnection implements NetworkTransportConnection {
 
 export class NodeWebSocketUpgrades {
     private readonly limits: ChosenWebSocketServerLimits;
+    private readonly allowedOriginsOrNoneForAll: readonly string[] | undefined;
     private readonly closeGraceMs: number;
     private readonly connections = new Set<NodeWebSocketConnection>();
 
     public constructor(limits: NodeWebSocketLimits = {}) {
         this.limits = chosenWebSocketServerLimits(limits);
+        this.allowedOriginsOrNoneForAll = limits.allowedOriginsOrNoneForAll;
         this.closeGraceMs = limits.closeGraceMs ?? DEFAULT_CLOSE_GRACE_MS;
     }
 
     public accept(request: IncomingMessage, socket: Duplex, head: Uint8Array, accept: NetworkTransportAcceptor): void {
-        const problem = upgradeProblem(request.headers);
+        const headers = {get: (name: string): string | null => headerText(request.headers, name) || null}, isForeign = !isAllowedOrigin(headers.get(ORIGIN_HEADER), this.allowedOriginsOrNoneForAll);
+        const problem = isForeign ? new Response(FOREIGN_PAGE_BODY, {status: FOREIGN_PAGE_STATUS}) : upgradeProblem(request.headers);
         if (problem !== undefined) {
             void refuseWebSocketUpgrade(socket, problem, this.closeGraceMs);
             return;
         }
         const accepted = ["HTTP/1.1 101 Switching Protocols", "Upgrade: websocket", "Connection: Upgrade", `Sec-WebSocket-Accept: ${acceptKeyOf(headerText(request.headers, "sec-websocket-key"))}`];
         socket.write(accepted.join(HTTP_LINE_END) + HTTP_LINE_END + HTTP_LINE_END);
-        new NodeWebSocketConnection(socket, this.limits, this.closeGraceMs, this.connections).open(accept, head);
+        new NodeWebSocketConnection(socket, this.limits, this.closeGraceMs, this.connections, clientKeyOf(request.socket.remoteAddress, headers)).open(accept, head);
     }
 
     public close(): void {

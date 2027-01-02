@@ -18,7 +18,7 @@ import type {InputCommandLayout} from "./inputCommandLayout";
 import {InputCommandStage} from "./inputCommandStage";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import type {NetworkClient} from "./networkClient";
-import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
+import {NO_NETWORK_SESSION} from "./networkConnection";
 import {NetworkId} from "./networkId";
 import {predictionCorrectionSettingsOf} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
@@ -91,7 +91,7 @@ export class ClientPrediction {
     private readonly reader = new InputCommandReader();
     private readonly stage = new InputCommandStage();
     private readonly order = new InputMapActionOrder();
-    private connectionId = NO_NETWORK_CONNECTION_ID;
+    private session = NO_NETWORK_SESSION;
     private simulatedTick = NO_PREDICTED_TICK;
     private checkedServerTick = NO_SERVER_TICK;
     private stagedInputTick = NO_STAGED_INPUT_TICK;
@@ -117,10 +117,10 @@ export class ClientPrediction {
 
     public update(client: NetworkClient): void {
         const resources = this.group.world.resources;
-        if (client.connectionId !== this.connectionId) this.reset(client.connectionId);
+        if (client.session !== this.session) this.reset(client.session);
         const commands = resources.tryGet(ClientInputCommands), ghosts = resources.tryGet(ClientGhosts);
-        const connectionId = this.connectionId;
-        if (commands !== undefined && ghosts !== undefined && commands.connectionId === connectionId && ghosts.connectionId === connectionId && commands.hasPredictedTick) {
+        const session = this.session;
+        if (commands !== undefined && ghosts !== undefined && commands.session === session && ghosts.session === session && commands.hasPredictedTick) {
             this.predict(client, commands, ghosts);
         }
         const stats = resources.getOrCreate(NetworkStats);
@@ -128,8 +128,8 @@ export class ClientPrediction {
         stats.resimulatedTickCount = this.resimulatedTickCount;
     }
 
-    private reset(connectionId: number): void {
-        this.connectionId = connectionId;
+    private reset(session: number): void {
+        this.session = session;
         this.simulatedTick = NO_PREDICTED_TICK;
         this.checkedServerTick = NO_SERVER_TICK;
         this.stagedInputTick = NO_STAGED_INPUT_TICK;

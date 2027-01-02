@@ -20,7 +20,7 @@ import {NetworkLinkState} from "./networkLink";
 import {NetworkServer} from "./networkServer";
 import type {NetworkServerConnection} from "./networkServer";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
-import {writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
+import {releaseActionInput, releaseComponentInput, writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
@@ -93,6 +93,7 @@ export class InputCommandApplySystem extends System {
             this.component = components[c];
             query.stream(spec, INCLUDING_DISABLED).consume(this.applyComponent);
         }
+        server.markInputsReleased();
         this.server = undefined;
         this.component = undefined;
     }
@@ -110,14 +111,18 @@ export class InputCommandApplySystem extends System {
 
     private readonly applyActionInput = ({owner, id, input}: OwnedActionInputRow): WriteResult => {
         const staged = this.server!.connectionWithId(owner.connectionId)?.inputs.stage.actionInputOf(id.id);
-        if (staged === undefined) return Unchanged;
+        if (staged === undefined) return this.server!.mustReleaseInputsOf(owner.connectionId) && releaseActionInput(input) ? undefined : Unchanged;
         return writeStagedActionInput(staged, input, this.order, this.handleCount) ? undefined : Unchanged;
     };
 
     private readonly applyComponent = ({owner, id, component}: OwnedComponentRow): WriteResult => {
         const layout = this.component!;
         const staged = this.server!.connectionWithId(owner.connectionId)?.inputs.stage.componentInputOf(layout.index, id.id);
-        if (staged === undefined) return Unchanged;
+        if (staged === undefined) {
+            if (!this.server!.mustReleaseInputsOf(owner.connectionId)) return Unchanged;
+            releaseComponentInput(layout, component as Component);
+            return undefined;
+        }
         writeStagedComponentInput(staged, layout, component as Component);
         return undefined;
     };

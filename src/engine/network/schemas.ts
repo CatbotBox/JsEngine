@@ -22,6 +22,8 @@ export const NETWORK_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(NetworkSettings, "NetworkSettings").integer("maxMessageBytes", AT_LEAST_ONE)
         .integer("maxClientBytesPerSecond", AT_LEAST_ONE).integer("maxClientMessagesPerSecond", AT_LEAST_ONE)
+        .integer("maxConnections", NON_NEGATIVE_INTEGER).integer("maxConnectionsPerAddress", NON_NEGATIVE_INTEGER)
+        .integer("maxJoining", NON_NEGATIVE_INTEGER).number("joinTimeoutMs", NON_NEGATIVE)
         .number("pingIntervalMs", NON_NEGATIVE).number("timeoutMs", NON_NEGATIVE)
         .integer("snapshotsPerSecond", AT_LEAST_ONE).number("interpolationDelaySnapshots", NON_NEGATIVE)
         .number("positionQuantizeStep", NON_NEGATIVE).number("relevancyRadiusUnits", NON_NEGATIVE)
