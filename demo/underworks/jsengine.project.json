@@ -25,6 +25,30 @@
     {
       "type": "PlayerSettings",
       "path": "assets/players.asset.json"
+    },
+    {
+      "type": "JobsConfig",
+      "path": "assets/jobs.asset.json"
+    },
+    {
+      "type": "JobLook",
+      "path": "assets/jobLook.asset.json"
+    },
+    {
+      "type": "TalkConfig",
+      "path": "assets/talk.asset.json"
+    },
+    {
+      "type": "ScreensConfig",
+      "path": "assets/screens.asset.json"
+    },
+    {
+      "type": "PipesConfig",
+      "path": "assets/pipes.asset.json"
+    },
+    {
+      "type": "PipeLooks",
+      "path": "assets/pipeLooks.asset.json"
     }
   ],
   "targets": {

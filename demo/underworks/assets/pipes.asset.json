@@ -1,0 +1,112 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "PipesConfig",
+  "types": {
+    "PipeLetter": {
+      "letter": "string",
+      "part": "string",
+      "shape": "string",
+      "turns": "integer"
+    },
+    "BridgePlan": {
+      "leftUnits": "number",
+      "topUnits": "number",
+      "widthUnits": "number",
+      "heightUnits": "number",
+      "tile": "string"
+    },
+    "PipeWorkPlan": {
+      "id": "string",
+      "x": "number",
+      "y": "number",
+      "rows": [
+        "string"
+      ],
+      "crateXUnits": "number",
+      "crateYUnits": "number",
+      "bridge": "BridgePlan"
+    }
+  },
+  "schema": {
+    "gapPrefab": "asset<prefab>?",
+    "fixedPrefab": "asset<prefab>?",
+    "valvePrefab": "asset<prefab>?",
+    "cratePrefab": "asset<prefab>?",
+    "cellUnits": "number",
+    "heldForMs": "number",
+    "steamEachPipeMs": "number",
+    "staysTightMs": "number",
+    "letters": [
+      "PipeLetter"
+    ],
+    "works": [
+      "PipeWorkPlan"
+    ]
+  },
+  "fields": {
+    "gapPrefab": {
+      "path": "prefabs/pipeGap.prefab.json"
+    },
+    "fixedPrefab": {
+      "path": "prefabs/pipeFixed.prefab.json"
+    },
+    "valvePrefab": {
+      "path": "prefabs/pipeValve.prefab.json"
+    },
+    "cratePrefab": {
+      "path": "prefabs/pipeCrate.prefab.json"
+    },
+    "cellUnits": 4,
+    "heldForMs": 4000,
+    "steamEachPipeMs": 140,
+    "staysTightMs": 700,
+    "letters": [
+      {
+        "letter": "V",
+        "part": "Valve",
+        "shape": "End",
+        "turns": 1
+      },
+      {
+        "letter": "I",
+        "part": "Inlet",
+        "shape": "End",
+        "turns": 3
+      },
+      {
+        "letter": "-",
+        "part": "Fixed",
+        "shape": "Straight",
+        "turns": 1
+      },
+      {
+        "letter": "o",
+        "part": "Gap",
+        "shape": "None",
+        "turns": 0
+      }
+    ],
+    "works": [
+      {
+        "id": "streamCrossing",
+        "x": 876,
+        "y": 608,
+        "rows": [
+          "..oooI",
+          "V-o...",
+          "..oooI"
+        ],
+        "crateXUnits": -12,
+        "crateYUnits": -10,
+        "bridge": {
+          "leftUnits": 20,
+          "topUnits": -12,
+          "widthUnits": 20,
+          "heightUnits": 8,
+          "tile": "bridge"
+        }
+      }
+    ]
+  }
+}

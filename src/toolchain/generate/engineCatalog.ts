@@ -30,6 +30,7 @@ import * as gameSettings from "../../engine/gameSettings";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as items from "../../engine/items";
+import * as interaction from "../../engine/interaction";
 import * as leaderboards from "../../engine/leaderboards";
 import * as leaderboardsMenu from "../../engine/leaderboards/menu";
 import * as math from "../../engine/math";
@@ -147,6 +148,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/interaction", exports: interaction},
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
@@ -231,6 +233,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/interaction", exports: interaction},
     {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/leaderboards", exports: leaderboards},
@@ -476,7 +479,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             audio.AUDIO_MIXER_SCHEMA_ENTRY,
             uiAudio.UI_AUDIO_PREVIEW_SCHEMA_ENTRY,
         ],
-        broughtByCode: [audioMusic.MusicPlayer],
+        broughtByCode: [audioMusic.MusicPlayer, audio.playVariedSound],
     },
     {
         systems: audioMusic.MUSIC_PLAYER_SYSTEMS,
@@ -559,6 +562,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: players.PLAYER_SYSTEMS,
         broughtBy: [players.PLAYER_SETTINGS_SCHEMA_ENTRY],
+    },
+    {
+        systems: interaction.INTERACTION_SYSTEMS,
+        broughtBy: [interaction.INTERACTOR_SCHEMA_ENTRY],
+        broughtByCode: [interaction.Interactor],
     },
     {
         systems: network.LAG_COMPENSATION_SYSTEMS,

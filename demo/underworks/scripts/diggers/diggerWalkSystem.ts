@@ -1,18 +1,19 @@
 import {System, Unchanged} from "@jsengine/engine/core";
-import {ActionInput, actionInputAxis, GhostOwner, InterpolatedGhost, NetworkSettings, positionQuantizeStepOf, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {ActionInput, actionInputAxis, GhostOwner, InterpolatedGhost, NetworkSettings, positionQuantizeStepOf, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {UnderworksConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
+import {Strike} from "../jobs/jobComponents";
 import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 
 const STILL = 0;
 const FULL_PUSH = 1;
-const WALK_ROWS = {read: {input: ActionInput, owner: GhostOwner}, write: {position: LocalPosition, tool: GroundTool}};
+const WALK_ROWS = {read: {input: ActionInput, owner: GhostOwner}, write: {position: LocalPosition, tool: GroundTool}, optional: {strike: Strike}};
 
-function facingAlong(x: number, y: number): DiggerFacing {
+export function facingAlong(x: number, y: number): DiggerFacing {
     if (Math.abs(x) >= Math.abs(y)) return x < STILL ? DiggerFacing.Left : DiggerFacing.Right;
     return y < STILL ? DiggerFacing.Up : DiggerFacing.Down;
 }
@@ -39,8 +40,9 @@ export class DiggerWalkSystem extends System {
         const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(LandTiles);
         if (!tiles.find(this.world)) return;
         const {unitsPerSecond, bodyRadiusUnits} = resources.get(UnderworksConfig).walk, step = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
-        const actions = this._actions, unitsPerTick = unitsPerSecond * loopTiming.tickDeltaMs / MS_PER_SECOND;
-        this._diggers.stream(WALK_ROWS).consume(({input, owner, position, tool}) => {
+        const {tick} = resources.get(PredictionTick), actions = this._actions, unitsPerTick = unitsPerSecond * loopTiming.tickDeltaMs / MS_PER_SECOND;
+        this._diggers.stream(WALK_ROWS).consume(({input, owner, position, tool, strike}) => {
+            if (strike !== undefined && tick < strike.standsUntilTick) return Unchanged;
             const pushX = actionInputAxis(input, actions.walkRight, actions.walkLeft), pushY = actionInputAxis(input, actions.walkDown, actions.walkUp);
             if (pushX === STILL && pushY === STILL) return Unchanged;
             const pace = unitsPerTick / Math.max(FULL_PUSH, Math.hypot(pushX, pushY)), {x, y} = tiles.walk(position.x, position.y, pushX * pace, pushY * pace, bodyRadiusUnits, tiles.knownTo(this.world, owner.connectionId));

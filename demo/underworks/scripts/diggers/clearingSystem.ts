@@ -10,7 +10,7 @@ import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 import {DiggerWalkSystem} from "./diggerWalkSystem";
 
 const CLEARING_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: LocalPosition}, write: {tool: GroundTool}};
-const ALONG: Readonly<Record<DiggerFacing, {readonly x: number, readonly y: number}>> = {
+export const ALONG: Readonly<Record<DiggerFacing, {readonly x: number, readonly y: number}>> = {
     [DiggerFacing.Down]: {x: 0, y: 1},
     [DiggerFacing.Up]: {x: 0, y: -1},
     [DiggerFacing.Left]: {x: -1, y: 0},

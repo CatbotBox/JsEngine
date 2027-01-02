@@ -32,6 +32,13 @@ export class LandTiles extends Resource {
         return this.slide.move(this.ground(), x, y, alongX, alongY, radiusUnits, knowledgeOrNoneForAll);
     }
 
+    public canClear(x: number, y: number): boolean {
+        const ground = this.ground(), {tileSet} = ground;
+        if (tileSet === undefined) return false;
+        const column = Math.floor((x - ground.leftUnits) / tileSet.tileWidthUnits), row = Math.floor((y - ground.topUnits) / tileSet.tileHeightUnits);
+        return (ground.tileIn(column, row)?.clearsTo ?? CANNOT_BE_CLEARED) !== CANNOT_BE_CLEARED;
+    }
+
     public clear(world: World, x: number, y: number, knowledgeOrNoneForAll: TileKnowledge | undefined): boolean {
         const ground = this.ground(), {tileSet} = ground;
         if (tileSet === undefined) return false;
@@ -39,6 +46,13 @@ export class LandTiles extends Resource {
         if (knowledgeOrNoneForAll?.isKnown(pieceAlong(column), pieceAlong(row)) === false || clearsTo === CANNOT_BE_CLEARED) return false;
         putTile(world, ground, column, row, clearsTo);
         return true;
+    }
+
+    public pave(world: World, left: number, top: number, width: number, height: number, tile: string): void {
+        const ground = this.ground(), {tileSet} = ground;
+        if (tileSet === undefined) return;
+        const {tileWidthUnits, tileHeightUnits} = tileSet, firstColumn = Math.round((left - ground.leftUnits) / tileWidthUnits), firstRow = Math.round((top - ground.topUnits) / tileHeightUnits);
+        for (let row = 0; row < Math.round(height / tileHeightUnits); row++) for (let column = 0; column < Math.round(width / tileWidthUnits); column++) putTile(world, ground, firstColumn + column, firstRow + row, tile);
     }
 
     public hasRoomAt(x: number, y: number, radiusUnits: number): boolean {

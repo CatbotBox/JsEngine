@@ -1,0 +1,190 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "JobsConfig",
+  "types": {
+    "Job": {
+      "id": "string",
+      "name": "string",
+      "comesFrom": "string?",
+      "opensAtGrade": "integer",
+      "does": "string",
+      "tool": "string",
+      "picture": "asset<spriteImage>?",
+      "rgb": "rgb",
+      "activity": "string",
+      "bestBonus": "number"
+    },
+    "WorkPlace": {
+      "prefab": "asset<prefab>?",
+      "x": "number",
+      "y": "number"
+    },
+    "GatherRules": {
+      "betweenStrikesMs": "number",
+      "strikesEachHeap": "integer",
+      "heapReturnsAfterMs": "number",
+      "scrapEachStrike": "integer",
+      "loosensEachStrike": "integer",
+      "loosensPiece": "integer",
+      "standsAfterStrikeMs": "number",
+      "standsAfterPerfectMs": "number",
+      "glintAppearsAfterMs": "number",
+      "glintBestAfterMs": "number",
+      "perfectWithinMs": "number",
+      "glintLingersMs": "number",
+      "glintReachUnits": "number"
+    }
+  },
+  "schema": {
+    "places": [
+      "WorkPlace"
+    ],
+    "jobs": [
+      "Job"
+    ],
+    "gathering": "GatherRules"
+  },
+  "fields": {
+    "places": [
+      {
+        "prefab": {
+          "path": "prefabs/toolRack.prefab.json"
+        },
+        "x": 781,
+        "y": 829
+      },
+      {
+        "prefab": {
+          "path": "prefabs/heapField.prefab.json"
+        },
+        "x": 886,
+        "y": 770
+      },
+      {
+        "prefab": {
+          "path": "prefabs/heapField.prefab.json"
+        },
+        "x": 808,
+        "y": 612
+      }
+    ],
+    "jobs": [
+      {
+        "id": "gatherer",
+        "name": "Gatherer",
+        "comesFrom": null,
+        "opensAtGrade": 0,
+        "does": "Gets scrap and pipe pieces out of old heaps.",
+        "tool": "pick",
+        "picture": {
+          "path": "sprites/pick.png"
+        },
+        "rgb": "#ffc46b",
+        "activity": "gatherScrap",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "builder",
+        "name": "Builder",
+        "comesFrom": null,
+        "opensAtGrade": 0,
+        "does": "Lays pipes and brings steam back.",
+        "tool": "wrench",
+        "picture": {
+          "path": "sprites/wrench.png"
+        },
+        "rgb": "#8fd8e8",
+        "activity": "layPipes",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "miner",
+        "name": "Miner",
+        "comesFrom": "gatherer",
+        "opensAtGrade": 2,
+        "does": "opens hard rock with rich ore",
+        "tool": "",
+        "picture": null,
+        "rgb": "#ffc46b",
+        "activity": "none",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "woodcutter",
+        "name": "Woodcutter",
+        "comesFrom": "gatherer",
+        "opensAtGrade": 2,
+        "does": "fells giant trees",
+        "tool": "",
+        "picture": null,
+        "rgb": "#ffc46b",
+        "activity": "none",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "farmer",
+        "name": "Farmer",
+        "comesFrom": "gatherer",
+        "opensAtGrade": 2,
+        "does": "grows plants",
+        "tool": "",
+        "picture": null,
+        "rgb": "#ffc46b",
+        "activity": "none",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "scavenger",
+        "name": "Scavenger",
+        "comesFrom": "gatherer",
+        "opensAtGrade": 2,
+        "does": "takes sealed machines apart",
+        "tool": "",
+        "picture": null,
+        "rgb": "#ffc46b",
+        "activity": "none",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "engineer",
+        "name": "Engineer",
+        "comesFrom": "builder",
+        "opensAtGrade": 2,
+        "does": "builds lifts and valves",
+        "tool": "",
+        "picture": null,
+        "rgb": "#8fd8e8",
+        "activity": "none",
+        "bestBonus": 0.25
+      },
+      {
+        "id": "mason",
+        "name": "Mason",
+        "comesFrom": "builder",
+        "opensAtGrade": 2,
+        "does": "builds bridges and roads",
+        "tool": "",
+        "picture": null,
+        "rgb": "#8fd8e8",
+        "activity": "none",
+        "bestBonus": 0.25
+      }
+    ],
+    "gathering": {
+      "betweenStrikesMs": 700,
+      "strikesEachHeap": 8,
+      "heapReturnsAfterMs": 30000,
+      "scrapEachStrike": 4,
+      "loosensEachStrike": 20,
+      "loosensPiece": 100,
+      "standsAfterStrikeMs": 70,
+      "standsAfterPerfectMs": 110,
+      "glintAppearsAfterMs": 150,
+      "glintBestAfterMs": 650,
+      "perfectWithinMs": 100,
+      "glintLingersMs": 1500,
+      "glintReachUnits": 3.2
+    }
+  }
+}

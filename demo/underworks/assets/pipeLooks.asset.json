@@ -1,0 +1,154 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "PipeLooks",
+  "types": {
+    "PipeSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "volume": "number",
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
+    "PipeShake": {
+      "amplitudeUnits": "number",
+      "durationMs": "number"
+    },
+    "PipeRumble": {
+      "durationMs": "number",
+      "strongMagnitude": "number",
+      "weakMagnitude": "number"
+    },
+    "PipePicturesLook": {
+      "gap": "asset<spriteImage>?",
+      "straight": "asset<spriteImage>?",
+      "bend": "asset<spriteImage>?",
+      "tee": "asset<spriteImage>?",
+      "valve": "asset<spriteImage>?",
+      "inlet": "asset<spriteImage>?"
+    },
+    "PipeSounds": {
+      "pipeLaid": "PipeSound",
+      "leak": "PipeSound",
+      "valve": "PipeSound",
+      "awake": "PipeSound"
+    }
+  },
+  "schema": {
+    "bridgePrefab": "asset<prefab>?",
+    "pictures": "PipePicturesLook",
+    "laidEffect": "asset<ParticleEffect>?",
+    "leakEffect": "asset<ParticleEffect>?",
+    "awakeEffect": "asset<ParticleEffect>?",
+    "coldRgb": "rgb",
+    "steamRgb": "rgb",
+    "aimedRgb": "rgb",
+    "previewOpacity": "number",
+    "turnsMs": "number",
+    "puffEveryMs": "number",
+    "bridgeLowersMs": "number",
+    "placeWord": "string",
+    "turnWord": "string",
+    "awakeShake": "PipeShake",
+    "awakeRumble": "PipeRumble",
+    "sounds": "PipeSounds"
+  },
+  "fields": {
+    "bridgePrefab": {
+      "path": "prefabs/loweredBridge.prefab.json"
+    },
+    "pictures": {
+      "gap": {
+        "path": "sprites/pipeGap.png"
+      },
+      "straight": {
+        "path": "sprites/pipeStraight.png"
+      },
+      "bend": {
+        "path": "sprites/pipeBend.png"
+      },
+      "tee": {
+        "path": "sprites/pipeTee.png"
+      },
+      "valve": {
+        "path": "sprites/pipeValve.png"
+      },
+      "inlet": {
+        "path": "sprites/pipeInlet.png"
+      }
+    },
+    "laidEffect": {
+      "path": "effects/pipeLaid.asset.json"
+    },
+    "leakEffect": {
+      "path": "effects/steamLeak.asset.json"
+    },
+    "awakeEffect": {
+      "path": "effects/machineAwake.asset.json"
+    },
+    "coldRgb": "#dcd6d2",
+    "steamRgb": "#ffd9a0",
+    "aimedRgb": "#ffffff",
+    "previewOpacity": 0.45,
+    "turnsMs": 110,
+    "puffEveryMs": 130,
+    "bridgeLowersMs": 1100,
+    "placeWord": "Place",
+    "turnWord": "Turn",
+    "awakeShake": {
+      "amplitudeUnits": 0.7,
+      "durationMs": 900
+    },
+    "awakeRumble": {
+      "durationMs": 500,
+      "strongMagnitude": 0.8,
+      "weakMagnitude": 0.5
+    },
+    "sounds": {
+      "pipeLaid": {
+        "clips": [
+          {
+            "path": "sounds/pipeLaid.wav"
+          },
+          {
+            "path": "sounds/pipeLaid2.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.05,
+        "volumeJitterFraction": 0.08
+      },
+      "leak": {
+        "clips": [
+          {
+            "path": "sounds/leak.wav"
+          }
+        ],
+        "volume": 0.35,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      },
+      "valve": {
+        "clips": [
+          {
+            "path": "sounds/valve.wav"
+          }
+        ],
+        "volume": 0.9,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      },
+      "awake": {
+        "clips": [
+          {
+            "path": "sounds/awake.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      }
+    }
+  }
+}

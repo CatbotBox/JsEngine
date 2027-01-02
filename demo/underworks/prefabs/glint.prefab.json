@@ -1,0 +1,89 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "glint",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0.5
+          ]
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "star",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/glint.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "GlintStar": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "ring",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/glintRing.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "GlintRing": {}
+      }
+    }
+  ]
+}

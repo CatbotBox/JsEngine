@@ -1,0 +1,75 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ScreensConfig",
+  "types": {
+    "KeyHint": {
+      "keys": "string",
+      "pad": "string",
+      "touch": "string"
+    },
+    "UseText": {
+      "key": "KeyHint",
+      "clear": "string",
+      "needsTool": "string",
+      "noJob": "string",
+      "noPipes": "string"
+    },
+    "JobPageText": {
+      "noJob": "string",
+      "later": "string",
+      "noneLater": "string"
+    },
+    "ShapeText": {
+      "key": "KeyHint",
+      "straight": "string",
+      "bend": "string",
+      "tee": "string"
+    }
+  },
+  "schema": {
+    "hudPrefab": "asset<prefab>?",
+    "usePromptPrefab": "asset<prefab>?",
+    "jobPagePrefab": "asset<prefab>?",
+    "use": "UseText",
+    "jobPage": "JobPageText",
+    "shape": "ShapeText"
+  },
+  "fields": {
+    "hudPrefab": {
+      "path": "prefabs/workHud.prefab.json"
+    },
+    "usePromptPrefab": {
+      "path": "prefabs/usePrompt.prefab.json"
+    },
+    "jobPagePrefab": {
+      "path": "prefabs/jobPage.prefab.json"
+    },
+    "use": {
+      "key": {
+        "keys": "[E]",
+        "pad": "(A)",
+        "touch": ""
+      },
+      "clear": "Clear",
+      "needsTool": "Needs a {tool}",
+      "noJob": "Take a tool from the rack",
+      "noPipes": "No pipe pieces. A Gatherer finds them"
+    },
+    "jobPage": {
+      "noJob": "No job yet. Take a tool from the rack.",
+      "later": "Later you can become",
+      "noneLater": ""
+    },
+    "shape": {
+      "key": {
+        "keys": "[R]",
+        "pad": "(B)",
+        "touch": ""
+      },
+      "straight": "Straight",
+      "bend": "Bend",
+      "tee": "Tee"
+    }
+  }
+}

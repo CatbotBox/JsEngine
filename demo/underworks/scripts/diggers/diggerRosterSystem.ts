@@ -8,15 +8,17 @@ import {keepPlayerKeys} from "@jsengine/engine/players";
 import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {UnderworksConfig} from "../../generated/resources";
+import {JobsConfig, UnderworksConfig} from "../../generated/resources";
 import {ArrivalArea} from "../land/groundComponents";
 import {LandTiles} from "../land/landTiles";
+import {Gathered, Worker} from "../jobs/jobComponents";
 import {isServing, playsAlone, UNDERWORKS_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
 import type {DiggerName} from "./diggerNames";
 import {SavedLand} from "../saving/landSavingSystem";
 import {SAVED_DIGGERS} from "../saving/savedDiggers";
+import {takeUpWork, workToSave} from "../saving/savedWork";
 
 const DIGGER_PREFAB_FIELD = "UnderworksConfig.diggerPrefab";
 const ANY_SEED = undefined;
@@ -48,6 +50,7 @@ export class DiggerRosterSystem extends System {
     protected override onCreate(): void {
         this.requireResourceForUpdate(SavedWorld);
         this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(JobsConfig);
     }
 
     public onUpdate(): void {
@@ -81,7 +84,9 @@ export class DiggerRosterSystem extends System {
         this.world.resources.get(SavedWorld).follow(SAVED_DIGGERS, key, () => {
             if (!this.entityManager.exists(digger)) return undefined;
             const place = this.entityManager.getComponent<LocalPosition>(digger, LocalPosition), look = this.entityManager.getComponent<Digger>(digger, Digger);
-            return place === undefined || look === undefined ? undefined : {place, mapEdition: this.world.resources.get(SavedLand).tiles.edition, look};
+            const worker = this.entityManager.getComponent<Worker>(digger, Worker), gathered = this.entityManager.getComponent<Gathered>(digger, Gathered);
+            if (place === undefined || look === undefined || worker === undefined || gathered === undefined) return undefined;
+            return {place, mapEdition: this.world.resources.get(SavedLand).tiles.edition, look, work: workToSave(this.world, worker, gathered)};
         });
     }
 
@@ -96,6 +101,7 @@ export class DiggerRosterSystem extends System {
         this._names.push(name);
         spawned.rootComponent(GhostOwner).connectionId = ownerId;
         Object.assign(spawned.rootComponent(Digger), {...name, suit: savedOrNone?.look.suit ?? random.indexBelow(config.suits.length)});
+        if (savedOrNone !== undefined) takeUpWork(this.world, savedOrNone.work, spawned.rootComponent(Worker), spawned.rootComponent(Gathered));
         const position = spawned.rootComponent(LocalPosition);
         if (savedOrNone?.mapEdition === this.world.resources.get(SavedLand).tiles.edition && this.world.resources.get(LandTiles).hasRoomAt(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits)) Object.assign(position, savedOrNone.place);
         else this.place(position, arrival.position, arrival.area, random, config.walk.bodyRadiusUnits);

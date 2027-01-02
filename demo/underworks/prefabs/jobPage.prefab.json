@@ -1,0 +1,92 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "job page",
+      "enabled": false,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.5,
+          "align": "stretch",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 52
+        },
+        "UiBox": {
+          "background": "#20141a",
+          "cornerRadius": 0.6
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "job name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffe27a"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "JobPagePart": {
+          "part": "Name"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "job does",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "wrap": "word"
+        },
+        "JobPagePart": {
+          "part": "Does"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "job branches",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c9b8a8",
+          "wrap": "word"
+        },
+        "JobPagePart": {
+          "part": "Branches"
+        }
+      }
+    }
+  ]
+}

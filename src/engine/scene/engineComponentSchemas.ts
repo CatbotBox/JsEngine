@@ -6,6 +6,7 @@ import {FLY_CAMERA_SCHEMA_ENTRY, PAN_CAMERA_SCHEMA_ENTRY} from "../cameraControl
 import {FRAME_LOOP_SETTINGS_SCHEMA_ENTRY} from "../core/schemas";
 import {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "../input/schemas";
 import * as motionSchemas from "../motion/schemas";
+import {INTERACTION_SPOT_SCHEMA_ENTRY, INTERACTOR_SCHEMA_ENTRY} from "../interaction/schemas";
 import * as networkSchemas from "../network/schemas";
 import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "../particles/particleSchemas";
 import {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "../tileMaps/tileSchemas";
@@ -261,6 +262,8 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     networkSchemas.ACTION_INPUT_SCHEMA_ENTRY,
     networkSchemas.INTERPOLATED_GHOST_SCHEMA_ENTRY,
     networkSchemas.PREDICTED_GHOST_SCHEMA_ENTRY,
+    INTERACTION_SPOT_SCHEMA_ENTRY,
+    INTERACTOR_SCHEMA_ENTRY,
 ];
 
 export function registerEngineComponentSchemas(registry: ComponentSchemaRegistry): void {

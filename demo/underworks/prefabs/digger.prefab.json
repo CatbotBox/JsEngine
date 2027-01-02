@@ -43,7 +43,18 @@
         "GroundTool": {},
         "SpriteFoot": {
           "belowUnits": 1.75
-        }
+        },
+        "Worker": {},
+        "GlintChase": {},
+        "EmptiedHeaps": {},
+        "Strike": {},
+        "Gathered": {},
+        "Interactor": {
+          "inputAction": "use"
+        },
+        "WorkLook": {},
+        "Saying": {},
+        "PipeHand": {}
       }
     },
     {
@@ -57,7 +68,7 @@
         "LocalPosition": {
           "xyz": [
             0,
-            -3.1,
+            -3.9,
             -1
           ]
         },
@@ -97,6 +108,88 @@
         "SpriteFoot": {
           "belowUnits": 1.75
         }
+      }
+    },
+    {
+      "id": 4,
+      "name": "jobTag",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -2.75,
+            -1
+          ]
+        },
+        "LocalToWorld": {},
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "JobTag": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "heldTool",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "LocalToWorld": {},
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "HeldTool": {}
+      }
+    },
+    {
+      "id": 6,
+      "name": "speechBubble",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -6.2,
+            -1.5
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "SpeechBubble": {}
       }
     }
   ]

@@ -12,7 +12,15 @@
     "buttons": [
       {
         "button": "South",
-        "label": "CLEAR"
+        "label": ""
+      },
+      {
+        "button": "North",
+        "label": "SAY"
+      },
+      {
+        "button": "West",
+        "label": "JOB"
       }
     ],
     "opacity": 0.6,

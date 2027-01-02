@@ -27,6 +27,7 @@
     "./hostWindow": "./hostWindow/index.ts",
     "./input": "./input/index.ts",
     "./items": "./items/index.ts",
+    "./interaction": "./interaction/index.ts",
     "./lastingWorlds": "./lastingWorlds/index.ts",
     "./leaderboards": "./leaderboards/index.ts",
     "./leaderboards/menu": "./leaderboards/menu/index.ts",

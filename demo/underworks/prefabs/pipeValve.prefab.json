@@ -1,0 +1,43 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "valve",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2.2
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pipeValve.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": false
+        },
+        "PipePlace": {},
+        "PipeLook": {},
+        "InteractionSpot": {
+          "kind": "pipeValve",
+          "action": "Open valve",
+          "tool": "wrench",
+          "exceptTool": "",
+          "reachUnits": 4
+        }
+      }
+    }
+  ]
+}

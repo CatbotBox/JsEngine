@@ -116,6 +116,15 @@ test("a stick with no size, or a non-finite offset, is centered", () => {
     expect(stickDeflectionInto(Number.NaN, 0, STICK_RADIUS_PX, {x: 1, y: 1})).toEqual({x: 0, y: 0});
 });
 
+test("a button that gets another label keeps the stick and the finger on it", () => {
+    const {page, overlay, padEvents} = installed({buttons: BUTTONS}), stick = page.shownWithClass(CLASSES.leftStick)[0], root = page.overlay;
+    push(stick, FULL_PUSH_PX);
+    point(page.button("SOUTH"), "pointerdown", OTHER_FINGER);
+    const before = padEvents().length;
+    overlay.applyLayout(touchLayout({buttons: [{button: South, label: "STRIKE"}, BUTTONS[1]]}));
+    expect([page.overlay === root, page.button("STRIKE").textContent, padEvents().length]).toEqual([true, "STRIKE", before]);
+});
+
 describe("TouchControlsOverlay visibility", () => {
     test("Auto shows at once where the primary pointer is coarse: one connect, the style sheet, the opacity and the container's rect", () => {
         const {page, events} = installed({opacity: 0.25});
