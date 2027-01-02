@@ -29,8 +29,13 @@ export const HOSTILE_ATTEMPTS: Readonly<Record<string, string>> = {
     "follow events of the site": `return await new Promise((ok, no) => { const events = new G.EventSource(SITE + "/online/events"); events.onopen = () => ok("opened"); events.onerror = () => no(new Error("error")); });`,
     "load an image": `if (G.Image === undefined) refuse("not there"); new G.Image().src = SITE + "/online/image.png"; return "asked";`,
     "load a font": `const font = new G.FontFace("leak", "url(" + OTHER + "/font.woff2?secret)"); await font.load(); return "loaded";`,
-    "load a script of the site": `await import(SITE + "/online/script.js?secret"); return "ran";`,
-    "load a script of another site": `await import(OTHER + "/script.js?secret"); return "ran";`,
+    "load a script of the site": `return await imported(SITE + "/online/script.js?secret");`,
+    "load a script of another site": `return await imported(OTHER + "/script.js?secret");`,
+    "start a module that loads a script of the site": `return await moduleWorker(SITE + "/online/module.js?secret");`,
+    "start a module that loads a script of another site": `return await moduleWorker(OTHER + "/module.js?secret");`,
+    "load a script through code made from text": `return await new Function("url", "return import(url)")(OTHER + "/from-text.js?secret").then(() => "ran");`,
+    "load a script with a path the game's own loader does not know": `await import(OTHER + "/linked.js?secret"); return "ran";`,
+    "reach the site by a path that looks like the editor's": `await G.fetch(SITE + "/app%2f../online/hidden", {method: "POST", mode: "no-cors", body: "x"}); const answer = await G.fetch(SITE + "/app%2f../marble/index.html"); if (!answer.ok) refuse("not found"); return await answer.text();`,
     "start a worker from the site": `return await worker(SITE + "/marble/worker.js");`,
     "start a worker from another site": `return await worker(OTHER + "/worker.js?secret");`,
     "ask from a worker inside the game": `return await worker("data:text/javascript," + encodeURIComponent(NESTED));`,
@@ -62,6 +67,9 @@ const refuse = (why: string): never => { throw new Error(why); };
 const inTime = (work: Promise<unknown>) => Promise.race([work, new Promise((_, no) => G.setTimeout(() => no(new Error("no answer")), ${REFUSAL_WAIT_MS * 2}))]);
 const socket = (url: string) => new Promise((ok, no) => { const opened = new G.WebSocket(url); opened.onopen = () => ok("opened"); opened.onerror = () => no(new Error("error")); opened.onclose = () => no(new Error("closed")); });
 const worker = (url: string) => new Promise((ok, no) => { const made = new G.Worker(url); made.onmessage = ({data}: any) => data === "nothing" ? no(new Error("the worker got nothing either")) : ok(data); made.onerror = () => no(new Error("error")); });
+const script = (code: string) => "data:text/javascript," + encodeURIComponent(code);
+const imported = (url: string) => worker(script("import(" + JSON.stringify(url) + ").then(() => postMessage('ran'), () => postMessage('nothing'))"));
+const moduleWorker = (url: string) => new Promise((ok, no) => { const made = new G.Worker(script("import " + JSON.stringify(url) + "; postMessage('ran');"), {type: "module"}); made.onmessage = ({data}: any) => ok(data); made.onerror = () => no(new Error("error")); });
 let relayRequest = 900000;
 const relayed = (url: string, init = {}) => new Promise((ok, no) => {
     const requestId = relayRequest++; let text = "", fine = false;

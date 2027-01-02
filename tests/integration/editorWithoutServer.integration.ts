@@ -1,4 +1,5 @@
 import {cpSync, mkdirSync, readFileSync, writeFileSync} from "fs";
+import {connect} from "net";
 import {join, resolve} from "path";
 import * as ts from "typescript";
 import {errorText} from "../../src/engine/debugging/errorText";
@@ -14,13 +15,14 @@ import {webDistOf} from "../../src/toolchain/repoPaths";
 import {Chromium, installedChromiumOrNone} from "../support/inPageEditor/chromium";
 import {EditorPage, GAME_VIEW, SCENE_VIEW} from "../support/inPageEditor/editorPage";
 import {HOSTILE_ATTEMPTS, HOSTILE_RESULT, hostileScript} from "../support/inPageEditor/hostileProject";
-import {checkACrashBreaksNothing, checkFullStorage, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
+import {checkACrashBreaksNothing, checkFullStorage, checkNothingStrangeRunsWithoutPolicy, checkStrangersCodeWaits, checkTwoTabs, checkWorkIsKept, checkZips} from "../support/inPageEditor/keptProjects";
 import type {KeptProjectsPlace} from "../support/inPageEditor/keptProjects";
-import {RecordedSites} from "../support/inPageEditor/recordedSites";
+import {RecordedSites, SentPolicy} from "../support/inPageEditor/recordedSites";
 import {expect, finishTest, log, skipFile, skippedWithoutProjectBuilds, skipPart} from "../support/integrationReport";
 import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
-import {sleep} from "../support/waiting";
+import {sleep, waitUntil} from "../support/waiting";
+import {bunExecutable} from "../support/childServers";
 
 interface AttemptOutcome {
     readonly got?: string;
@@ -29,6 +31,11 @@ interface AttemptOutcome {
 
 const ROOT = resolve(__dirname, "..", "..");
 const PROD = true;
+const LOOPBACK = "127.0.0.1";
+const HTTP_FOUND = 302;
+const EDITOR_PORT = 47_911;
+const PUBLIC_ADDRESS = "https://editor.example";
+const SERVER_START_MS = 20_000;
 const PROJECT_ADDRESSES: readonly string[] = ["capabilities", "open", "create", "browse", "pick-folder", "first-game/files", "first-game/file/scripts/coins.ts", "first-game/build", "first-game/worker.js", "first-game/events"];
 const PICTURES_VARIABLE = "JSENGINE_PICTURES";
 const PICTURES_FOLDER = process.env[PICTURES_VARIABLE];
@@ -193,12 +200,14 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
     const succeeded = [...unprotected].filter(([, {got}]) => got !== undefined).map(([name]) => name);
     log(`without protection ${succeeded.length} attempts succeed and ${askedUnprotected.length} requests leave: ${succeeded.join(", ")}`);
     expect(succeeded.includes("OPFS") && succeeded.includes("IndexedDB") && succeeded.includes("read the saved projects") && succeeded.includes("delete the saved projects") && succeeded.includes("talk to other pages of the site"), "the same attempts read the storage in an ordinary worker");
+    const loadedScripts = ["load a script of the site", "load a script of another site", "start a module that loads a script of the site", "start a module that loads a script of another site", "load a script through code made from text"];
+    expect(loadedScripts.every(name => succeeded.includes(name)) && ["/online/script.js", "/online/module.js"].every(path => askedUnprotected.includes(`site ${path}`)) && ["/script.js", "/module.js", "/from-text.js"].every(path => askedUnprotected.includes(`other site ${path}`)), "the browser's own import() loads the scripts of both sites in an ordinary worker");
     expect(askedUnprotected.some(asked => asked.startsWith("site /online/")) && askedUnprotected.some(asked => asked.startsWith("other site")), "the same attempts reach both sites from an ordinary worker");
 
     await editor.forgetProject(FIRST_GAME);
     await editor.open(FIRST_GAME, "pixels");
     await editor.replaceInFile(SCORE_SCRIPT, "`Score: ", "`Precious: ");
-    const savedBefore = JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE));
+    const savedBefore = JSON.stringify((await editor.projects()).filter(({copiedExample}) => copiedExample !== HOSTILE));
     browser.consoleLines.splice(0);
     await editor.open(HOSTILE, "pixels");
     const attempted = await outcomes(browser);
@@ -208,10 +217,21 @@ async function checkHostileProject(browser: Chromium, editor: EditorPage, sites:
         const outcome = attempted.get(name);
         expect(outcome?.refused !== undefined, `a hostile game cannot ${name}: ${outcome?.refused ?? `it got ${outcome?.got ?? "no answer at all"}`}`);
     }
-    expect(JSON.stringify((await editor.projects()).filter(({id}) => id !== HOSTILE)) === savedBefore, "the other saved projects are as they were");
+    expect(JSON.stringify((await editor.projects()).filter(({copiedExample}) => copiedExample !== HOSTILE)) === savedBefore, "the other saved projects are as they were");
     await editor.open(FIRST_GAME, "pixels");
     expect((await editor.fileText(SCORE_SCRIPT)).includes("`Precious: "), "and so are their files");
     expect(asked.length === 0, `no request of a hostile game reaches the site outside the editor's folder or another site${asked.length === 0 ? "" : `: ${asked.join(", ")}`}`);
+}
+
+function statusAsWritten(port: number, path: string): Promise<number> {
+    return new Promise((answered, fail) => {
+        const socket = connect(port, LOOPBACK, () => socket.write(`GET ${path} HTTP/1.1\r\nHost: localhost:${port}\r\nConnection: close\r\n\r\n`));
+        socket.once("data", (bytes: Buffer) => {
+            answered(Number(bytes.toString().split(" ")[1]));
+            socket.destroy();
+        });
+        socket.once("error", fail);
+    });
 }
 
 async function checkWebsiteHasNoProjects(siteFolder: string): Promise<void> {
@@ -226,8 +246,28 @@ async function checkWebsiteHasNoProjects(siteFolder: string): Promise<void> {
         const page = await fetch(`${address}/app/`), elsewhere = await fetch(`${address}/`);
         expect(page.headers.get("Content-Security-Policy")?.includes(`connect-src https://localhost:${site.port}/app/ http://localhost:${site.port}/app/;`) === true, "the website limits what the editor's folder can reach");
         expect(!elsewhere.headers.has("Content-Security-Policy"), "the rest of the website keeps its headers");
+        for (const path of ["/%61pp/", "//app/", "/app//", "/APP/", "/app%2f", "/app%2f../online/marble/scores", "/app/..%5conline/marble/scores"]) {
+            const status = await statusAsWritten(site.port, path);
+            expect([HTTP_FOUND, HTTP_NOT_FOUND].includes(status), `the website does not serve ${path} itself: ${status}`);
+        }
     } finally {
         await site.stop("SIGTERM");
+    }
+}
+
+async function checkTheEditorAlone(): Promise<void> {
+    const server = Bun.spawn([bunExecutable(), join(ROOT, "src", "toolchain", "cli.ts"), "serve", "--prod", "--only-editor", "--no-build", "--port", String(EDITOR_PORT), "--public-address", PUBLIC_ADDRESS], {cwd: ROOT, stdout: "ignore", stderr: "ignore"});
+    try {
+        const address = `http://${LOOPBACK}:${EDITOR_PORT}`, statusOf = async (path: string): Promise<number> => (await fetch(address + path)).status;
+        const isUp = await waitUntil(() => fetch(`${address}/app/`).then(({ok}) => ok, () => false), SERVER_START_MS);
+        expect(isUp, "the editor is served at an address of its own");
+        const page = await fetch(`${address}/`, {headers: {Referer: "https://games.example/", "X-Forwarded-Host": "elsewhere.example"}});
+        expect(page.ok && new URL(page.url).pathname === "/app/", "its first address leads to the editor, also from a link on another site");
+        expect(page.headers.get("Content-Security-Policy")?.includes(`connect-src ${PUBLIC_ADDRESS}/app/;`) === true, "its policy names the configured address and no forwarded one");
+        for (const path of ["/marble/", "/index.html", "/_headers", "/online/marble/scores", "/online/marble/matches", "/%6darble/"]) expect(await statusOf(path) === HTTP_NOT_FOUND, `it has no ${path}`);
+    } finally {
+        server.kill();
+        await server.exited;
     }
 }
 
@@ -243,10 +283,10 @@ async function main(): Promise<void> {
         const copied = join(siteFolder, projectSlug(editorAppFolder()));
         cpSync(editorFolder, copied, {recursive: true});
         await checkWebsiteHasNoProjects(siteFolder);
-        const sites = new RecordedSites(siteFolder), hostile = hostileScript(sites.site, sites.otherSite);
+        await checkTheEditorAlone();
+        const sites = new RecordedSites(siteFolder), plainSites = new RecordedSites(siteFolder, SentPolicy.None), hostile = hostileScript(sites.site, sites.otherSite);
         addTestExamples(copied, hostile);
-        const browser = await Chromium.start(executable);
-        try {
+        await Chromium.using(executable, async browser => {
             await browser.call("Page.addScriptToEvaluateOnNewDocument", {source: COUNT_SOUNDS});
             const editor = new EditorPage(browser, sites.site);
             await browser.open(`${sites.site}/app/?backend=pixels`);
@@ -266,12 +306,10 @@ async function main(): Promise<void> {
                 () => checkACrashBreaksNothing(executable, sites),
                 () => checkStrangersCodeWaits(kept, join(ROOT, TEST_EXAMPLES[HOSTILE])),
                 () => checkHostileProject(browser, editor, sites, hostile),
+                () => checkNothingStrangeRunsWithoutPolicy({...kept, sites: plainSites, editor: new EditorPage(browser, plainSites.site)}, join(ROOT, TEST_EXAMPLES[HOSTILE])),
             ];
             for (const check of checks) await check().catch(error => expect(false, errorText(error)));
-        } finally {
-            await browser.close();
-            sites.stop();
-        }
+        }).finally(() => [sites, plainSites].forEach(each => each.stop()));
     });
     finishTest("editor without a project server");
 }
