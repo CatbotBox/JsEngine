@@ -41,6 +41,19 @@ time, such as health in a fight.
 A player who comes back after a lost connection gets all of it once. When another player gets the ghost, the first one's page empties its
 copy, and the new owner gets what is there from then on.
 
+Somebody else can look into it while your server lets them, for example into a chest:
+
+```ts
+const viewers = this.world.resources.getOrCreate(PrivateViewers);
+viewers.show(connection, chest, ChestContents);
+viewers.hide(connection, chest, ChestContents);
+```
+
+After `hide` not one more byte of it is sent, and the page empties its copy. A new connection of the same player begins without any
+views. For items there is a ready way to [open containers](items.md#look-into-a-chest-a-cart-or-a-market).
+
+Large state comes in parts of 16 KB, one for each tick, and may take up to 8 MB.
+
 Changes that a page makes to its copy stay on that page. Only the server decides. Ask it with a
 [message](players-who-return.md#messages-with-a-limit-of-their-own) and let it answer.
 

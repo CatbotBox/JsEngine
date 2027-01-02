@@ -7,17 +7,13 @@ import type {PrivateComponentLayout} from "./privateLayout";
 import {LARGEST_PRIVATE_NEWS_BYTES, OutgoingParts} from "./privateParts";
 import {encodedPrivateState, PrivateNews} from "./privateState";
 import type {PrivateEntry} from "./privateState";
-import {plainRecordOf, takeRecordChange, UNCHANGED} from "./privateValues";
-import type {PlainValue} from "./privateValues";
-import {OWNER_SERIAL} from "./privateViewers";
 import type {PrivateViewers} from "./privateViewers";
-
-type PlainRecord = {[key: string]: PlainValue};
+import {SharedPrivateState} from "./sharedPrivateState";
 
 interface SentState {
     readonly ghostId: number;
     readonly component: PrivateComponentLayout;
-    known: PlainRecord | undefined;
+    version: number;
     readonly serial: number;
     seenRound: number;
 }
@@ -39,7 +35,9 @@ interface OwnerState {
 }
 
 const FIRST_ROUND = 0;
-const NOT_KNOWN = undefined;
+const NO_TICK = -1;
+const NOT_KNOWN = 0;
+const NO_SERIAL = 0;
 const KIND_BYTES = 1;
 const NO_ENTRIES: readonly PrivateEntry[] = [];
 
@@ -49,8 +47,12 @@ function keyOf(ghostId: number, {index}: PrivateComponentLayout): string {
 
 export class ServerPrivateState extends Resource {
     private readonly owners = new Map<number, OwnerState>();
+    private readonly shared = new SharedPrivateState();
+    private tick = NO_TICK;
 
     public begin(connections: readonly NetworkServerConnection[], tick: number, ticksBetween: number, viewers: PrivateViewers): void {
+        this.tick = tick;
+        this.shared.cleanUp(tick);
         for (const {id, link} of connections) {
             let owner = this.owners.get(id);
             if (owner?.link !== link) this.owners.set(id, owner = {link, sent: new Map(), news: [], round: FIRST_ROUND, seenTick: tick, isDue: false, sending: undefined, isOversizeReported: false});
@@ -65,17 +67,16 @@ export class ServerPrivateState extends Resource {
         return this.owners.get(connectionId)?.isDue === true;
     }
 
+    public ownerSerialOf(ghostId: number, component: PrivateComponentLayout, connectionId: number): number {
+        return this.shared.ownerSerialOf(ghostId, component, connectionId, this.tick);
+    }
+
     public show(connectionId: number, ghostId: number, component: PrivateComponentLayout, instance: Component, serial: number): void {
-        const owner = this.owners.get(connectionId)!, key = keyOf(ghostId, component), {schema} = component, sent = owner.sent.get(key), record = instance as unknown as Record<string, unknown>;
-        if (sent?.known === undefined || sent.serial !== serial) {
-            const known = plainRecordOf(schema.fields, record, schema.name);
-            owner.sent.set(key, {ghostId, component, known, serial, seenRound: owner.round});
-            owner.news.push({ghostId, component, news: PrivateNews.Whole, value: structuredClone(known)});
-            return;
-        }
-        sent.seenRound = owner.round;
-        const change = takeRecordChange(schema.fields, record, sent.known, schema.name);
-        if (change !== UNCHANGED) owner.news.push({ghostId, component, news: PrivateNews.Change, value: change});
+        const owner = this.owners.get(connectionId)!, key = keyOf(ghostId, component), sent = owner.sent.get(key), {version, whole, changesSince} = this.shared.snapshotOf(ghostId, component, instance, this.tick);
+        const changes = sent === undefined || sent.version === NOT_KNOWN || sent.serial !== serial ? undefined : changesSince(sent.version);
+        owner.sent.set(key, {ghostId, component, version, serial, seenRound: owner.round});
+        if (changes === undefined) owner.news.push({ghostId, component, news: PrivateNews.Whole, value: whole});
+        else for (const change of changes) owner.news.push({ghostId, component, news: PrivateNews.Change, value: change});
     }
 
     public finishRound(connectionId: number): void {
@@ -131,8 +132,8 @@ export class ServerPrivateState extends Resource {
     private tellAgain(connectionId: number, unsent: readonly PrivateEntry[]): void {
         const {sent} = this.owners.get(connectionId)!;
         for (const {ghostId, component} of unsent) {
-            const key = keyOf(ghostId, component), {seenRound, serial} = sent.get(key) ?? {seenRound: FIRST_ROUND, serial: OWNER_SERIAL};
-            sent.set(key, {ghostId, component, known: NOT_KNOWN, serial, seenRound});
+            const key = keyOf(ghostId, component), {seenRound, serial} = sent.get(key) ?? {seenRound: FIRST_ROUND, serial: NO_SERIAL};
+            sent.set(key, {ghostId, component, version: NOT_KNOWN, serial, seenRound});
         }
     }
 }

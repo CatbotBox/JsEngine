@@ -25,7 +25,7 @@ import {IncomingParts} from "./privateParts";
 import {decodedPrivateState, PrivateNews} from "./privateState";
 import type {PrivateEntry} from "./privateState";
 import {plainRecordOf, writeRecordChange, writeWholeRecord} from "./privateValues";
-import {OWNER_SERIAL, PrivateViewers} from "./privateViewers";
+import {PrivateViewers} from "./privateViewers";
 import {ReceivedPrivateState} from "./receivedPrivateState";
 import {ServerGhosts} from "./serverGhosts";
 import {ServerPrivateState} from "./serverPrivateState";
@@ -78,7 +78,8 @@ export class PrivateSendSystem extends System {
         for (const component of components) {
             const {query, spec} = this.streamOf(component);
             query.stream(spec, INCLUDING_DISABLED).consume(({owner, id, component: instance}) => {
-                if (state.isDueFor(owner.connectionId) && ghosts.connectionGhostOf(owner.connectionId, id.id) !== undefined) state.show(owner.connectionId, id.id, component, instance as Component, OWNER_SERIAL);
+                const serial = state.ownerSerialOf(id.id, component, owner.connectionId);
+                if (state.isDueFor(owner.connectionId) && ghosts.connectionGhostOf(owner.connectionId, id.id) !== undefined) state.show(owner.connectionId, id.id, component, instance as Component, serial);
             });
         }
     }

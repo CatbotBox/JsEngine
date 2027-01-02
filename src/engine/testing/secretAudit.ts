@@ -79,6 +79,7 @@ export class SecretAudit {
         if (news === undefined) return;
         if (!isFirst) this.joined++;
         this.whole.push({connectionId, payload: news});
+        const told = new Map<number, Purse>();
         for (const {ghostId, component: {schema}, news: kind, value} of decodedPrivateState(news, this.layout.privateComponents)) {
             this.audited++;
             if (kind === PrivateNews.Forget) {
@@ -92,7 +93,11 @@ export class SecretAudit {
             if (kind === PrivateNews.Whole) writeWholeRecord(schema.fields, value, purse, schema.name);
             else writeRecordChange(schema.fields, value, purse, schema.name);
             mirror.purses.set(ghostId, purse);
-            if (JSON.stringify(this.plain(purse)) !== JSON.stringify(truth.purse)) throw new Error(`connection ${connectionId} now has ${JSON.stringify(purse)} for ghost ${ghostId} instead of ${JSON.stringify(truth.purse)}`);
+            told.set(ghostId, purse);
+        }
+        for (const [ghostId, purse] of told) {
+            const truth = mirror.begun.truths.get(ghostId)!.purse;
+            if (mirror.purses.has(ghostId) && JSON.stringify(this.plain(purse)) !== JSON.stringify(truth)) throw new Error(`connection ${connectionId} now has ${JSON.stringify(purse)} for ghost ${ghostId} instead of ${JSON.stringify(truth)}`);
         }
     }
 

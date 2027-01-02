@@ -14,8 +14,6 @@ export interface PrivateView {
     readonly serial: number;
 }
 
-export const OWNER_SERIAL = 0;
-
 const FIRST_VIEW_SERIAL = 1;
 const NO_VIEWS: readonly PrivateView[] = [];
 
