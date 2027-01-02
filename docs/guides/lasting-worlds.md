@@ -24,6 +24,14 @@ What the world keeps is up to your game; [A world that stays](saved-worlds.md) s
 [Players who come back](players-who-return.md) how to know a player again. The site gives each world a folder,
 `.jsengine/online/worlds/<game>/`, or one in the folder of `--online-data`.
 
+To try it on your own computer, for example with Underworks, this is enough. Then open `http://localhost:8080/underworks/` in two windows:
+
+```sh
+bun run jsengine build --target web --prod --project demo/underworks && bun run jsengine serve --prod --no-build
+```
+
+Ctrl+C saves the world and ends the site. To begin with a new world, delete `.jsengine/online/worlds/underworks` afterwards.
+
 ## Show what happens
 
 The page joins by itself, and again after the connection was lost: first after half a second, then less and less often, and every eight
@@ -46,7 +54,9 @@ if (state === WorldJoinState.Lost) show("Connection lost. Trying again...");
 | `Refused` | the server sent the player away, or your game disconnected. The page doesn't try again |
 | `PlayingAlone` | this site has no world for the game, such as a plain web host |
 
-`isPlayingAlone(world)` is true in the last case. Start a game for one player then, and not while the page is still looking.
+`isPlayingAlone(world)` is true in the last case. Start a game for one player then, and not while the page is still looking. If your game
+has a [map over the network](tile-maps.md#play-on-one-map-over-the-network), its page has no tiles there: say so instead of showing an empty
+screen, as Underworks does. In the terminal, in a desktop build and in the editor the tiles are there, and walking alone works.
 
 To join a server somewhere else, open the page with `?join=ws://localhost:7777`.
 
@@ -99,6 +109,15 @@ rsync -a --delete --exclude .jsengine build-folder/ server:game/
 
 The site doesn't start a world whose folder lies in the built site. If somebody deletes the folder while the world runs, the world writes
 it again with the next change, without its old backups. If the world is stopped at that moment, it is lost.
+
+## Who can connect
+
+Only pages of the site itself get into its worlds. The site compares the address of the page with its own, or with the one of
+`--public-address`. The world listens on a port of its own that other computers can't reach, and it refuses every connection that comes from
+a web page. Nobody gets around the site that way.
+
+`JSENGINE_ALLOWED_ORIGINS` is for a server you start by yourself with `jsengine run --target server`. A site doesn't need it, and its worlds
+ignore it.
 
 ## Stop the server
 
