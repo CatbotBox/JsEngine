@@ -6,7 +6,7 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {hasFeature} from "../../engine/platform";
 import {builtSiteResponder} from "./builtSiteResponder";
-import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
+import {answeringPlainPaths, answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
 
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
@@ -98,5 +98,17 @@ if (hasFeature("bun")) describe("requests the site server cannot answer", () => 
         });
         expect(errors.length).toBe(1);
         void missing.stop(CLOSE_CONNECTIONS);
+    });
+});
+
+describe("a path that hides where it leads", () => {
+    test("reaches no part of the server", async () => {
+        const reached: string[] = [], answer = answeringPlainPaths(async (request: Request) => {
+            reached.push(new URL(request.url).pathname);
+            return new Response(PAGE_TEXT);
+        });
+        for (const path of ["/app%2f../online/x", "/app%2F%2e%2e%2Fonline/x", "/app/x/..%5c..%5conline/h", "/app/%00"]) expect([path, (await answer(new Request(`http://games.example${path}`), undefined))!.status]).toEqual([path, HTTP_NOT_FOUND]);
+        expect(reached).toEqual([]);
+        expect((await answer(new Request("http://games.example/game/a%20b..c.png"), undefined))!.status).toBe(HTTP_OK);
     });
 });

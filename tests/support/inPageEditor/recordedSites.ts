@@ -1,7 +1,6 @@
-import {withEditorFolderHeaders} from "../../../src/toolchain/serve/editorFolderHeaders";
 import {productionSiteResponder, VersionedCaching} from "../../../src/toolchain/serve/siteFiles";
 import {ISOLATION_HEADERS} from "../../../src/hosts/desktop";
-import {EDITOR_SITE_FOLDER} from "../../../src/toolchain/serve/editorFolderHeaders";
+import {EDITOR_SITE_FOLDER, editorFolderHeaders} from "../../../src/toolchain/serve/editorFolderHeaders";
 
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
@@ -19,7 +18,7 @@ export class RecordedSites {
     private readonly servers: readonly ReturnType<typeof Bun.serve>[];
 
     public constructor(siteFolder: string) {
-        const respond = withEditorFolderHeaders(productionSiteResponder(siteFolder, {headers: ISOLATION_HEADERS, versionedCaching: VersionedCaching.Forever}));
+        const respond = productionSiteResponder(siteFolder, {headers: ISOLATION_HEADERS, versionedCaching: VersionedCaching.Forever}, {setHeaders: editorFolderHeaders([])});
         const site = Bun.serve({port: ANY_FREE_PORT, hostname: LOOPBACK, fetch: async request => {
             const {pathname} = new URL(request.url);
             if (pathname.startsWith(EDITOR_SITE_FOLDER)) return await respond(request);

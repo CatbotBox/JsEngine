@@ -13,10 +13,10 @@ import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {builtSiteResponder} from "./builtSiteResponder";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
-import {withEditorFolderHeaders} from "./editorFolderHeaders";
+import {EDITOR_FOLDER_ON_SITE, editorFolderHeaders} from "./editorFolderHeaders";
 import {keptOwnerKey} from "./keptOwnerKey";
 import {servingProjectSessions} from "./projectSessionServing";
-import {answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
+import {answeringPlainPaths, answeringReadableAddresses, PLAIN_FAILURE_ANSWERS} from "./requestFailures";
 import {productionSiteResponder, VersionedCaching} from "./siteFiles";
 import {errorText} from "../../engine/debugging/errorText";
 
@@ -26,6 +26,13 @@ export const ServedReach = {
 } as const;
 
 export type ServedReach = typeof ServedReach[keyof typeof ServedReach];
+
+export const SiteOffer = {
+    WholeSite: "wholeSite",
+    OnlyTheEditor: "onlyTheEditor",
+} as const;
+
+export type SiteOffer = typeof SiteOffer[keyof typeof SiteOffer];
 
 export interface OnlineServing {
     readonly dataFolder: string;
@@ -42,9 +49,14 @@ export interface DevServerOptions {
     readonly reach?: ServedReach;
     readonly online?: OnlineServing;
     readonly siteFolder?: string;
+    readonly publicAddresses?: readonly string[];
+    readonly port?: number;
+    readonly offer?: SiteOffer;
 }
 
 export const NO_PROJECTS_ON_A_WEBSITE = "a website serves its built files only; it cannot open, build or keep projects";
+
+export const ONLY_THE_EDITOR_IS_PLAIN = "a server for the editor alone is a production server without scores and matches";
 
 const DEFAULT_PORT = 8080;
 const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
@@ -64,9 +76,11 @@ function sitePageFile(dist: string, page: string): string | undefined {
 
 export async function serveSite(options: DevServerOptions): Promise<void> {
     if (options.prod && options.editor !== undefined) throw new CliError(NO_PROJECTS_ON_A_WEBSITE);
+    const servesOnlyTheEditor = options.offer === SiteOffer.OnlyTheEditor, publicAddresses = options.publicAddresses ?? [];
+    if (servesOnlyTheEditor && (!options.prod || options.online !== undefined)) throw new CliError(ONLY_THE_EDITOR_IS_PLAIN);
     const dev = !options.prod;
     const dist = options.siteFolder ?? webDistOf(options.prod);
-    const port = Number(process.env.PORT ?? DEFAULT_PORT);
+    const port = options.port ?? Number(process.env.PORT ?? DEFAULT_PORT);
     const headers: Readonly<Record<string, string>> = options.isolated ? ISOLATION_HEADERS : {};
     const siteGenerator = dev ? new DevSiteGenerator(options.project) : undefined;
     if (options.build) {
@@ -76,6 +90,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     }
     if (!existsSync(dist)) throw new CliError(`${dist} does not exist; build it first (drop --no-build)`);
     if (options.project !== undefined) builtProjectSite(dist, options.project);
+    if (publicAddresses.length > 0) console.log(`visitors open it at ${publicAddresses.join(" or ")}`);
 
     const projectServer = options.editor === undefined
         ? undefined
@@ -83,7 +98,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const versionedCaching = options.isolated ? VersionedCaching.Forever : VersionedCaching.AskedAgain;
-    const respondToBuiltSite = options.prod ? withEditorFolderHeaders(productionSiteResponder(dist, {headers, versionedCaching})) : builtSiteResponder(dist, headers);
+    const respondToBuiltSite = options.prod ? productionSiteResponder(dist, {headers, versionedCaching}, {setHeaders: editorFolderHeaders(publicAddresses), onlyFolder: servesOnlyTheEditor ? EDITOR_FOLDER_ON_SITE : undefined}) : builtSiteResponder(dist, headers);
     const respondToSite: SiteResponder = async request => {
         if (devEvents !== undefined && new URL(request.url).pathname === DEV_EVENTS_PATH) return devEvents.respond(request, headers);
         return await respondToBuiltSite(request);
@@ -93,7 +108,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
     const sessions = servingProjectSessions(projectServer, respond), {websocket} = sessions;
     const onlineSite = options.online === undefined ? undefined : new OnlineSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers});
-    const matchSite = onlineSite === undefined ? undefined : new MatchSite({siteFolder: dist, headers, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
+    const matchSite = onlineSite === undefined ? undefined : new MatchSite({siteFolder: dist, headers, publicAddresses, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
     if (matchSite !== undefined) endWithThisProcess(matchSite);
     const fetch: typeof sessions.fetch = async (request, server) => {
         const peerAddress = server.requestIP(request)?.address;
@@ -102,7 +117,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     };
     const serveOn = (hostname: string): boolean => {
         try {
-            Bun.serve({...PLAIN_FAILURE_ANSWERS, port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: answeringReadableAddresses(fetch), websocket});
+            Bun.serve({...PLAIN_FAILURE_ANSWERS, port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: answeringReadableAddresses(projectServer === undefined ? answeringPlainPaths(fetch) : fetch), websocket});
             return true;
         } catch (error) {
             console.warn(`could not listen on ${hostname} port ${port}: ${errorText(error)}`);
