@@ -19,6 +19,7 @@ import {relevancyExitRadiusOf} from "./ghostRelevancy";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import {NetworkSettings, NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import {NetworkViewpoint} from "./networkViewpoint";
+import {PrivateViewers} from "./privateViewers";
 import {replicationLayoutOf} from "./replicationLayout";
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 101];
@@ -34,7 +35,7 @@ const TIGHT_BUDGET_BYTES = 60;
 const ROOMY_BUDGET_BYTES = 250;
 const TINY_MESSAGE_BYTES = 20;
 const TINY_MESSAGES_CHANCE = 0.03;
-const LIMIT_PROBLEMS: readonly string[] = ["GhostSendSystem: ", "PrivateSendSystem: "];
+const LIMIT_PROBLEMS: readonly string[] = ["GhostSendSystem: "];
 const WORLD_UNITS = 40;
 const FAR_UNITS = 1_000_000;
 const STEPS_PER_UNIT = 32;
@@ -118,6 +119,8 @@ class RandomMatch {
         ...new Array<() => void>(4).fill(() => this.changePurse()),
         () => this.togglePurse(),
         () => this.giveOwnedPurse(),
+        ...new Array<() => void>(3).fill(() => this.lookInto()),
+        () => this.lookAway(),
         () => this.toggleEnabled(),
         () => this.spawn(),
         () => this.destroy(),
@@ -128,6 +131,10 @@ class RandomMatch {
 
     private get settings(): NetworkSettings {
         return this.rig.server.world.resources.getOrCreate(NetworkSettings);
+    }
+
+    private get viewers(): PrivateViewers {
+        return this.rig.server.world.resources.getOrCreate(PrivateViewers);
     }
 
     private get entities() {
@@ -235,6 +242,19 @@ class RandomMatch {
         if (!this.entities.hasComponent(entity, Purse)) this.entities.addComponent(entity, Object.assign(new Purse(), {note: this.secrets.newSecret()}));
     }
 
+    private lookInto(): void {
+        const withPurse = [...this.ghosts].filter(entity => this.entities.exists(entity) && this.entities.hasComponent(entity, Purse)), {connections} = this.rig.server.server;
+        if (withPurse.length > 0 && connections.length > 0) this.viewers.show(this.dice.pick(connections), this.dice.pick(withPurse), Purse);
+    }
+
+    private lookAway(): void {
+        const looking = this.rig.server.server.connections.flatMap(connection => this.viewers.viewsOf(connection).map(({entity}) => ({connection, entity})));
+        if (looking.length === 0) return;
+        const {connection, entity} = this.dice.pick(looking);
+        this.viewers.hide(connection, entity, Purse);
+        if (this.dice.chance(0.3)) this.viewers.show(connection, entity, Purse);
+    }
+
     private togglePurse(): void {
         const entity = this.ghost();
         if (entity === undefined) return;
@@ -320,6 +340,7 @@ function sumOf(clients: readonly AuditedClient[], count: (client: AuditedClient)
 }
 
 describe("snapshots to many clients", () => {
+    let joinedFromParts = 0;
     for (const seed of SEEDS) {
         test(`seed ${seed}: after every snapshot each client has what the server has of all it may see, nothing else, in the bytes of an encoding for it alone`, () => {
             const match = new RandomMatch(seed);
@@ -339,7 +360,12 @@ describe("snapshots to many clients", () => {
             expect(match.secrets.leaksIn(match.handed)).toEqual([]);
             expect(match.secrets.differencesAtRest()).toEqual([]);
             expect(match.secrets.audited).toBeGreaterThan(20);
+            joinedFromParts += match.secrets.joined;
             expect(match.handed.every(({payload, copy}) => Buffer.compare(payload, copy) === 0)).toBe(true);
         }, TEST_TIMEOUT_MS);
     }
+
+    test("some private state of those matches came in several parts", () => {
+        expect(joinedFromParts).toBeGreaterThan(SEEDS.length);
+    });
 });

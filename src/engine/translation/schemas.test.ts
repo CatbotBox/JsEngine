@@ -6,7 +6,7 @@ const INTERPOLATED_MARK = {interpolate: true};
 const NO_REPLICATION_OPTIONS = {};
 
 describe("transform schemas", () => {
-    test("the engine replicates the ghost owner, the teleport count, the local transform and how items look only, every transform part interpolated", () => {
+    test("the engine replicates the ghost owner, the teleport count, whether somebody held the interact key, the local transform and how items look only, every transform part interpolated", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         const marked: Record<string, unknown> = {};
