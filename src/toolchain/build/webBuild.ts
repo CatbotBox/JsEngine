@@ -58,6 +58,7 @@ export interface WebBuildOptions {
     readonly target: HostTarget;
     readonly project?: string;
     readonly regenerate: boolean;
+    readonly siteFolder?: string;
 }
 
 type BundleRole = "game" | "editor";
@@ -187,7 +188,7 @@ class WebSiteBuild {
     private readonly chunksByBundle = new Map<string, BundleChunks>();
 
     public constructor(private readonly options: WebBuildOptions, private readonly projects: readonly SiteProject[], private readonly showcase: boolean) {
-        this.out = webDistOf(options.prod);
+        this.out = options.siteFolder ?? webDistOf(options.prod);
         this.entries = projects.flatMap(projectEntries);
     }
 

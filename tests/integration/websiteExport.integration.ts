@@ -1,4 +1,4 @@
-import {cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from "fs";
+import {cpSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync} from "fs";
 import {join, resolve} from "path";
 import {gunzipSync} from "zlib";
 import {errorText} from "../../src/engine/debugging/errorText";
@@ -14,7 +14,6 @@ import {exampleFilesDocument} from "../../src/toolchain/inPage/exampleFiles";
 import {projectFilePaths} from "../../src/toolchain/inPage/memoryProject";
 import {projectSlug} from "../../src/toolchain/projectLayout";
 import {editorAppFolder} from "../../src/toolchain/projectSites";
-import {webDistOf} from "../../src/toolchain/repoPaths";
 import {Chromium, installedChromiumOrNone} from "../support/inPageEditor/chromium";
 import type {PressedKey} from "../support/inPageEditor/chromium";
 import {EditorPage} from "../support/inPageEditor/editorPage";
@@ -60,9 +59,9 @@ const QUICK_ANSWER_MS = 2_000;
 const WHOLE_PAGE = {x: 0, y: 0, width: 1400, height: 760};
 const COUNT_SOUNDS = "{const start = AudioBufferSourceNode.prototype.start; window.startedSounds = 0; AudioBufferSourceNode.prototype.start = function (...args) { window.startedSounds++; return start.apply(this, args); };}";
 
-async function built(project: string): Promise<string> {
-    await buildWebSite({target: "web", project, prod: PROD, regenerate: false});
-    return join(webDistOf(PROD), projectSlug(project));
+async function built(project: string, siteFolder: string): Promise<string> {
+    await buildWebSite({target: "web", project, prod: PROD, regenerate: false, siteFolder});
+    return join(siteFolder, projectSlug(project));
 }
 
 function addHostileExample(editorFolder: string, hostile: string): void {
@@ -209,9 +208,9 @@ async function main(): Promise<void> {
         return;
     }
     await inTemporaryFolder("jsengine-website-export-", async folder => {
-        const editorSite = join(folder, "editor-site"), editorCopy = join(editorSite, projectSlug(editorAppFolder())), hosted = join(folder, "hosted");
-        cpSync(await built(editorAppFolder()), editorCopy, {recursive: true});
-        for (const game of GAMES) cpSync(await built(join(ROOT, game.folder)), join(hosted, NORMAL, game.name), {recursive: true});
+        const editorSite = join(folder, "editor-site"), editorCopy = join(editorSite, projectSlug(editorAppFolder())), hosted = join(folder, "hosted"), buildFolder = join(realpathSync(folder), "built");
+        cpSync(await built(editorAppFolder(), buildFolder), editorCopy, {recursive: true});
+        for (const game of GAMES) cpSync(await built(join(ROOT, game.folder), buildFolder), join(hosted, NORMAL, game.name), {recursive: true});
         const sites = new RecordedSites(editorSite), browser = await Chromium.start(executable), editor = new EditorPage(browser, sites.site), downloads = join(folder, "downloads");
         addHostileExample(editorCopy, hostileScript(sites.site, sites.otherSite));
         const withoutHeaders = new PlainWebHost(hosted), withHeaders = new PlainWebHost(hosted, ISOLATION_HEADERS);
