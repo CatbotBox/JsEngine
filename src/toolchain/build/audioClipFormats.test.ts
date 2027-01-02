@@ -9,7 +9,7 @@ describe("audio clip formats per target", () => {
         expect(warnings.length).toBe(2);
         expect(warnings[0].startsWith("audio/sounds/rain.ogg may not play on the web target: ")).toBe(true);
         expect(warnings[1].startsWith("audio/sounds/voice.opus may not play on the web target: ")).toBe(true);
-        expect(warnings.every(warning => warning.includes("Ogg Vorbis and Opus"))).toBe(true);
+        expect(warnings.every(warning => warning.includes("Ogg Vorbis nor Ogg Opus"))).toBe(true);
     });
 
     test("the window target plays all four formats", () => {

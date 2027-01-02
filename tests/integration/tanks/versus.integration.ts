@@ -93,8 +93,8 @@ const ROW_UNITS = 2;
 const FRAME_TOLERANCE_ROWS = 0.01;
 const ROW_DIGITS = 2;
 const SCREEN_CORNER = {x: 0, y: 0};
-const STAGE_CLEAR_STING = "musicStageClear.ogg";
-const GAME_OVER_STING = "musicGameOver.ogg";
+const STAGE_CLEAR_STING = "musicStageClear.mp3";
+const GAME_OVER_STING = "musicGameOver.mp3";
 const ROUND_WON = "roundWon.wav";
 const ROUND_LOST = "roundLost.wav";
 

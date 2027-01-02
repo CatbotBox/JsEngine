@@ -224,7 +224,7 @@ and where its name and icon come from.
   and [Softcover books dropped](https://commons.wikimedia.org/wiki/File:Softcover_books_dropped.ogg) by stilgar;
   [Turning a page](https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg) by planish;
   [Wooden desk drawer](https://commons.wikimedia.org/wiki/File:Wooden_desk_drawer.ogg) by hugh.
-- `demo/shopkeeper/sounds/music*.ogg`: the frame drum and tambourine come from the
+- `demo/shopkeeper/sounds/music*.mp3`: the frame drum and tambourine come from the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, Sam Gossner and
   contributors, CC0 1.0. `scripts/fetchRecordings.ts` downloads every recording listed in
   `scripts/shopkeeper/shopRecordings.ts` into the folder named by `SOUND_RECORDINGS`.
