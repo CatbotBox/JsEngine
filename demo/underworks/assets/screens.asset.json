@@ -1,0 +1,54 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ScreensConfig",
+  "types": {
+    "KeyHint": {
+      "keys": "string",
+      "pad": "string",
+      "touch": "string"
+    },
+    "UseText": {
+      "key": "KeyHint",
+      "needsTool": "string",
+      "noJob": "string"
+    },
+    "JobPageText": {
+      "noJob": "string",
+      "later": "string",
+      "noneLater": "string"
+    }
+  },
+  "schema": {
+    "hudPrefab": "asset<prefab>?",
+    "usePromptPrefab": "asset<prefab>?",
+    "jobPagePrefab": "asset<prefab>?",
+    "use": "UseText",
+    "jobPage": "JobPageText"
+  },
+  "fields": {
+    "hudPrefab": {
+      "path": "prefabs/workHud.prefab.json"
+    },
+    "usePromptPrefab": {
+      "path": "prefabs/usePrompt.prefab.json"
+    },
+    "jobPagePrefab": {
+      "path": "prefabs/jobPage.prefab.json"
+    },
+    "use": {
+      "key": {
+        "keys": "[E]",
+        "pad": "(A)",
+        "touch": ""
+      },
+      "needsTool": "Needs a {tool}",
+      "noJob": "Take a tool from the rack"
+    },
+    "jobPage": {
+      "noJob": "No job yet. Take a tool from the rack.",
+      "later": "Later you can become",
+      "noneLater": ""
+    }
+  }
+}

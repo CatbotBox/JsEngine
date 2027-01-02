@@ -1,0 +1,62 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TalkConfig",
+  "types": {
+    "PhraseSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "volume": "number",
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
+    "BubbleStyle": {
+      "rgb": "rgb",
+      "paperRgb": "rgb",
+      "outlineRgb": "rgb",
+      "pixelsPerUnit": "number",
+      "showsMs": "number",
+      "growsMs": "number",
+      "fadesMs": "number",
+      "sound": "PhraseSound"
+    }
+  },
+  "schema": {
+    "panelPrefab": "asset<prefab>?",
+    "phrases": [
+      "string"
+    ],
+    "bubble": "BubbleStyle"
+  },
+  "fields": {
+    "panelPrefab": {
+      "path": "prefabs/phrases.prefab.json"
+    },
+    "phrases": [
+      "I need pipes",
+      "Here!",
+      "Come with me?",
+      "Thanks!"
+    ],
+    "bubble": {
+      "rgb": "#3a2c33",
+      "paperRgb": "#fff8e6",
+      "outlineRgb": "#20141a",
+      "pixelsPerUnit": 10,
+      "showsMs": 3500,
+      "growsMs": 120,
+      "fadesMs": 250,
+      "sound": {
+        "clips": [
+          {
+            "path": "sounds/phrase.wav"
+          }
+        ],
+        "volume": 0.5,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      }
+    }
+  }
+}

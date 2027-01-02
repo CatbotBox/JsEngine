@@ -1,0 +1,294 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "JobLook",
+  "types": {
+    "VariedSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
+      "volume": "number",
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
+    "Shake": {
+      "amplitudeUnits": "number",
+      "durationMs": "number"
+    },
+    "Rumble": {
+      "durationMs": "number",
+      "strongMagnitude": "number",
+      "weakMagnitude": "number"
+    },
+    "StrikeLook": {
+      "effect": "asset<ParticleEffect>?",
+      "sound": "VariedSound",
+      "pitchEachStreak": "number",
+      "shake": "Shake",
+      "rumble": "Rumble",
+      "gainRgb": "rgb"
+    },
+    "StrikeLooks": {
+      "good": "StrikeLook",
+      "perfect": "StrikeLook"
+    },
+    "GlintLook": {
+      "rgb": "rgb",
+      "bestRgb": "rgb",
+      "bestScale": "number",
+      "twinkle": "number",
+      "leastOpacity": "number",
+      "ringGrows": "number"
+    },
+    "LoosePipeLook": {
+      "lowestUnits": "number",
+      "risesUnits": "number"
+    },
+    "HeapStyle": {
+      "settlesMs": "number",
+      "squash": "number",
+      "wobbles": "number",
+      "emptyScale": "number",
+      "emptyOpacity": "number",
+      "changesMs": "number",
+      "hidesDepth": "number",
+      "behindFromUnits": "number"
+    },
+    "FlyingPieceLook": {
+      "fliesMs": "number",
+      "arcUnits": "number",
+      "turnsRad": "number"
+    },
+    "GainTextLook": {
+      "showsMs": "number",
+      "risesUnits": "number",
+      "startsAboveUnits": "number"
+    },
+    "ToolPose": {
+      "handX": "number",
+      "handY": "number",
+      "leansDegrees": "number",
+      "depth": "number"
+    },
+    "ToolPoses": {
+      "down": "ToolPose",
+      "up": "ToolPose",
+      "left": "ToolPose",
+      "right": "ToolPose"
+    },
+    "ToolLook": {
+      "gripUnits": "number",
+      "lungeUnits": "number",
+      "raisedDegrees": "number",
+      "staysMs": "number",
+      "returnsMs": "number",
+      "poses": "ToolPoses"
+    },
+    "JobSounds": {
+      "heardWithinUnits": "number",
+      "othersVolume": "number",
+      "toolTaken": "VariedSound",
+      "pieceFreed": "VariedSound",
+      "pieceCaught": "VariedSound"
+    }
+  },
+  "schema": {
+    "glintPrefab": "asset<prefab>?",
+    "loosePipePrefab": "asset<prefab>?",
+    "flyingPiecePrefab": "asset<prefab>?",
+    "gainTextPrefab": "asset<prefab>?",
+    "pieceEffect": "asset<ParticleEffect>?",
+    "outlineRgb": "rgb",
+    "textPixelsPerUnit": "number",
+    "tagPixelsPerUnit": "number",
+    "highestStreak": "integer",
+    "glint": "GlintLook",
+    "loosePipe": "LoosePipeLook",
+    "heap": "HeapStyle",
+    "flyingPiece": "FlyingPieceLook",
+    "gainText": "GainTextLook",
+    "tool": "ToolLook",
+    "strikes": "StrikeLooks",
+    "sounds": "JobSounds"
+  },
+  "fields": {
+    "glintPrefab": {
+      "path": "prefabs/glint.prefab.json"
+    },
+    "loosePipePrefab": {
+      "path": "prefabs/loosePipe.prefab.json"
+    },
+    "flyingPiecePrefab": {
+      "path": "prefabs/flyingPiece.prefab.json"
+    },
+    "gainTextPrefab": {
+      "path": "prefabs/gainText.prefab.json"
+    },
+    "pieceEffect": {
+      "path": "effects/pieceFreed.asset.json"
+    },
+    "outlineRgb": "#20141a",
+    "textPixelsPerUnit": 10,
+    "tagPixelsPerUnit": 14,
+    "highestStreak": 8,
+    "glint": {
+      "rgb": "#fff6d8",
+      "bestRgb": "#ffd23f",
+      "bestScale": 1.35,
+      "twinkle": 0.1,
+      "leastOpacity": 0.15,
+      "ringGrows": 1.6
+    },
+    "loosePipe": {
+      "lowestUnits": 1.2,
+      "risesUnits": 2.2
+    },
+    "heap": {
+      "settlesMs": 320,
+      "squash": 0.12,
+      "wobbles": 3,
+      "emptyScale": 0.72,
+      "emptyOpacity": 0.45,
+      "changesMs": 260,
+      "hidesDepth": -1.3,
+      "behindFromUnits": 0.6
+    },
+    "flyingPiece": {
+      "fliesMs": 520,
+      "arcUnits": 5,
+      "turnsRad": 9.4
+    },
+    "gainText": {
+      "showsMs": 650,
+      "risesUnits": 3.5,
+      "startsAboveUnits": 2.2
+    },
+    "tool": {
+      "gripUnits": 0.9,
+      "lungeUnits": 0.25,
+      "raisedDegrees": 105,
+      "staysMs": 80,
+      "returnsMs": 220,
+      "poses": {
+        "down": {
+          "handX": 1.25,
+          "handY": 0.5,
+          "leansDegrees": -20,
+          "depth": -0.2
+        },
+        "up": {
+          "handX": -1.25,
+          "handY": 0.5,
+          "leansDegrees": 20,
+          "depth": 0.2
+        },
+        "left": {
+          "handX": -0.6,
+          "handY": 0.8,
+          "leansDegrees": -35,
+          "depth": -0.2
+        },
+        "right": {
+          "handX": 0.6,
+          "handY": 0.8,
+          "leansDegrees": 35,
+          "depth": -0.2
+        }
+      }
+    },
+    "strikes": {
+      "good": {
+        "effect": {
+          "path": "effects/strikeGood.asset.json"
+        },
+        "sound": {
+          "clips": [
+            {
+              "path": "sounds/strike.wav"
+            },
+            {
+              "path": "sounds/strike2.wav"
+            },
+            {
+              "path": "sounds/strike3.wav"
+            }
+          ],
+          "volume": 0.55,
+          "pitchJitterFraction": 0.03,
+          "volumeJitterFraction": 0.08
+        },
+        "pitchEachStreak": 0,
+        "shake": {
+          "amplitudeUnits": 0.1,
+          "durationMs": 80
+        },
+        "rumble": {
+          "durationMs": 50,
+          "strongMagnitude": 0.1,
+          "weakMagnitude": 0.3
+        },
+        "gainRgb": "#ffffff"
+      },
+      "perfect": {
+        "effect": {
+          "path": "effects/strikePerfect.asset.json"
+        },
+        "sound": {
+          "clips": [
+            {
+              "path": "sounds/strikePerfect.wav"
+            }
+          ],
+          "volume": 0.85,
+          "pitchJitterFraction": 0.03,
+          "volumeJitterFraction": 0.08
+        },
+        "pitchEachStreak": 0.045,
+        "shake": {
+          "amplitudeUnits": 0.35,
+          "durationMs": 140
+        },
+        "rumble": {
+          "durationMs": 90,
+          "strongMagnitude": 0.6,
+          "weakMagnitude": 0.5
+        },
+        "gainRgb": "#ffd23f"
+      }
+    },
+    "sounds": {
+      "heardWithinUnits": 48,
+      "othersVolume": 0.5,
+      "toolTaken": {
+        "clips": [
+          {
+            "path": "sounds/toolTaken.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      },
+      "pieceFreed": {
+        "clips": [
+          {
+            "path": "sounds/pieceFreed.wav"
+          }
+        ],
+        "volume": 0.8,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      },
+      "pieceCaught": {
+        "clips": [
+          {
+            "path": "sounds/pieceCaught.wav"
+          }
+        ],
+        "volume": 0.7,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.05
+      }
+    }
+  }
+}

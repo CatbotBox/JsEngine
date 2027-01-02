@@ -1,0 +1,96 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "work hud",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 1,
+          "y": 1,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingTop": 0.5,
+          "paddingRight": 1,
+          "paddingBottom": 0.5
+        },
+        "UiBox": {
+          "background": "#20141a",
+          "cornerRadius": 0.6
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "scrap picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/scrap.png"
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "scrap count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "0",
+          "foreground": "#ffffff"
+        },
+        "GatheredCount": {
+          "part": "Scrap"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "pipe picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/pipeIcon.png"
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "pipe count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "0",
+          "foreground": "#ffd23f"
+        },
+        "GatheredCount": {
+          "part": "PipePieces"
+        }
+      }
+    }
+  ]
+}

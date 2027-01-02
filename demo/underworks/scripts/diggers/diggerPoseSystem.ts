@@ -11,7 +11,7 @@ const TURNS_FROM_UNITS = 0.02;
 const NOT_STILL_MS = 0;
 const POSE_ROWS = {read: {digger: Digger, position: LocalPosition}, write: {pose: DiggerPose, animator: SpriteAnimator}};
 
-function facingAlong(x: number, y: number): DiggerFacing {
+export function facingAlong(x: number, y: number): DiggerFacing {
     if (Math.abs(x) >= Math.abs(y)) return x < 0 ? DiggerFacing.Left : DiggerFacing.Right;
     return y < 0 ? DiggerFacing.Up : DiggerFacing.Down;
 }

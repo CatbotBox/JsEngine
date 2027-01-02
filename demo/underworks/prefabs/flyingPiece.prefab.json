@@ -1,0 +1,39 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "flying piece",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.6
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "InterpolatedTransform": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pipePiece.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "FlyingPiece": {}
+      }
+    }
+  ]
+}

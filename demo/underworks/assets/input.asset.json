@@ -12,9 +12,7 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [
-          "DPadUp"
-        ],
+        "gamepadButtons": [],
         "gamepadAxes": [
           {
             "axis": "LeftY",
@@ -32,9 +30,7 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [
-          "DPadDown"
-        ],
+        "gamepadButtons": [],
         "gamepadAxes": [
           {
             "axis": "LeftY",
@@ -52,9 +48,7 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [
-          "DPadLeft"
-        ],
+        "gamepadButtons": [],
         "gamepadAxes": [
           {
             "axis": "LeftX",
@@ -72,9 +66,7 @@
         ],
         "chords": [],
         "buttons": [],
-        "gamepadButtons": [
-          "DPadRight"
-        ],
+        "gamepadButtons": [],
         "gamepadAxes": [
           {
             "axis": "LeftX",
@@ -82,6 +74,98 @@
             "threshold": 0.15
           }
         ],
+        "taps": false
+      },
+      {
+        "name": "use",
+        "keys": [
+          "E",
+          "Space"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "talk",
+        "keys": [
+          "Q"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "jobPage",
+        "keys": [
+          "J"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "sayFirst",
+        "keys": [
+          "Num1"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "saySecond",
+        "keys": [
+          "Num2"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "sayThird",
+        "keys": [
+          "Num3"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "sayFourth",
+        "keys": [
+          "Num4"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [],
         "taps": false
       },
       {

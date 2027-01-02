@@ -17,6 +17,22 @@
     {
       "type": "NetworkSettings",
       "path": "assets/network.asset.json"
+    },
+    {
+      "type": "JobsConfig",
+      "path": "assets/jobs.asset.json"
+    },
+    {
+      "type": "JobLook",
+      "path": "assets/jobLook.asset.json"
+    },
+    {
+      "type": "TalkConfig",
+      "path": "assets/talk.asset.json"
+    },
+    {
+      "type": "ScreensConfig",
+      "path": "assets/screens.asset.json"
     }
   ],
   "targets": {

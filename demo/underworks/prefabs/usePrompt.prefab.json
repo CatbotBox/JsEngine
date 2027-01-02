@@ -1,0 +1,38 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "use prompt",
+      "enabled": false,
+      "components": {
+        "UiText": {
+          "text": "",
+          "foreground": "#20141a",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -2,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 0.5,
+          "paddingRight": 2,
+          "paddingBottom": 0.5
+        },
+        "UiBox": {
+          "background": "#ffe27a",
+          "cornerRadius": 0.6
+        }
+      }
+    }
+  ]
+}

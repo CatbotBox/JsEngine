@@ -1,0 +1,116 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "phrases",
+      "enabled": false,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": -5,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.5,
+          "align": "stretch",
+          "paddingLeft": 1,
+          "paddingTop": 0.75,
+          "paddingRight": 1,
+          "paddingBottom": 0.75
+        },
+        "UiBox": {
+          "background": "#20141a",
+          "cornerRadius": 0.6
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "phrase 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        },
+        "PhraseButton": {
+          "phrase": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "phrase 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        },
+        "PhraseButton": {
+          "phrase": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "phrase 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        },
+        "PhraseButton": {
+          "phrase": 2
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "phrase 4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        },
+        "PhraseButton": {
+          "phrase": 3
+        }
+      }
+    }
+  ]
+}

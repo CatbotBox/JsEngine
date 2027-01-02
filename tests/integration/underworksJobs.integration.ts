@@ -1,0 +1,151 @@
+import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
+import type {DebugWorld, World} from "../../src/engine/core";
+import {Input, Key} from "../../src/engine/input";
+import {clientReceiveLimitsOf, GhostOwner, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
+import type {SchemaEntry} from "../../src/engine/scene";
+import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
+import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwork";
+import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
+import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
+import {backendTypeNames} from "../../src/toolchain/generate/reachability";
+import {JobsConfig} from "../../demo/underworks/generated/resources";
+import {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
+import {Gathered, StrikeResult} from "../../demo/underworks/scripts/jobs/jobComponents";
+import {jobNumberOf} from "../../demo/underworks/scripts/jobs/jobList";
+import {Saying} from "../../demo/underworks/scripts/talk/talkComponents";
+import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
+import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
+import {GATHERER, gatherAStep, workerOf} from "../support/underworksGatherer";
+
+const NETWORK_SEED = 20270103;
+const TICKS_PER_SECOND = 60;
+const TICK_MS = 1000 / TICKS_PER_SECOND;
+const ROUND_TRIP_150_MS: MemoryNetworkConditions = {oneWayLatencyMs: 75, jitterMs: 10, lossFraction: 0, retransmitDelayMs: 0};
+const TERMINAL_SIZE = {columns: 80, rows: 24};
+const ANY_FREE_PORT = 0;
+const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
+const WORK_TICKS = 45 * TICKS_PER_SECOND;
+const PERFECT_SHARE_AT_LEAST = 0.85;
+const CORRECTIONS_AT_MOST = 3;
+const STOLEN_SCRAP = 9999;
+const PHRASES_IN_A_ROW = 8;
+const PHRASES_HEARD_AT_MOST = 4;
+const HEAPS_OF_ONE_ROUND = 2;
+const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
+
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
+
+interface Player {
+    readonly world: DebugWorld;
+    readonly client: NetworkClient;
+    readonly keys: ScriptedInput;
+    readonly terminal: MemoryTerminal;
+    readonly care: BotCare;
+}
+
+interface Tally {
+    readonly strikes: number;
+    readonly perfect: number;
+}
+
+const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: ROUND_TRIP_150_MS});
+const players: Player[] = [];
+
+function projectPlatform(): MemoryPlatform {
+    const {files, inflate} = nodePlatform();
+    return new MemoryPlatform({fileSource: files, inflate});
+}
+
+async function startServer(): Promise<{readonly world: World, readonly url: string}> {
+    const world = new App({platform: projectPlatform()}).createWorld();
+    createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
+    await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
+    return {world, url: memoryNetworkUrl(listener.port)};
+}
+
+async function startPlayer(url: string, care: BotCare): Promise<Player> {
+    const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE), client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    client.connect(url);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
+    const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal, care};
+    players.push(player);
+    return player;
+}
+
+async function run(server: World, ticks: number, eachTick: () => void = () => undefined): Promise<void> {
+    for (let tick = 0; tick < ticks; tick++) {
+        eachTick();
+        network.advance(TICK_MS);
+        for (const world of [server, ...players.map(({world: each}) => each)]) world.step(TICK_MS);
+        for (const {terminal} of players) terminal.clear();
+        await pendingWorkSettled();
+    }
+}
+
+function timesSaid(world: World, speaker: number): number {
+    const query = new EntityQuery(world, [Saying, GhostOwner]);
+    let times = 0;
+    query.stream({read: {saying: Saying, owner: GhostOwner}}).forEach(({saying, owner}) => {
+        if (owner.connectionId === speaker) times = saying.times;
+    });
+    query.dispose();
+    return times;
+}
+
+async function main(): Promise<void> {
+    const server = await startServer(), calm = await startPlayer(server.url, BotCare.HoldsTheButton), eager = await startPlayer(server.url, BotCare.HitsTheGlint);
+    await run(server.world, SETTLE_TICKS);
+    const lastStrike = new Map<number, number>(), tallies = new Map<number, Tally>();
+    await run(server.world, WORK_TICKS, () => {
+        for (const {world, keys, care, client: {connectionId}} of players) {
+            gatherAStep(world, keys, care);
+            const strike = workerOf(server.world, connectionId)?.strike;
+            if (strike === undefined || strike.tick === (lastStrike.get(connectionId) ?? 0)) continue;
+            lastStrike.set(connectionId, strike.tick);
+            const {strikes, perfect} = tallies.get(connectionId) ?? {strikes: 0, perfect: 0};
+            tallies.set(connectionId, {strikes: strikes + 1, perfect: perfect + (strike.result === StrikeResult.Perfect ? 1 : 0)});
+        }
+    });
+    for (const {keys} of players) keys.hold([]);
+    await run(server.world, SETTLE_TICKS);
+
+    const {gathering, jobs} = server.world.resources.get(JobsConfig), job = jobNumberOf(server.world.resources.get(JobsConfig), GATHERER), {bestBonus} = jobs[job - 1];
+    const calmId = calm.client.connectionId, eagerId = eager.client.connectionId, calmTally = tallies.get(calmId)!, eagerTally = tallies.get(eagerId)!;
+    const calmWorker = workerOf(server.world, calmId)!, eagerWorker = workerOf(server.world, eagerId)!;
+    expect([server.world, calm.world, eager.world].every(world => workerOf(world, calmId)?.job === job && workerOf(world, eagerId)?.job === job), "both took the pick from the rack, and everybody sees that they are Gatherers");
+    expect(calmTally.strikes > HEAPS_OF_ONE_ROUND * gathering.strikesEachHeap && calmTally.perfect === 0, `holding the button struck ${calmTally.strikes} times, from one heap to the next, without a bonus`);
+    expect(calmWorker.gathered.scrap === calmTally.strikes * gathering.scrapEachStrike, `it gave ${calmWorker.gathered.scrap} scrap and ${calmWorker.gathered.pipePieces} pipe pieces`);
+    expect(eagerTally.perfect / eagerTally.strikes >= PERFECT_SHARE_AT_LEAST, `with a round trip of 150 ms the server found ${eagerTally.perfect} of ${eagerTally.strikes} strikes at the glint perfect`);
+    expect(eagerWorker.gathered.scrap === eagerTally.strikes * gathering.scrapEachStrike + eagerTally.perfect * gathering.scrapEachStrike * bestBonus, `each of them gave a quarter more: ${eagerWorker.gathered.scrap} scrap and ${eagerWorker.gathered.pipePieces} pipe pieces`);
+    for (const {world, client: {connectionId}} of players) {
+        const own = workerOf(world, connectionId)!, there = workerOf(server.world, connectionId)!, {mispredictionCount} = world.resources.get(NetworkStats);
+        expect(JSON.stringify(own.gathered) === JSON.stringify(there.gathered) && own.x === there.x && own.y === there.y, "a player's own screen and the server agree on the loot and the place");
+        expect(mispredictionCount <= CORRECTIONS_AT_MOST, `working needed ${mispredictionCount} corrections in ${WORK_TICKS / TICKS_PER_SECOND} seconds`);
+    }
+
+    const cheats = new EntityQuery(eager.world, [Gathered]);
+    cheats.stream({write: {gathered: Gathered}}).forEach(({gathered}) => {
+        gathered.scrap = STOLEN_SCRAP;
+    });
+    cheats.dispose();
+    await run(server.world, SETTLE_TICKS);
+    expect(workerOf(server.world, eagerId)!.gathered.scrap === eagerWorker.gathered.scrap, "scrap a page gives itself never reaches the server");
+
+    calm.keys.tap(Key.Num1);
+    await run(server.world, SETTLE_TICKS);
+    expect(timesSaid(eager.world, calmId) === 1, "a phrase is heard by the other player");
+    for (let count = 0; count < PHRASES_IN_A_ROW; count++) {
+        calm.keys.tap(Key.Num2);
+        await run(server.world, 1);
+        await run(server.world, 1);
+    }
+    await run(server.world, SETTLE_TICKS);
+    expect(timesSaid(eager.world, calmId) <= PHRASES_HEARD_AT_MOST, `of ${PHRASES_IN_A_ROW} more phrases in a row only ${timesSaid(eager.world, calmId) - 1} were heard`);
+    for (const {world} of players) world.stop();
+    server.world.stop();
+    finishTest("underworks jobs integration test");
+}
+
+void main();

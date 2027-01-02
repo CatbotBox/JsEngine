@@ -9,7 +9,20 @@
     "rightStick": false,
     "leftStickLabel": "WALK",
     "rightStickLabel": "",
-    "buttons": [],
+    "buttons": [
+      {
+        "button": "South",
+        "label": ""
+      },
+      {
+        "button": "North",
+        "label": "SAY"
+      },
+      {
+        "button": "West",
+        "label": "JOB"
+      }
+    ],
     "opacity": 0.6,
     "gyroMode": "Off",
     "gyroFullTiltDegrees": 25,

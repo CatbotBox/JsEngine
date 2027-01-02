@@ -1182,6 +1182,22 @@
         },
         "JoiningNote": {}
       }
+    },
+    {
+      "id": 34,
+      "name": "work yard",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            800,
+            856,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "WorkYard": {}
+      }
     }
   ]
 }
