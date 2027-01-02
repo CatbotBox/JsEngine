@@ -32,6 +32,11 @@ export function allowedOriginsIn(textOrNone: string | undefined): readonly strin
     return origins.length === 0 ? undefined : origins;
 }
 
+export function allowedOrigins(fromHostOrNone: readonly string[] | undefined): readonly string[] | undefined {
+    const combined = [...fromHostOrNone ?? [], ...allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE]) ?? []].map(origin => origin.trim().toLowerCase()).filter(origin => origin.length > 0);
+    return combined.length === 0 ? undefined : combined;
+}
+
 function parsePort(text: string | undefined): number {
     const port = text === undefined || text.trim() === "" ? Number.NaN : Number(text);
     if (!Number.isInteger(port) || port < 0 || port > MAX_PORT) {
@@ -62,8 +67,8 @@ export function reachableFromOutside(hostnameOrNoneForAll: string | undefined): 
     return hostnameOrNoneForAll === undefined || !LOOPBACK_HOSTNAMES.includes(hostnameOrNoneForAll);
 }
 
-export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE]), warnWithoutClientAddress: reachableFromOutside(hostnameOrNoneForAll)}));
+export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string, allowedOriginsFromHostOrNone?: readonly string[]): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOrigins(allowedOriginsFromHostOrNone), warnWithoutClientAddress: reachableFromOutside(hostnameOrNoneForAll)}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {

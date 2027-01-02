@@ -46,11 +46,11 @@ class HostedGameServer {
         }
     }
 
-    private async listen({port, directory, reach}: HostedGameServerStartRequest): Promise<void> {
+    private async listen({port, directory, reach, allowedOrigins}: HostedGameServerStartRequest): Promise<void> {
         const isLoopbackOnly = reach === HostedServerReach.ThisComputer;
         const world = new App({platform: this.platform}).createWorld();
         try {
-            this.running = await startGameServer(world, port, started => this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined);
+            this.running = await startGameServer(world, port, started => this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined, allowedOrigins);
         } catch (error) {
             this.parent.report({kind: "failed", reason: errorText(error)});
             return;

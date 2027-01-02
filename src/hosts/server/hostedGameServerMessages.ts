@@ -15,6 +15,7 @@ export interface HostedGameServerStartRequest extends GameServerStartRequest {
     readonly kind: "start";
     readonly directory: string;
     readonly reach: HostedServerReach;
+    readonly allowedOrigins?: readonly string[];
 }
 
 export interface HostedGameServerStopRequest {
@@ -59,9 +60,13 @@ function isHostedServerReach(value: unknown): value is HostedServerReach {
     return value === HostedServerReach.LocalNetwork || value === HostedServerReach.ThisComputer;
 }
 
+function areAllowedOrigins(value: unknown): boolean {
+    return value === undefined || (Array.isArray(value) && value.every(origin => typeof origin === "string"));
+}
+
 export function isHostedGameServerRequest(value: unknown): value is HostedGameServerRequest {
     if (!isObject(value)) return false;
-    return value.kind === "stop" || value.kind === "signOfLife" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach));
+    return value.kind === "stop" || value.kind === "signOfLife" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach) && areAllowedOrigins(value.allowedOrigins));
 }
 
 export function isHostedGameServerReport(value: unknown): value is HostedGameServerReport {

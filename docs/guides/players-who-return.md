@@ -181,3 +181,5 @@ page. If only your own page may connect, start the server with its address:
 ```sh
 JSENGINE_ALLOWED_ORIGINS=https://games.example.com bun run jsengine run --target server --project my-game
 ```
+
+A games site that starts the server for you tells it which pages belong to the site in the `allowedOrigins` of the start message (the site passes its own origins, like `https://games.example.com`). The server then takes only those pages, and `JSENGINE_ALLOWED_ORIGINS` adds any others the author wants.
