@@ -33,6 +33,7 @@ export interface HttpProjectFileSystemOptions {
     readonly fetch: HttpFetch;
     readonly events: ProjectEventSource;
     readonly showInFolder?: boolean;
+    readonly openExternally?: boolean;
     readonly ownerRights?: OwnerRights;
 }
 
@@ -66,6 +67,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private readonly base: string;
     private readonly ownerRights: OwnerRights;
     public readonly showInFolder?: (path: string) => Promise<void>;
+    public readonly openExternally?: (path: string) => Promise<void>;
     private listed: readonly ProjectEntry[] | undefined;
 
     public constructor(options: HttpProjectFileSystemOptions) {
@@ -75,6 +77,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         this.ownerRights = options.ownerRights ?? NO_OWNER_RIGHTS;
         this.base = projectApiUrl(`${encodeURIComponent(options.projectId)}/`);
         if (options.showInFolder === true) this.showInFolder = path => this.requestShowInFolder(path);
+        if (options.openExternally === true) this.openExternally = path => this.requestOpenExternally(path);
     }
 
     public async list(): Promise<readonly ProjectEntry[]> {
@@ -136,7 +139,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         return JSON.parse(await response.text()) as ProjectFileUses;
     }
 
-    public async openExternally(path: string): Promise<void> {
+    private async requestOpenExternally(path: string): Promise<void> {
         const body: OpenExternallyRequest = {path: requireProjectRelativePath(path)};
         await this.request(`open ${path} in an external editor`, PROJECT_OPEN_EXTERNALLY_ROUTE, this.ownerPost(body));
     }

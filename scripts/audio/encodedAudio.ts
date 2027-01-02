@@ -3,7 +3,7 @@ import {RENDER_RATE_HZ} from "./renderRate";
 import {StereoBuffer} from "./stereoBuffer";
 
 const FFMPEG = "ffmpeg";
-const VORBIS_ENCODER = "libvorbis";
+const MP3_ENCODER = "libmp3lame";
 const STEREO_CHANNELS = 2;
 const FLOAT_BYTES = 4;
 const LITTLE_ENDIAN = true;
@@ -20,9 +20,9 @@ function runFfmpeg(args: readonly string[], input: Uint8Array): Uint8Array {
     return new Uint8Array(result.stdout);
 }
 
-export function vorbisEncoderIsInstalled(): boolean {
+export function mp3EncoderIsInstalled(): boolean {
     const result = spawnSync(FFMPEG, ["-hide_banner", "-encoders"], {maxBuffer: Number.MAX_SAFE_INTEGER});
-    return result.status === 0 && result.stdout.toString().includes(VORBIS_ENCODER);
+    return result.status === 0 && result.stdout.toString().includes(MP3_ENCODER);
 }
 
 function interleaved(buffer: StereoBuffer): Uint8Array {
@@ -34,8 +34,18 @@ function interleaved(buffer: StereoBuffer): Uint8Array {
     return bytes;
 }
 
-export function encodeOgg(buffer: StereoBuffer, quality: number): Uint8Array {
-    return runFfmpeg([...QUIET, ...RAW_STEREO, ...FROM_STDIN, ...REPEATABLE, "-c:a", VORBIS_ENCODER, "-q:a", `${quality}`, "-f", "ogg", TO_STDOUT], interleaved(buffer));
+export interface SampleLoop {
+    readonly start: number;
+    readonly length: number;
+}
+
+function loopTags({start, length}: SampleLoop): readonly string[] {
+    return ["-metadata", `LOOPSTART=${start}`, "-metadata", `LOOPLENGTH=${length}`];
+}
+
+export function encodeMp3(buffer: StereoBuffer, quality: number, loopOrNone?: SampleLoop): Uint8Array {
+    const tags = loopOrNone === undefined ? [] : loopTags(loopOrNone);
+    return runFfmpeg([...QUIET, ...RAW_STEREO, ...FROM_STDIN, ...REPEATABLE, ...tags, "-c:a", MP3_ENCODER, "-q:a", `${quality}`, "-f", "mp3", TO_STDOUT], interleaved(buffer));
 }
 
 export function decodeAudio(encoded: Uint8Array): StereoBuffer {

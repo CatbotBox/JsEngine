@@ -5,7 +5,8 @@ import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
 import {createProjectServer} from "./projectServer";
-import {externalOpenCommand} from "./externalEditor";
+import {errorText} from "../../engine/debugging/errorText";
+import {externalOpenCommand, startExternalEditor} from "./externalEditor";
 import type {ProjectServer} from "./projectServer";
 import type {ToolchainOutput} from "./projectToolchain";
 import {MAX_JSON_NESTING} from "../../engine/network/receivedJson";
@@ -593,6 +594,7 @@ describe("project server", () => {
         expect((await request(`${id}/open-external`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
         expect((await post(`${id}/open-external`, {path: "src/game.ts"}, {Origin: "http://evil.example"})).status).toBe(HTTP_FORBIDDEN);
         expect(openedExternally.length).toBe(1);
+        expect((await (await request("capabilities")).json()).openExternally).toBe(true);
     });
 
     test("show-in-folder is a capability only a host with a file manager hook has", async () => {
@@ -1153,6 +1155,13 @@ describe("external editor command", () => {
             .toEqual({command: "C:\\Program Files\\Editor\\editor.exe", args: ["--reuse-window", file]});
         expect(externalOpenCommand(file, {VISUAL: "subl -w", EDITOR: "nano"}, "linux")).toEqual({command: "subl", args: ["-w", file]});
         expect(externalOpenCommand(file, {JSENGINE_EDITOR: "  ", EDITOR: "nano"}, "linux")).toEqual({command: "nano", args: [file]});
+    });
+
+    test("an editor that is missing or ends at once with an error is reported, and one that goes on or ends well is not", async () => {
+        const outcomeOf = (command: string, ...args: readonly string[]): Promise<string> => startExternalEditor({command, args}).then(() => "opened", errorText);
+        expect((await outcomeOf("no-such-editor", file)).includes("could not start no-such-editor")).toBe(true);
+        expect((await outcomeOf(process.execPath, "-e", "process.exit(3)")).includes("exit code 3")).toBe(true);
+        expect(await outcomeOf(process.execPath, "-e", "process.exit(0)")).toBe("opened");
     });
 
     test("without an editor variable the platform's default handler opens the file", () => {

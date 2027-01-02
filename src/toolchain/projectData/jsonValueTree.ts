@@ -1,9 +1,11 @@
 import {isSceneJsonObject} from "../../engine/scene";
-import type {SceneJsonValue} from "../../engine/scene";
+import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {jsonText, textNode} from "./textTree";
 import type {TextNode} from "./textTree";
 
 const MAX_INLINE_JSON_LENGTH = 60;
+const NAMING_KEYS: readonly string[] = ["id", "name", "label", "type", "path"];
+const MAX_COLLAPSED_NAME_LENGTH = 40;
 
 function isScalar(value: SceneJsonValue): boolean {
     return value === null || typeof value !== "object";
@@ -24,7 +26,13 @@ export function jsonValueChildren(value: SceneJsonValue): TextNode[] {
     return [];
 }
 
+function nameIn(value: SceneJsonObject): string | undefined {
+    return NAMING_KEYS.map(key => value[key]).find((name): name is string => typeof name === "string" && name.length <= MAX_COLLAPSED_NAME_LENGTH);
+}
+
 export function jsonValueNode(label: string, value: SceneJsonValue): TextNode {
     if (isInline(value)) return textNode(inlineValueText(label, value));
-    return textNode(label, jsonValueChildren(value));
+    const node = textNode(label, jsonValueChildren(value));
+    const name = isSceneJsonObject(value) ? nameIn(value) : undefined;
+    return name === undefined ? node : {...node, collapsedText: `${label} ${name}`};
 }

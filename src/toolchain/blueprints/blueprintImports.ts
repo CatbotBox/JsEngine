@@ -1,4 +1,4 @@
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import type {BlueprintImport} from "./blueprintCatalog";
 import type {BlueprintNames} from "./blueprintNames";
 

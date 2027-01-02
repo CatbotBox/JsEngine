@@ -1,16 +1,17 @@
+import {mp3LoopOf} from "../../src/engine/audio/mp3LoopTags";
 import {describe, expect, test} from "../../src/engine/testing/harness";
 import {CRYSTAL_BELL} from "./instruments/machines";
 import {DRIVEN_BASS, SAW_PAD} from "./instruments/synths";
 import {ELECTRONIC_KIT} from "./kits/electronicKit";
-import {largestStep, loopJoinStep} from "./loopJoin";
+import {decodeAudio, mp3EncoderIsInstalled} from "./encodedAudio";
+import {largestStep, loopJoinStep, stepBetween} from "./loopJoin";
 import {integratedLoudness} from "./loudness";
-import {decodeAudio, encodeOgg, vorbisEncoderIsInstalled} from "./oggFile";
-import {RENDER_RATE_HZ} from "./renderRate";
+import {RENDER_RATE_HZ, samplesIn} from "./renderRate";
+import {loopingMp3Of} from "./songFile";
 import {renderSong, songSeconds} from "./songMaster";
 import type {Song} from "./songMaster";
 import {bass, drums, melody, pad} from "./songParts";
 
-const QUALITY = 3;
 const TUNE: Song = {
     file: "tune",
     beatsPerMinute: 120,
@@ -60,12 +61,14 @@ describe("renderSong", () => {
         expect(() => renderSong({...TUNE, sections: [{chords: ["Am"], parts: [bass("bass", "r---r---f---o--")]}]})).toThrow("has 15 steps, not 16");
     });
 
-    if (vorbisEncoderIsInstalled()) {
-        test("keeps its exact length and join as Ogg, with the same bytes on a second run", () => {
-            const ogg = encodeOgg(song, QUALITY), played = decodeAudio(ogg);
-            expect(played.length).toBe(song.length);
-            expect(loopJoinStep(played)).toBeLessThan(largestStep(song));
-            expect(encodeOgg(song, QUALITY)).toEqual(ogg);
+    if (mp3EncoderIsInstalled()) {
+        test("as MP3 it repeats its start after its end, and its tags name a loop of its exact length that joins without a click", () => {
+            const mp3 = loopingMp3Of(song), played = decodeAudio(mp3), loop = mp3LoopOf(mp3)!;
+            const [start, end] = [loop.startSeconds, loop.endSeconds].map(samplesIn);
+            expect(end - start).toBe(song.length);
+            expect(played.length).toBeGreaterThan(end);
+            expect(stepBetween(played, end - 1, start)).toBeLessThan(largestStep(song));
+            expect(loopingMp3Of(song)).toEqual(mp3);
         });
     }
 });

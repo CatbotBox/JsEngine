@@ -67,14 +67,14 @@ describe("HttpProjectFileSystem", () => {
         const {fetch, requests} = recordingFetch(request => request.url.endsWith("/files")
             ? response(200, JSON.stringify([{path: "a b.png", kind: "file", size: 3, mtimeMs: 4}]))
             : response(200, request.method === "GET" ? "abc" : JSON.stringify(NOTHING_UPDATED)));
-        const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents()});
+        const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents(), openExternally: true});
         expect(await files.list()).toEqual([{path: "a b.png", kind: "file", size: 3, mtimeMs: 4}]);
         expect(await files.readText("dir/a b.png")).toBe("abc");
         await files.write("scenes/main.scene.json", "{}");
         await files.remove("old.txt");
         await files.move({moves: [{from: "a.txt", to: "dir/b.txt"}]});
         await files.makeDirectory("new/folder");
-        await files.openExternally("src/game.ts");
+        await files.openExternally!("src/game.ts");
         await files.usesOf(["art", "a.png"]);
         expect(requests.map(request => `${request.method} ${request.url}`)).toEqual([
             "GET /__project/p1/files",
@@ -93,9 +93,10 @@ describe("HttpProjectFileSystem", () => {
         expect(JSON.parse(requests[6].body as string)).toEqual({path: "src/game.ts"});
     });
 
-    test("show in folder exists only when the server can show files, and the root is the empty path", async () => {
+    test("showing and opening files outside exist only when the server can do them, and the root is the empty path", async () => {
         const {fetch, requests} = recordingFetch(() => response(200, "{}"));
-        expect(new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents()}).showInFolder).toBeUndefined();
+        const plain = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents()});
+        expect([plain.showInFolder, plain.openExternally]).toEqual([undefined, undefined]);
         const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents(), showInFolder: true});
         await files.showInFolder?.("art/a.png");
         await files.showInFolder?.("");

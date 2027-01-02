@@ -244,6 +244,15 @@ describe("TouchControlsOverlay placement", () => {
         expect(page.reservations.length).toBe(1);
     });
 
+    test("a container that changes its size without a resize event moves the controls along, until the overlay is gone", () => {
+        const {page, overlay} = installedOnLandscape();
+        page.turnTo(PORTRAIT);
+        for (const changed of page.sizeListeners) changed();
+        expect([page.reservations.at(-1), rootBox(page)]).toEqual([BAND, ["0px", "0px", "400px", "800px"]]);
+        overlay.uninstall();
+        expect(page.sizeListeners.size).toBe(0);
+    });
+
     test("hiding the controls, or switching to Overlay, gives the container its whole area back", () => {
         for (const layout of [{...BESIDE, visibility: TouchControlsVisibility.Never}, {buttons: BUTTONS}]) {
             const {page, overlay} = installedOnLandscape();

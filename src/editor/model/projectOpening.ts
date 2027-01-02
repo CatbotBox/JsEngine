@@ -1,11 +1,15 @@
 import type {Entity} from "../../engine/core";
+import {errorText} from "../../engine/debugging/errorText";
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import {importAsepriteAnimation} from "./asepriteImport";
-import {opensInEditor} from "./projectFiles";
+import {isTextKind, opensAsTextOutside, opensInEditor, projectFileKind} from "./projectFiles";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
 export const EXTERNAL_EDITOR_UNAVAILABLE_TEXT = "Opening files in an external editor needs the desktop app or the dev server";
+
+export const EXTERNAL_EDITOR_FAILED_TITLE = "The external editor did not open";
+export const OPEN_IN_CODE_PANEL_LABEL = "Open in Code Panel";
 
 const UNDOABLE_REPLACE_TEXT = "Undo (Ctrl+Z) brings the old file back.";
 
@@ -14,13 +18,18 @@ export function openProjectFile(panel: ProjectPanelState, path: string, kind: Pr
     if (kind === "scene" || kind === "prefab") void workspace.scenes.open(path);
     else if (kind === "dataAsset") workspace.openDataAsset(path);
     else if (kind === "blueprint") panel.services.openBlueprint(path);
-    else if (kind === "code" || kind === "other") panel.services.openCode(path);
+    else if (isTextKind(kind) && (workspace.session.files.openExternally === undefined || !opensAsTextOutside(path))) panel.services.openCode(path);
     else void openProjectFileExternally(panel, path);
 }
 
 export function activateProjectItem(panel: ProjectPanelState, path: string, kind: ProjectItemKind): void {
     if (kind === "folder") panel.openFolder(path);
     else if (opensInEditor(kind)) openProjectFile(panel, path, kind);
+}
+
+async function offerCodePanel({services}: ProjectPanelState, path: string, problem: string): Promise<void> {
+    const accepted = await services.prompts.askForChoice({title: EXTERNAL_EDITOR_FAILED_TITLE, message: problem, choices: [{label: OPEN_IN_CODE_PANEL_LABEL, value: true, primary: true}]});
+    if (accepted === true) services.openCode(path);
 }
 
 export async function openProjectFileExternally(panel: ProjectPanelState, path: string): Promise<void> {
@@ -33,7 +42,8 @@ export async function openProjectFileExternally(panel: ProjectPanelState, path: 
     try {
         await files.openExternally(path);
     } catch (error) {
-        workspace.reportError(error);
+        if (isTextKind(projectFileKind(path))) await offerCodePanel(panel, path, errorText(error));
+        else workspace.reportError(error);
     }
 }
 

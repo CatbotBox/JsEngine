@@ -3,7 +3,7 @@ import {isUnfinishedSave} from "../../editor/desktop/savedFiles";
 import {isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {DISK_FILE_SYSTEM} from "../files/diskFileSystem";
 import type {ToolchainFileSystem} from "../files/toolchainFileSystem";
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import type {ProjectSources} from "../generate/projectSources";
 import {hasProjectManifest} from "../project";
 import {documentPathsUnder} from "../projectDocuments";

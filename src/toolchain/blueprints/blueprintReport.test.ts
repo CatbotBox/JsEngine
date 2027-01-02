@@ -3,7 +3,7 @@ import {blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blu
 import type {BlueprintDocument, BlueprintNode} from "../../engine/blueprints/blueprintDocument";
 import {isBlueprintReportResponse, severityOfReportProblem} from "../../editor/project/blueprintReportApi";
 import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../editor/project/blueprintReportApi";
-import {compareText} from "../generate/projectSources";
+import {compareText} from "../textOrder";
 import {blueprintFixtureText} from "./blueprintFixtures";
 import {BLUEPRINT_DOCUMENT_SUBJECT, blueprintReportOf, UNKNOWN_NODE_CATEGORY} from "./blueprintReport";
 import {engineBlueprintCatalog} from "./engineBlueprintCatalog";

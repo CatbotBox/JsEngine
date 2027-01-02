@@ -1,15 +1,19 @@
+import type {CliError} from "../cliArguments";
+
 const INDENT = "  ";
 const TOP_DEPTH = 0;
 const NO_CHILDREN: readonly TextNode[] = [];
 
 export interface TextNode {
     readonly text: string;
+    readonly collapsedText?: string;
     readonly children?: readonly TextNode[];
 }
 
 export interface Inspection {
     readonly json: unknown;
     readonly nodes: readonly TextNode[];
+    readonly problem?: CliError;
 }
 
 export function textNode(text: string, children: readonly TextNode[] = NO_CHILDREN): TextNode {

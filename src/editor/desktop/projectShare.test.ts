@@ -249,7 +249,7 @@ describe("a shared project server", () => {
     test("a paired client learns the shared project and capabilities that say what it may do", async () => {
         const token = await pairedToken();
         const capabilities = await (await remote("capabilities", authorized(token))).json() as ProjectCapabilities;
-        expect(capabilities).toEqual({build: false, buildUnavailableReason: SHARED_BUILDS_REFUSED, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true});
+        expect(capabilities).toEqual({build: false, buildUnavailableReason: SHARED_BUILDS_REFUSED, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true});
         const project = await (await remote("shared", authorized(token))).json() as OpenProjectResult;
         expect([project.id, project.path, project.validation.ok]).toEqual([shared.id, path.basename(fs.realpathSync(folder)), true]);
     });
@@ -309,7 +309,7 @@ describe("a shared project server", () => {
         expect(fs.readFileSync(path.join(folder, "scenes", "main.scene.json"), "utf8")).toBe(SCENE_TEXT);
         expect([fs.existsSync(path.join(folder, "made")), fs.existsSync(path.join(folder, "scenes", "new.scene.json")), fs.existsSync(path.join(folder, EDITOR_SETTINGS_FILE))]).toEqual([false, false, false]);
         const capabilities = await (await remote("capabilities", authorized(token))).json() as ProjectCapabilities;
-        expect(capabilities).toEqual({build: false, buildUnavailableReason: GUEST_WRITES_REFUSED, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, readOnlyGuest: true});
+        expect(capabilities).toEqual({build: false, buildUnavailableReason: GUEST_WRITES_REFUSED, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true, readOnlyGuest: true});
     });
 
     test("a guest's token makes its member a guest, and its edit is refused", async () => {

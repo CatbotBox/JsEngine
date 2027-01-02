@@ -101,7 +101,7 @@ describe("jsengine scores", () => {
         for (const team of [",", "a, b, c, d, e"]) expect(await usageErrorOf(scoresCommand(["remove", team]))).toBe(`"${team}" is not a team; a team is the names of its players with commas between them, e.g. "Mia, Tom"`);
         expect(await usageErrorOf(scoresCommand(["remove"]))).toBe("jsengine scores remove takes <name> [<game>/<group>/<board>], with quotes around a name that has spaces and around the names of a team; got 0 arguments");
         expect(await usageErrorOf(scoresCommand(["clear"]))).toBe("jsengine scores clear takes <game>/<group>/<board>; got 0 arguments");
-        expect(await usageErrorOf(scoresCommand(["list", "--project", "x"]))).toBe("jsengine scores has no option --project (run jsengine help)");
+        expect(await usageErrorOf(scoresCommand(["list", "--project", "x"]))).toBe("jsengine scores has no option --project; it takes --online-data, --full (jsengine help scores)");
     });
 
     test("fails with the file's name when it cannot be read", async () => {

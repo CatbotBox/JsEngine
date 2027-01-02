@@ -15,11 +15,11 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "marble", "sounds");
-const TITLE_MUSIC = "musicTitle.ogg";
-const PLAY_MUSIC = "musicPlay.ogg";
-const WORLD_2_MUSIC = "musicWorld2.ogg";
-const WORLD_3_MUSIC = "musicWorld3.ogg";
-const WORLD_4_MUSIC = "musicWorld4.ogg";
+const TITLE_MUSIC = "musicTitle.mp3";
+const PLAY_MUSIC = "musicPlay.mp3";
+const WORLD_2_MUSIC = "musicWorld2.mp3";
+const WORLD_3_MUSIC = "musicWorld3.mp3";
+const WORLD_4_MUSIC = "musicWorld4.mp3";
 const MUSIC_FILES: readonly string[] = [TITLE_MUSIC, PLAY_MUSIC, WORLD_2_MUSIC, WORLD_3_MUSIC, WORLD_4_MUSIC];
 const ROLL_SOUND = "roll.wav";
 const GOAL_SOUND = "goal.wav";

@@ -16,8 +16,8 @@ const FIRST_NON_SUCCESS_STATUS = 300;
 const HTTP_FORBIDDEN = 403;
 const HTTP_INTERNAL_ERROR = 500;
 const WORKER_URL = "/__project/abc/worker.js?v=2";
-const LOCAL: ProjectCapabilities = {build: true, pickFolder: false, browse: true, showInFolder: false};
-const SHARED_WITHOUT_BUILDS: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true};
+const LOCAL: ProjectCapabilities = {build: true, pickFolder: false, browse: true, showInFolder: false, openExternally: false};
+const SHARED_WITHOUT_BUILDS: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true};
 const SHARED_WITH_BUILDS: ProjectCapabilities = {...SHARED_WITHOUT_BUILDS, build: true};
 
 interface SeenRequest {

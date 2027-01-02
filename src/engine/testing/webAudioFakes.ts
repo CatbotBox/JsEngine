@@ -54,6 +54,8 @@ export class FakePannerNode extends FakeNode implements WebAudioPannerNode {
 export class FakeSourceNode extends FakeNode implements WebAudioBufferSourceNode {
     public buffer: WebAudioBuffer | null = null;
     public loop = false;
+    public loopStart = 0;
+    public loopEnd = 0;
     public readonly playbackRate = new FakeParam(DEFAULT_RATE);
     public onended: ((event: Event) => void) | null = null;
     public starts = 0;

@@ -12,7 +12,7 @@ import type {TouchControlsCommand, TouchControlsLayout} from "../../../src/engin
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
-const SOUND_EXTENSIONS = [".wav", ".ogg"];
+const SOUND_EXTENSIONS = [".wav", ".mp3"];
 const TAKE_NUMBER = /\d(?=\.wav$)/;
 const NOTHING = 0;
 const UNKNOWN_FILE = "?";
