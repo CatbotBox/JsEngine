@@ -90,7 +90,7 @@ describe("SystemOrderCheck", () => {
         expect([usesOf(light), usesOf(gauge)]).toEqual([[[[Gas, true, false]]], [[[Gas, false, true]]]]);
     });
 
-    test("checks again only after the systems, their accesses or the kinds of entities changed", () => {
+    test("checks again only after the systems, their accesses or the kinds of entities they saw changed", () => {
         const {world, heat, step, order} = kitchen();
         const beforeRunning = order();
         expect(order()).toBe(beforeRunning);
@@ -100,6 +100,8 @@ describe("SystemOrderCheck", () => {
         step();
         expect(order()).toBe(recorded);
         world.entityManager.createEntity("oven", [new Heat(), new Burner(), new Hood()]);
+        expect(order()).toBe(recorded);
+        step();
         const shared = order();
         expect(shared.peersOf(heat).length).toBe(1);
         world.getOrCreateSystem(LateSystem);
