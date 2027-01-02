@@ -141,7 +141,7 @@ export class Items extends Resource {
             return;
         }
         const entry: OpenContainer = {key, container, places: []}, first = kept === undefined ? container.places.filter(stack => !isEmptyPlace(stack)) : [];
-        if (kept === undefined) this.store.set(key, []);
+        if (first.length > NONE) this.store.set(key, []);
         container.key = key;
         this.openByKey.set(key, entry);
         if (kept !== undefined) this.closed.addAll(kept, TAKEN);

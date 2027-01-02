@@ -188,6 +188,18 @@ describe("containers that come and go", () => {
         expect([items.closedKeys, items.madeAndUsed("scrap"), items.differences()]).toEqual([[], {made: 30, used: 30}, []]);
     });
 
+    test("leave nothing in the store until something was put in, and are remembered as emptied after that", () => {
+        const store = new MemoryItemStore(), items = new Items(() => KINDS, store), bag = container(2);
+        items.open(bag, "bag");
+        items.close(bag);
+        expect(store.keys()).toEqual([]);
+        items.open(bag, "bag");
+        items.make(bag, {kind: "gem", count: 1});
+        items.useUp(bag, {kind: "gem"});
+        items.close(bag);
+        expect([store.keys(), store.get("bag"), items.differences()]).toEqual([["bag"], [], []]);
+    });
+
     test("keep places beyond a smaller size until they are emptied", () => {
         const items = itemsWith(), large = container(3), small = container(1);
         items.open(large, "bag");
