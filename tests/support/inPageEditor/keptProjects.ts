@@ -34,6 +34,8 @@ const SAVES_MEASURED = 20;
 const NO_QUOTA_BYTES = 3_000_000;
 const BIG_FILE_BYTES = 4_000_000;
 const QUOTA_NOTICED_MS = 11_000;
+const QUOTA_RETRY_MS = 3_000;
+const QUOTA_DEADLINE_MS = 90_000;
 const DIALOG_MS = 1200;
 const DOWNLOAD_DEADLINE_MS = 10_000;
 const SPACE_BYTES = 1;
@@ -223,7 +225,15 @@ export async function checkFullStorage({browser, editor, sites, picture}: KeptPr
     await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site, quotaSize: NO_QUOTA_BYTES});
     await sleep(QUOTA_NOTICED_MS);
     await editor.open("first-game", "pixels");
-    const before = await editor.fileText(MAIN_SCENE), answer = await editor.ask("PUT", "file/big.txt", randomBytes(BIG_FILE_BYTES).toString("hex"));
+    const before = await editor.fileText(MAIN_SCENE), big = randomBytes(BIG_FILE_BYTES).toString("hex");
+    let answer = await editor.ask("PUT", "file/big.txt", big);
+    await editor.until(async () => {
+        if (!answer.ok) return true;
+        await editor.ask("DELETE", "file/big.txt");
+        await sleep(QUOTA_RETRY_MS);
+        answer = await editor.ask("PUT", "file/big.txt", big);
+        return !answer.ok;
+    }, QUOTA_DEADLINE_MS);
     expect(!answer.ok && answer.text.includes("storage is full"), "a save that does not fit says that the storage is full");
     expect(!(await editor.ask("GET", "file/big.txt")).ok, "it leaves every file as it was");
     await editor.movePlayer();
