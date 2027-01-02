@@ -9,6 +9,10 @@ bars of the browser.
 2. Upload the folder `dist/web-prod/my-game` to a web host. The address has to start with `https://`. Without that a phone doesn't
    offer to install the game, and WebGPU stays off.
 
+To use several cores, the page needs the headers `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`. Hosts such as
+GitHub Pages can't send them. There the page reloads itself once on the first visit, before the game loads, and has them from then
+on. Where that can't work, for example inside a frame of another site, the game runs on one core.
+
 An iPhone draws with WebGPU from iOS 26 on. On an older one the engine uses its `pixels` backend, which is slower and simpler.
 
 A phone packs two or three pixels into the space of one. By default the engine draws one of its own for each such group, which keeps sizes the same on every screen but makes text soft. A game that sizes itself to the screen can use every pixel: set `"pixelScale": 1` for the `web` target in `jsengine.project.json`. A game with a `UiScreenFit` asset, or one that reads `DevicePixelRatio`, already does.

@@ -8,7 +8,7 @@ import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/proj
 import {fileVersionOf} from "../fileVersion";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {projectSlug} from "../projectLayout";
-import {slashed, webDistOf} from "../repoPaths";
+import {slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {bookProject, GUIDE_FILE, HOSTED_CODE_TEXT, HOSTED_MODEL_FILE, HOSTED_NOTE_FILE, HOSTED_PATH, PRIVATE_TEXT, UNLISTED_PATH} from "../testing/bookFixture";
 import {LinkedFolder} from "../testing/linkedFolder";
 import {ENGINE_KEEPING_PROGRAM_HOST, ProjectFixture} from "../testing/projectFixture";
@@ -20,6 +20,8 @@ const ON_DEMAND_IMPORT = /import\("(\.\/[^"]+)"\)/g;
 const STATIC_IMPORT = /(?:from|import)\s*"(\.{1,2}\/[^"]+\.js)"/g;
 const PRODUCTION = {prod: true};
 const DEVELOPMENT = {prod: false};
+const ISOLATION_SCRIPT = "coi-serviceworker.js";
+const ISOLATION_SCRIPT_SOURCES = ["firstVisitIsolation.js", ISOLATION_SCRIPT].map(file => join(SOURCE_ROOT, "hosts", "web", file));
 const LATER_TEXT = "words that are only read later";
 
 interface BuildKind {
@@ -110,6 +112,11 @@ for (const kind of [PRODUCTION, DEVELOPMENT]) {
             }
             const page = site.read("index.html") + site.read(`${projectSlug(site.folder)}.js`);
             expect(page.includes(CHUNKS_FOLDER)).toBe(false);
+        }, BUILD_TIMEOUT_MS);
+
+        test("the isolation script is the one for first visits, followed by the vendored one as it is", async () => {
+            const site = await builtSite();
+            expect(site.read(ISOLATION_SCRIPT)).toBe(ISOLATION_SCRIPT_SOURCES.map(file => readFileSync(file, "utf8")).join("\n"));
         }, BUILD_TIMEOUT_MS);
 
         test("a code file fetched on demand exports what starts the listed project", async () => {

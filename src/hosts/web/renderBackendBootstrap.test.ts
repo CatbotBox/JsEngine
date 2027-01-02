@@ -10,7 +10,7 @@ import {FakeDomTarget} from "./testing/fakeDomTarget";
 const TRANSFERABLE_CANVAS: OffscreenTransferCanvas = {transferControlToOffscreen: () => undefined};
 const OLD_CANVAS: OffscreenTransferCanvas = {};
 const SCRIPTS = {cells: "cells.js", pixels: "pixels.js", gpu: "gpu.js"};
-const REPLACED_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement", "AudioContext", "addEventListener", "removeEventListener"] as const;
+const REPLACED_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement", "AudioContext", "addEventListener", "removeEventListener", "jsengineIsolationSettled"] as const;
 
 function fail(): never {
     throw new Error("blocked");
@@ -80,7 +80,7 @@ describe("loadRenderBackendScript", () => {
         return Object.assign({tag, listeners}, {addEventListener: listeners.addEventListener.bind(listeners)});
     }
 
-    function bootstrapped(search: string, fileVersions?: FileVersions) {
+    function bootstrapped(search: string, fileVersions?: FileVersions, jsengineIsolationSettled?: Promise<void>) {
         const page = new EarlyStartPage(), loaded: string[] = [], appended: FakeElement[] = [], removed: string[] = [];
         const elements: Readonly<Record<string, object>> = {
             play: {remove: () => removed.push("play")},
@@ -105,6 +105,7 @@ describe("loadRenderBackendScript", () => {
             AudioContext: undefined,
             addEventListener: page.addEventListener.bind(page),
             removeEventListener: page.removeEventListener.bind(page),
+            jsengineIsolationSettled,
         };
         for (const name of REPLACED_GLOBALS) Object.defineProperty(globalThis, name, {value: globals[name], configurable: true, writable: true});
         loadRenderBackendScript(SCRIPTS);
@@ -141,6 +142,16 @@ describe("loadRenderBackendScript", () => {
             page.tapPlay();
             expect(takeEarlyClick(globalThis)).toBe(true);
         }
+    });
+
+    test("asks for no page bundle until the page knows whether it is going to reload", async () => {
+        let settle = (): void => undefined;
+        const {loaded} = bootstrapped("?backend=pixels", undefined, new Promise<void>(done => settle = done));
+        await settled();
+        expect(loaded).toEqual([]);
+        settle();
+        await settled();
+        expect(loaded).toEqual([SCRIPTS.pixels]);
     });
 
     test("loads a page without a play button, whose taps mean nothing", () => {
