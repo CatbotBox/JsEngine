@@ -6,7 +6,7 @@ const INTERPOLATED_MARK = {interpolate: true};
 const NO_REPLICATION_OPTIONS = {};
 
 describe("transform schemas", () => {
-    test("the engine replicates the ghost owner, the teleport count and the local transform only, every transform part interpolated", () => {
+    test("the engine replicates the ghost owner, the teleport count, the local transform and how items look only, every transform part interpolated", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         const marked: Record<string, unknown> = {};
@@ -19,6 +19,16 @@ describe("transform schemas", () => {
             "LocalPosition.xyz": INTERPOLATED_MARK,
             "LocalRotation.xyzw": INTERPOLATED_MARK,
             "LocalScale.xyz": INTERPOLATED_MARK,
+            "ShownItem.count": {},
+            "ShownItem.kindIndex": {},
+            "ShownWornItems.place0": {},
+            "ShownWornItems.place1": {},
+            "ShownWornItems.place2": {},
+            "ShownWornItems.place3": {},
+            "ShownWornItems.place4": {},
+            "ShownWornItems.place5": {},
+            "ShownWornItems.place6": {},
+            "ShownWornItems.place7": {},
         });
     });
 });
