@@ -7,6 +7,11 @@ export const LoadPlace = {
 
 export type LoadPlace = typeof LoadPlace[keyof typeof LoadPlace];
 
+export interface LineSpeed {
+    readonly bytesPerSecond: number;
+    readonly oneWayMs: number;
+}
+
 export interface LoadScenario {
     readonly game: LoadGameName;
     readonly players: number;
@@ -16,6 +21,8 @@ export interface LoadScenario {
     readonly snapshotBudgetBytes: number;
     readonly snapshotsPerSecond: number;
     readonly ticksPerSecond: number;
+    readonly tileChangesPerSecond?: number;
+    readonly line?: LineSpeed;
 }
 
 export const WALK_UNITS_PER_SECOND = 6;

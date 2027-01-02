@@ -15,7 +15,7 @@ import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/proj
 import {CliError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
-import {displayPath, hasProjectManifest, hostedProjectPathsOf, readProjectManifest} from "../project";
+import {displayPath, hostedProjectPathsOf, readProjectManifest} from "../project";
 import {
     PROJECT_WEB_PAGE_FILE,
     projectSlug,
@@ -33,7 +33,7 @@ import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
 import {fileVersionOf} from "../fileVersion";
-import {isWebProjectDataFile} from "./webDistFiles";
+import {projectDataFilesUnder} from "./projectDataFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
@@ -53,6 +53,7 @@ import {withHomeScreenHead} from "./homeScreenPage";
 import {writeInPageProjects} from "../inPage/inPageProjectsBuild";
 import {staticEditorFolderHeaders} from "../serve/editorFolderHeaders";
 import {configuredPublicAddresses} from "../serve/publicAddresses";
+import {textWithoutOnlineTilesOrNone} from "./onlineTileMaps";
 import {pageReferencesOf} from "./pageReferences";
 import {projectPageHtml, withAutostartHead} from "./projectPage";
 import {fileVersionsIn, pageWithFileVersions} from "./siteFileVersions";
@@ -130,7 +131,6 @@ const KB = 1024;
 const MB = 1024 * 1024;
 const DEV_MANIFEST_INDENT_SPACES = 1;
 
-const PROJECT_FOLDERS_LEFT_OUT: ReadonlySet<string> = new Set([".jsengine", "node_modules"]);
 const BACKEND_QUERY = "?backend=";
 
 const MIN_GZIP_SAVING_FRACTION = 0.1;
@@ -161,14 +161,6 @@ function transferBytes(file: AssetManifestFile): number {
 
 function upFrontFiles(manifest: ProjectAssetManifest): AssetManifestFile[] {
     return manifest.files.filter(file => file.statOnly !== true && file.lazy !== true);
-}
-
-function projectDataFilesUnder(directory: string): string[] {
-    return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) return PROJECT_FOLDERS_LEFT_OUT.has(entry.name) || hasProjectManifest(path) ? [] : projectDataFilesUnder(path);
-        return isWebProjectDataFile(entry.name) ? [path] : [];
-    });
 }
 
 function hostedAssetFile(projectPath: string, file: AssetManifestFile): AssetManifestFile {
@@ -465,7 +457,9 @@ class WebSiteBuild {
     private writeProjectDataFiles(project: SiteProject, folder: string): string[] {
         return projectDataFilesUnder(folder).map(source => {
             const target = this.projectFileTarget(project, relative(project.folder, source), source);
-            copyFileSync(source, target);
+            const text = textWithoutOnlineTilesOrNone(source, () => readFileSync(source, "utf8"));
+            if (text === undefined) copyFileSync(source, target);
+            else writeFileSync(target, text);
             return this.siteRelative(target);
         });
     }

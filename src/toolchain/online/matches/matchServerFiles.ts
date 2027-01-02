@@ -2,6 +2,7 @@ import {createHash} from "crypto";
 import {existsSync, readdirSync, readFileSync, statSync} from "fs";
 import {join} from "path";
 import type {GameServerFiles} from "../../../editor/desktop";
+import {serverOnlyFolderOf} from "../../../hosts/server";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {projectAssetManifestPath} from "../../../hosts/web/projectAssetManifest";
 import {gameOfServerScript, gameServerScriptIn, matchServersOf} from "../../build/gameServerScripts";
@@ -41,6 +42,11 @@ function dataFilesOf(folder: string): VersionedFile[] {
     return names.flatMap(name => versionedFile(name, join(folder, name)) ?? []);
 }
 
+function serverOnlyFilesOf(script: string): VersionedFile[] {
+    const folder = serverOnlyFolderOf(script);
+    return existsSync(folder) ? dataFilesOf(folder) : [];
+}
+
 function versionOf(files: readonly VersionedFile[]): string {
     const hash = createHash(HASH_ALGORITHM);
     for (const {name, path} of files) {
@@ -71,7 +77,7 @@ export class MatchServers {
             return undefined;
         }
         const dataDirectory = this.dataDirectoryOf(game);
-        return {script: script.path, dataDirectory, version: this.versionOf(game, [script, ...dataFilesOf(dataDirectory)])};
+        return {script: script.path, dataDirectory, version: this.versionOf(game, [script, ...dataFilesOf(dataDirectory), ...serverOnlyFilesOf(script.path)])};
     }
 
     private isBuilt(game: string): boolean {

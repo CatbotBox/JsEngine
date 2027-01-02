@@ -18,7 +18,7 @@ function tileNumberType(): StructFieldType {
 
 function tileKindFields(): readonly FieldSchema[] {
     return structFields<TileKind>().string("letter").string("name").integer("cell", NON_NEGATIVE).integer("frames", AT_LEAST_ONE).number("frameMs", AT_LEAST_ONE)
-        .boolean("edges").boolean("solid").integer("walkCost", WALK_COST).list("numbers", tileNumberType()).build();
+        .boolean("edges").boolean("solid").integer("walkCost", WALK_COST).string("clearsTo").list("numbers", tileNumberType()).build();
 }
 
 export const TILE_SET_SCHEMA_ENTRY: SchemaEntry = {

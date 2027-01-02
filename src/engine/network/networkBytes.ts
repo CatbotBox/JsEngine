@@ -104,6 +104,16 @@ export class NetworkByteWriter {
         for (let i = start; i < end; i++) this.buffer[this.offset++] = source.buffer[i];
     }
 
+    public append(bytes: Uint8Array): void {
+        this.reserve(bytes.length);
+        this.buffer.set(bytes, this.offset);
+        this.offset += bytes.length;
+    }
+
+    public cutTo(length: number): void {
+        this.offset = length;
+    }
+
     public string(text: string): void {
         const utf8 = this.encoder.encode(text);
         this.varuint(utf8.length);

@@ -12,11 +12,14 @@ import type {LoadScenario} from "./networkLoad/loadScenario";
 const EXIT_USAGE = 2;
 const LIST_SEPARATOR = ",";
 const LINE_END = "\n";
+const BYTES_PER_KBIT = 125;
 const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
   --game=plain            or underworks, which plays with the radius, budget, snapshots and ticks of its project
   --join=<url>            bots walk on a server that runs already, for --seconds; nothing is measured
   --players=10,50,100     how many bots play, one run for each number
   --places=spread,together
+  --tile-changes=0        how many tiles change each second near the players, in a game with an online tile map
+  --line-kbit=0           how fast each bot's line brings data, 0 for no limit, with --line-ms one way
   --radius=24             the relevancy radius in units, 0 for none
   --budget=0              the most bytes of a snapshot, 0 for no limit
   --things=0              resting things beside the players
@@ -30,6 +33,9 @@ const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
   --results=<file>        appends each result as a line of JSON`;
 
 const OPTIONS = {
+    "tile-changes": {type: "string", default: "0"},
+    "line-kbit": {type: "string", default: "0"},
+    "line-ms": {type: "string", default: "0"},
     game: {type: "string", default: LoadGameName.Plain},
     join: {type: "string"},
     players: {type: "string", default: "10,50,100"},
@@ -77,6 +83,8 @@ async function main(): Promise<void> {
         snapshotBudgetBytes: number("budget"),
         snapshotsPerSecond: number("snapshots"),
         ticksPerSecond: number("ticks"),
+        tileChangesPerSecond: number("tile-changes"),
+        line: number("line-kbit") === 0 ? undefined : {bytesPerSecond: number("line-kbit") * BYTES_PER_KBIT, oneWayMs: number("line-ms")},
     });
     const options: LoadRunOptions = {
         botProcesses: number("bot-processes"),

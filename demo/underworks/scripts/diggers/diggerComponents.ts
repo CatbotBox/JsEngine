@@ -28,11 +28,21 @@ export class Digger extends Component {
     public suit: Int = FIRST;
 }
 
+export class GroundTool extends Component {
+    public static readonly schema = componentSchema(GroundTool, "GroundTool")
+        .enum("facing", DiggerFacing).replicated()
+        .integer("readyTick").replicated()
+        .category(UNDERWORKS_CATEGORY)
+        .build();
+
+    public facing: DiggerFacing = DiggerFacing.Down;
+    public readyTick: Int = FIRST;
+}
+
 export class DiggerPose extends Component {
     public static readonly schema = componentSchema(DiggerPose, "DiggerPose").category(UNDERWORKS_CATEGORY).build();
 
     public shownSuit = NOT_SHOWN;
-    public facing: DiggerFacing = DiggerFacing.Down;
     public lastX = Number.NaN;
     public lastY = Number.NaN;
     public stillMs = Number.POSITIVE_INFINITY;

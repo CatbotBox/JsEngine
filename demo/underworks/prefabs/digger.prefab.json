@@ -39,7 +39,8 @@
         },
         "ActionInput": {},
         "Digger": {},
-        "DiggerPose": {}
+        "DiggerPose": {},
+        "GroundTool": {}
       }
     },
     {

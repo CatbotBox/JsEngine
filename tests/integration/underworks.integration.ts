@@ -8,6 +8,7 @@ import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNe
 import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {TileMap} from "../../src/engine/tileMaps";
+import {refusedTilesIn} from "../../src/engine/tileMaps/online";
 import {LocalPosition} from "../../src/engine/translation";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
@@ -34,6 +35,9 @@ const SEEN_WITHIN_UNITS = 1 / 32;
 const FAR_AWAY_UNITS = 400;
 const WALKED_AT_LEAST_UNITS = 10;
 const TILE_UNITS = 4;
+const HALF = 0.5;
+const SOFT_ROCK = "softRock";
+const DUG_FLOOR = "pebbleFloor";
 const BLOCK_TILES = 3;
 const NEXT_TILES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const OPEN_TILES_AT_LEAST = 20_000;
@@ -130,6 +134,67 @@ function checkCave(world: World): void {
     expect(open.length - reached.size > 0 && open.length - reached.size <= CLOSED_TILES_AT_MOST, `all but the ${open.length - reached.size} tiles behind the gate can be reached on foot`);
 }
 
+function caveIn(world: World): TileMap {
+    const maps = new EntityQuery(world, [TileMap]), map = maps.tryGetSingleton({map: TileMap})!.map as TileMap;
+    maps.dispose();
+    return map;
+}
+
+function placeDigger(world: World, owner: number, xUnits: number, yUnits: number): void {
+    const query = new EntityQuery(world, [Digger, GhostOwner, LocalPosition]);
+    query.stream({read: {owner: GhostOwner}, write: {position: LocalPosition}}).forEach(({owner: {connectionId}, position}) => {
+        if (connectionId !== owner) return;
+        position.x = xUnits;
+        position.y = yUnits;
+    });
+    query.dispose();
+}
+
+function softRocksRightOfOpenGround(map: TileMap): (readonly [column: number, row: number])[] {
+    const {columns, rows} = map.extent, isOpen = (column: number, row: number): boolean => map.tileIn(column, row)?.solid === false, found: (readonly [number, number])[] = [];
+    for (let row = BLOCK_TILES; row < rows - BLOCK_TILES; row++) for (let column = BLOCK_TILES; column < columns - BLOCK_TILES; column++) {
+        if (map.tileIn(column, row)?.name === SOFT_ROCK && isOpen(column - 1, row) && isOpen(column - 2, row) && isOpen(column - 1, row - 1) && isOpen(column - 1, row + 1)) found.push([column, row]);
+    }
+    return found;
+}
+
+async function checkDigging(server: World, digger: Player, watcher: Player): Promise<void> {
+    const truth = caveIn(server), own = caveIn(digger.world), seen = caveIn(watcher.world), [first, second] = softRocksRightOfOpenGround(truth), {connectionId} = digger.client;
+    const standBeside = async ([column, row]: readonly [number, number]): Promise<void> => {
+        for (const {client} of [digger, watcher]) placeDigger(server, client.connectionId, (column - HALF) * TILE_UNITS, (row + HALF) * TILE_UNITS);
+        await run(SETTLE_TICKS);
+        digger.keys.hold([Key.D]);
+        await run(TICKS_PER_SECOND);
+        digger.keys.hold([]);
+        await run(SETTLE_TICKS);
+    };
+    const nameIn = (map: TileMap, [column, row]: readonly [number, number]): string | undefined => map.tileIn(column, row)?.name;
+    await standBeside(first);
+    const missesBefore = digger.world.resources.get(NetworkStats).mispredictionCount;
+    expect(own.pieceCount > 0 && own.pieceCount < truth.pieceCount / 4, `a client has ${own.pieceCount} of the cave's ${truth.pieceCount} pieces`);
+    digger.keys.hold([Key.Space]);
+    await run(2);
+    expect(nameIn(own, first) === DUG_FLOOR && nameIn(truth, first) === SOFT_ROCK, "a rock is gone at once for the player who digs, before the server knows");
+    digger.keys.hold([]);
+    await run(SETTLE_TICKS);
+    expect([truth, own, seen].every(map => nameIn(map, first) === DUG_FLOOR), "then it is gone on the server and for the others");
+    expect(digger.world.resources.get(NetworkStats).mispredictionCount === missesBefore, "digging needed no correction");
+
+    await standBeside(second);
+    server.resources.get(UnderworksConfig).clearing.reachUnits = 0;
+    let refusedTiles = 0, wasShown = false;
+    digger.keys.hold([Key.Space]);
+    await run(2);
+    digger.keys.hold([]);
+    wasShown = nameIn(own, second) === DUG_FLOOR;
+    for (let tick = 0; tick < SETTLE_TICKS; tick++) {
+        await run(1);
+        refusedTiles += refusedTilesIn(digger.world).length;
+    }
+    expect(wasShown && nameIn(own, second) === SOFT_ROCK && nameIn(truth, second) === SOFT_ROCK && refusedTiles === 1, `a rock the server won't let go comes back, and the game is told once (${refusedTiles})`);
+    expect(diggerOf(digger.world, connectionId)!.x === diggerOf(server, connectionId)!.x, "the digger still stands where the server has it");
+}
+
 function noteIn(world: World): boolean {
     const query = new EntityQuery(world, [JoiningNote]), isShown = query.enabledEntityCount() > 0;
     query.dispose();
@@ -147,27 +212,27 @@ async function main(): Promise<void> {
     expect(players.every(({world}) => diggersIn(world).map(({name}) => name).join() === views.map(({name}) => name).join()), "every player sees everybody, with the same names");
     expect(players.every(({world}) => !noteIn(world)), "the joining note is gone once a player has joined");
 
-    const walker = first.client.connectionId, before = diggerOf(server.world, walker)!;
+    const walker = first.client.connectionId;
     let walked = 0;
     for (const keys of [[Key.D], [Key.D, Key.S], [Key.A, Key.S], [Key.W]]) {
+        const before = diggerOf(server.world, walker)!;
         first.keys.hold(keys);
         await run(WALK_TICKS);
-        const {x, y} = diggerOf(first.world, walker)!;
-        walked = Math.max(walked, Math.hypot(x - before.x, y - before.y));
+        const {x, y} = diggerOf(server.world, walker)!;
+        walked += Math.hypot(x - before.x, y - before.y);
     }
     first.keys.hold([]);
     await run(SETTLE_TICKS);
     const after = diggerOf(server.world, walker)!, own = diggerOf(first.world, walker)!, seen = diggerOf(second.world, walker)!;
-    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked up to ${walked.toFixed(1)} units away from where it began`);
+    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked ${walked.toFixed(1)} units`);
     expect(own.x === after.x && own.y === after.y, "its own screen and the server agree on the very spot");
     expect(Math.hypot(seen.x - after.x, seen.y - after.y) <= SEEN_WITHIN_UNITS, "another player sees it there");
     expect(first.world.resources.get(NetworkStats).mispredictionCount === 0, `walking along walls needed no correction (${first.world.resources.get(NetworkStats).mispredictionCount})`);
 
-    const query = new EntityQuery(server.world, [Digger, GhostOwner, LocalPosition]);
-    query.stream({read: {owner: GhostOwner}, write: {position: LocalPosition}}).forEach(({owner, position}) => {
-        if (owner.connectionId === third.client.connectionId) position.x += FAR_AWAY_UNITS;
-    });
-    query.dispose();
+    await checkDigging(server.world, first, second);
+
+    const {x, y} = diggerOf(server.world, third.client.connectionId)!;
+    placeDigger(server.world, third.client.connectionId, x + FAR_AWAY_UNITS, y);
     await run(SETTLE_TICKS);
     expect(diggersIn(first.world).length === PLAYERS - 1 && diggersIn(third.world).length === 1, "a player far away is neither seen nor sees the others");
 

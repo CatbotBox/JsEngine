@@ -12,6 +12,7 @@ import {GzipPartFiles} from "./gzipPartFiles";
 import {HostedServerReach, isHostedGameServerRequest} from "./hostedGameServerMessages";
 import type {HostedGameServerReport, HostedGameServerRequest, HostedGameServerSignOfLife, HostedGameServerStartRequest, HostedGameServerTeamScore, LastingWorldHealth} from "./hostedGameServerMessages";
 import {hostedGameServerParentOf} from "./hostedGameServerParent";
+import {serverOnlyFolderOf, ServerOnlyFiles} from "./serverOnlyFiles";
 import type {HostedGameServerParent, StartedProcess} from "./hostedGameServerParent";
 import {keepWorldInFolder, saveAndStop, startWithSavedWorld} from "./savedGameServer";
 import {ServerLoad} from "./serverLoad";
@@ -32,9 +33,11 @@ interface RunningWorld {
 }
 
 const STOPPED_EXIT_CODE = 0;
+const SCRIPT_ARGUMENT = 1;
 const CRASHED_EXIT_CODE = 1;
 const LOOPBACK_HOSTNAME = "127.0.0.1";
 const INTERRUPT_SIGNAL = "SIGINT";
+const NO_PAGES: readonly string[] = [];
 const NO_ADDRESSES: readonly string[] = [];
 
 function leaveInterruptToParent(): void {
@@ -68,11 +71,13 @@ class HostedGameServer {
 
     private async listen({port, directory, reach, savedWorldFolderOrNone: savedWorldFolder}: HostedGameServerStartRequest): Promise<void> {
         const isLoopbackOnly = reach === HostedServerReach.ThisComputer, isLasting = savedWorldFolder !== undefined;
-        const world = isLasting ? this.measuredWorld() : new App({platform: this.platform}).createWorld();
+        const script = process.argv[SCRIPT_ARGUMENT];
+        const files = script === undefined ? this.platform.files : new ServerOnlyFiles(this.platform.files, directory, serverOnlyFolderOf(script)), platform = {...this.platform, files};
+        const world = isLasting ? this.measuredWorld(platform) : new App({platform}).createWorld();
         keepWorldInFolder(world, savedWorldFolder);
         if (isLasting) process.on(INTERRUPT_SIGNAL, leaveInterruptToParent);
         try {
-            const server = await startGameServer(world, port, started => isLasting ? startWithSavedWorld(started, each => this.start(each, directory)) : this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined);
+            const server = await startGameServer(world, port, started => isLasting ? startWithSavedWorld(started, each => this.start(each, directory)) : this.start(started, directory), isLoopbackOnly ? LOOPBACK_HOSTNAME : undefined, isLasting ? NO_PAGES : undefined);
             this.running = {world, server};
         } catch (error) {
             this.parent.report({kind: "failed", reason: errorText(error)});
@@ -84,10 +89,10 @@ class HostedGameServer {
         this.parent.report({kind: "listening", port: this.running.server.port, lanAddresses: isLoopbackOnly ? NO_ADDRESSES : this.options.lanAddresses()});
     }
 
-    private measuredWorld(): World {
-        const {now, frameScheduler} = this.platform;
+    private measuredWorld(platform: Platform): World {
+        const {now, frameScheduler} = platform;
         const load = this.load = new ServerLoad({now, tickCount: () => world.time.tickCount, wantedTicksPerSecond: () => MS_PER_SECOND / world.loopTiming.tickDeltaMs});
-        const world: World = new App({platform: {...this.platform, frameScheduler: load.measured(frameScheduler ?? timerFrameScheduler(now))}}).createWorld();
+        const world: World = new App({platform: {...platform, frameScheduler: load.measured(frameScheduler ?? timerFrameScheduler(now))}}).createWorld();
         return world;
     }
 
