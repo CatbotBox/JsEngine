@@ -30,7 +30,10 @@
     },
     "terminal": {},
     "server": {
-      "port": 7795
+      "port": 7795,
+      "lastingWorld": {
+        "maxPlayers": 200
+      }
     }
   }
 }

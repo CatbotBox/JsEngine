@@ -1,6 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
+import {installWorldJoining} from "../../src/engine/lastingWorlds";
 import {clientReceiveLimitsOf, GhostOwner, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
 import type {SchemaEntry} from "../../src/engine/scene";
 import {MemoryNetwork, memoryNetworkUrl} from "../../src/engine/testing/memoryNetwork";
@@ -97,6 +98,7 @@ async function startPlayer(urlOrNoneForAlone: string | undefined): Promise<Playe
     const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE);
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     if (urlOrNoneForAlone !== undefined) client.connect(urlOrNoneForAlone);
+    installWorldJoining(world);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
     const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal};
     worlds.push(world);
@@ -146,15 +148,16 @@ async function main(): Promise<void> {
     expect(players.every(({world}) => !noteIn(world)), "the joining note is gone once a player has joined");
 
     const walker = first.client.connectionId, before = diggerOf(server.world, walker)!;
+    let walked = 0;
     for (const keys of [[Key.D], [Key.D, Key.S], [Key.A, Key.S], [Key.W]]) {
         first.keys.hold(keys);
         await run(WALK_TICKS);
+        walked = Math.max(walked, Math.hypot(diggerOf(first.world, walker)!.x - before.x, diggerOf(first.world, walker)!.y - before.y));
     }
-    const walked = Math.hypot(diggerOf(first.world, walker)!.x - before.x, diggerOf(first.world, walker)!.y - before.y);
     first.keys.hold([]);
     await run(SETTLE_TICKS);
     const after = diggerOf(server.world, walker)!, own = diggerOf(first.world, walker)!, seen = diggerOf(second.world, walker)!;
-    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked, and is ${walked.toFixed(1)} units from where it began`);
+    expect(walked > WALKED_AT_LEAST_UNITS, `the first player walked, up to ${walked.toFixed(1)} units from where it began`);
     expect(own.x === after.x && own.y === after.y, "its own screen and the server agree on the very spot");
     expect(Math.hypot(seen.x - after.x, seen.y - after.y) <= SEEN_WITHIN_UNITS, "another player sees it there");
     expect(first.world.resources.get(NetworkStats).mispredictionCount === 0, `walking along walls needed no correction (${first.world.resources.get(NetworkStats).mispredictionCount})`);

@@ -28,9 +28,9 @@
     "JoiningConfig": {
       "connecting": "string",
       "lost": "string",
-      "refused": "string",
+      "full": "string",
       "outdated": "string",
-      "retryMs": "number"
+      "restarting": "string"
     }
   },
   "schema": {
@@ -176,9 +176,9 @@
     "joining": {
       "connecting": "Joining the others...",
       "lost": "Connection lost. Trying again...",
-      "refused": "Nobody answers there. Trying again...",
-      "outdated": "This page is older than the game. Please reload it.",
-      "retryMs": 3000
+      "full": "The cave is full. Trying again...",
+      "outdated": "The game was updated. If this page doesn't reload, please do it yourself.",
+      "restarting": "The game gets an update in {seconds} s. You come back to the same place."
     }
   }
 }
