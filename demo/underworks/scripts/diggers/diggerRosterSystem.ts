@@ -55,7 +55,8 @@ export class DiggerRosterSystem extends System {
             if (wanted.delete(owner.connectionId)) this._names.push({firstName: digger.firstName, secondName: digger.secondName});
             else this._buffer.destroyEntity(entity);
         });
-        if (wanted.size === 0 || !this.world.resources.getOrCreate(CaveTiles).find(this.world)) return;
+        const tiles = this.world.resources.getOrCreate(CaveTiles);
+        if (wanted.size === 0 || !tiles.find(this.world) || tiles.isEmpty) return;
         for (const ownerId of wanted) {
             const digger = this.spawnFor(ownerId), connection = server?.connectionWithId(ownerId);
             if (digger !== undefined && connection !== undefined) this._buffer.addComponent(connection.entity, new NetworkViewpoint(digger));

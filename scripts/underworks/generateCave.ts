@@ -10,6 +10,8 @@ const SCENE_FILE = join(REPO_ROOT, "demo", "underworks", "scenes", "cave.scene.j
 const CAVE_SEED = 1;
 const TILE_UNITS = 4;
 const HALF = 0.5;
+const SEEN_TILES = 24;
+const TILE_BYTES_PER_SNAPSHOT = 2000;
 const GROUND_DEPTH = 3;
 const MACHINE_DEPTH = 2;
 const CAMERA_DEPTH = 0;
@@ -45,7 +47,7 @@ function pictured(name: string, picture: string, place: Place): SceneEntity {
 const {grid, landmarks} = caveFromSeed(CAVE_SEED), arrival = middleOf(SPAWN_AREA);
 const entities: readonly SceneEntity[] = [
     placed("camera", arrival, CAMERA_DEPTH, {InterpolatedTransform: {}, RenderBounds: {}, Camera: {nearPlaneDistance: 0.1, farPlaneDistance: 100}}),
-    placed("cave", {x: 0, y: 0}, GROUND_DEPTH, {TileMap: {tileSet: {path: "assets/caveTiles.asset.json"}, areas: [{column: 0, row: 0, rows: grid.rowTexts()}]}, CaveGround: {}}),
+    placed("cave", {x: 0, y: 0}, GROUND_DEPTH, {TileMap: {tileSet: {path: "assets/caveTiles.asset.json"}, areas: [{column: 0, row: 0, rows: grid.rowTexts()}]}, CaveGround: {}, NetworkTileMap: {mapId: 0, radiusUnits: SEEN_TILES * TILE_UNITS, bytesPerSnapshot: TILE_BYTES_PER_SNAPSHOT}}),
     placed("arrivals", arrival, MACHINE_DEPTH, {ArrivalArea: {halfWidthUnits: SPAWN_AREA.columns * HALF * TILE_UNITS, halfHeightUnits: SPAWN_AREA.rows * HALF * TILE_UNITS}}),
     pictured("gate", "gate", middleOf(GATE)),
     ...CRANKS.map((crank, index) => {

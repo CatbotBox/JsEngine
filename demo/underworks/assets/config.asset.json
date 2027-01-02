@@ -31,6 +31,12 @@
       "refused": "string",
       "outdated": "string",
       "retryMs": "number"
+    },
+    "DigConfig": {
+      "reachUnits": "number",
+      "cooldownMs": "number",
+      "leaves": "string",
+      "refusedPrefab": "asset<prefab>?"
     }
   },
   "schema": {
@@ -41,7 +47,8 @@
     ],
     "names": "NamesConfig",
     "camera": "FollowConfig",
-    "joining": "JoiningConfig"
+    "joining": "JoiningConfig",
+    "dig": "DigConfig"
   },
   "fields": {
     "diggerPrefab": {
@@ -179,6 +186,14 @@
       "refused": "Nobody answers there. Trying again...",
       "outdated": "This page is older than the game. Please reload it.",
       "retryMs": 3000
+    },
+    "dig": {
+      "reachUnits": 3,
+      "cooldownMs": 350,
+      "leaves": "pebbleFloor",
+      "refusedPrefab": {
+        "path": "prefabs/refusedRock.prefab.json"
+      }
     }
   }
 }

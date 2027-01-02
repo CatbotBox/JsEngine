@@ -9,7 +9,12 @@
     "rightStick": false,
     "leftStickLabel": "WALK",
     "rightStickLabel": "",
-    "buttons": [],
+    "buttons": [
+      {
+        "button": "South",
+        "label": "DIG"
+      }
+    ],
     "opacity": 0.9,
     "gyroMode": "Off",
     "gyroFullTiltDegrees": 25,

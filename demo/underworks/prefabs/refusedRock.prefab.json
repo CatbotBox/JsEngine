@@ -1,0 +1,38 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "refusedRock",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/refusedRock.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "TweenSpriteOpacity": {
+          "from": 1,
+          "to": 0,
+          "durationMs": 220
+        },
+        "Lifetime": {
+          "durationMs": 220,
+          "remainingMs": 220
+        }
+      }
+    }
+  ]
+}

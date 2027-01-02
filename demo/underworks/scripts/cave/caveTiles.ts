@@ -1,7 +1,11 @@
 import {EntityQuery, Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {TileMap, TileSlide} from "@jsengine/engine/tileMaps";
+import {pieceAlong, TileMap, TileSlide} from "@jsengine/engine/tileMaps";
+import type {TileKnowledge} from "@jsengine/engine/tileMaps";
+import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
 import {CaveGround} from "./caveComponents";
+
+const DIGGABLE = "diggable";
 
 export class CaveTiles extends Resource {
     public readonly slide = new TileSlide();
@@ -14,8 +18,25 @@ export class CaveTiles extends Resource {
         return this._ground !== undefined;
     }
 
-    public walk(x: number, y: number, alongX: number, alongY: number, radiusUnits: number): TileSlide {
-        return this.slide.move(this.ground(), x, y, alongX, alongY, radiusUnits);
+    public get isEmpty(): boolean {
+        return this.ground().pieceCount === 0;
+    }
+
+    public knownTo(world: World, connectionId: number): TileKnowledge | undefined {
+        return tilesKnownTo(world, this.ground(), connectionId);
+    }
+
+    public walk(x: number, y: number, alongX: number, alongY: number, radiusUnits: number, knowledgeOrNoneForAll: TileKnowledge | undefined): TileSlide {
+        return this.slide.move(this.ground(), x, y, alongX, alongY, radiusUnits, knowledgeOrNoneForAll);
+    }
+
+    public dig(world: World, x: number, y: number, leaves: string, knowledgeOrNoneForAll: TileKnowledge | undefined): boolean {
+        const ground = this.ground(), {tileSet} = ground;
+        if (tileSet === undefined) return false;
+        const column = Math.floor((x - ground.leftUnits) / tileSet.tileWidthUnits), row = Math.floor((y - ground.topUnits) / tileSet.tileHeightUnits);
+        if (knowledgeOrNoneForAll?.isKnown(pieceAlong(column), pieceAlong(row)) === false || ground.tileIn(column, row)?.numberOf(DIGGABLE) === undefined) return false;
+        putTile(world, ground, column, row, leaves);
+        return true;
     }
 
     public hasRoomAt(x: number, y: number, radiusUnits: number): boolean {

@@ -85,6 +85,20 @@
         "taps": false
       },
       {
+        "name": "dig",
+        "keys": [
+          "Space",
+          "E"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "quit",
         "keys": [],
         "chords": [

@@ -6,18 +6,19 @@ import type {Layer, Picture} from "../../shopkeeper/art/canvas";
 import {flatRgb} from "../../shopkeeper/art/ink";
 import {
     FLOOR, FLOOR_DARK, FLOOR_LIGHT, FLOOR_STONE, PLATE, PLATE_LIGHT, PLATE_RIVET, PLATE_SEAM, ROCK_DENT, ROCK_FACE, ROCK_FACE_LIGHT, ROCK_RIM, ROCK_SPECK, ROCK_TOP,
-    TILE_PX, WALL_DENT, WALL_FACE, WALL_FACE_LIGHT, WALL_RIM, WALL_SPECK, WALL_TOP,
+    SOFT_DENT, SOFT_FACE, SOFT_FACE_LIGHT, SOFT_RIM, SOFT_SPECK, SOFT_TOP, TILE_PX, WALL_DENT, WALL_FACE, WALL_FACE_LIGHT, WALL_RIM, WALL_SPECK, WALL_TOP,
 } from "./palette";
 
 const SHEET_COLUMNS = 8;
 const EDGE_PICTURES = 16;
-const SHEET_ROWS = 5;
+const SHEET_ROWS = 7;
 const ABOVE = 1, RIGHT = 2, BELOW = 4, LEFT = 8;
 const RIM_PX = 2;
 const FACE_PX = 9;
 const CORNER_PX = 6;
 const TEXTURE_SEED = 11;
 const SPECKS = 9;
+const SOFT_SPECKS = 40;
 const PATCH_SPECKS = 26;
 const STONES = 4;
 const LARGEST_SPECK_PX = 4;
@@ -37,6 +38,7 @@ interface WallLook {
 type DrawTile = (put: (x: number, y: number, color: HexColorText) => void) => void;
 
 const ROCK: WallLook = {top: ROCK_TOP, speck: ROCK_SPECK, dent: ROCK_DENT, rim: ROCK_RIM, face: ROCK_FACE, faceLight: ROCK_FACE_LIGHT};
+const SOFT_ROCK: WallLook = {top: SOFT_TOP, speck: SOFT_SPECK, dent: SOFT_DENT, rim: SOFT_RIM, face: SOFT_FACE, faceLight: SOFT_FACE_LIGHT};
 const MACHINE_WALL: WallLook = {top: WALL_TOP, speck: WALL_SPECK, dent: WALL_DENT, rim: WALL_RIM, face: WALL_FACE, faceLight: WALL_FACE_LIGHT};
 
 function specks(random: Random, count: number, put: (x: number, y: number, isLight: boolean) => void): void {
@@ -53,10 +55,10 @@ function isCutCorner(x: number, y: number, edges: number): boolean {
     return isCut(fromLeft, LEFT, fromTop, ABOVE) || isCut(fromRight, RIGHT, fromTop, ABOVE) || isCut(fromLeft, LEFT, fromBottom, BELOW) || isCut(fromRight, RIGHT, fromBottom, BELOW);
 }
 
-function wallTile({top, speck, dent, rim, face, faceLight}: WallLook, edges: number): DrawTile {
+function wallTile({top, speck, dent, rim, face, faceLight}: WallLook, edges: number, speckCount: number = SPECKS): DrawTile {
     return put => {
         for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) put(x, y, top);
-        specks(new Random(TEXTURE_SEED), SPECKS, (x, y, isLight) => put(x, y, isLight ? speck : dent));
+        specks(new Random(TEXTURE_SEED), speckCount, (x, y, isLight) => put(x, y, isLight ? speck : dent));
         for (let y = 0; y < TILE_PX; y++) for (let x = 0; x < TILE_PX; x++) {
             const isFace = (edges & BELOW) === 0 && y >= TILE_PX - FACE_PX, isFaceEdge = (edges & BELOW) === 0 && y < TILE_PX - FACE_PX && y >= TILE_PX - FACE_PX - RIM_PX;
             const isRim = (edges & ABOVE) === 0 && y < RIM_PX || (edges & LEFT) === 0 && x < RIM_PX || (edges & RIGHT) === 0 && x >= TILE_PX - RIM_PX;
@@ -97,7 +99,12 @@ const TILES: readonly DrawTile[] = [
     floorTile(3, SPECKS, STONES),
     plateTile(false),
     plateTile(true),
+    ...Array.from({length: EDGE_PICTURES}, (_, edges) => wallTile(SOFT_ROCK, edges, SOFT_SPECKS)),
 ];
+
+export function refusedRock(): Picture {
+    return new Canvas(TILE_PX, TILE_PX).detail((layer: Layer) => floorTile(3, SPECKS, STONES)((x, y, color) => layer.put(x, y, flatRgb(Color.hex(color)))));
+}
 
 export function tileSheet(): Picture {
     return new Canvas(SHEET_COLUMNS * TILE_PX, SHEET_ROWS * TILE_PX).detail((layer: Layer) => TILES.forEach((draw, index) => {
