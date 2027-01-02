@@ -7,6 +7,7 @@ import {NO_FILE_VERSIONS, OUTDATED_FILE_STATUS, OUTDATED_PAGE_TEXT, versionedUrl
 import type {FileVersions} from "./fileVersions";
 
 const HTTP_NOT_FOUND = 404;
+const NO_PACKS: readonly PreloadPack[] = [];
 const REVALIDATED: FetchFileOptions = {cache: "no-cache"};
 
 export interface PreloadEntry {
@@ -20,6 +21,10 @@ export interface PreloadEntry {
 
 export interface ListedPreloadEntry extends PreloadEntry {
     readonly size: number;
+}
+
+export interface PreloadPack extends ListedPreloadEntry {
+    readonly files: readonly {readonly path: string, readonly size: number, readonly offset: number}[];
 }
 
 export interface PreloadProgress {
@@ -50,6 +55,7 @@ interface LazyLoad {
 
 export class PreloadedFileSource implements FileSource {
     private readonly entries = new Map<string, PreloadedFile>();
+    private readonly packOf = new Map<string, PreloadPack>();
     private readonly lazyLoads = new Map<string, LazyLoad>();
     private readonly versions = new Map<string, string>();
     private listsEveryFile = false;
@@ -99,7 +105,7 @@ export class PreloadedFileSource implements FileSource {
         }));
     }
 
-    public async preloadListed(entries: readonly ListedPreloadEntry[], firstPaths: readonly string[], onProgress?: (progress: PreloadProgress) => void): Promise<void> {
+    public async preloadListed(entries: readonly ListedPreloadEntry[], firstPaths: readonly string[], onProgress?: (progress: PreloadProgress) => void, packs: readonly PreloadPack[] = NO_PACKS): Promise<void> {
         let statOnlyFiles = 0;
         for (const entry of entries) {
             if (entry.statOnly === true) {
@@ -109,7 +115,9 @@ export class PreloadedFileSource implements FileSource {
                 this.registerLazy(entry);
             }
         }
-        const upFront = entries.filter(entry => entry.statOnly !== true && entry.lazy !== true).map(entry => normalizePath(entry.path)).filter(path => this.isPending(path));
+        for (const pack of packs) this.registerPack(pack);
+        const needed = [...entries.filter(entry => entry.statOnly !== true && entry.lazy !== true), ...packs.filter(pack => pack.lazy !== true).flatMap(pack => pack.files)].map(entry => normalizePath(entry.path));
+        const upFront = this.onePathPerLoad([...new Set(needed)].filter(path => this.isPending(path)));
         const first = new Set(firstPaths.map(normalizePath));
         const groups = [upFront.filter(path => first.has(path)), upFront.filter(path => !first.has(path))];
         const totalFiles = statOnlyFiles + upFront.length;
@@ -142,7 +150,7 @@ export class PreloadedFileSource implements FileSource {
     }
 
     public async ensureLoaded(paths: readonly string[], onProgress?: (progress: PreloadProgress) => void): Promise<void> {
-        const pending = [...new Set(paths.map(normalizePath))].filter(path => this.isPending(path));
+        const pending = this.onePathPerLoad([...new Set(paths.map(normalizePath))].filter(path => this.isPending(path)));
         if (pending.length === 0) return;
         const loads = pending.map(path => this.lazyLoadOf(path));
         const totalBytes = loads.reduce((sum, load) => sum + load.totalBytes, 0);
@@ -225,7 +233,27 @@ export class PreloadedFileSource implements FileSource {
 
     private pendingBytesOf(path: string): number {
         const pending = this.entries.get(path)?.pending;
-        return pending === undefined ? 0 : transferBytesOf(pending);
+        return pending === undefined ? 0 : transferBytesOf(this.packOf.get(path) ?? pending);
+    }
+
+    private registerPack(pack: PreloadPack): void {
+        for (const {path: listed, size} of pack.files) {
+            const path = normalizePath(listed), known = this.entries.get(path);
+            if (known?.bytes !== undefined) continue;
+            this.packOf.set(path, pack);
+            if (known === undefined) this.registerLazy({path, size});
+        }
+    }
+
+    private onePathPerLoad(paths: readonly string[]): string[] {
+        const seen = new Set<PreloadPack>();
+        return paths.filter(path => {
+            const pack = this.packOf.get(path);
+            if (pack === undefined) return true;
+            if (seen.has(pack)) return false;
+            seen.add(pack);
+            return true;
+        });
     }
 
     private recordStatOnly(entry: PreloadEntry): void {
@@ -236,24 +264,35 @@ export class PreloadedFileSource implements FileSource {
     }
 
     private lazyLoadOf(path: string): LazyLoad {
-        const running = this.lazyLoads.get(path);
+        const pack = this.packOf.get(path), key = pack?.path ?? path, running = this.lazyLoads.get(key);
         if (running !== undefined) return running;
-        const entry = this.entries.get(path)!.pending!;
+        const entry = pack ?? this.entries.get(path)!.pending!;
         const load: LazyLoad = {done: Promise.resolve(), totalBytes: transferBytesOf(entry), loadedBytes: 0, listeners: new Set()};
-        this.lazyLoads.set(path, load);
-        load.done = this.fetchLazy(path, entry, load);
+        this.lazyLoads.set(key, load);
+        load.done = this.fetchLazy(key, load, onBytes => pack === undefined ? this.preloadOne(entry, onBytes) : this.unpack(pack, onBytes));
         return load;
     }
 
-    private async fetchLazy(path: string, entry: PreloadEntry, load: LazyLoad): Promise<void> {
+    private async fetchLazy(key: string, load: LazyLoad, fetchNow: (onBytes: (count: number) => void) => Promise<void>): Promise<void> {
         try {
-            await this.preloadOne(entry, count => {
+            await fetchNow(count => {
                 load.loadedBytes = Math.min(load.totalBytes, load.loadedBytes + count);
                 for (const listener of [...load.listeners]) listener();
             });
             load.loadedBytes = load.totalBytes;
         } finally {
-            this.lazyLoads.delete(path);
+            this.lazyLoads.delete(key);
+        }
+    }
+
+    private async unpack(pack: PreloadPack, onBytes: (count: number) => void): Promise<void> {
+        const packed = await this.fetchOrUndefined(pack, onBytes);
+        for (const {path: listed, size, offset} of pack.files) {
+            const path = normalizePath(listed), entry = this.entries.get(path);
+            this.packOf.delete(path);
+            if (entry?.pending === undefined) continue;
+            if (packed === undefined) this.entries.delete(path);
+            else this.entries.set(path, {bytes: packed.slice(offset, offset + size), size, mtimeMs: entry.mtimeMs});
         }
     }
 
@@ -263,11 +302,13 @@ export class PreloadedFileSource implements FileSource {
             this.recordStatOnly(entry);
             return;
         }
-        const bytes = entry.gzipParts === undefined
-            ? await this.fetchPlainOrUndefined(entry, onBytes, fetchOptions)
-            : await this.fetchGzipPartsOrUndefined(entry, entry.gzipParts, onBytes);
+        const bytes = await this.fetchOrUndefined(entry, onBytes, fetchOptions);
         if (bytes === undefined) this.entries.delete(path);
         else this.entries.set(path, {bytes, size: bytes.length, mtimeMs: entry.mtimeMs});
+    }
+
+    private fetchOrUndefined(entry: PreloadEntry, onBytes: (count: number) => void, fetchOptions?: FetchFileOptions): Promise<Uint8Array | undefined> {
+        return entry.gzipParts === undefined ? this.fetchPlainOrUndefined(entry, onBytes, fetchOptions) : this.fetchGzipPartsOrUndefined(entry, entry.gzipParts, onBytes);
     }
 
     private async fetchPlainOrUndefined(entry: PreloadEntry, onBytes: (count: number) => void, fetchOptions?: FetchFileOptions): Promise<Uint8Array | undefined> {
