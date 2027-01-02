@@ -17,7 +17,7 @@ import type {NetworkServerConnection} from "./networkServer";
 import {NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import type {SnapshotBandwidthSettings} from "./networkSettings";
 import {replicatedValuesDiffer} from "./replicatedValueDiff";
-import type {ReplicatedComponentLayout, ReplicationLayout} from "./replicationLayout";
+import type {ReplicationLayout} from "./replicationLayout";
 import {ServerGhost} from "./serverGhost";
 import {CandidateKind, NO_PREFAB_DEFINITION} from "./snapshotCandidate";
 import type {SnapshotCandidate} from "./snapshotCandidate";
@@ -218,9 +218,9 @@ export class ServerGhosts extends Resource {
         return ++this.snapshot;
     }
 
-    public settleComponents(snapshot: number): void {
-        const ghosts = this.ghosts;
-        for (let i = 0; i < ghosts.length; i++) ghosts[i].settleComponents(snapshot);
+    public settleComponents(snapshot: number, layout: ReplicationLayout): void {
+        const ghosts = this.ghosts, ownerOrNone = layout.componentOf(this.ghostOwnerType);
+        for (let i = 0; i < ghosts.length; i++) ghosts[i].settleComponents(snapshot, ownerOrNone);
     }
 
     public sendSnapshots(
@@ -234,14 +234,13 @@ export class ServerGhosts extends Resource {
         this._stampSkippedGhosts = 0;
         this._deferredGhosts = NO_GHOSTS;
         let largestBody = NO_BYTES;
-        const owner = layout.componentOf(this.ghostOwnerType);
         for (let i = 0; i < connections.length; i++) {
             const connection = connections[i];
             const link = connection.link;
             const state = this.connectionStates.get(connection.id);
             if (link.state !== NetworkLinkState.Open || state === undefined) continue;
             this.collectDespawned(state);
-            this.classifyGhosts(state, tick, layout, owner, snapshot, bandwidth.relevancyRadiusUnits);
+            this.classifyGhosts(state, tick, layout, snapshot, bandwidth.relevancyRadiusUnits);
             const message = this.budgetedMessage(connection, state, tick, layout, snapshot, bandwidth);
             this._deferredGhosts += this.candidates.deferredCount;
             if (message === undefined) continue;
@@ -343,7 +342,6 @@ export class ServerGhosts extends Resource {
         state: GhostConnectionState,
         tick: number,
         layout: ReplicationLayout,
-        owner: ReplicatedComponentLayout | undefined,
         snapshot: number,
         radiusUnits: number,
     ): void {
@@ -354,7 +352,7 @@ export class ServerGhosts extends Resource {
             const ghost = ghosts[i];
             if (ghost.registeredTick >= tick) continue;
             const record = records.get(ghost.id);
-            const isOwned = ghost.ownerOf(owner) === connectionId;
+            const isOwned = ghost.ownerId === connectionId;
             if (!isOwned && !isGhostRelevant(ghost, viewpoint, radiusUnits, record !== undefined, snapshot)) {
                 if (record !== undefined) despawned.push(ghost.id);
                 if (priorities.size > NO_GHOSTS) priorities.delete(ghost.id);

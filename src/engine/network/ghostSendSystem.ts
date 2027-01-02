@@ -89,7 +89,7 @@ export class GhostSendSystem extends System {
         this.gather(ghosts, layout, snapshot, ghosts.changedSinceStamp);
         this.gatherPlacements(ghosts, snapshot);
         if (bandwidth.relevancyRadiusUnits > NO_RELEVANCY_RADIUS) this.resolveViewpoints(ghosts);
-        ghosts.settleComponents(snapshot);
+        ghosts.settleComponents(snapshot, layout);
         ghosts.sendSnapshots(server.connections, tick, layout, snapshot, bandwidth);
         stats.lastSnapshotBytes = ghosts.lastSnapshotBytes;
         stats.deferredGhostCount = ghosts.deferredGhosts;

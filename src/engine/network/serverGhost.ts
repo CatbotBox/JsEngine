@@ -23,6 +23,7 @@ export class ServerGhost {
     private _componentCount = NO_COMPONENTS;
     private _componentSetVersion = EMPTY_COMPONENT_SET_VERSION;
     private changedSnapshot = NEVER_CHANGED;
+    private _ownerId = NO_GHOST_OWNER;
     private _importance = DEFAULT_GHOST_IMPORTANCE;
     private _alwaysRelevant = false;
     private _x = ORIGIN_UNITS;
@@ -51,6 +52,10 @@ export class ServerGhost {
 
     public get componentSetVersion(): number {
         return this._componentSetVersion;
+    }
+
+    public get ownerId(): number {
+        return this._ownerId;
     }
 
     public get importance(): number {
@@ -98,11 +103,6 @@ export class ServerGhost {
         this._spawnOrdinal = ordinal;
     }
 
-    public ownerOf(owner: ReplicatedComponentLayout | undefined): number {
-        if (owner === undefined || !this.carries(owner.index)) return NO_GHOST_OWNER;
-        return this.values[owner.slotOffset + owner.fields[CONNECTION_ID_FIELD].slotOffset];
-    }
-
     public carries(componentIndex: number): boolean {
         return this.carried[componentIndex] !== NOT_CARRIED;
     }
@@ -136,7 +136,7 @@ export class ServerGhost {
         return this.changedSnapshot === snapshot;
     }
 
-    public settleComponents(snapshot: number): void {
+    public settleComponents(snapshot: number, ownerOrNone: ReplicatedComponentLayout | undefined): void {
         const gathered = this.gatheredSnapshots, carried = this.carried;
         let count = NO_COMPONENTS;
         let setChanged = false;
@@ -150,5 +150,11 @@ export class ServerGhost {
         }
         this._componentCount = count;
         if (setChanged) this._componentSetVersion++;
+        this._ownerId = this.ownerIn(ownerOrNone);
+    }
+
+    private ownerIn(ownerOrNone: ReplicatedComponentLayout | undefined): number {
+        if (ownerOrNone === undefined || !this.carries(ownerOrNone.index)) return NO_GHOST_OWNER;
+        return this.values[ownerOrNone.slotOffset + ownerOrNone.fields[CONNECTION_ID_FIELD].slotOffset];
     }
 }
