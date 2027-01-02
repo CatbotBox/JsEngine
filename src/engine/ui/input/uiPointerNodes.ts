@@ -42,8 +42,8 @@ const CAPACITY_GROWTH_FACTOR = 2;
 const DEVICE_POSITION_EPSILON = 1e-6;
 const NO_SCALE = 0;
 const NO_REACH = 0;
-const NO_EXTENT = 0;
 const TAKES_TOUCH = POINTER_NODE_DECLARES_CLICK | POINTER_NODE_ACCEPTS_PRESS;
+const KEEPS_TOUCH = TAKES_TOUCH | POINTER_NODE_DECLARES_WHEEL;
 
 export interface PointerNodeComponents {
     readonly interactable: Readonly<UiInteractable> | undefined;
@@ -126,13 +126,24 @@ export class UiPointerNodes {
         if (hitTest !== undefined && (hitTest.touchReachX > NO_REACH || hitTest.touchReachY > NO_REACH)) this._touchReaches.set(node, hitTest);
     }
 
-    public takesTouchAnywhere(): boolean {
+    public writeTouchRects(tree: UiTreeIndex, screenWidth: number, screenHeight: number, rects: number[]): void {
+        const {roots, rootBlocksGameInput} = tree;
+        rects.length = 0;
+        for (let slot = 0; slot < roots.length; slot++) if (rootBlocksGameInput[slot]) this.writeTouchRect(tree, roots[slot], screenWidth, screenHeight, rects);
         for (let node = 0; node < this._count; node++) {
-            const flags = this._flags[node], base = node * UI_RECT_FLOATS;
-            if ((flags & POINTER_NODE_HITTABLE) === NO_POINTER_FLAGS || (flags & TAKES_TOUCH) === NO_POINTER_FLAGS || (flags & POINTER_NODE_DISABLED) !== NO_POINTER_FLAGS) continue;
-            if (this._rects[base + UI_RECT_WIDTH] > NO_EXTENT && this._rects[base + UI_RECT_HEIGHT] > NO_EXTENT) return true;
+            const flags = this._flags[node];
+            if ((flags & POINTER_NODE_HITTABLE) !== NO_POINTER_FLAGS && (flags & KEEPS_TOUCH) !== NO_POINTER_FLAGS) this.writeTouchRect(tree, node, screenWidth, screenHeight, rects);
         }
-        return false;
+    }
+
+    private writeTouchRect(tree: UiTreeIndex, node: number, screenWidth: number, screenHeight: number, rects: number[]): void {
+        const base = node * UI_RECT_FLOATS, values = this._rects, reach = this._touchReaches.get(node), reachX = reach?.touchReachX ?? NO_REACH, reachY = reach?.touchReachY ?? NO_REACH;
+        if (node >= this._count || (this._flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) return;
+        const left = Math.max(values[base + UI_RECT_X], values[base + UI_RECT_CLIP_LEFT]), top = Math.max(values[base + UI_RECT_Y], values[base + UI_RECT_CLIP_TOP]);
+        const right = Math.min(values[base + UI_RECT_X] + values[base + UI_RECT_WIDTH], values[base + UI_RECT_CLIP_RIGHT]), bottom = Math.min(values[base + UI_RECT_Y] + values[base + UI_RECT_HEIGHT], values[base + UI_RECT_CLIP_BOTTOM]);
+        if (right <= left || bottom <= top) return;
+        const perWidth = tree.scales[node] / screenWidth, perHeight = tree.scales[node] / screenHeight;
+        rects.push((left - reachX) * perWidth, (top - reachY) * perHeight, (right - left + 2 * reachX) * perWidth, (bottom - top + 2 * reachY) * perHeight);
     }
 
     public ignoreHitsWithinIgnoringNodes(tree: UiTreeIndex): void {

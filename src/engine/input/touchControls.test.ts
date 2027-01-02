@@ -128,16 +128,25 @@ describe("TouchControlsSystem", () => {
         }]);
     });
 
-    test("while the interface shows something to tap, the controls share the screen with it, once for each change", () => {
-        const {world, player} = touchWorld(), sharing = (): string[] => decodedCommands(player).map(({kind}) => kind).filter(kind => kind !== "showLayout"), targets = world.resources.getOrCreate(UiTouchTargets);
+    test("the places of the interface are sent once for each change, and again with a new layout after a removal", () => {
+        const {world, player} = touchWorld(), sent = (): unknown[] => decodedCommands(player).flatMap(command => command.kind === "interfaceRects" ? [command.rects] : []), targets = world.resources.getOrCreate(UiTouchTargets);
         world.resources.getOrCreate(TouchControls);
         stepFrames(world, QUIET_FRAMES);
-        expect(sharing()).toEqual([]);
-        targets.anyShown = true;
+        expect(sent()).toEqual([]);
+        targets.show([0.25, 0.5, 0.125, 0.25]);
         stepFrames(world, QUIET_FRAMES);
-        targets.anyShown = false;
+        targets.show([0.25, 0.5, 0.125, 0.25]);
         stepFrames(world, QUIET_FRAMES);
-        expect(sharing()).toEqual(["shareWithUi", "stopSharingWithUi"]);
+        const button = [{left: 0.25, top: 0.5, width: 0.125, height: 0.25}];
+        expect(sent()).toEqual([button]);
+        world.resources.remove(TouchControls);
+        world.step();
+        world.resources.getOrCreate(TouchControls);
+        world.step();
+        expect(sent()).toEqual([button, button]);
+        targets.show([]);
+        world.step();
+        expect(sent()).toEqual([button, button, []]);
     });
 
     test("each change is sent again, including a button edited in place; an unchanged resource is not", () => {
