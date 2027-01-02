@@ -10,6 +10,7 @@ import * as networkSchemas from "../network/schemas";
 import {PARTICLE_EFFECT_SCHEMA_ENTRY, PARTICLE_EMITTER_SCHEMA_ENTRY} from "../particles/particleSchemas";
 import {TILE_COLLIDER_SCHEMA_ENTRY, TILE_MAP_SCHEMA_ENTRY, TILE_SET_SCHEMA_ENTRY} from "../tileMaps/tileSchemas";
 import * as pathSchemas from "../pathfinding/pathSchemas";
+import {ITEM_CONTAINER_SCHEMA_ENTRY, ITEM_KINDS_SCHEMA_ENTRY, SHOWN_ITEM_SCHEMA_ENTRY, SHOWN_WORN_ITEMS_SCHEMA_ENTRY, WORN_ITEMS_SCHEMA_ENTRY} from "../items/itemSchemas";
 import {PLAYER_SETTINGS_SCHEMA_ENTRY} from "../players/schemas";
 import * as physicsSchemas from "../physics/schemas";
 import {SPRITE_IMAGE_ASSET_TYPE_ENTRY, SPRITE_SCHEMA_ENTRY} from "../rendering/2d/schemas";
@@ -243,6 +244,11 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     networkSchemas.NETWORK_CONNECTION_SCHEMA_ENTRY,
     networkSchemas.NETWORK_SETTINGS_SCHEMA_ENTRY,
     PLAYER_SETTINGS_SCHEMA_ENTRY,
+    ITEM_KINDS_SCHEMA_ENTRY,
+    ITEM_CONTAINER_SCHEMA_ENTRY,
+    SHOWN_ITEM_SCHEMA_ENTRY,
+    WORN_ITEMS_SCHEMA_ENTRY,
+    SHOWN_WORN_ITEMS_SCHEMA_ENTRY,
     networkSchemas.GHOST_SCHEMA_ENTRY,
     networkSchemas.NETWORK_ID_SCHEMA_ENTRY,
     networkSchemas.NETWORK_VIEWPOINT_SCHEMA_ENTRY,

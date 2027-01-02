@@ -59,8 +59,8 @@ export class ItemWorldServer {
     public hasEnded = false;
     private _unfinishedLine = "";
 
-    public constructor(folder: string, mode: ItemWorldMode, seed: number) {
-        this.child = spawn(bunExecutable(), [SERVER_SCRIPT, mode, `${seed}`], {env: {...process.env, JSENGINE_SAVED_WORLD: folder}, stdio: ["ignore", "pipe", "pipe"]});
+    public constructor(folder: string, mode: ItemWorldMode, seed: number, script: string = SERVER_SCRIPT) {
+        this.child = spawn(bunExecutable(), [script, mode, `${seed}`], {env: {...process.env, JSENGINE_SAVED_WORLD: folder}, stdio: ["ignore", "pipe", "pipe"]});
         runningServers.add(this);
         this.child.stdout!.on("data", (bytes: Buffer) => this.read(bytes.toString()));
         this.child.stderr!.on("data", (bytes: Buffer) => {
