@@ -473,7 +473,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             audio.AUDIO_MIXER_SCHEMA_ENTRY,
             uiAudio.UI_AUDIO_PREVIEW_SCHEMA_ENTRY,
         ],
-        broughtByCode: [audioMusic.MusicPlayer],
+        broughtByCode: [audioMusic.MusicPlayer, audio.playVariedSound],
     },
     {
         systems: audioMusic.MUSIC_PLAYER_SYSTEMS,
