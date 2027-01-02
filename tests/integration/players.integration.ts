@@ -295,6 +295,29 @@ async function checkStrangersNotKept(folder: string): Promise<void> {
     await server.kill();
 }
 
+async function checkCrashMidMove(folder: string): Promise<void> {
+    await server.kill();
+    await server.start(0, {JSENGINE_SAVED_WORLD: folder});
+    const old = await playerWith();
+    await until(() => isConnected(old) && server.visitors.length === 1);
+    const movedId = server.visitors[0].playerId;
+    askForMoveCode(old.world);
+    await until(() => playerKeyringOf(old.world).moveCode !== undefined);
+    const phone = await playerWith();
+    moveCharacterHere(phone.world, playerKeyringOf(old.world).moveCode ?? "");
+    await until(() => isConnected(phone) && old.client.rejectReason === NetworkRejectReason.PlayerMoved);
+    const {port} = server;
+    await server.kill();
+    await server.start(port, {JSENGINE_SAVED_WORLD: folder});
+    old.client.reconnect();
+    await until(() => [old, phone].some(isConnected), START_MS);
+    await until(() => false, SOON_MS);
+    const holders = server.visitors.filter(({playerId}) => playerId === movedId).length;
+    expect(holders <= 1, `a crash in the middle of a move never leaves the character in two places (${holders} hold it)`);
+    await leaveAll();
+    await server.kill();
+}
+
 async function main(): Promise<void> {
     checkFixture();
     await server.start(0);
@@ -302,6 +325,7 @@ async function main(): Promise<void> {
         for (const check of [checkPlayer, checkMove, checkAddresses, checkHalfOpen, checkWaiting, checkOrigins, checkJoinFlood, checkOneKeyTwice, checkCodeTwice]) await check();
         await inTemporaryFolder(FOLDER_PREFIX, checkSavedKeys);
         await inTemporaryFolder(FOLDER_PREFIX, checkStrangersNotKept);
+        await inTemporaryFolder(FOLDER_PREFIX, checkCrashMidMove);
     } finally {
         await server.kill();
     }
