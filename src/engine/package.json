@@ -26,6 +26,7 @@
     "./hostFiles": "./hostFiles/index.ts",
     "./hostWindow": "./hostWindow/index.ts",
     "./input": "./input/index.ts",
+    "./interaction": "./interaction/index.ts",
     "./leaderboards": "./leaderboards/index.ts",
     "./leaderboards/menu": "./leaderboards/menu/index.ts",
     "./markdown": "./markdown/index.ts",

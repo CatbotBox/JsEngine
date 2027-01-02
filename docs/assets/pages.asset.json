@@ -40,6 +40,7 @@
           {"address": "guides/editor", "title": "The editor", "text": null},
           {"address": "guides/blueprints", "title": "Blueprints", "text": null},
           {"address": "guides/input", "title": "Input", "text": {"path": "guides/input.md"}},
+          {"address": "guides/things-to-use", "title": "Things to use", "text": {"path": "guides/things-to-use.md"}},
           {"address": "guides/sprites-and-animation", "title": "Sprites and animation", "text": {"path": "guides/sprites-and-animation.md"}},
           {"address": "guides/3d-light-and-materials", "title": "3D, light and materials", "text": {"path": "guides/3d-light-and-materials.md"}},
           {"address": "guides/physics", "title": "Physics", "text": {"path": "guides/physics.md"}},
