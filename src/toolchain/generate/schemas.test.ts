@@ -742,6 +742,12 @@ describe("schemas generator asset types of own static schemas", () => {
         [`.integer("count").prefab("prefab")`, ["PREFAB_ASSET_TYPE_ENTRY"]],
         [`.integer("count").asset("prefab", "audioClip")`, ["AUDIO_CLIP_ASSET_TYPE_ENTRY"]],
         [`.integer("count").asset("prefab", String("audioClip"))`, ASSET_TYPE_ENTRIES],
+        [`.list("names", {kind: "string", nullable: false})`, []],
+        [`.list("places", {kind: "struct", typeName: "Place", fields: structFields<Place>().number("x").prefab("marker").build(), create: () => new Place()})`, ["PREFAB_ASSET_TYPE_ENTRY"]],
+        [`.list("sounds", {kind: "asset", assetType: "audioClip", nullable: true})`, ["AUDIO_CLIP_ASSET_TYPE_ENTRY"]],
+        [`.struct("place", structFields<Place>().list("sounds", {kind: "asset", assetType: "audioClip", nullable: true}).build())`, ["AUDIO_CLIP_ASSET_TYPE_ENTRY"]],
+        [`.list("places", PLACE_TYPE)`, ASSET_TYPE_ENTRIES],
+        [`.list("sounds", {kind: "asset", assetType: String("audioClip"), nullable: true})`, ASSET_TYPE_ENTRIES],
     ];
 
     test("brings the asset types its fields name, and every one when a name is not a literal", () => {

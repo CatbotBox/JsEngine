@@ -52,7 +52,7 @@ const ENGINE_FIELD_ALIAS_TYPE = "FieldAlias";
 const ENGINE_VEC_ALIAS = "Vec";
 const FIELD_TYPE_CODEC_MEMBERS: readonly string[] = ["encode", "decode", "defaultValue"];
 const NO_EXCLUDED_NAMES: readonly string[] = [];
-const SCHEMA_BUILDER_FUNCTIONS: ReadonlySet<string> = new Set(["componentSchema", "resourceSchema"]);
+const SCHEMA_BUILDER_FUNCTIONS: ReadonlySet<string> = new Set(["componentSchema", "resourceSchema", "structFields"]);
 const ASSET_FREE_BUILDER_METHODS: ReadonlySet<string> = new Set([
     "number", "nullableNumber", "integer", "nullableInteger", "boolean", "string", "nullableString", "textLines",
     "vec2", "vec3", "rotation", "rgb", "textColor", "enum", "entity",
@@ -65,6 +65,9 @@ const NAMED_ASSET_BUILDER_METHODS: ReadonlyMap<string, string> = new Map([
 ]);
 const ASSET_BUILDER_METHOD = "asset";
 const ASSET_TYPE_ARGUMENT_INDEX = 1;
+const FIELD_TYPE_BUILDER_METHODS: ReadonlySet<string> = new Set(["list", "struct", "nullableStruct"]);
+const FIELD_TYPE_ARGUMENT_INDEX = 1;
+const FIELD_TYPE_KEYS_WITH_TYPES: ReadonlySet<string> = new Set(["element", "fields"]);
 const ANY_ASSET_KIND = "any";
 const NO_ASSET_KINDS: readonly string[] = [];
 
@@ -707,13 +710,43 @@ function assetKindsOfStep(method: string, call: ts.CallExpression): BuiltAssetKi
     if (ASSET_FREE_BUILDER_METHODS.has(method)) return NO_ASSET_KINDS;
     const named = NAMED_ASSET_BUILDER_METHODS.get(method);
     if (named !== undefined) return [named];
+    if (FIELD_TYPE_BUILDER_METHODS.has(method)) return assetKindsOfFieldType(call.arguments[FIELD_TYPE_ARGUMENT_INDEX]);
     const assetType = method === ASSET_BUILDER_METHOD ? call.arguments[ASSET_TYPE_ARGUMENT_INDEX] : undefined;
     return assetType !== undefined && ts.isStringLiteralLike(assetType) ? [assetType.text] : ANY_ASSET_KIND;
 }
 
+function assetKindsOfFieldType(type: ts.Expression | undefined): BuiltAssetKinds {
+    if (type === undefined) return ANY_ASSET_KIND;
+    if (ts.isCallExpression(type)) return assetKindsOfBuilder(type);
+    if (!ts.isObjectLiteralExpression(type)) return ANY_ASSET_KIND;
+    const kinds: string[] = [];
+    let isAsset = false, hasAssetType = false;
+    for (const property of type.properties) {
+        if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return ANY_ASSET_KIND;
+        const key = property.name.text, value = property.initializer;
+        if (key === "kind") {
+            if (!ts.isStringLiteralLike(value)) return ANY_ASSET_KIND;
+            isAsset = value.text === "asset";
+        } else if (key === "assetType") {
+            if (!ts.isStringLiteralLike(value)) return ANY_ASSET_KIND;
+            kinds.push(value.text);
+            hasAssetType = true;
+        } else if (FIELD_TYPE_KEYS_WITH_TYPES.has(key)) {
+            const nested = assetKindsOfFieldType(value);
+            if (nested === ANY_ASSET_KIND) return ANY_ASSET_KIND;
+            kinds.push(...nested);
+        }
+    }
+    return isAsset && !hasAssetType ? ANY_ASSET_KIND : kinds;
+}
+
 function assetKindsBuiltBy(schema: ts.Symbol): BuiltAssetKinds {
     const declaration = schema.valueDeclaration;
-    let step = declaration !== undefined && ts.isPropertyDeclaration(declaration) ? declaration.initializer : undefined;
+    return assetKindsOfBuilder(declaration !== undefined && ts.isPropertyDeclaration(declaration) ? declaration.initializer : undefined);
+}
+
+function assetKindsOfBuilder(lastStep: ts.Expression | undefined): BuiltAssetKinds {
+    let step = lastStep;
     const kinds: string[] = [];
     while (step !== undefined && ts.isCallExpression(step)) {
         const callee = step.expression;
