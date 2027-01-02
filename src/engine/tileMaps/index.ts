@@ -9,6 +9,7 @@ export {TileMapSystem} from "./tileMapSystem";
 export {MOST_TILES_PER_STROKE, paintedTileCount, paintTiles, tilesPutBack} from "./tilePainting";
 export type {PaintedTiles, ReplacedRun, TileRun} from "./tilePainting";
 export {sampleCellOf, TilePictures} from "./tilePictures";
+export {TileNeighbours, tilePicture} from "./tilePictureByName";
 export {EMPTY_LETTER, FARTHEST_TILE, PIECE_TILES, pieceAlong, TILES_IN_PIECE} from "./tilePiece";
 export {tileMapBounds} from "./tileRectangle";
 export type {TileMapBounds, TileRectangle} from "./tileRectangle";
