@@ -58,7 +58,9 @@ describe("openSavedWorld", () => {
         openSavedWorld(world, OLD);
         const saved = (await savedWorldReady(world))!;
         expect(saved.location).toBe("memory");
-        expect(() => openSavedWorld(world, OLD)).toThrow("already has a saved world");
+        openSavedWorld(world, OLD);
+        expect(await savedWorldReady(world)).toBe(saved);
+        expect(() => openSavedWorld(world, NEW)).toThrow("already has a saved world");
         world.stop();
     });
 

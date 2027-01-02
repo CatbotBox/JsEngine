@@ -10,6 +10,7 @@ import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
 import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
 import {DEFAULT_KEEP_SCREEN_ON} from "../../engine/project/projectManifest";
+import {lastingWorldOf} from "../../engine/project/projectTargets";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
@@ -123,6 +124,14 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         systemLists: [NETWORK_SYSTEMS],
         worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},
         terminal: {entryPoint: "hosts/terminal", name: "installNetworkClient"},
+    },
+    {
+        name: "lasting world",
+        broughtByManifest: manifestOrNone => lastingWorldOf(manifestOrNone?.targets) !== undefined,
+        worker: {entryPoint: "engine/lastingWorlds", name: "installWorldJoining"},
+        terminal: {entryPoint: "engine/lastingWorlds", name: "installWorldJoining"},
+        call: HostFeatureCall.WithWorld,
+        inEditor: HostFeatureInEditor.Skipped,
     },
     {
         name: "local game server",

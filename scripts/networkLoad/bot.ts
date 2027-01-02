@@ -21,6 +21,8 @@ import {
 } from "../../src/engine/network";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers, ReplicationLayout, SnapshotMessage} from "../../src/engine/network";
 import {MS_PER_SECOND, Random} from "../../src/engine/math";
+import {PLAYER_KEY_BYTES, playerCredentialFor, playerProofOf, randomBytes} from "../../src/engine/players/playerCredential";
+import type {PlayerCredential} from "../../src/engine/players/playerCredential";
 import {BotTiles} from "./botTiles";
 import type {LoadGameRules, LoadWalker} from "./loadGame";
 import type {LoadScenario} from "./loadScenario";
@@ -97,10 +99,12 @@ export class Bot {
     private connectionId = 0;
     private ticks = 0;
     private saidHello = false;
+    private readonly credential: PlayerCredential;
 
     public constructor(private readonly rules: BotRules, private readonly attention: BotAttention, private readonly random: Random, transport: NetworkClientTransport, url: string) {
         this.seen = new SeenGhosts(rules.layout);
         this.arrivalTimes = new ArrivalTimes(transport);
+        this.credential = playerCredentialFor(randomBytes(PLAYER_KEY_BYTES), url);
         this.link.connect(this.arrivalTimes, url);
     }
 
@@ -133,11 +137,12 @@ export class Bot {
         link.update();
         if (link.state === NetworkLinkState.Open && !this.saidHello) {
             this.saidHello = true;
-            link.send(codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.rules.layout.hash, inputCommandHash: this.rules.inputHash}));
+            link.send(codec.encode({kind: NetworkMessageKind.Hello, protocolVersion: NETWORK_PROTOCOL_VERSION, replicationHash: this.rules.layout.hash, inputCommandHash: this.rules.inputHash, playerTagOrNone: this.credential.tag}));
         }
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
             const arrivedAtMs = this.arrivalTimes.waitingMs.shift()!, message = codec.decode(payload);
             if (message.kind === NetworkMessageKind.Reject) throw new Error(`the server turned a bot away: ${message.detail}`);
+            if (message.kind === NetworkMessageKind.PlayerChallenge) link.send(codec.encode({kind: NetworkMessageKind.PlayerProof, proof: playerProofOf(this.credential, message.nonce), verifierOrNone: message.isKnown ? undefined : this.credential.verifier, moveCode: ""}));
             if (message.kind === NetworkMessageKind.Welcome) this.welcome(message.connectionId);
             if (message.kind === NetworkMessageKind.TilePieces) this.tiles.receive(message.payload);
             if (message.kind === NetworkMessageKind.Snapshot) this.receive(message, arrivedAtMs);

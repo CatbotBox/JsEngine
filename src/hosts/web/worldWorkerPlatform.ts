@@ -141,6 +141,7 @@ export class PageConnection {
             },
             holdQuitUntil: settled => this.quitHolds.hold(settled),
             holdReloadUntil: settled => this.reloadHolds.hold(settled),
+            reloadForUpdate: version => this.reloadForUpdate(version),
             answerQuitRequest: answer => this.scope.postMessage({type: "quitAnswer", answer}),
             confirmLeaving: confirmation => this.scope.postMessage({type: "leaveConfirmation", confirmation}),
         };
@@ -255,6 +256,11 @@ export class PageConnection {
 
     public forgetQueryParameter(name: string): void {
         this.scope.postMessage({type: "forgetQueryParameter", name});
+    }
+
+    public reloadForUpdate(version: string): void {
+        const reload = (): void => this.scope.postMessage({type: "reloadForUpdate", version});
+        this.reloadHolds.quitAfterSettling(() => this.quitHolds.quitAfterSettling(reload), RELOAD_HOLD_TIMEOUT_MS);
     }
 
     public showStatus(text: string): void {

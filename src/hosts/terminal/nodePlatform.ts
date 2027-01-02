@@ -6,12 +6,19 @@ import {createNodeWorkers} from "./nodeWorkers";
 
 interface NodeProcess {
     readonly env: Readonly<Record<string, string | undefined>>;
-    once(event: "exit" | "SIGTERM", listener: () => void): void;
+    readonly pid: number;
+    prependListener(event: "SIGTERM", listener: () => void): void;
+    once(event: "exit", listener: () => void): void;
     removeListener(event: "exit" | "SIGTERM", listener: () => void): void;
+    listenerCount(event: "SIGTERM"): number;
+    kill(pid: number, signal: "SIGTERM"): void;
     exit(code: number): void;
 }
 
 const SUCCESS_EXIT_CODE = 0;
+const OWN_LISTENER = 1;
+
+export const STOP_HOLD_TIMEOUT_MS = 6000;
 
 interface NodeZlib {
     inflateSync(bytes: Uint8Array): Uint8Array;
@@ -35,7 +42,7 @@ export function nodePlatform(): Platform {
 
 function createNodePlatform(): Platform {
     const now = (): number => performance.now();
-    const quitHolds = new QuitHolds();
+    const quitHolds = new QuitHolds(), exitWatch = new ExitWatch(nodeProcess(), quitHolds);
     return {
         files: createNodeFiles(),
         inflate: nodeInflate,
@@ -43,7 +50,7 @@ function createNodePlatform(): Platform {
         hardwareConcurrency,
         requestedRasterWorkers,
         now,
-        onExit,
+        onExit: callback => exitWatch.onExit(callback),
         quit: () => quitHolds.quitAfterSettling(quitProcess),
         holdQuitUntil: settled => quitHolds.hold(settled),
         frameScheduler: timerFrameScheduler(now),
@@ -75,14 +82,51 @@ function requestedRasterWorkers(): number | undefined {
     return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function onExit(callback: () => void): () => void {
-    const host = nodeProcess();
-    host.once("exit", callback);
-    host.once("SIGTERM", callback);
-    return () => {
-        host.removeListener("exit", callback);
-        host.removeListener("SIGTERM", callback);
-    };
+class ExitWatch {
+    private readonly callbacks = new Set<() => void>();
+    private isStopping = false;
+    private readonly exiting = (): void => this.runCallbacks();
+    private readonly stopSignalled = (): void => this.stop();
+
+    public constructor(private readonly host: NodeProcess, private readonly quitHolds: QuitHolds) {
+    }
+
+    public onExit(callback: () => void): () => void {
+        const entry = (): void => callback();
+        if (this.callbacks.size === 0 && !this.isStopping) this.watch();
+        this.callbacks.add(entry);
+        return () => {
+            if (this.callbacks.delete(entry) && this.callbacks.size === 0 && !this.isStopping) this.unwatch();
+        };
+    }
+
+    private watch(): void {
+        this.host.once("exit", this.exiting);
+        this.host.prependListener("SIGTERM", this.stopSignalled);
+    }
+
+    private unwatch(): void {
+        this.host.removeListener("exit", this.exiting);
+        this.host.removeListener("SIGTERM", this.stopSignalled);
+    }
+
+    private stop(): void {
+        if (this.isStopping) return;
+        this.isStopping = true;
+        const programEndsItself = this.host.listenerCount("SIGTERM") > OWN_LISTENER, settling = this.quitHolds.settledOrUndefined(STOP_HOLD_TIMEOUT_MS);
+        this.runCallbacks();
+        if (programEndsItself) return;
+        void (settling ?? Promise.resolve()).then(() => {
+            this.host.removeListener("SIGTERM", this.stopSignalled);
+            this.host.kill(this.host.pid, "SIGTERM");
+        });
+    }
+
+    private runCallbacks(): void {
+        const callbacks = [...this.callbacks];
+        this.callbacks.clear();
+        for (const callback of callbacks) callback();
+    }
 }
 
 function quitProcess(): void {
