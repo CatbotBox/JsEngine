@@ -48,13 +48,42 @@
         "GlintChase": {},
         "EmptiedHeaps": {},
         "Strike": {},
-        "Gathered": {},
         "Interactor": {
           "inputAction": "use"
         },
         "WorkLook": {},
         "Saying": {},
-        "PipeHand": {}
+        "PipeHand": {},
+        "PlayerRecord": {},
+        "ItemContainer": {
+          "size": 12,
+          "mostWeight": 60
+        },
+        "WornItems": {
+          "named": [
+            {
+              "name": "hand",
+              "accepts": [
+                "hand"
+              ]
+            },
+            {
+              "name": "clothes",
+              "accepts": [
+                "clothes"
+              ]
+            },
+            {
+              "name": "shoes",
+              "accepts": [
+                "shoes"
+              ]
+            }
+          ]
+        },
+        "ShownWornItems": {},
+        "CraftWork": {},
+        "WornEffects": {}
       }
     },
     {
@@ -190,6 +219,76 @@
           "opacity": 0
         },
         "SpeechBubble": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "boots",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "InterpolatedTransform": {},
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/bootsOn.spriteanim.json"
+          },
+          "clip": "idleDown",
+          "speed": 1,
+          "playing": true
+        },
+        "GearLook": {
+          "place": "Shoes"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "jacket",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -0.1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "InterpolatedTransform": {},
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/jacketOn.spriteanim.json"
+          },
+          "clip": "idleDown",
+          "speed": 1,
+          "playing": true
+        },
+        "GearLook": {
+          "place": "Clothes"
+        }
       }
     }
   ]

@@ -9,8 +9,9 @@ import {JobLook, JobsConfig} from "../../../generated/resources";
 import type {GlintLook} from "../../../generated/resources";
 import {gatherTicksOf, glintFromHeap} from "../glintChase";
 import type {GatherTicks} from "../glintChase";
-import {HeapPlaces} from "../heapPlaces";
-import type {HeapPlace} from "../heapPlaces";
+import {WorkSpots} from "../workSpots";
+import type {PlacedSpot} from "../workSpots";
+import {Station} from "../../crafting/craftComponents";
 import {GlintChase, NO_HEAP, Worker} from "../jobComponents";
 import {GlintRing, GlintStar} from "./lookComponents";
 import {ownWorkerIn} from "./ownWorker";
@@ -64,12 +65,12 @@ export class GlintViewSystem extends System {
             return;
         }
         const chase = this.entityManager.getComponent<GlintChase>(ownWorkerIn(this.world, this._workers), GlintChase);
-        const heap = chase === undefined || chase.heap === NO_HEAP ? undefined : resources.getOrCreate(HeapPlaces).numbered(chase.heap);
+        const heap = chase === undefined || chase.heap === NO_HEAP ? undefined : resources.getOrCreate(WorkSpots).numbered(chase.heap);
         this.showGlint(chase, heap, look.glint, gatherTicksOf(resources.get(JobsConfig).gathering, MS_PER_SECOND / loopTiming.tickDeltaMs));
         this.showLoosePipe(chase, heap, look);
     }
 
-    private showGlint(chase: Readonly<GlintChase> | undefined, heap: HeapPlace | undefined, look: GlintLook, ticks: GatherTicks): void {
+    private showGlint(chase: Readonly<GlintChase> | undefined, heap: PlacedSpot | undefined, look: GlintLook, ticks: GatherTicks): void {
         const age = chase === undefined ? Number.NaN : this.world.resources.get(PredictionTick).tick - chase.shownTick;
         if (chase === undefined || heap === undefined || !(age >= 0 && age <= ticks.lingers)) {
             this.draw(this._stars, HIDDEN, FULL_SIZE, look.rgb);
@@ -85,8 +86,8 @@ export class GlintViewSystem extends System {
         this.draw(this._rings, age > ticks.best + ticks.perfectWithin ? HIDDEN : SHOWN, FULL_SIZE + closing * look.ringGrows, rgb);
     }
 
-    private showLoosePipe(chase: Readonly<GlintChase> | undefined, heap: HeapPlace | undefined, look: JobLook): void {
-        const sprite = this.entityManager.getComponent<Sprite>(this._pipe.entity, Sprite), loosened = heap === undefined ? HIDDEN : (chase?.loosened ?? HIDDEN) / this.world.resources.get(JobsConfig).gathering.loosensPiece;
+    private showLoosePipe(chase: Readonly<GlintChase> | undefined, heap: PlacedSpot | undefined, look: JobLook): void {
+        const sprite = this.entityManager.getComponent<Sprite>(this._pipe.entity, Sprite), loosened = heap === undefined || this.entityManager.getComponent<Station>(heap.entity, Station) !== undefined ? HIDDEN : (chase?.loosened ?? HIDDEN) / this.world.resources.get(JobsConfig).gathering.loosensPiece;
         if (sprite === undefined) return;
         sprite.opacity = loosened > HIDDEN ? SHOWN : HIDDEN;
         if (heap !== undefined) this.place(this._pipe.entity, heap.x, heap.y - look.loosePipe.lowestUnits - loosened * look.loosePipe.risesUnits);

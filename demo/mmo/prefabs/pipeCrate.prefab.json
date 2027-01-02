@@ -26,7 +26,7 @@
         "Ghost": {
           "mode": "Interpolated",
           "importance": 1,
-          "alwaysRelevant": false
+          "alwaysRelevant": true
         },
         "InteractionSpot": {
           "kind": "pipeCrate",
@@ -36,7 +36,13 @@
           "reachUnits": 4.5
         },
         "PipeWork": {},
-        "PipeWorkLook": {}
+        "PipeWorkLook": {},
+        "ItemContainer": {
+          "size": 4,
+          "accepts": [
+            "pipe"
+          ]
+        }
       }
     },
     {

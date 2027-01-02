@@ -61,6 +61,7 @@ items.make(bag, {kind: "ore", count: 5});
 items.move({from: bag, place: 0, to: chest, toPlace: 3, count: 2});
 items.useUp(bag, {kind: "ore", count: 2});
 items.wear(bag, 1);
+items.repair(bag, 1);
 ```
 
 Several steps can belong together. If one is refused or the code fails, none of them has happened:

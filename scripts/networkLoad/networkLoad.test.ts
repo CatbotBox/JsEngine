@@ -13,6 +13,8 @@ const WALKED_TICKS = 60 * 120;
 const SEED = 7;
 const PLAYERS = 6;
 const THINGS = 5;
+const TOWN_GATE_PIPES = 9;
+const CRATES_KNOWN_EVERYWHERE = 2;
 const RUN_TIMEOUT_MS = 60_000;
 const SMALL_SCENARIO: LoadScenario = {game: LoadGameName.Plain, players: PLAYERS, place: LoadPlace.Together, things: 0, relevancyRadiusUnits: 0, snapshotBudgetBytes: 0, snapshotsPerSecond: 20, ticksPerSecond: 60};
 
@@ -71,6 +73,6 @@ if (hasFeature("bun")) describe("a load run", () => {
 
     test("can run the MMO Game, where the bots find their way over the land", async () => {
         const result = await runLoad({...SMALL_SCENARIO, game: LoadGameName.Mmo}, {botProcesses: 2, watchers: PLAYERS, joinsPerSecond: 50, measuredSeconds: 1, settleMs: 500});
-        expect([result.joined, result.lost, result.seenGhosts]).toEqual([PLAYERS, [], PLAYERS]);
+        expect([result.joined, result.lost, result.seenGhosts]).toEqual([PLAYERS, [], PLAYERS + TOWN_GATE_PIPES + CRATES_KNOWN_EVERYWHERE]);
     }, RUN_TIMEOUT_MS);
 });

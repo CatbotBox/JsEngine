@@ -253,6 +253,17 @@ export class Items extends Resource {
         });
     }
 
+    public repair(container: ItemContainer, place: number): ItemRefusal | undefined {
+        const stack = this.entryOf(container).places[place] ?? EMPTY_PLACE;
+        if (isEmptyPlace(stack)) return this.refusal("notHere");
+        const uses = this.kindsNow().kindOf(stack.kind)?.uses ?? NONE;
+        if (stack.usesLeft >= uses) return DONE;
+        return this.together(() => {
+            this.writeAt(container, place, itemStack({...stack, usesLeft: uses}));
+            return DONE;
+        });
+    }
+
     public move({from, place, to, toPlace, count}: ItemMove): ItemRefusal | undefined {
         return this.together(() => {
             const stack = this.entryOf(from).places[place] ?? EMPTY_PLACE, target = toPlace === undefined ? undefined : this.entryOf(to).places[toPlace], isSame = from.key === to.key;

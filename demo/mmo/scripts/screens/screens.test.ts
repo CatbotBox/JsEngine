@@ -3,8 +3,8 @@ import {describe, expect, test} from "@jsengine/engine/testing";
 import type {UseOffer, UseTexts} from "./useWords";
 import {useWordsFor} from "./useWords";
 
-const TEXTS: UseTexts = {key: {keys: "[E]", pad: "(A)", touch: ""}, needsTool: "Needs a {tool}", noJob: "Take a tool", noPipes: "No pipes", shapeKey: {keys: "[R]", pad: "(B)", touch: ""}};
-const NOTHING: UseOffer = {actionOrNone: undefined, missingToolOrNone: undefined, hasJob: true, shapeOrNone: undefined, lacksPieces: false};
+const TEXTS: UseTexts = {key: {keys: "[E]", pad: "(A)", touch: ""}, needsTool: "Needs a {tool}", noJob: "Take a tool", noPipes: "No pipes", bagFull: "Full", shapeKey: {keys: "[R]", pad: "(B)", touch: ""}};
+const NOTHING: UseOffer = {actionOrNone: undefined, aboutOrNone: undefined, missingToolOrNone: undefined, hasJob: true, shapeOrNone: undefined, lacksPieces: false, isBagFull: false};
 
 describe("useWordsFor", () => {
     test("names the one action with the button of the device, and leaves it to the touch button on a phone", () => {
@@ -20,9 +20,16 @@ describe("useWordsFor", () => {
         expect(useWordsFor({...atGap, lacksPieces: true}, TEXTS, InputDevice.Touch)).toEqual({button: "", prompt: "No pipes"});
     });
 
+    test("says what would be made, with the keys or without them, and no action while something is missing", () => {
+        const plate = {...NOTHING, actionOrNone: "Make", aboutOrNone: "a plate: 5 scrap", shapeOrNone: "Next"};
+        expect(useWordsFor(plate, TEXTS, InputDevice.Keyboard)).toEqual({button: "Make", prompt: "[E]  Make    a plate: 5 scrap    [R]  Next"});
+        expect(useWordsFor({...plate, actionOrNone: undefined}, TEXTS, InputDevice.Touch)).toEqual({button: "", prompt: "a plate: 5 scrap"});
+    });
+
     test("says which tool is missing, and where a job begins", () => {
         expect(useWordsFor({...NOTHING, missingToolOrNone: "pick"}, TEXTS, InputDevice.Touch)).toEqual({button: "", prompt: "Needs a pick"});
         expect(useWordsFor({...NOTHING, hasJob: false}, TEXTS, InputDevice.Keyboard)).toEqual({button: "", prompt: "Take a tool"});
+        expect(useWordsFor({...NOTHING, isBagFull: true}, TEXTS, InputDevice.Touch)).toEqual({button: "", prompt: "Full"});
         expect(useWordsFor(NOTHING, TEXTS, InputDevice.Keyboard)).toEqual({button: "", prompt: ""});
     });
 });

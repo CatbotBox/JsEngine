@@ -1,0 +1,50 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "bench",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/workbench.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "InteractionSpot": {
+          "kind": "station",
+          "action": "Make",
+          "tool": "hammer",
+          "exceptTool": "",
+          "reachUnits": 6
+        },
+        "WorkSpot": {
+          "coreUnits": 2.4
+        },
+        "HeapLook": {},
+        "Station": {
+          "kind": "bench"
+        }
+      }
+    }
+  ]
+}

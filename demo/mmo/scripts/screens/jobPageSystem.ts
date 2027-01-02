@@ -11,14 +11,15 @@ import {jobOf} from "../jobs/jobList";
 import {ownWorkerIn} from "../jobs/look/ownWorker";
 import {jobPageTextsOf} from "./jobPageTexts";
 import type {JobPageTexts} from "./jobPageTexts";
+import {openScreenOf} from "./openScreen";
 import {JobPagePart, PageText} from "./screenComponents";
+import {ScreenName} from "./screenNames";
 
 const SCREENS_CONFIG_FILE = "assets/screens.asset.json";
 const PAGE_PREFAB_FIELD = "ScreensConfig.jobPagePrefab";
 const PAGE_PIECE = "mmo.jobPage";
 const PART_ROWS = {read: {part: JobPagePart}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-const CLOSED = false;
 
 function textOf({name, does, branches}: JobPageTexts, part: PageText): string {
     switch (part) {
@@ -35,7 +36,6 @@ export class JobPageSystem extends System {
     private readonly _workers = this.createEntityQuery([Worker, GhostOwner]);
     private readonly _parts = this.createEntityQuery([JobPagePart]);
     private readonly _page = new SpawnedPiece(this, PAGE_PIECE);
-    private _isOpen = CLOSED;
     private _actions!: ProjectInputActions;
 
     public override networkRoles(): NetworkRoles {
@@ -56,9 +56,10 @@ export class JobPageSystem extends System {
     public onUpdate(): void {
         const {resources} = this.world, config = resources.get(ScreensConfig), jobs = resources.get(JobsConfig), input = resources.get(Input);
         if (!this._page.exists) this._page.spawn(requirePrefab(config.jobPagePrefab, PAGE_PREFAB_FIELD, SCREENS_CONFIG_FILE));
-        if (input.actionPressed(this._actions.jobPage)) this._isOpen = !this._isOpen;
-        else if (input.actionPressed(this._actions.talk)) this._isOpen = CLOSED;
-        this._page.show(this._isOpen);
+        const screen = openScreenOf(this.world);
+        if (input.actionPressed(this._actions.jobPage)) screen.toggle(ScreenName.Job);
+        else if (screen.is(ScreenName.Job) && input.actionPressed(this._actions.back)) screen.close();
+        this._page.show(screen.is(ScreenName.Job));
         const number = this.entityManager.getComponent<Worker>(ownWorkerIn(this.world, this._workers), Worker)?.job ?? NO_JOB, texts = jobPageTextsOf(jobs, jobOf(jobs, number), config.jobPage);
         this._parts.stream(PART_ROWS, WITH_ENTITIES).consume(({entity, part: {part}}) => writeUiText(this.world, entity, textOf(texts, part)));
     }

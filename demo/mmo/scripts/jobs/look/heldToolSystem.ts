@@ -1,13 +1,14 @@
 import {Ease, ease} from "@jsengine/engine/animation";
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {itemKindsOf, NO_KIND_INDEX, ShownWornItems} from "@jsengine/engine/items";
 import {turnedPicture} from "@jsengine/engine/particles";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, Parent} from "@jsengine/engine/translation";
 import {JobLook, JobsConfig} from "../../../generated/resources";
 import type {ToolPose, ToolPoses} from "../../../generated/resources";
 import {DiggerFacing, GroundTool} from "../../diggers/diggerComponents";
-import {HeapPlaces} from "../heapPlaces";
+import {WorkSpots} from "../workSpots";
 import {GlintChase, NO_HEAP, Strike, Worker} from "../jobComponents";
 import {jobOf} from "../jobList";
 import {HeldTool, WorkLook} from "./lookComponents";
@@ -64,12 +65,12 @@ export class HeldToolSystem extends System {
     }
 
     public onUpdate(): void {
-        const entities = this.entityManager, heaps = this.world.resources.getOrCreate(HeapPlaces), config = this.world.resources.get(JobsConfig), {tool} = this.world.resources.get(JobLook);
+        const entities = this.entityManager, kinds = itemKindsOf(this.world), heaps = this.world.resources.getOrCreate(WorkSpots), config = this.world.resources.get(JobsConfig), {tool} = this.world.resources.get(JobLook);
         this._tools.stream(TOOL_ROWS).consume(({parent: {entity}, sprite, position}) => {
             const worker = entities.getComponent<Worker>(entity, Worker), strike = entities.getComponent<Strike>(entity, Strike), look = entities.getComponent<WorkLook>(entity, WorkLook);
             const digger = entities.getComponent<GroundTool>(entity, GroundTool), at = entities.getComponent<LocalPosition>(entity, LocalPosition);
             if (worker === undefined || strike === undefined || look === undefined || digger === undefined || at === undefined) return Unchanged;
-            const picture = jobOf(config, worker.job)?.picture;
+            const picture = kinds.kinds[entities.getComponent<ShownWornItems>(entity, ShownWornItems)?.place0 ?? NO_KIND_INDEX]?.picture ?? jobOf(config, worker.job)?.picture;
             sprite.opacity = picture === undefined ? HIDDEN : SHOWN;
             const {handX, handY, leansDegrees, depth} = poseFor(tool.poses, digger.facing), heap = heaps.numbered(entities.getComponent<GlintChase>(entity, GlintChase)?.heap ?? NO_HEAP);
             const aimsRad = Math.atan2(strike.x - at.x - handX, at.y + handY - strike.y), back = Math.min(WHOLE, Math.max(HIDDEN, look.sinceStrikeMs - tool.staysMs) / tool.returnsMs);

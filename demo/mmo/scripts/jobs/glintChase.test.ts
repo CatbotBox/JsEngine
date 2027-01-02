@@ -10,7 +10,7 @@ const BONUS = 0.25;
 const HEAP = 7;
 const CORE_UNITS = 3;
 const RULES: GatherRules = {
-    betweenStrikesMs: 700, strikesEachHeap: 8, heapReturnsAfterMs: 30000, scrapEachStrike: 4, loosensEachStrike: 20, loosensPiece: 100, standsAfterStrikeMs: 70, standsAfterPerfectMs: 110,
+    betweenStrikesMs: 700, strikesEachHeap: 8, heapReturnsAfterMs: 30000, steamShortens: 0.5, scrapEachStrike: 4, loosensEachStrike: 20, loosensPiece: 100, standsAfterStrikeMs: 70, standsAfterPerfectMs: 110,
     glintAppearsAfterMs: 150, glintBestAfterMs: 650, perfectWithinMs: 100, glintLingersMs: 1500, glintReachUnits: 3,
 };
 const TICKS = gatherTicksOf(RULES, TICKS_PER_SECOND);

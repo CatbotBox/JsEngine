@@ -1,5 +1,5 @@
 import {glintFromHeap} from "../glintChase";
-import type {HeapPlace} from "../heapPlaces";
+import type {PlacedSpot} from "../workSpots";
 import type {GlintChase} from "../jobComponents";
 import {pastObstacles} from "./pastObstacles";
 
@@ -19,8 +19,8 @@ export interface BotView {
     readonly pegY: number;
     readonly bodyRadiusUnits: number;
     readonly bestTicks: number;
-    readonly heaps: readonly HeapPlace[];
-    readonly obstacles: readonly HeapPlace[];
+    readonly heaps: readonly PlacedSpot[];
+    readonly obstacles: readonly PlacedSpot[];
     readonly chase: Readonly<Pick<GlintChase, "heap" | "direction" | "shownTick">>;
 }
 
@@ -42,7 +42,7 @@ function pushTowards({x, y}: BotView, toX: number, toY: number, closeUnits: numb
     return distance <= closeUnits ? STANDS : {x: (toX - x) / distance, y: (toY - y) / distance, uses: false};
 }
 
-function pushAround(view: BotView, heap: HeapPlace, toX: number, toY: number): BotPush {
+function pushAround(view: BotView, heap: PlacedSpot, toX: number, toY: number): BotPush {
     const radius = heap.coreUnits + view.bodyRadiusUnits, now = Math.atan2(view.y - heap.y, view.x - heap.x), goal = Math.atan2(toY, toX);
     const turn = Math.atan2(Math.sin(goal - now), Math.cos(goal - now)), next = now + Math.max(-FURTHEST_STEP_RAD, Math.min(FURTHEST_STEP_RAD, turn));
     return pushTowards(view, heap.x + Math.cos(next) * radius, heap.y + Math.sin(next) * radius, AT_GLINT_UNITS);
@@ -55,7 +55,7 @@ export function gathererPush(view: BotView, care: BotCare): BotPush {
     }
     const heap = view.heaps.find(({number}) => number === view.chase.heap);
     if (heap === undefined) {
-        const distanceTo = (place: HeapPlace): number => Math.hypot(place.x - view.x, place.y - view.y), nearest = [...view.heaps].sort((a, b) => distanceTo(a) - distanceTo(b))[0];
+        const distanceTo = (place: PlacedSpot): number => Math.hypot(place.x - view.x, place.y - view.y), nearest = [...view.heaps].sort((a, b) => distanceTo(a) - distanceTo(b))[0];
         return nearest === undefined ? STANDS : pastObstacles(view, pushTowards(view, nearest.x, nearest.y, nearest.coreUnits + view.bodyRadiusUnits + AT_HEAP_UNITS));
     }
     if (care === BotCare.HoldsTheButton) return {...STANDS, uses: true};

@@ -1,4 +1,4 @@
-import type {HeapPlace} from "../heapPlaces";
+import type {PlacedSpot} from "../workSpots";
 
 const KEEPS_AWAY_UNITS = 1;
 
@@ -6,7 +6,7 @@ export interface WalkingBot {
     readonly x: number;
     readonly y: number;
     readonly bodyRadiusUnits: number;
-    readonly obstacles: readonly HeapPlace[];
+    readonly obstacles: readonly PlacedSpot[];
 }
 
 export function pastObstacles<Push extends {readonly x: number, readonly y: number}>(view: WalkingBot, push: Push): Push {

@@ -13,7 +13,8 @@
       "picture": "asset<spriteImage>?",
       "rgb": "rgb",
       "activity": "string",
-      "bestBonus": "number"
+      "bestBonus": "number",
+      "basicTool": "string"
     },
     "WorkPlace": {
       "prefab": "asset<prefab>?",
@@ -33,7 +34,8 @@
       "glintBestAfterMs": "number",
       "perfectWithinMs": "number",
       "glintLingersMs": "number",
-      "glintReachUnits": "number"
+      "glintReachUnits": "number",
+      "steamShortens": "number"
     }
   },
   "schema": {
@@ -67,6 +69,27 @@
         },
         "x": 808,
         "y": 612
+      },
+      {
+        "prefab": {
+          "path": "prefabs/smelterStation.prefab.json"
+        },
+        "x": 758,
+        "y": 862
+      },
+      {
+        "prefab": {
+          "path": "prefabs/benchStation.prefab.json"
+        },
+        "x": 844,
+        "y": 862
+      },
+      {
+        "prefab": {
+          "path": "prefabs/gateMachine.prefab.json"
+        },
+        "x": 800,
+        "y": 818.2
       }
     ],
     "jobs": [
@@ -82,7 +105,8 @@
         },
         "rgb": "#ffc46b",
         "activity": "gatherScrap",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": "roughPick"
       },
       {
         "id": "builder",
@@ -96,7 +120,23 @@
         },
         "rgb": "#8fd8e8",
         "activity": "layPipes",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": "roughWrench"
+      },
+      {
+        "id": "crafter",
+        "name": "Crafter",
+        "comesFrom": null,
+        "opensAtGrade": 0,
+        "does": "Turns scrap into plates, tools and clothes.",
+        "tool": "hammer",
+        "picture": {
+          "path": "sprites/hammer.png"
+        },
+        "rgb": "#b8e08a",
+        "activity": "craft",
+        "bestBonus": 0.25,
+        "basicTool": "roughHammer"
       },
       {
         "id": "miner",
@@ -108,7 +148,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "woodcutter",
@@ -120,7 +161,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "farmer",
@@ -132,7 +174,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "scavenger",
@@ -144,7 +187,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "engineer",
@@ -156,7 +200,8 @@
         "picture": null,
         "rgb": "#8fd8e8",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "mason",
@@ -168,7 +213,47 @@
         "picture": null,
         "rgb": "#8fd8e8",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
+      },
+      {
+        "id": "blacksmith",
+        "name": "Blacksmith",
+        "comesFrom": "crafter",
+        "opensAtGrade": 2,
+        "does": "forges better tools",
+        "tool": "",
+        "picture": null,
+        "rgb": "#b8e08a",
+        "activity": "none",
+        "bestBonus": 0.25,
+        "basicTool": ""
+      },
+      {
+        "id": "tailor",
+        "name": "Tailor",
+        "comesFrom": "crafter",
+        "opensAtGrade": 2,
+        "does": "sews better clothes",
+        "tool": "",
+        "picture": null,
+        "rgb": "#b8e08a",
+        "activity": "none",
+        "bestBonus": 0.25,
+        "basicTool": ""
+      },
+      {
+        "id": "cook",
+        "name": "Cook",
+        "comesFrom": "crafter",
+        "opensAtGrade": 2,
+        "does": "cooks meals that last",
+        "tool": "",
+        "picture": null,
+        "rgb": "#b8e08a",
+        "activity": "none",
+        "bestBonus": 0.25,
+        "basicTool": ""
       }
     ],
     "gathering": {
@@ -184,7 +269,8 @@
       "glintBestAfterMs": 650,
       "perfectWithinMs": 100,
       "glintLingersMs": 1500,
-      "glintReachUnits": 3.2
+      "glintReachUnits": 3.2,
+      "steamShortens": 0.5
     }
   }
 }

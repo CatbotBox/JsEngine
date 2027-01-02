@@ -56,7 +56,7 @@
           "foreground": "#ffffff"
         },
         "GatheredCount": {
-          "part": "Scrap"
+          "item": "scrap"
         }
       }
     },
@@ -88,7 +88,7 @@
           "foreground": "#ffd23f"
         },
         "GatheredCount": {
-          "part": "PipePieces"
+          "item": "pipePiece"
         }
       }
     }

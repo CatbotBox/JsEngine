@@ -1,0 +1,234 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ItemKinds",
+  "fields": {
+    "kinds": [
+      {
+        "id": "scrap",
+        "name": "scrap",
+        "article": "some",
+        "plural": "scrap",
+        "picture": {
+          "path": "sprites/scrapCount.png"
+        },
+        "mostInPlace": 40,
+        "uses": 0,
+        "weight": 0.2,
+        "tags": [],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "pipePiece",
+        "name": "pipe piece",
+        "article": "a",
+        "plural": "pipe pieces",
+        "picture": {
+          "path": "sprites/pipeIcon.png"
+        },
+        "mostInPlace": 10,
+        "uses": 0,
+        "weight": 1.5,
+        "tags": [
+          "pipe"
+        ],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "plate",
+        "name": "plate",
+        "article": "a",
+        "plural": "plates",
+        "picture": {
+          "path": "sprites/plate.png"
+        },
+        "mostInPlace": 20,
+        "uses": 0,
+        "weight": 1,
+        "tags": [],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "roughPick",
+        "name": "rough pick",
+        "article": "a",
+        "plural": "rough picks",
+        "picture": {
+          "path": "sprites/pick.png"
+        },
+        "mostInPlace": 1,
+        "uses": 300,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "pick",
+          "basic"
+        ],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "roughWrench",
+        "name": "rough wrench",
+        "article": "a",
+        "plural": "rough wrenches",
+        "picture": {
+          "path": "sprites/wrench.png"
+        },
+        "mostInPlace": 1,
+        "uses": 300,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "wrench",
+          "basic"
+        ],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "roughHammer",
+        "name": "rough hammer",
+        "article": "a",
+        "plural": "rough hammers",
+        "picture": {
+          "path": "sprites/hammer.png"
+        },
+        "mostInPlace": 1,
+        "uses": 300,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "hammer",
+          "basic"
+        ],
+        "numbers": [],
+        "abilities": []
+      },
+      {
+        "id": "steelPick",
+        "name": "steel pick",
+        "article": "a",
+        "plural": "steel picks",
+        "picture": {
+          "path": "sprites/steelPick.png"
+        },
+        "mostInPlace": 1,
+        "uses": 900,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "pick"
+        ],
+        "numbers": [
+          {
+            "name": "scrap",
+            "value": 1
+          }
+        ],
+        "abilities": []
+      },
+      {
+        "id": "steelWrench",
+        "name": "steel wrench",
+        "article": "a",
+        "plural": "steel wrenches",
+        "picture": {
+          "path": "sprites/steelWrench.png"
+        },
+        "mostInPlace": 1,
+        "uses": 600,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "wrench"
+        ],
+        "numbers": [],
+        "abilities": [
+          "fitsPipes"
+        ]
+      },
+      {
+        "id": "steelHammer",
+        "name": "steel hammer",
+        "article": "a",
+        "plural": "steel hammers",
+        "picture": {
+          "path": "sprites/steelHammer.png"
+        },
+        "mostInPlace": 1,
+        "uses": 900,
+        "weight": 3,
+        "tags": [
+          "hand",
+          "hammer"
+        ],
+        "numbers": [
+          {
+            "name": "blow",
+            "value": 5
+          }
+        ],
+        "abilities": []
+      },
+      {
+        "id": "plateJacket",
+        "name": "plate jacket",
+        "article": "a",
+        "plural": "plate jackets",
+        "picture": {
+          "path": "sprites/jacket.png"
+        },
+        "mostInPlace": 1,
+        "uses": 1500,
+        "weight": 3,
+        "tags": [
+          "clothes"
+        ],
+        "numbers": [
+          {
+            "name": "carries",
+            "value": 30
+          }
+        ],
+        "abilities": []
+      },
+      {
+        "id": "springBoots",
+        "name": "spring boots",
+        "article": "a pair of",
+        "plural": "pairs of spring boots",
+        "picture": {
+          "path": "sprites/boots.png"
+        },
+        "mostInPlace": 1,
+        "uses": 1500,
+        "weight": 2,
+        "tags": [
+          "shoes"
+        ],
+        "numbers": [
+          {
+            "name": "pace",
+            "value": 15
+          }
+        ],
+        "abilities": []
+      }
+    ],
+    "texts": {
+      "notHere": "That isn't there any more.",
+      "notEnough": "You don't have {items}.",
+      "fewerThere": "There aren't that many there any more.",
+      "noRoom": "There is no room for {items}.",
+      "tooHeavy": "{items} would be too heavy.",
+      "doesNotFit": "{items} can't go in there.",
+      "notAllowed": "You can't use that.",
+      "cannotDrop": "You can't drop that here.",
+      "tooManyOpen": "You can't look into more at once."
+    }
+  }
+}

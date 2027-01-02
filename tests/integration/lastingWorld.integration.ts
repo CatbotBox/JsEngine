@@ -4,9 +4,11 @@ import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rm
 import {connect} from "net";
 import {networkInterfaces} from "os";
 import {join, resolve} from "path";
+import {ItemId} from "../../demo/mmo/scripts/belongings/itemNames";
 import {Digger} from "../../demo/mmo/scripts/diggers/diggerComponents";
 import {EntityQuery} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
+import {ItemContainer} from "../../src/engine/items";
 import {installWorldJoining, WorldJoining, WorldJoinState} from "../../src/engine/lastingWorlds";
 import {GhostOwner} from "../../src/engine/network";
 import type {WebSocketConstructor} from "../../src/engine/network";
@@ -22,8 +24,8 @@ import type {LastingWorldStatus} from "../../src/toolchain/online/worlds/lasting
 import {bunExecutable, HAS_PROCESS_GROUPS, isRunning, killProcessGroup, printedPort} from "../support/childServers";
 import {MMO_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, log, skippedWithoutProjectBuilds} from "../support/integrationReport";
-import {MAP_FILE, PROCESS_FILE, SOFT_ROCK, watchedServerScript} from "../support/lastingWorlds/watchedMmoServer";
-import type {SeenMap} from "../support/lastingWorlds/watchedMmoServer";
+import {CRAFT_FILE, CRAFT_SCRAP, ITEMS_FILE, MAP_FILE, PROCESS_FILE, SOFT_ROCK, watchedServerScript} from "../support/lastingWorlds/watchedMmoServer";
+import type {SeenItems, SeenMap} from "../support/lastingWorlds/watchedMmoServer";
 import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
@@ -42,6 +44,9 @@ const STEP_PAUSE_MS = 15;
 const SAME_PLACE_UNITS = 1 / 16;
 const WALKED_AT_LEAST_UNITS = 5;
 const NOTICE_SECONDS = 3;
+const PLATE = "plate";
+const SCRAP_EACH_PLATE = 5;
+const CRASH_AFTER_MS = [1100, 2300, 3100, 4000, 5200];
 const TEST_MINUTES = 12;
 const MS_PER_MINUTE = 60_000;
 const SCENE_FILE = join("scenes", "land.scene.json");
@@ -104,6 +109,25 @@ class PagePlayer {
         });
         query.dispose();
         return spot;
+    }
+
+    public countOf(item: string): number {
+        const query = new EntityQuery(this.player.world, [Digger, GhostOwner, ItemContainer]);
+        let count = 0;
+        query.stream({read: {owner: GhostOwner, bag: ItemContainer}}).forEach(({owner, bag}) => {
+            if (owner.connectionId === this.player.client.connectionId) count = bag.places.reduce((sum, stack) => stack.kind === item ? sum + stack.count : sum, 0);
+        });
+        query.dispose();
+        return count;
+    }
+
+    public async holdUse(ms: number): Promise<void> {
+        this.player.hold([Key.E]);
+        await this.pass(ms);
+    }
+
+    public release(): void {
+        this.player.hold([]);
     }
 
     public tileNameIn(column: number, row: number): string | undefined {
@@ -313,6 +337,33 @@ async function checkCrashAndStop(place: Deployed, site: ServedSite, page: PagePl
     return spot;
 }
 
+async function checkCraftCrashes(place: Deployed, site: ServedSite): Promise<void> {
+    const page = await PagePlayer.open(site, new MemorySaveDataStore());
+    await page.until(() => page.isIn());
+    const material = (): number => page.countOf(ItemId.Scrap) + page.countOf(PLATE) * SCRAP_EACH_PLATE, seenItems = (): SeenItems => JSON.parse(readFileSync(join(place.notesFolder, ITEMS_FILE), "utf8")) as SeenItems;
+    writeFileSync(join(place.notesFolder, CRAFT_FILE), "");
+    expect(await page.until(() => page.countOf(ItemId.Scrap) === CRAFT_SCRAP), `a Crafter stands at the smelter with ${CRAFT_SCRAP} scrap`);
+    await page.pass(SAVED_MS);
+    for (const crashAfterMs of CRASH_AFTER_MS) {
+        await online(place.dataFolder, "restart", GAME);
+        await page.until(() => page.state !== WorldJoinState.Joined);
+        await page.until(() => page.isIn() && material() > 0);
+        await page.pass(1000);
+        await page.holdUse(crashAfterMs);
+        const before = page.countOf(PLATE), ended = worldProcess(place);
+        process.kill(ended, "SIGKILL");
+        page.release();
+        await page.until(() => page.state !== WorldJoinState.Joined);
+        const isBack = await page.until(() => page.isIn() && seenItems().process !== ended && material() > 0);
+        await page.pass(1000);
+        const {differences, copies} = seenItems();
+        expect(isBack && material() === CRAFT_SCRAP && differences === 0 && copies === 0, `kill -9 after ${crashAfterMs} ms of crafting, with ${before} plates on the screen: ${page.countOf(PLATE)} plates and ${page.countOf(ItemId.Scrap)} scrap are left, nothing is lost and nothing exists twice (${differences} differences, ${copies} copies)`);
+    }
+    expect(page.countOf(PLATE) > 0, "and the plates from before the crashes are kept");
+    await page.pass(SAVED_MS);
+    page.leave();
+}
+
 function seenMap({notesFolder}: Deployed): SeenMap {
     return JSON.parse(readFileSync(join(notesFolder, MAP_FILE), "utf8")) as SeenMap;
 }
@@ -472,6 +523,7 @@ async function main(): Promise<void> {
         await checkUpdate(place, page);
         page.leave();
         await checkDeploys(place, site, spot);
+        await checkCraftCrashes(place, site);
         await checkNewMaps(place, site, dug);
         await checkSiteStops(place, site);
         rmSync(join(folder, "built-worlds"), {recursive: true, force: true});

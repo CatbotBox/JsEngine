@@ -10,6 +10,7 @@ export const NOBODY = -1;
 const NOTHING = 0;
 const OPEN_FOR_WORK = false;
 const NOT_HELD = false;
+const NOT_OPENED = false;
 
 export const PipeShape = {
     None: "None",
@@ -73,6 +74,7 @@ export class PipeWork extends Component {
         .enum("stage", PipeWorkStage).replicated()
         .integer("pieces").replicated()
         .integer("stageTick").replicated()
+        .boolean("hasOpened").replicated()
         .category(MMO_CATEGORY)
         .build();
 
@@ -80,6 +82,7 @@ export class PipeWork extends Component {
     public stage: PipeWorkStage = PipeWorkStage.Broken;
     public pieces: Int = NOTHING;
     public stageTick: Int = NEVER_TICK;
+    public hasOpened = NOT_OPENED;
 }
 
 export class PipeHand extends Component {

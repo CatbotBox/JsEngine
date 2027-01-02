@@ -1,0 +1,322 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "work bar",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -1.4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barBack.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "work bar part 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -1.6875,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "work bar part 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -1.3125,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 10
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "work bar part 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -0.9375,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 20
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "work bar part 4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -0.5625,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 30
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "work bar part 5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -0.1875,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 40
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "work bar part 6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0.1875,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 50
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "work bar part 7",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0.5625,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 60
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "work bar part 8",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0.9375,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 70
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "work bar part 9",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            1.3125,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 80
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "work bar part 10",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            1.6875,
+            0,
+            -0.05
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/barPart.png"
+          },
+          "tint": "#ffd23f",
+          "opacity": 0
+        },
+        "WorkBarPart": {
+          "fromPercent": 90
+        }
+      }
+    }
+  ]
+}

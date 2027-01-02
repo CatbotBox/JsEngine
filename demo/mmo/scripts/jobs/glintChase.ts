@@ -38,9 +38,12 @@ export interface FromHeap {
     readonly y: number;
 }
 
-export interface GatherStrike {
+export interface RhythmStrike {
     readonly result: StrikeResult;
     readonly at: FromHeap;
+}
+
+export interface GatherStrike extends RhythmStrike {
     readonly scrap: number;
     readonly pieces: number;
     readonly emptiesHeap: boolean;
@@ -80,7 +83,7 @@ function nearestEdge({xFromHeap, yFromHeap, coreUnits}: GatherMoment): FromHeap 
     return {x: xFromHeap / away * coreUnits, y: yFromHeap / away * coreUnits};
 }
 
-export function stepGathering(chase: GlintChase, moment: GatherMoment, rules: GatherRules, ticks: GatherTicks, bonus: number): GatherStrike | undefined {
+export function stepRhythm(chase: GlintChase, moment: GatherMoment, rules: GatherRules, ticks: GatherTicks): RhythmStrike | undefined {
     const {tick, heap, isHeld} = moment;
     if (heap !== chase.heap) {
         chase.heap = heap;
@@ -91,12 +94,18 @@ export function stepGathering(chase: GlintChase, moment: GatherMoment, rules: Ga
     if (heap === NO_HEAP) return undefined;
     if (tick > chase.shownTick + ticks.lingers) moveGlint(chase, tick + ticks.appears);
     if (!isHeld || tick < chase.readyTick) return undefined;
-    const isPerfect = hitsGlint(chase, moment, rules, ticks), at = isPerfect ? glintFromHeap(chase, moment.coreUnits) : nearestEdge(moment), share = isPerfect ? ONE + bonus : ONE;
-    const loosened = chase.loosened + Math.round(rules.loosensEachStrike * share), pieces = Math.floor(loosened / rules.loosensPiece);
-    chase.loosened = loosened % rules.loosensPiece;
+    const isPerfect = hitsGlint(chase, moment, rules, ticks), at = isPerfect ? glintFromHeap(chase, moment.coreUnits) : nearestEdge(moment);
     chase.streak = isPerfect ? chase.streak + ONE : NO_STREAK;
     chase.strikes++;
     chase.readyTick = tick + ticks.betweenStrikes;
     moveGlint(chase, tick + ticks.appears);
-    return {result: isPerfect ? StrikeResult.Perfect : StrikeResult.Good, at, scrap: Math.round(rules.scrapEachStrike * share), pieces, emptiesHeap: chase.strikes >= rules.strikesEachHeap};
+    return {result: isPerfect ? StrikeResult.Perfect : StrikeResult.Good, at};
+}
+
+export function stepGathering(chase: GlintChase, moment: GatherMoment, rules: GatherRules, ticks: GatherTicks, bonus: number): GatherStrike | undefined {
+    const struck = stepRhythm(chase, moment, rules, ticks);
+    if (struck === undefined) return undefined;
+    const share = struck.result === StrikeResult.Perfect ? ONE + bonus : ONE, loosened = chase.loosened + Math.round(rules.loosensEachStrike * share);
+    chase.loosened = loosened % rules.loosensPiece;
+    return {...struck, scrap: Math.round(rules.scrapEachStrike * share), pieces: Math.floor(loosened / rules.loosensPiece), emptiesHeap: chase.strikes >= rules.strikesEachHeap};
 }

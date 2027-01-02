@@ -1,0 +1,172 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "CraftingConfig",
+  "types": {
+    "RecipeNeed": {
+      "kind": "string",
+      "count": "integer"
+    },
+    "CraftRecipe": {
+      "id": "string",
+      "station": "string",
+      "makes": "string",
+      "count": "integer",
+      "needs": [
+        "RecipeNeed"
+      ],
+      "work": "integer"
+    },
+    "CraftTexts": {
+      "make": "string",
+      "repair": "string",
+      "next": "string",
+      "makes": "string",
+      "needs": "string"
+    }
+  },
+  "schema": {
+    "recipes": [
+      "CraftRecipe"
+    ],
+    "repair": "CraftRecipe",
+    "blow": "integer",
+    "steamBonus": "number",
+    "carriesAtFirst": "number",
+    "words": "CraftTexts",
+    "barPrefab": "asset<prefab>?",
+    "barBelowUnits": "number",
+    "repairsBelow": "number"
+  },
+  "fields": {
+    "recipes": [
+      {
+        "id": "plate",
+        "station": "smelter",
+        "makes": "plate",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "scrap",
+            "count": 5
+          }
+        ],
+        "work": 80
+      },
+      {
+        "id": "steelPick",
+        "station": "bench",
+        "makes": "steelPick",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 3
+          }
+        ],
+        "work": 200
+      },
+      {
+        "id": "steelWrench",
+        "station": "bench",
+        "makes": "steelWrench",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 3
+          }
+        ],
+        "work": 200
+      },
+      {
+        "id": "steelHammer",
+        "station": "bench",
+        "makes": "steelHammer",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 3
+          }
+        ],
+        "work": 200
+      },
+      {
+        "id": "plateJacket",
+        "station": "bench",
+        "makes": "plateJacket",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 4
+          },
+          {
+            "kind": "scrap",
+            "count": 10
+          }
+        ],
+        "work": 240
+      },
+      {
+        "id": "springBoots",
+        "station": "bench",
+        "makes": "springBoots",
+        "count": 1,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 2
+          },
+          {
+            "kind": "scrap",
+            "count": 5
+          }
+        ],
+        "work": 240
+      },
+      {
+        "id": "pipePieces",
+        "station": "bench",
+        "makes": "pipePiece",
+        "count": 2,
+        "needs": [
+          {
+            "kind": "plate",
+            "count": 1
+          }
+        ],
+        "work": 80
+      }
+    ],
+    "repair": {
+      "id": "repair",
+      "station": "bench",
+      "makes": "",
+      "count": 0,
+      "needs": [
+        {
+          "kind": "plate",
+          "count": 1
+        }
+      ],
+      "work": 100
+    },
+    "blow": 20,
+    "steamBonus": 0.25,
+    "carriesAtFirst": 60,
+    "words": {
+      "make": "Make",
+      "repair": "Repair",
+      "next": "Next",
+      "makes": "{item}: ",
+      "needs": "{item} needs "
+    },
+    "barPrefab": {
+      "path": "prefabs/workBar.prefab.json"
+    },
+    "barBelowUnits": 2.6,
+    "repairsBelow": 0.8
+  }
+}

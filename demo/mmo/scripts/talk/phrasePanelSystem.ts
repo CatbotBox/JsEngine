@@ -6,6 +6,8 @@ import {UiEvents, writeUiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {TalkConfig} from "../../generated/resources";
+import {openScreenOf} from "../screens/openScreen";
+import {ScreenName} from "../screens/screenNames";
 import {playsAlone} from "../session";
 import {PHRASE} from "./phraseMessage";
 import {PhraseButton, Saying} from "./talkComponents";
@@ -17,14 +19,11 @@ const BUTTON_ROWS = {read: {button: PhraseButton}};
 const SPEAKER_ROWS = {read: {owner: GhostOwner}, write: {saying: Saying}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NOT_FOUND = -1;
-const SHOWN = true;
-const HIDDEN = false;
 
 export class PhrasePanelSystem extends System {
     private readonly _buttons = this.createEntityQuery([PhraseButton]);
     private readonly _speakers = this.createEntityQuery([Saying, GhostOwner]);
     private readonly _panel = new SpawnedPiece(this, PANEL_PIECE);
-    private _isOpen = HIDDEN;
     private _actions!: ProjectInputActions;
 
     public override networkRoles(): NetworkRoles {
@@ -42,17 +41,17 @@ export class PhrasePanelSystem extends System {
     }
 
     public onUpdate(): void {
-        const {resources} = this.world, config = resources.get(TalkConfig), input = resources.get(Input), {talk, jobPage, sayFirst, saySecond, sayThird, sayFourth} = this._actions;
+        const {resources} = this.world, config = resources.get(TalkConfig), input = resources.get(Input), {talk, sayFirst, saySecond, sayThird, sayFourth} = this._actions;
         if (!this._panel.exists) this._panel.spawn(requirePrefab(config.panelPrefab, PANEL_PREFAB_FIELD, TALK_CONFIG_FILE));
-        if (input.actionPressed(talk)) this._isOpen = !this._isOpen;
-        else if (input.actionPressed(jobPage)) this._isOpen = HIDDEN;
+        const screen = openScreenOf(this.world);
+        if (input.actionPressed(talk)) screen.toggle(ScreenName.Talk);
         const pressed = [sayFirst, saySecond, sayThird, sayFourth].findIndex(action => input.actionPressed(action)), clicked = this.writeAndFindClicked(config);
         const phrase = clicked ?? (pressed === NOT_FOUND ? undefined : pressed);
         if (phrase !== undefined && phrase < config.phrases.length) {
             this.say(phrase);
-            this._isOpen = HIDDEN;
+            if (screen.is(ScreenName.Talk)) screen.close();
         }
-        this._panel.show(this._isOpen === SHOWN);
+        this._panel.show(screen.is(ScreenName.Talk));
     }
 
     private writeAndFindClicked({phrases}: TalkConfig): number | undefined {

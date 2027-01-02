@@ -49,6 +49,14 @@
     {
       "type": "PipeLooks",
       "path": "assets/pipeLooks.asset.json"
+    },
+    {
+      "type": "ItemKinds",
+      "path": "assets/items.asset.json"
+    },
+    {
+      "type": "CraftingConfig",
+      "path": "assets/crafting.asset.json"
     }
   ],
   "targets": {

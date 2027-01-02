@@ -7,9 +7,9 @@ import {mirrored} from "../../shopkeeper/art/sheets";
 import type {SheetClip} from "../../shopkeeper/art/sheets";
 import {LAMP_GLASS} from "./palette";
 
-const FRAME_WIDTH_PX = 26;
-const FRAME_HEIGHT_PX = 32;
-const MIDDLE_PX = 13;
+export const FRAME_WIDTH_PX = 26;
+export const FRAME_HEIGHT_PX = 32;
+export const MIDDLE_PX = 13;
 type SkinColors = readonly [light: HexColorText, base: HexColorText, dark: HexColorText];
 
 const WALK_FRAME_MS = 110;
@@ -23,11 +23,11 @@ const BOOT: Ink = shaded("#7a5a48", "#56392c", "#3a241c");
 const PACK: Ink = shaded("#c9a06a", "#98703f", "#6b4a28");
 const BELT: Ink = flat("#3a2c33");
 
-const Facing = {Down: "Down", Up: "Up", Right: "Right"} as const;
+export const Facing = {Down: "Down", Up: "Up", Right: "Right"} as const;
 
-type Facing = typeof Facing[keyof typeof Facing];
+export type Facing = typeof Facing[keyof typeof Facing];
 
-interface Pose {
+export interface Pose {
     readonly facing: Facing;
     readonly stride: number;
     readonly rise: number;
@@ -53,9 +53,13 @@ export const DIGGER_SUITS: readonly SuitColors[] = [
     {suit: ["#9aa6b8", "#55637a", "#374154"], skin: TAN, helmet: WHITE_HELMET},
 ];
 
+export function feetOf({facing, stride}: Pose): readonly (readonly [number, number])[] {
+    return facing === Facing.Right ? [[MIDDLE_PX - 1 - stride * 2, 28 - Math.max(0, -stride)], [MIDDLE_PX + 1 + stride * 2, 28 - Math.max(0, stride)]] : [[MIDDLE_PX - 4, 28 - Math.max(0, stride)], [MIDDLE_PX + 4, 28 - Math.max(0, -stride)]];
+}
+
 function pictureOf({suit, skin, helmet}: SuitColors, {facing, stride, rise}: Pose): Picture {
     const suitInk = shaded(...suit), helmetInk = shaded(...helmet), skinInk = shaded(...skin), top = 1 + rise, isSide = facing === Facing.Right, canvas = new Canvas(FRAME_WIDTH_PX, FRAME_HEIGHT_PX);
-    const feet: readonly (readonly [number, number])[] = isSide ? [[MIDDLE_PX - 1 - stride * 2, 28 - Math.max(0, -stride)], [MIDDLE_PX + 1 + stride * 2, 28 - Math.max(0, stride)]] : [[MIDDLE_PX - 4, 28 - Math.max(0, stride)], [MIDDLE_PX + 4, 28 - Math.max(0, -stride)]];
+    const feet = feetOf({facing, stride, rise});
     for (const [x, y] of feet) canvas.layer(layer => layer.ellipse(x, y, 3.5, 2.5, BOOT));
     if (isSide) canvas.layer(layer => layer.ellipse(MIDDLE_PX - 6, top + 19, 4, 5, PACK));
     canvas.layer(layer => layer.ellipse(MIDDLE_PX, top + 20, isSide ? 6.5 : 8, 6.5, suitInk));
@@ -80,9 +84,13 @@ const WALK_POSES: readonly Omit<Pose, "facing">[] = [{stride: 1, rise: 0}, {stri
 const IDLE_POSES: readonly Omit<Pose, "facing">[] = [{stride: 0, rise: 0}, {stride: 0, rise: 1}];
 
 export function diggerClips(colors: SuitColors): SheetClip[] {
+    return figureClips(pose => pictureOf(colors, pose));
+}
+
+export function figureClips(draw: (pose: Pose) => Picture): SheetClip[] {
     const clip = (name: string, frameMs: number, pictures: readonly Picture[]): SheetClip => ({name, frameMs, loop: "Loop", pictures});
     return [["idle", IDLE_FRAME_MS, IDLE_POSES] as const, ["walk", WALK_FRAME_MS, WALK_POSES] as const].flatMap(([name, frameMs, poses]) => {
-        const facing = (direction: Facing): Picture[] => poses.map(pose => pictureOf(colors, {facing: direction, ...pose})), right = facing(Facing.Right);
+        const facing = (direction: Facing): Picture[] => poses.map(pose => draw({facing: direction, ...pose})), right = facing(Facing.Right);
         return [clip(`${name}Down`, frameMs, facing(Facing.Down)), clip(`${name}Up`, frameMs, facing(Facing.Up)), clip(`${name}Right`, frameMs, right), clip(`${name}Left`, frameMs, right.map(mirrored))];
     });
 }

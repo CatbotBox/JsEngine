@@ -1,6 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
+import {ITEM_COLLECTIONS, ItemContainer, Items, ItemStack} from "../../src/engine/items";
 import {clientReceiveLimitsOf, GhostOwner, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
 import {SavedWorld} from "../../src/engine/savedWorlds";
 import type {SchemaEntry} from "../../src/engine/scene";
@@ -10,10 +11,10 @@ import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPla
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
 import {JobsConfig} from "../../demo/mmo/generated/resources";
+import {ItemId} from "../../demo/mmo/scripts/belongings/itemNames";
 import {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
-import {Gathered, StrikeResult} from "../../demo/mmo/scripts/jobs/jobComponents";
+import {StrikeResult} from "../../demo/mmo/scripts/jobs/jobComponents";
 import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
-import {SAVED_DIGGERS} from "../../demo/mmo/scripts/saving/savedDiggers";
 import {Saying} from "../../demo/mmo/scripts/talk/talkComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, MMO_PROJECT} from "../support/demoProjects";
@@ -149,18 +150,18 @@ async function main(): Promise<void> {
     }
 
     const isKept = (): boolean => {
-        const kept = [...server.world.resources.get(SavedWorld).entries(SAVED_DIGGERS)].map(([, {work}]) => work);
-        return [calmWorker, eagerWorker].every(({gathered}) => kept.some(work => work.job === GATHERER && work.scrap === gathered.scrap && work.pipePieces === gathered.pipePieces));
+        const kept = server.world.resources.get(SavedWorld).entries(ITEM_COLLECTIONS[0]).map(([, stacks]) => stacks), sumOf = (stacks: (typeof kept)[number], item: ItemId): number => stacks.reduce((sum, {kind, count}) => kind === item ? sum + count : sum, 0);
+        return [calmWorker, eagerWorker].every(({gathered}) => kept.some(stacks => sumOf(stacks, ItemId.Scrap) === gathered.scrap && sumOf(stacks, ItemId.PipePiece) === gathered.pipePieces));
     };
     for (let tries = 0; tries < MOST_SAVE_TRIES && !isKept(); tries++) {
         await sleep(SAVE_TRY_MS);
         await run(server.world, 1);
     }
-    expect(isKept(), "the job and what was gathered are kept for the next visit");
+    expect(isKept(), "what was gathered is kept for the next visit");
 
-    const cheats = new EntityQuery(eager.world, [Gathered]);
-    cheats.stream({write: {gathered: Gathered}}).forEach(({gathered}) => {
-        gathered.scrap = STOLEN_SCRAP;
+    const cheats = new EntityQuery(eager.world, [ItemContainer]);
+    cheats.stream({write: {bag: ItemContainer}}).forEach(({bag}) => {
+        bag.places = [Object.assign(new ItemStack(), {kind: ItemId.Scrap, count: STOLEN_SCRAP})];
     });
     cheats.dispose();
     await run(server.world, SETTLE_TICKS);
@@ -176,6 +177,8 @@ async function main(): Promise<void> {
     }
     await run(server.world, SETTLE_TICKS);
     expect(timesSaid(eager.world, calmId) <= PHRASES_HEARD_AT_MOST, `of ${PHRASES_IN_A_ROW} more phrases in a row only ${timesSaid(eager.world, calmId) - 1} were heard`);
+    const items = server.world.resources.get(Items);
+    expect(items.differences().length === 0 && items.copiedIds().length === 0 && items.changedFromOutside().length === 0, `every item adds up: ${JSON.stringify(items.differences())}`);
     for (const {world} of players) world.stop();
     server.world.stop();
     finishTest("mmo jobs integration test");
