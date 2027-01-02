@@ -7,7 +7,7 @@ import type {Platform} from "../../engine/platform";
 import {SavedWorld} from "../../engine/savedWorlds";
 import {BunWebSocketServerTransport} from "./bunWebSocketServerTransport";
 import {NodeWebSocketServerTransport} from "./nodeWebSocketServerTransport";
-import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopAfterSaving} from "./savedGameServer";
+import {exitWhenNotOpened, keepWorldInFolder, SAVED_WORLD_VARIABLE, startWithSavedWorld, stopWithProcess} from "./savedGameServer";
 import type {WebSocketServerLimits} from "./webSocketServerLimits";
 
 export interface GameServerOptions {
@@ -60,7 +60,5 @@ export async function runGameServer(platform: Platform, name: string, options: G
     keepWorldInFolder(world, process.env[SAVED_WORLD_VARIABLE]);
     const server = await startGameServer(world, port, started => startWithSavedWorld(started, start)).catch(exitWhenNotOpened);
     console.log(`${name} server listening on port ${server.port}`);
-    const savedWorld = world.resources.tryGet(SavedWorld);
-    if (savedWorld === undefined) platform.onExit(() => server.stop());
-    else stopAfterSaving(server, savedWorld);
+    stopWithProcess(platform, server, world.resources.tryGet(SavedWorld));
 }

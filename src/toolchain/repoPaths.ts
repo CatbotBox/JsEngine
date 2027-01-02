@@ -10,6 +10,8 @@ export const EDITOR_PROJECTS_DIST = join(REPO_ROOT, "dist", "editor-projects");
 export const RELEASE_DIRECTORY = join(REPO_ROOT, "release");
 export const ONLINE_DATA_FOLDER = join(REPO_ROOT, ".jsengine", "online");
 
+export const WORLDS_FOLDER_NAME = "worlds";
+
 const MATCH_SERVERS_SUFFIX = "-match-servers";
 const BACKSLASHES = /\\/g;
 

@@ -32,6 +32,8 @@ function kindName(kind: number): string {
             return "Snapshot";
         case NetworkMessageKind.InputCommands:
             return "InputCommands";
+        case NetworkMessageKind.RestartNotice:
+            return "RestartNotice";
         default:
             return `kind ${kind}`;
     }
@@ -99,6 +101,8 @@ export class NetworkMessageCodec {
                 const scenePath = this.encoder.encode(message.scenePath);
                 return new PayloadWriter(message.kind, stringBytes(scenePath)).string(scenePath).payload;
             }
+            case NetworkMessageKind.RestartNotice:
+                return new PayloadWriter(message.kind, U16_BYTES).u16(requireUnsigned(message.seconds, MAX_U16, "RestartNotice.seconds")).payload;
             case NetworkMessageKind.Snapshot:
                 return encodeSnapshot(message);
             case NetworkMessageKind.InputCommands:
@@ -146,6 +150,8 @@ export class NetworkMessageCodec {
                 return {kind, reason: rejectReasonOf(reader.u8("reason")), detail: reader.string("detail")};
             case NetworkMessageKind.LoadScene:
                 return {kind, scenePath: reader.string("scenePath")};
+            case NetworkMessageKind.RestartNotice:
+                return {kind, seconds: reader.u16("seconds")};
             case NetworkMessageKind.Snapshot:
                 return this.decodeSnapshot(reader);
             case NetworkMessageKind.InputCommands:

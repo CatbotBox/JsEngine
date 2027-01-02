@@ -143,6 +143,13 @@ One world per project. Entities are given by name or runtime id.`,
   Works while serve runs. remove takes the scores of a player and of the player's teams, on one board or all;
   "Mia, Tom" removes that team's scores only; clear empties a board.`,
     },
+    online: {
+        summary: "look at the lasting worlds of the running site, and restart or stop them",
+        text: `jsengine online [status] [<game>] [--json] | restart [<game>] [--in <seconds>] | stop [<game>] [--in <seconds>]
+  [--online-data <folder>]
+  Asks the site that serve runs on this computer. status fails when a world doesn't run, save or keep up.
+  --in tells the players first and waits. Both save the world; stop leaves it stopped until the site starts again.`,
+    },
     "toolchain-server": {
         summary: "answer the editor's build and generate requests on stdin",
         text: "jsengine toolchain-server\n  One JSON line for each request on stdin, one reply line on stdout, until stdin closes.",

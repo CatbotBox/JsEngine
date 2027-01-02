@@ -20,6 +20,7 @@ import {FirstFrameSignal} from "./firstFrameSignal";
 import {forgetQueryParameter} from "./pageAddress";
 import type {PageHostFeature} from "./pageHostFeature";
 import {takeLaunchKey} from "./pageLaunchKey";
+import {reloadOnceForUpdate, takeStartAgain} from "./pageUpdateReload";
 import {PROJECT_ASSET_MANIFEST_FILE} from "./projectAssetManifest";
 import {asksForPixelsBackend, gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
@@ -168,7 +169,7 @@ export function startWorldPage(
         }, gpuStartupFallbackOrNone);
     };
     const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
-    const clickedEarly = takeEarlyClick(window), autostarted = startsByItself(location.search);
+    const clickedEarly = takeEarlyClick(window), startsAgain = takeStartAgain(pageSessionStorage()), autostarted = startsAgain || startsByItself(location.search);
     if (autostarted || clickedEarly) {
         if (deviceLostNotice !== undefined) warnOnConsole(deviceLostNotice);
         if (autostarted) document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();
@@ -219,6 +220,7 @@ function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrN
         assetListVersionOrNone: run.fileVersions[PROJECT_ASSET_MANIFEST_FILE],
         onFramesSettled: () => stopWatchingFrames = run.firstFrame.sendOnceVisible(canvasContentCheck(display.canvas)),
         onQuit: () => leaving.quit(),
+        onReloadForUpdate: version => void reloadOnceForUpdate(version, location, pageSessionStorage()),
         onForgetQueryParameter: name => forgetQueryParameter(window, name),
         ...(asksForPixelsBackend(location.search) ? {} : {onGpuDeviceLost: gpuDeviceLost}),
         ...(gpuStartupFallbackOrNone === undefined ? {} : {onGpuStartupFailure: (message: string) => startFallback(gpuStartupFallbackOrNone, message)}),

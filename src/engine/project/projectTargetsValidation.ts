@@ -1,12 +1,12 @@
 import {PIXEL_SCALE_LIMITS} from "../rendering/pixelScale";
 import {isRenderBackendKind} from "../rendering/renderBackend";
 import type {RenderBackendKind} from "../rendering/renderBackend";
-import {ANY_FREE_PORT, INSTALLABLE_TARGET, isPixelScale, isPort, MAX_PORT, PROJECT_TARGETS, SERVER_PORT_KEY, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_INSTALLABLE_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_RENDER_BACKENDS, targetDrawsPixels, TARGETS_MANIFEST_KEY} from "./projectTargets";
-import type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTargetSettings, WebTargetSettings} from "./projectTargets";
+import {ANY_FREE_PORT, INSTALLABLE_TARGET, isPixelScale, isPort, LASTING_WORLD_MAX_PLAYERS_KEY, LASTING_WORLD_PLAYER_LIMITS, MAX_PORT, PROJECT_TARGETS, SERVER_LASTING_WORLD_KEY, SERVER_PORT_KEY, SERVER_TARGET, TARGET_BACKEND_KEY, TARGET_INSTALLABLE_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_RENDER_BACKENDS, targetDrawsPixels, TARGETS_MANIFEST_KEY} from "./projectTargets";
+import type {LastingWorldSettings, ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTargetSettings, WebTargetSettings} from "./projectTargets";
 
 const TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY];
 const INSTALLABLE_TARGET_SETTING_KEYS: readonly string[] = [TARGET_BACKEND_KEY, TARGET_PIXEL_SCALE_KEY, TARGET_INSTALLABLE_KEY];
-const SERVER_SETTING_KEYS: readonly string[] = [SERVER_PORT_KEY];
+const SERVER_SETTING_KEYS: readonly string[] = [SERVER_PORT_KEY, SERVER_LASTING_WORLD_KEY];
 
 type JsonFields = {readonly [key: string]: unknown};
 
@@ -71,9 +71,15 @@ function targetSettingsProblems(target: ProjectTarget, value: unknown): {readonl
     };
 }
 
+function lastingWorldProblem(value: unknown): string | undefined {
+    const {min, max} = LASTING_WORLD_PLAYER_LIMITS, players = isJsonObject(value) ? value[LASTING_WORLD_MAX_PLAYERS_KEY] : undefined;
+    if (isJsonObject(value) && Object.keys(value).length === 1 && typeof players === "number" && Number.isSafeInteger(players) && players >= min && players <= max) return undefined;
+    return `"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}.${SERVER_LASTING_WORLD_KEY}" must be {"${LASTING_WORLD_MAX_PLAYERS_KEY}": <a whole number from ${min} to ${max}>}, got ${JSON.stringify(value)}`;
+}
+
 function serverSettingsProblems(value: unknown): {readonly settings?: ServerTargetSettings, readonly problems: string[]} {
     const label = `"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}"`;
-    if (!isJsonObject(value)) return {problems: [`${label} must be an object {"${SERVER_PORT_KEY}"?} ({} keeps the defaults), got ${JSON.stringify(value)}`]};
+    if (!isJsonObject(value)) return {problems: [`${label} must be an object {"${SERVER_PORT_KEY}"?, "${SERVER_LASTING_WORLD_KEY}"?} ({} keeps the defaults), got ${JSON.stringify(value)}`]};
     const problems = Object.keys(value)
         .filter(key => !SERVER_SETTING_KEYS.includes(key))
         .map(key => `"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}.${key}" is not a server setting; the settings are ${listed(SERVER_SETTING_KEYS)}`);
@@ -81,8 +87,10 @@ function serverSettingsProblems(value: unknown): {readonly settings?: ServerTarg
     if (port !== undefined && !isPort(port)) {
         problems.push(`"${TARGETS_MANIFEST_KEY}.${SERVER_TARGET}.${SERVER_PORT_KEY}" must be a whole number from ${ANY_FREE_PORT} (any free port) to ${MAX_PORT}, got ${JSON.stringify(port)}`);
     }
+    const lastingWorld = value[SERVER_LASTING_WORLD_KEY], lastingWorldIssue = lastingWorld === undefined ? undefined : lastingWorldProblem(lastingWorld);
+    if (lastingWorldIssue !== undefined) problems.push(lastingWorldIssue);
     if (problems.length > 0) return {problems};
-    return {settings: port === undefined ? {} : {port: port as number}, problems};
+    return {settings: {...(port === undefined ? {} : {port: port as number}), ...(lastingWorld === undefined ? {} : {lastingWorld: lastingWorld as LastingWorldSettings})}, problems};
 }
 
 export function targetsProblems(value: unknown): {readonly targets?: ProjectTargets, readonly problems: string[]} {

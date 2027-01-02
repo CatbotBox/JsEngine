@@ -6,6 +6,8 @@ import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {endWithThisProcess} from "../online/matches/endWithProcess";
 import {MatchSite} from "../online/matches/matchSite";
+import {openWorldControl} from "../online/worlds/worldControl";
+import {WorldSite} from "../online/worlds/worldSite";
 import {OnlineSite} from "../online/onlineSite";
 import {scoresFileIn} from "../online/scoreStore";
 import {builtProjectSite} from "../projectSites";
@@ -108,10 +110,20 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const respond = projectServer === undefined ? respondToSite : ownerSiteResponder({server: projectServer, respondToSite, isEditorPage});
     const sessions = servingProjectSessions(projectServer, respond), {websocket} = sessions;
     const onlineSite = options.online === undefined ? undefined : new OnlineSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers});
-    const matchSite = onlineSite === undefined ? undefined : new MatchSite({siteFolder: dist, headers, publicAddresses, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
-    if (matchSite !== undefined) endWithThisProcess(matchSite);
+    const worldSite = options.online === undefined ? undefined : new WorldSite({siteFolder: dist, dataFolder: options.online.dataFolder, headers, publicAddresses});
+    const matchSite = onlineSite === undefined || worldSite === undefined ? undefined : new MatchSite({hasLastingWorld: game => worldSite.hasLastingWorld(game), siteFolder: dist, headers, publicAddresses, keepTeamScore: (game, report, playerNames) => onlineSite.keepTeamScore(game, report, playerNames)});
+    if (matchSite !== undefined && worldSite !== undefined) {
+        endWithThisProcess({
+            close: async () => void await Promise.all([matchSite.close(), worldSite.close()]),
+            kill: () => {
+                matchSite.kill();
+                worldSite.kill();
+            },
+        });
+    }
     const fetch: typeof sessions.fetch = async (request, server) => {
         const peerAddress = server.requestIP(request)?.address;
+        if (worldSite?.takes(request) === true) return worldSite.answer(request, accept => sessions.accept(request, server, accept));
         if (matchSite?.takes(request) === true) return await matchSite.answer(request, {peerAddress, upgrade: accept => sessions.accept(request, server, accept)});
         return await onlineSite?.answer(request, peerAddress) ?? await sessions.fetch(request, server);
     };
@@ -138,6 +150,14 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     if (dev) console.log(`dev: ${sourceWatching}`);
     if (options.online !== undefined) console.log(`online scores are on, kept in ${scoresFileIn(options.online.dataFolder)} (${dev ? "leave out --online to turn them off" : "--no-online turns them off"})`);
     if (matchSite !== undefined && matchSite.games().length > 0) console.log(`players of ${matchSite.games().join(", ")} can find each other: every match runs as a process on this computer`);
+    if (worldSite !== undefined && options.online !== undefined) {
+        worldSite.start();
+        if (worldSite.statuses.length > 0) {
+            const closeControl = openWorldControl(options.online.dataFolder, worldSite);
+            process.on("exit", closeControl);
+            console.log(`${worldSite.statuses.map(({game}) => game).join(", ")} ${worldSite.statuses.length === 1 ? "has a world that is" : "have worlds that are"} always there (jsengine online shows how ${worldSite.statuses.length === 1 ? "it does" : "they do"})`);
+        }
+    }
     if (options.open !== undefined) openInBrowser(siteUrl + options.open);
 }
 

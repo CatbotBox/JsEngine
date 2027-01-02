@@ -36,8 +36,8 @@ export class ServedSite {
         for (const stream of [child.stdout!, child.stderr!]) stream.on("data", (chunk: Buffer) => this.output += chunk.toString());
     }
 
-    public static async start(folder: string): Promise<ServedSite> {
-        const child = spawn(bunExecutable(), [SITE_SERVER, folder, `${folder}-data`], {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, PORT: String(await freePort())}});
+    public static async start(folder: string, dataFolder = `${folder}-data`): Promise<ServedSite> {
+        const child = spawn(bunExecutable(), [SITE_SERVER, folder, dataFolder], {cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: {...process.env, PORT: String(await freePort())}});
         children.add(child);
         const port = await printedPort(child, SERVING_LINE, START_DEADLINE_MS);
         if (port === undefined) throw new Error("the site server did not start");
@@ -47,6 +47,10 @@ export class ServedSite {
     public static async ofScripted(folder: string, games: Readonly<Record<string, ScriptedBehaviour>>): Promise<ServedSite> {
         for (const [game, behaviour] of Object.entries(games)) writeScriptedGame(folder, game, behaviour);
         return await ServedSite.start(folder);
+    }
+
+    public get processId(): number {
+        return this.child.pid!;
     }
 
     public visitor(origin?: string): MatchVisitor {

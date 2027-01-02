@@ -3,6 +3,7 @@ import {isGameServerAddress, isHostedPort} from "../../engine/network/gameServer
 import type {GameServerAddress, GameServerStartRequest} from "../../engine/network/gameServerRoutes";
 import {jsonRecordOf} from "../../engine/online/jsonRecord";
 import type {TeamScoreReport} from "../../engine/platform/platform";
+import type {ServerLoadReport} from "./serverLoad";
 
 export const HostedServerReach = {
     LocalNetwork: "localNetwork",
@@ -15,6 +16,12 @@ export interface HostedGameServerStartRequest extends GameServerStartRequest {
     readonly kind: "start";
     readonly directory: string;
     readonly reach: HostedServerReach;
+    readonly savedWorldFolderOrNone?: string;
+}
+
+export interface HostedGameServerRestartNotice {
+    readonly kind: "announceRestart";
+    readonly seconds: number;
 }
 
 export interface HostedGameServerStopRequest {
@@ -25,7 +32,7 @@ export interface HostedGameServerSignOfLifeRequest {
     readonly kind: "signOfLife";
 }
 
-export type HostedGameServerRequest = HostedGameServerStartRequest | HostedGameServerStopRequest | HostedGameServerSignOfLifeRequest;
+export type HostedGameServerRequest = HostedGameServerStartRequest | HostedGameServerStopRequest | HostedGameServerSignOfLifeRequest | HostedGameServerRestartNotice;
 
 export interface HostedGameServerListening extends GameServerAddress {
     readonly kind: "listening";
@@ -38,9 +45,18 @@ export interface HostedGameServerFailed {
 
 export type HostedGameServerReport = HostedGameServerListening | HostedGameServerFailed;
 
+export interface LastingWorldHealth extends ServerLoadReport {
+    readonly players: number;
+    readonly msSinceSavedOrNull: number | null;
+    readonly waitingRecords: number;
+    readonly saveFailureOrNull: string | null;
+    readonly saveProblemOrNull: string | null;
+}
+
 export interface HostedGameServerSignOfLife {
     readonly kind: "alive";
     readonly residentBytes: number;
+    readonly worldOrNone?: LastingWorldHealth;
 }
 
 export interface HostedGameServerTeamScore extends TeamScoreReport {
@@ -61,7 +77,17 @@ function isHostedServerReach(value: unknown): value is HostedServerReach {
 
 export function isHostedGameServerRequest(value: unknown): value is HostedGameServerRequest {
     if (!isObject(value)) return false;
-    return value.kind === "stop" || value.kind === "signOfLife" || (value.kind === "start" && isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach));
+    switch (value.kind) {
+        case "stop":
+        case "signOfLife":
+            return true;
+        case "announceRestart":
+            return Number.isSafeInteger(value.seconds);
+        case "start":
+            return isHostedPort(value.port) && typeof value.directory === "string" && isHostedServerReach(value.reach) && (value.savedWorldFolderOrNone === undefined || typeof value.savedWorldFolderOrNone === "string");
+        default:
+            return false;
+    }
 }
 
 export function isHostedGameServerReport(value: unknown): value is HostedGameServerReport {
@@ -69,8 +95,18 @@ export function isHostedGameServerReport(value: unknown): value is HostedGameSer
     return value.kind === "failed" ? typeof value.reason === "string" : value.kind === "listening" && isGameServerAddress(value);
 }
 
+function isTextOrNull(value: unknown): boolean {
+    return value === null || typeof value === "string";
+}
+
+function isLastingWorldHealth(value: unknown): value is LastingWorldHealth {
+    if (!isObject(value)) return false;
+    const numbers = [value.ticksPerSecond, value.tickMs, value.longestFrameMs, value.busyShare, value.players, value.waitingRecords];
+    return numbers.every(Number.isFinite) && typeof value.isOverloaded === "boolean" && (value.msSinceSavedOrNull === null || Number.isFinite(value.msSinceSavedOrNull)) && isTextOrNull(value.saveFailureOrNull) && isTextOrNull(value.saveProblemOrNull);
+}
+
 export function isHostedGameServerSignOfLife(value: unknown): value is HostedGameServerSignOfLife {
-    return isObject(value) && value.kind === "alive" && Number.isSafeInteger(value.residentBytes);
+    return isObject(value) && value.kind === "alive" && Number.isSafeInteger(value.residentBytes) && (value.worldOrNone === undefined || isLastingWorldHealth(value.worldOrNone));
 }
 
 function isShortId(value: unknown): value is string {

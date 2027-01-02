@@ -35,6 +35,7 @@ export interface Platform {
     readonly holdReloadUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
     readonly site?: PlatformSite;
+    readonly reloadForUpdate?: (version: string) => void;
     readonly matchHost?: PlatformMatchHost;
 }
 
