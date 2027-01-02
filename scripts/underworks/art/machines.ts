@@ -8,7 +8,6 @@ const CRANK_WIDTH_PX = 40;
 const CRANK_HEIGHT_PX = 48;
 const LANDMARK_PX = 4 * TILE_PX;
 const FULL_TURN = 2 * Math.PI;
-const COG_TEETH = 10;
 
 export function gate(): Picture {
     const middle = GATE_WIDTH_PX / 2;
@@ -36,23 +35,6 @@ export function crank(): Picture {
         .layer(layer => layer.limb([[20, 18], [31, 8]], 5, STEEL))
         .layer(layer => layer.ellipse(32, 7, 5, 5, RED_PAINT))
         .layer(layer => layer.ellipse(20, 18, 4, 4, STEEL))
-        .outline();
-}
-
-export function cog(): Picture {
-    const centre = LANDMARK_PX / 2;
-    return new Canvas(LANDMARK_PX, LANDMARK_PX)
-        .layer(layer => layer.fill((x, y) => {
-            const distance = Math.hypot(x - centre, y - centre), tooth = Math.cos(Math.atan2(y - centre, x - centre) * COG_TEETH) > 0;
-            return distance < (tooth ? 61 : 50);
-        }, STEEL))
-        .layer(layer => layer.ellipse(centre, centre, 38, 38, DARK_STEEL))
-        .layer(layer => [0, 1, 2, 3].forEach(spoke => {
-            const angle = (spoke + 0.5) * FULL_TURN / 4;
-            layer.limb([[centre, centre], [centre + Math.cos(angle) * 40, centre + Math.sin(angle) * 40]], 14, STEEL);
-        }))
-        .layer(layer => layer.ellipse(centre, centre, 17, 17, BRASS))
-        .layer(layer => layer.ellipse(centre, centre, 7, 7, HOLE))
         .outline();
 }
 
