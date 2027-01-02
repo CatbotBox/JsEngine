@@ -100,6 +100,8 @@ export {
 export type {ReadonlyActionInput} from "./actionInput";
 export {isPrivateSchema} from "./privateComponent";
 export {PrivateReceiveSystem, PrivateSendSystem} from "./privateSystems";
+export {PrivateViewers} from "./privateViewers";
+export {ReceivedPrivateState} from "./receivedPrivateState";
 export {isInputCommandSchema} from "./inputCommand";
 export {
     ACTION_INPUT_COMMAND_INDEX,
