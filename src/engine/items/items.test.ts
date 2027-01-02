@@ -147,6 +147,10 @@ describe("items in containers", () => {
         expect([items.make(bag, {kind: "ore", count: 30}), items.make(bag, {kind: "ore", count: 1})?.text, items.make(bag, {kind: "scrap", count: 20})]).toEqual([undefined, "A lump of ore would be too heavy.", undefined]);
         items.make(chest, {kind: "helmet", count: 1});
         expect([items.move({from: chest, place: 0, to: bag})?.reason, items.move({from: chest, place: 0, to: bag, toPlace: 0}), Math.round(weightOf(bag, KINDS) * 10)]).toEqual(["tooHeavy", undefined, 25]);
+        const light = Object.assign(container(1), {mostWeight: 1});
+        items.open(light, "light");
+        items.make(light, {kind: "ore", count: 1});
+        expect([items.move({from: light, place: 0, to: bag, toPlace: 0}), contentOf(light)]).toEqual([{reason: "tooHeavy", text: "A helmet would be too heavy."}, "1 ore"]);
         expect([items.move({from: chest, place: 0, to: bag, count: 6})?.reason, items.move({from: chest, place: 0, to: bag, count: 5}), items.differences()]).toEqual(["tooHeavy", undefined, []]);
     });
 
@@ -210,11 +214,12 @@ describe("items in a saved world", () => {
         expect([next.items.closedKeys, next.items.differences(), next.items.madeAndUsed("scrap")]).toEqual([["bag/1", "chest/1"], [], {made: 7, used: 0}]);
         next.items.open(again, "bag/1");
         expect(contentOf(again)).toBe("1 pick/2#first, 4 scrap, -, -");
-        next.saved.set(ITEM_COLLECTIONS[0], "chest/2", next.saved.get(ITEM_COLLECTIONS[0], "chest/1")!);
+        next.items.close(again);
+        next.saved.set(ITEM_COLLECTIONS[0], "bag/2", next.saved.get(ITEM_COLLECTIONS[0], "bag/1")!);
         await next.saved.saveNow();
         next.world.stop();
         const copied = await savedItems(store);
-        expect(copied.items.differences()).toEqual([{kind: "scrap", tier: 1, expected: 7, found: 10}]);
+        expect([copied.items.differences(), copied.items.copiedIds()]).toEqual([[{kind: "pick", tier: 1, expected: 1, found: 2}, {kind: "scrap", tier: 1, expected: 7, found: 11}], [bag.places[0].id]]);
         copied.world.stop();
     });
 });

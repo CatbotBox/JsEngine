@@ -11,12 +11,15 @@ import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {GhostOwner} from "./ghostOwner";
 import {NetworkClientState} from "./networkClient";
 import {NetworkMessageKind} from "./networkMessages";
+import {NetworkSettings} from "./networkSettings";
 import {privateComponentsOf} from "./privateLayout";
 import {decodedPrivateState, encodedPrivateState} from "./privateState";
 import {plainRecordOf, takeRecordChange, writeRecordChange, writeWholeRecord} from "./privateValues";
 import {ReplicationLayout} from "./replicationLayout";
 
 const SETTLE_TICKS = 40;
+const RARE_SNAPSHOTS_PER_SECOND = 2;
+const ROUNDS = 4;
 
 class Shown extends Component {
     public static readonly isPrivate = true;
@@ -37,6 +40,12 @@ function purseSeenBy({world}: ClientSession): Purse | undefined {
     return ghost === undefined ? undefined : purseIn(world, ghost.entity);
 }
 
+function spawnOwned(rig: ReplicationRig, {client}: ClientSession) {
+    const spawned = spawnPrefab(rig.server.world, PILOT_PREFAB_PATH);
+    spawned.rootComponent(GhostOwner).connectionId = client.connectionId;
+    return spawned;
+}
+
 function rigWithOwner() {
     const rig = new ReplicationRig(), owner = rig.addClient(), other = rig.addClient(), privateBytes: {connectionId: number, bytes: number}[] = [];
     rig.run(SETTLE_TICKS);
@@ -47,8 +56,7 @@ function rigWithOwner() {
             send(payload);
         };
     }
-    const spawned = spawnPrefab(rig.server.world, PILOT_PREFAB_PATH);
-    spawned.rootComponent(GhostOwner).connectionId = owner.client.connectionId;
+    const spawned = spawnOwned(rig, owner);
     rig.run(1);
     const purse = rig.server.world.entityManager.addTrackedComponent(spawned.root, Object.assign(new Purse(), {coins: 5, note: "under the third stone", things: [thing("pick", 1), thing("scrap", 20)]}));
     rig.run(SETTLE_TICKS);
@@ -61,6 +69,21 @@ describe("private state", () => {
         expect(purseSeenBy(owner)).toEqual(Object.assign(new Purse(), {coins: 5, note: "under the third stone", things: [thing("pick", 1), thing("scrap", 20)]}));
         expect(purseSeenBy(other)).toBe(undefined);
         expect(privateBytes.map(({connectionId}) => connectionId)).toEqual([owner.client.connectionId]);
+    });
+
+    test("waits for the ghost it belongs to when snapshots are rare", () => {
+        const rig = new ReplicationRig(), owner = rig.addClient();
+        rig.run(SETTLE_TICKS);
+        rig.server.world.resources.getOrCreate(NetworkSettings).snapshotsPerSecond = RARE_SNAPSHOTS_PER_SECOND;
+        for (let round = 1; round <= ROUNDS; round++) {
+            const {root} = spawnOwned(rig, owner);
+            rig.run(1);
+            rig.server.world.entityManager.addTrackedComponent(root, Object.assign(new Purse(), {coins: round}));
+            rig.run(SETTLE_TICKS * 3 + round);
+            expect(ownedGhostsIn(owner.world).map(({entity}) => purseIn(owner.world, entity)?.coins)).toEqual([round]);
+            rig.server.world.entityManager.destroyEntity(root);
+            rig.run(SETTLE_TICKS * 3);
+        }
     });
 
     test("is sent once when something in it changed, as the difference", () => {
