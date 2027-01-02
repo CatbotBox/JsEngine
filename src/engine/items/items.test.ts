@@ -98,7 +98,7 @@ describe("items in containers", () => {
         const bag = container(2), chest = container(2), items = itemsWith(bag, chest);
         items.make(bag, {kind: "gem", count: 1});
         expect(() => bag.places.push(started("gem", 1))).toThrow();
-        expect(() => bag.places[0].count = 5).toThrow();
+        expect([bag.places, bag.places[0]].every(Object.isFrozen)).toBe(true);
         expect(alarmOf(items)).toBe("");
         chest.places = [...bag.places];
         expect([items.differences(), items.changedFromOutside()]).toEqual([[{kind: "gem", tier: 1, expected: 1, found: 2}], ["c1"]]);

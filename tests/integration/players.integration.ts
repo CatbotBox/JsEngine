@@ -119,7 +119,7 @@ function isConnected({client}: Player): boolean {
 
 async function leaveAll(): Promise<void> {
     for (const {client} of players) client.disconnect();
-    await until(() => server.visitors.length === 0);
+    await until(() => players.every(({client}) => client.state === NetworkClientState.Disconnected) && server.visitors.length === 0);
     for (const {world} of players.splice(0)) world.stop();
 }
 
@@ -210,7 +210,7 @@ async function checkOrigins(): Promise<void> {
     await server.kill();
     await server.start(0, {JSENGINE_ALLOWED_ORIGINS: OWN_PAGE});
     const own = await playerWith({Origin: OWN_PAGE}), foreign = await playerWith({Origin: FOREIGN_PAGE}), withoutPage = await playerWith();
-    expect(await until(() => isConnected(own) && isConnected(withoutPage) && foreign.client.state === NetworkClientState.Disconnected), "with JSENGINE_ALLOWED_ORIGINS only its own page and programs without a page may connect");
+    expect(await until(() => isConnected(own) && isConnected(withoutPage) && foreign.client.state === NetworkClientState.Disconnected && server.visitors.length === 2), "with JSENGINE_ALLOWED_ORIGINS only its own page and programs without a page may connect");
     await leaveAll();
 }
 
