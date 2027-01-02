@@ -13,12 +13,14 @@ const NEVER_SHARED = -1;
 const NO_BYTES = 0;
 const NEVER_PLACED = -1;
 const NO_COMPONENTS = 0;
+export const NOT_LISTED = -1;
 const CARRIED = 1;
 const NOT_CARRIED = 0;
 const ORIGIN_UNITS = 0;
 const CONNECTION_ID_FIELD = 0;
 
 export class ServerGhost {
+    public index = NOT_LISTED;
     public readonly values: Float64Array;
     public readonly previousValues: Float64Array;
     public readonly carried: Uint8Array;

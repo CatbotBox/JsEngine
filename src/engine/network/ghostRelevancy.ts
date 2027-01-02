@@ -37,11 +37,15 @@ export class ViewpointPosition {
         const row = archetype.getIndexOfEntity(viewpointEntity);
         if (matrices === undefined || row === undefined) return false;
         const offset = row << MAT4_FLOATS_SHIFT;
-        this.x = matrices[offset + MAT4_TRANSLATION_X];
-        this.y = matrices[offset + MAT4_TRANSLATION_Y];
-        this.z = matrices[offset + MAT4_TRANSLATION_Z];
-        this._isResolved = true;
+        this.placeAt(matrices[offset + MAT4_TRANSLATION_X], matrices[offset + MAT4_TRANSLATION_Y], matrices[offset + MAT4_TRANSLATION_Z]);
         return true;
+    }
+
+    public placeAt(x: number, y: number, z: number): void {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this._isResolved = true;
     }
 }
 

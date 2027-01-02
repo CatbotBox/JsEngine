@@ -7,8 +7,10 @@ import type {World} from "../core/world";
 import {ConnectionGhost} from "./connectionGhost";
 import type {ConnectionInputCommands} from "./connectionInputCommands";
 import {FIRST_GHOST_SPAWN_ORDINAL} from "./ghost";
+import {GhostGrid} from "./ghostGrid";
+import {GhostMarks, NO_MARK} from "./ghostMarks";
 import {GhostOwner} from "./ghostOwner";
-import {distanceWeightOf, isGhostRelevant, ViewpointPosition} from "./ghostRelevancy";
+import {distanceWeightOf, isGhostRelevant, NO_RELEVANCY_RADIUS, ViewpointPosition} from "./ghostRelevancy";
 import {NetworkLinkState} from "./networkLink";
 import type {NetworkLink} from "./networkLink";
 import {NetworkMessageCodec} from "./networkMessageCodec";
@@ -18,7 +20,7 @@ import {NO_SNAPSHOT_BUDGET_BYTES} from "./networkSettings";
 import type {SnapshotBandwidthSettings} from "./networkSettings";
 import {replicatedValuesDiffer} from "./replicatedValueDiff";
 import type {ReplicationLayout} from "./replicationLayout";
-import {ServerGhost} from "./serverGhost";
+import {NOT_LISTED, ServerGhost} from "./serverGhost";
 import {SharedGhostChanges} from "./sharedGhostChanges";
 import {CandidateKind, NO_PREFAB_DEFINITION} from "./snapshotCandidate";
 import type {SnapshotCandidate} from "./snapshotCandidate";
@@ -31,6 +33,9 @@ export const NO_SNAPSHOT = 0;
 const NO_BYTES = 0;
 const NO_PRIORITY = 0;
 const NO_GHOSTS = 0;
+const FIRST_INDEX = 0;
+const NEXT = 1;
+const EVERY_GHOST = undefined;
 const PREVIOUS = 1;
 const NEXT_SPAWN_ORDINAL = 1;
 const NO_CREATION_ORDER = -1;
@@ -87,6 +92,9 @@ export class ServerGhosts extends Resource {
     private _changedGhosts = NO_GHOSTS;
     private _deferredGhosts = NO_GHOSTS;
     private _lastSnapshotBytes = NO_BYTES;
+    private readonly grid = new GhostGrid();
+    private readonly marks = new GhostMarks();
+    private gridSnapshot = NO_SNAPSHOT;
     private readonly despawnedIds: number[] = [];
     private readonly keyedSpawns: ServerGhost[] = [];
     private readonly ghostOwnerType = ComponentType.of(GhostOwner);
@@ -149,6 +157,7 @@ export class ServerGhosts extends Resource {
     public register(entity: Entity, prefabPath: string, tick: number, layout: ReplicationLayout): number {
         const id = this.nextGhostId++;
         const ghost = new ServerGhost(id, entity, prefabPath, tick, layout);
+        ghost.index = this.ghosts.length;
         this.ghosts.push(ghost);
         this.ghostsById.set(id, ghost);
         return id;
@@ -201,8 +210,13 @@ export class ServerGhosts extends Resource {
         let kept = 0;
         for (let i = 0; i < ghosts.length; i++) {
             const ghost = ghosts[i];
-            if (entities.exists(ghost.entity)) ghosts[kept++] = ghost;
-            else this.ghostsById.delete(ghost.id);
+            if (entities.exists(ghost.entity)) {
+                ghost.index = kept;
+                ghosts[kept++] = ghost;
+                continue;
+            }
+            ghost.index = NOT_LISTED;
+            this.ghostsById.delete(ghost.id);
         }
         ghosts.length = kept;
     }
@@ -239,8 +253,9 @@ export class ServerGhosts extends Resource {
             if (link.state !== NetworkLinkState.Open || state === undefined) continue;
             if (state.settledSnapshot !== snapshot - PREVIOUS) state.ghosts.forEach(forgetState);
             state.settledSnapshot = snapshot;
-            this.collectDespawned(state);
-            this.classifyGhosts(state, tick, layout, snapshot, bandwidth.relevancyRadiusUnits);
+            const marksOrAll = this.marksFor(state, bandwidth.relevancyRadiusUnits, snapshot);
+            this.collectDespawned(state, marksOrAll);
+            this.classifyGhosts(state, marksOrAll, tick, layout, snapshot, bandwidth.relevancyRadiusUnits);
             const message = this.budgetedMessage(connection, state, tick, layout, snapshot, bandwidth);
             this.keepBaselinesOfDeferred();
             this._deferredGhosts += this.candidates.deferredCount;
@@ -254,6 +269,16 @@ export class ServerGhosts extends Resource {
             largestBody = Math.max(largestBody, this.writer.length);
         }
         this._lastSnapshotBytes = largestBody;
+    }
+
+    private marksFor({viewpoint, connectionId}: GhostConnectionState, radiusUnits: number, snapshot: number): GhostMarks | undefined {
+        if (!(radiusUnits > NO_RELEVANCY_RADIUS && Number.isFinite(radiusUnits)) || !viewpoint.isResolved) return EVERY_GHOST;
+        const {ghosts, grid, marks} = this;
+        if (this.gridSnapshot !== snapshot) grid.fill(ghosts, radiusUnits, snapshot);
+        this.gridSnapshot = snapshot;
+        marks.clear(ghosts.length);
+        grid.markPossiblyRelevant(viewpoint, connectionId, marks);
+        return marks;
     }
 
     private budgetedMessage(
@@ -345,6 +370,7 @@ export class ServerGhosts extends Resource {
 
     private classifyGhosts(
         state: GhostConnectionState,
+        marksOrAll: GhostMarks | undefined,
         tick: number,
         layout: ReplicationLayout,
         snapshot: number,
@@ -353,7 +379,7 @@ export class ServerGhosts extends Resource {
         const candidates = this.candidates, despawned = this.despawnedIds, viewpoint = state.viewpoint, priorities = state.priorities;
         const records = state.ghosts, ghosts = this.ghosts, connectionId = state.connectionId;
         candidates.clear();
-        for (let i = 0; i < ghosts.length; i++) {
+        for (let i = this.nextVisited(FIRST_INDEX, marksOrAll); i !== NO_MARK; i = this.nextVisited(i + NEXT, marksOrAll)) {
             const ghost = ghosts[i];
             if (ghost.registeredTick >= tick) continue;
             const record = records.get(ghost.id);
@@ -382,6 +408,11 @@ export class ServerGhosts extends Resource {
         }
     }
 
+    private nextVisited(index: number, marksOrAll: GhostMarks | undefined): number {
+        if (marksOrAll !== EVERY_GHOST) return marksOrAll.firstFrom(index);
+        return index < this.ghosts.length ? index : NO_MARK;
+    }
+
     private prioritize(state: GhostConnectionState, snapshot: number, radiusUnits: number): void {
         const candidates = this.candidates, priorities = state.priorities, viewpoint = state.viewpoint;
         for (let k = 0; k < candidates.count; k++) {
@@ -391,15 +422,18 @@ export class ServerGhosts extends Resource {
         }
     }
 
-    private collectDespawned(state: GhostConnectionState): void {
+    private collectDespawned(state: GhostConnectionState, marksOrAll: GhostMarks | undefined): void {
         const despawned = this.despawnedIds, ghostsById = this.ghostsById, priorities = state.priorities;
         despawned.length = 0;
-        for (const id of state.ghosts.keys()) {
-            if (!ghostsById.has(id)) despawned.push(id);
+        for (const {ghost} of state.ghosts.values()) {
+            if (ghost.index === NOT_LISTED) despawned.push(ghost.id);
+            else marksOrAll?.mark(ghost.index);
         }
         if (priorities.size === NO_GHOSTS) return;
         for (const id of priorities.keys()) {
-            if (!ghostsById.has(id)) priorities.delete(id);
+            const ghost = ghostsById.get(id);
+            if (ghost === undefined) priorities.delete(id);
+            else marksOrAll?.mark(ghost.index);
         }
     }
 
