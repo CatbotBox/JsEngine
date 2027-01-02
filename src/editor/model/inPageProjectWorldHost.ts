@@ -8,6 +8,7 @@ import type {HttpFetch} from "../project/httpFetch";
 import type {ScriptWorkerSpawner} from "./fetchedBundleWorkers";
 import {GameIsolation, NOT_ISOLATED_TEXT, probedGameIsolation} from "./gameIsolation";
 import {isolatedBundleWorkers} from "./isolatedBundleWorkers";
+import {libraryProjectKey} from "./libraryProjectKeys";
 import type {ProjectWorldHost} from "./projectWorldSession";
 import {BundleStackMapper} from "./stackMapper";
 
@@ -54,6 +55,7 @@ export async function inPageProjectsOrNone(host: ProjectWorldHost, {baseUrl, fet
             fetchForGame: refusedToGames,
             serverOrigin: undefined,
             ownerRights: NO_SHARING,
+            storageKeyOf: libraryProjectKey,
             spawnWorker: isolatedBundleWorkers(fetch, baseUrl, spawnScript, isolation),
             stackMapper: new BundleStackMapper(baseUrl, url => bundleText(fetch, url)),
         },

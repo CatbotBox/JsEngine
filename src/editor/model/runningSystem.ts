@@ -3,6 +3,7 @@ const RUNNING_SYSTEM_SLOTS = 1;
 const RUNNING_SLOT = 0;
 const NO_SYSTEM = 0;
 const FIRST_SYSTEM = 1;
+const MAX_SYSTEM_NAMES = 10_000;
 
 interface RunningSystemMessage {
     readonly type: typeof RUNNING_SYSTEM_MESSAGE_TYPE;
@@ -14,6 +15,10 @@ export type RunningSystemPost = (message: unknown) => void;
 
 function sharedSlots(memory: SharedArrayBuffer): Int32Array {
     return new Int32Array(memory, 0, RUNNING_SYSTEM_SLOTS);
+}
+
+function isSlotMemory(memory: unknown): memory is SharedArrayBuffer {
+    return typeof SharedArrayBuffer !== "undefined" && memory instanceof SharedArrayBuffer && memory.byteLength === RUNNING_SYSTEM_SLOTS * Int32Array.BYTES_PER_ELEMENT;
 }
 
 export class RunningSystemWriter<Key> {
@@ -55,7 +60,8 @@ export class RunningSystemReader {
     public receive(data: unknown): boolean {
         if (typeof data !== "object" || data === null) return false;
         const {type, memory, name} = data as Partial<RunningSystemMessage>;
-        if (type !== RUNNING_SYSTEM_MESSAGE_TYPE || memory === undefined || name === undefined) return false;
+        if (type !== RUNNING_SYSTEM_MESSAGE_TYPE || !isSlotMemory(memory) || typeof name !== "string") return false;
+        if (this.names.length >= MAX_SYSTEM_NAMES) return true;
         this.slots ??= sharedSlots(memory);
         this.names.push(name);
         return true;

@@ -39,15 +39,25 @@ export interface TestBrowser {
     keepDownloadsIn(folder: string): Promise<void>;
     otherTab(): Promise<TestBrowser>;
     closeTab(): Promise<void>;
-    closeOtherTabs(): Promise<void>;
-    killed(): Promise<string>;
+    killed(): Promise<void>;
     close(): Promise<void>;
 }
 
 export interface InstalledBrowser {
     readonly name: string;
-    start(profileOrNullForNew: string | null): Promise<TestBrowser>;
+    start(keptProfileOrNullForNew: string | null): Promise<TestBrowser>;
 }
 
 export const TEST_WINDOW = {width: 1400, height: 763};
 export const KEY_HOLD_MS = 60;
+
+export const NEW_PROFILE = null;
+
+export async function usingBrowser<Result>(installed: InstalledBrowser, use: (browser: TestBrowser) => Promise<Result>, keptProfileOrNullForNew: string | null = NEW_PROFILE): Promise<Result> {
+    const browser = await installed.start(keptProfileOrNullForNew);
+    try {
+        return await use(browser);
+    } finally {
+        await browser.close();
+    }
+}

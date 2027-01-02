@@ -7,7 +7,7 @@ export enum GameIsolation {
     Missing,
 }
 
-export const NOT_ISOLATED_TEXT = "A game could reach your other projects or other websites here, so the editor does not run games in this browser. Use a current version of Chrome, Edge, Firefox or Safari.";
+export const NOT_ISOLATED_TEXT = "A game could reach your other projects or other websites here, so the editor runs no games. Use a current version of Chrome, Edge, Firefox or Safari. If this is one, the website does not send the protection the editor needs.";
 
 export const ISOLATION_ANSWER_DEADLINE_MS = 10_000;
 
@@ -36,7 +36,7 @@ async function importsObjectUrls() {
         URL.revokeObjectURL(url);
     }
 }
-const isolated = globalThis.origin === "null" && await refuses(opensDatabase) && await refuses(() => fetch("data:,"));
+const isolated = globalThis.origin === "null" && await refuses(opensDatabase) && await refuses(() => fetch("data:,")) && await refuses(() => import("data:text/javascript,export%20default%201"));
 postMessage({isolated, importsObjectUrls: await importsObjectUrls()});
 `;
 

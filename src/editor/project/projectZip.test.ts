@@ -36,6 +36,7 @@ describe("a project as a zip", () => {
         const files = {[MANIFEST]: "{}", "scripts/a.ts": "export const a = 1;\n".repeat(50), "empty.txt": "", "übung/ß.json": "[]"};
         const zip = await projectZipOf("my-game", filesOf({...files, "generated/systems.ts": "x", ".jsengine/editor.json": "x", "node_modules/a/index.js": "x", "scripts/.DS_Store": "x"}));
         expect(await textsIn(zip)).toEqual(files);
+        for (const path of [".GIT/config", ".Git/hooks/x", "a/.gIt/config", "GIT~1/config", ".git./config", ".git /config", ".git::$INDEX_ALLOCATION/config", ".g\u200Cit/config", "NODE_MODULES/a.js", "__macosx/a", ".JSENGINE/x", "Generated/a.ts", "a/.ds_store", "THUMBS.DB", "Desktop.INI"]) expect([path, isLeftOutOfProjectZips(path)]).toEqual([path, true]);
         expect(["scripts/generated/a.ts", "generated.ts"].map(isLeftOutOfProjectZips)).toEqual([false, false]);
     });
 
@@ -48,6 +49,20 @@ describe("a project as a zip", () => {
 
     test("is refused when a path leads out of the project", async () => {
         for (const path of ["../evil.ts", "/evil.ts", "a/../../evil.ts", "C:\\evil.ts", "..\\evil.ts"]) expect([path, await problemOf(rawZip({[MANIFEST]: "{}", [path]: "x"}))]).toEqual([path, `${JSON.stringify(path)} in the zip leads out of the project.`]);
+    });
+
+    test("brings no folder of a version control program along, however it is written", async () => {
+        const files = {[MANIFEST]: "{}", ".GIT/config": "x", ".Git/hooks/pre-commit": "x", "sub/.giT/config": "x", "Git~1/config": "x", ".gitignore": "dist"};
+        expect(await textsIn(rawZip(files))).toEqual({[MANIFEST]: "{}", ".gitignore": "dist"});
+        expect(await textsIn(await projectZipOf("game", filesOf(files)))).toEqual({[MANIFEST]: "{}", ".gitignore": "dist"});
+    });
+
+    test("is refused when a name in it cannot be shown or is too long", async () => {
+        for (const path of ["a\nb.txt", "safe\u202Egnp.ts", "a\u2028b"]) expect((await problemOf(rawZip({[MANIFEST]: "{}", [path]: "x"}))).endsWith("in the zip has a line break or another character that cannot be shown in its name.")).toBe(true);
+        for (const path of ["a".repeat(256), Array.from({length: 3_000}, () => "d").join("/")]) {
+            const problem = await problemOf(rawZip({[MANIFEST]: "{}", [path]: "x"}));
+            expect([problem.endsWith("in the zip has too long a name."), problem.length < 200]).toEqual([true, true]);
+        }
     });
 
     test("is refused when it holds a link, a password, or two names some computers cannot tell apart", async () => {

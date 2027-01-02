@@ -1,11 +1,13 @@
 import {spawn} from "child_process";
 import type {ChildProcess} from "child_process";
-import {existsSync, mkdtempSync, rmSync} from "fs";
-import {tmpdir} from "os";
+import {existsSync, rmSync} from "fs";
 import {join} from "path";
 import {errorText} from "../../../src/engine/debugging/errorText";
+import {killWithThisProcess} from "../../../src/toolchain/launch/killWithThisProcess";
 import {log} from "../integrationReport";
 import {sleep} from "../waiting";
+import {browserProfile} from "./browserProfile";
+import type {BrowserProfile} from "./browserProfile";
 import {installedChromiumBuildOrNone} from "./chromiumBuilds";
 import {ASK_IN_SERVER, SERVER_SCRIPT} from "./serverQuestions";
 import type {ServerAnswer, ServerQuestion} from "./serverQuestions";
@@ -50,6 +52,8 @@ const INSTALLED_BROWSERS: readonly string[] = [
 ];
 const LISTENING = /DevTools listening on (ws:\S+)/;
 const START_DEADLINE_MS = 20_000;
+const TABS_TO_RESTORE = ["Default", "Sessions"];
+const CLOSE_DEADLINE_MS = 10_000;
 const POLL_MS = 50;
 const EVERY_PAGE = "";
 const CONTROL_KEY = 2;
@@ -58,7 +62,7 @@ const FOLLOW_TARGETS: Parameters = {autoAttach: true, waitForDebuggerOnStart: fa
 
 export function installedChromiumOrNone(): InstalledBrowser | undefined {
     const executable = process.env[BROWSER_VARIABLE] ?? INSTALLED_BROWSERS.find(path => existsSync(path)) ?? installedChromiumBuildOrNone();
-    return executable === undefined ? undefined : {name: CHROMIUM, start: profileOrNullForNew => Chromium.start(executable, profileOrNullForNew ?? undefined)};
+    return executable === undefined ? undefined : {name: CHROMIUM, start: keptProfileOrNullForNew => Chromium.start(executable, browserProfile(CHROMIUM, keptProfileOrNullForNew))};
 }
 
 function consoleText(args: unknown): string {
@@ -75,24 +79,30 @@ class Chromium implements TestBrowser {
     private lastCall = 0;
     private pickedPath = "";
 
-    private constructor(private readonly child: ChildProcess, private readonly profile: string, private readonly port: string, private readonly socket: WebSocket) {
+    private constructor(private readonly child: ChildProcess, private readonly profile: BrowserProfile, private readonly port: string, private readonly socket: WebSocket) {
         socket.addEventListener("message", event => this.received(JSON.parse(String(event.data)) as DevToolsMessage));
     }
 
-    public static async start(executable: string, profile: string = mkdtempSync(join(tmpdir(), "jsengine-chromium-"))): Promise<Chromium> {
+    public static async start(executable: string, profile: BrowserProfile): Promise<Chromium> {
         const {child, port} = await Chromium.launched(executable, profile, []).catch((error: unknown) => {
             if (!errorText(error).includes(NO_SANDBOX_HERE)) throw error;
             log(`this system lets ${executable} make no process sandbox; it runs without one and opens only the test's own pages`);
             return Chromium.launched(executable, profile, [WITHOUT_SANDBOX]);
         });
-        return await Chromium.following(child, profile, port, await Chromium.pageOf(port, EVERY_PAGE));
+        try {
+            return await Chromium.following(child, profile, port, await Chromium.pageOf(port, EVERY_PAGE));
+        } catch (error) {
+            child.kill("SIGKILL");
+            throw error;
+        }
     }
 
-    private static async launched(executable: string, profile: string, extraArguments: readonly string[]): Promise<LaunchedChromium> {
+    private static async launched(executable: string, profile: BrowserProfile, extraArguments: readonly string[]): Promise<LaunchedChromium> {
         const child = spawn(executable, [
-            "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${TEST_WINDOW.width},${TEST_WINDOW.height}`,
+            "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile.folder}`, `--window-size=${TEST_WINDOW.width},${TEST_WINDOW.height}`,
             "--no-first-run", "--disable-background-networking", "--disable-component-update", "--mute-audio", "--enable-unsafe-webgpu", ...extraArguments, "about:blank",
         ], {stdio: ["ignore", "ignore", "pipe"]});
+        if (child.pid !== undefined) killWithThisProcess(child.pid, new Promise<void>(done => child.once("exit", () => done())));
         const address = await new Promise<string>((found, fail) => {
             let output = "";
             child.stderr!.on("data", (chunk: Buffer) => {
@@ -101,11 +111,16 @@ class Chromium implements TestBrowser {
                 if (listening !== undefined) found(listening);
             });
             child.once("close", () => fail(new Error(`the browser ended: ${output}`)));
+            child.once("error", fail);
+            setTimeout(() => fail(new Error(`the browser did not start in time: ${output}`)), START_DEADLINE_MS).unref();
+        }).catch((error: unknown) => {
+            child.kill("SIGKILL");
+            throw error;
         });
         return {child, port: new URL(address).port};
     }
 
-    private static async following(child: ChildProcess, profile: string, port: string, page: string): Promise<Chromium> {
+    private static async following(child: ChildProcess, profile: BrowserProfile, port: string, page: string): Promise<Chromium> {
         const socket = new WebSocket(page);
         await new Promise(opened => socket.addEventListener("open", opened));
         const browser = new Chromium(child, profile, port, socket);
@@ -142,17 +157,23 @@ class Chromium implements TestBrowser {
         return await Chromium.following(this.child, this.profile, this.port, await Chromium.pageOf(this.port, String(targetId)));
     }
 
-    public async closeOtherTabs(): Promise<void> {
-        const own = (await this.call("Target.getTargetInfo") as unknown as {readonly targetInfo: {readonly targetId: string}}).targetInfo.targetId;
-        const {targetInfos} = await this.call("Target.getTargets") as unknown as {readonly targetInfos: readonly {readonly targetId: string, readonly type: string}[]};
-        for (const {targetId, type} of targetInfos) if (type === "page" && targetId !== own) await this.call("Target.closeTarget", {targetId});
+    public async killed(): Promise<void> {
+        await this.endedBy(() => this.child.kill("SIGKILL"));
+        rmSync(join(this.profile.folder, ...TABS_TO_RESTORE), {recursive: true, force: true});
     }
 
-    public async killed(): Promise<string> {
+    private get hasEnded(): boolean {
+        return this.child.exitCode !== null || this.child.signalCode !== null;
+    }
+
+    private async endedBy(end: () => void): Promise<void> {
+        if (this.hasEnded) return;
         const ended = new Promise(done => this.child.once("exit", done));
+        end();
+        await Promise.race([ended, sleep(CLOSE_DEADLINE_MS)]);
+        if (this.hasEnded) return;
         this.child.kill("SIGKILL");
         await ended;
-        return this.profile;
     }
 
     public async answerFileQuestions(path: string): Promise<void> {
@@ -250,10 +271,8 @@ class Chromium implements TestBrowser {
     }
 
     public async close(): Promise<void> {
-        const ended = new Promise(done => this.child.once("exit", done));
-        await this.call("Browser.close").catch(() => undefined);
-        await Promise.race([ended, sleep(START_DEADLINE_MS).then(() => this.child.kill())]);
-        rmSync(this.profile, {recursive: true, force: true, maxRetries: 10, retryDelay: POLL_MS});
+        await this.endedBy(() => void this.call("Browser.close").catch(() => undefined));
+        if (!this.profile.isKept) rmSync(this.profile.folder, {recursive: true, force: true, maxRetries: 10, retryDelay: POLL_MS});
     }
 
     private async mouse(type: string, x: number, y: number, button: string): Promise<void> {

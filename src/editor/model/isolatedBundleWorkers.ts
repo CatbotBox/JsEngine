@@ -5,6 +5,7 @@ import {DeferredProjectWorker} from "./deferredProjectWorker";
 import type {ScriptWorkerSpawner} from "./fetchedBundleWorkers";
 import {GameIsolation, NOT_ISOLATED_TEXT} from "./gameIsolation";
 import type {ProjectWorkerFactory} from "./projectWorker";
+import {SizeCheckedWorker} from "./sizeCheckedWorker";
 
 const NO_STORE: RequestCache = "no-store";
 
@@ -55,8 +56,8 @@ export function isolatedBundleWorkers(fetch: HttpFetch, baseUrl: string, spawnSc
         if (isolation === GameIsolation.Missing) return new DeferredProjectWorker(Promise.reject(new Error(NOT_ISOLATED_TEXT)));
         return new DeferredProjectWorker(scriptText(fetch, workerUrl).then(script => {
             const name = new URL(workerUrl, baseUrl).href;
-            if (isolation === GameIsolation.WholeScripts) return spawnScript(wholeScriptAddress(script, name));
-            const worker = spawnScript(ISOLATED_SCRIPT_RUNNER_URL);
+            if (isolation === GameIsolation.WholeScripts) return new SizeCheckedWorker(spawnScript(wholeScriptAddress(script, name)));
+            const worker = new SizeCheckedWorker(spawnScript(ISOLATED_SCRIPT_RUNNER_URL));
             worker.postMessage(`${script}\n//# sourceURL=${name}\n`);
             return worker;
         }));

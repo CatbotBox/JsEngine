@@ -5,6 +5,7 @@ import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
 import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
@@ -16,6 +17,7 @@ import {pairAgainOrProblem, pairedConnection} from "../../model/projectServerPai
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {answersProjects, inPageProjectsOrNone} from "../../model/inPageProjectWorldHost";
 import type {InPageProjects} from "../../model/inPageProjectWorldHost";
+import {LibraryLeftovers} from "../../model/libraryLeftovers";
 import {agreedToCode, ProjectLibraryModel} from "../../model/projectLibraryModel";
 import {DRAWN_WITHOUT_WEBGPU} from "../../model/projectLibraryTexts";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
@@ -156,15 +158,16 @@ function drawingNoteOrNone(world: World): string | undefined {
 }
 
 function libraryOf(world: World, project: EditorAppProject, {examples, gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost): ProjectLibraryModel {
-    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, gamesProblemOrNone, drawingNoteOrNone: drawingNoteOrNone(world), onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts});
+    return new ProjectLibraryModel({client: new ProjectLibraryClient(fetch), examples, gamesProblemOrNone, drawingNoteOrNone: drawingNoteOrNone(world), onPhone: isPhone(), files: hostFilesOf(world), prompts: project.prompts, leftovers: new LibraryLeftovers(saveDataOf(world), project.storage)});
 }
 
-async function mayOpen(project: EditorAppProject, {fetch}: ProjectWorldHost, projectId: string): Promise<boolean> {
+async function refusalToOpen(project: EditorAppProject, {gamesProblemOrNone}: InPageProjects, {fetch}: ProjectWorldHost, projectId: string): Promise<string | undefined> {
+    if (gamesProblemOrNone !== undefined) return gamesProblemOrNone;
     const client = new ProjectLibraryClient(fetch), stored = (await client.library()).projects.find(each => each.id === projectId);
-    if (stored === undefined || stored.mayRun) return true;
+    if (stored === undefined || stored.mayRun) return undefined;
     const answer = await agreedToCode(project.prompts);
     if (answer === "run") await client.allowCode(projectId);
-    return answer !== undefined;
+    return answer === undefined ? NOT_OPENED : undefined;
 }
 
 async function probedServer(world: World, project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
@@ -199,7 +202,8 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
     }
     const {host, sharedOriginOrNone} = authorized;
     const {projectPath} = launch;
-    if (inPageProjects !== undefined && !await mayOpen(project, host, projectPath)) return {kind: "failed", problem: NOT_OPENED};
+    const refusal = inPageProjects === undefined ? undefined : await refusalToOpen(project, inPageProjects, host, projectPath);
+    if (refusal !== undefined) return {kind: "failed", problem: refusal};
     let problem = `Could not open ${projectPath}`;
     const report = (level: EditorNoticeLevel, text: string): void => {
         if (level === "error") problem = text;

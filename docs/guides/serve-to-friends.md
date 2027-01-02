@@ -13,7 +13,7 @@ bun run jsengine serve --prod
 This builds the games and serves them at `http://localhost:8080/`. Marble, for example, is at `http://localhost:8080/marble/`.
 
 - `--no-build` serves what the last build made.
-- `PORT=9000` in front of the command moves the server to another port.
+- `--port 9000`, or `PORT=9000` in front of the command, moves the server to another port.
 - `--lan` opens it to the other devices in your network. Without it only your computer can reach the server.
 
 The server sends its files compressed, and browsers keep them. A second visit downloads only what has changed since the first.
@@ -39,8 +39,26 @@ with.
 - Run the tunnel on the same computer as the server, and leave out `--lan`.
 - Whoever has the address can play. Stop the tunnel when you don't want that any more.
 - The server gives matches only to its own pages. It compares the address of the page with the `Host` header, which these three
-  tunnels leave alone. If yours changes the header, make it send the public address as `X-Forwarded-Host`. Otherwise the games and
-  the scores work, and QUICK PLAY can't join a match.
+  tunnels leave alone. If yours changes the header, name the address your friends open with `--public-address https://games.example`
+  or in the variable `JSENGINE_PUBLIC_ADDRESS`. A tunnel that sends it as `X-Forwarded-Host` works too, as long as no address is
+  named. Otherwise the games and the scores work, and QUICK PLAY can't join a match.
+
+## Serve the editor
+
+```sh
+bun run jsengine serve --prod --only-editor --port 8094 --public-address https://editor.example
+```
+
+This serves the editor at `/app/` and nothing else: no games, no scores and no matches. Visitors can open projects that strangers
+made, so give the editor an address of its own, apart from your games. The pages of your games can link to it like to any other
+site.
+
+The server sends a content security policy with everything in the editor's folder. It limits a project's code to that folder. The
+policy names the `Host` header's address, or the one of `--public-address`; it ignores `X-Forwarded-Host`.
+
+A production build also writes the policy to `_headers` for hosts of plain files that read it, such as Cloudflare Pages. Set
+`JSENGINE_PUBLIC_ADDRESS` when you build for one. Without it the policy allows the whole site and not only the editor's folder. On a
+host that sends no policy, the editor runs only its examples and the visitor's own projects.
 
 ## Play together
 

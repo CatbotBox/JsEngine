@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import {FARTHEST_TILE} from "../../engine/tileMaps/tilePiece";
 import type {TilePlace} from "../../engine/tileMaps/tileSpans";
 import type {EditorPaletteTile, EditorTileMapInfo, EditorViewInfo} from "../editorProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -32,9 +33,13 @@ export function paintableMapIn(info: EditorViewInfo | undefined, primary: Entity
     return info?.projection === "orthographic" ? info.tileMaps?.find(({entity}) => entity === primary) : undefined;
 }
 
+function tileAlong(distance: number, tileSize: number): number {
+    return Math.max(-FARTHEST_TILE, Math.min(FARTHEST_TILE, Math.floor(distance / tileSize)));
+}
+
 export function tilePlaceAt(map: EditorTileMapInfo, info: EditorViewInfo, scale: OverlayScale, point: ScreenPoint): TilePlace {
     const [x, y] = pointOnViewPlane(info, screenPointOf(scale, point), MAP_PLANE_DEPTH);
-    return {column: Math.floor((x - map.left) / map.tileWidth), row: Math.floor((y - map.top) / map.tileHeight)};
+    return {column: tileAlong(x - map.left, map.tileWidth), row: tileAlong(y - map.top, map.tileHeight)};
 }
 
 export class TilePaint {

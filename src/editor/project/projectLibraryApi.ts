@@ -24,6 +24,7 @@ export interface LibraryProject {
     readonly exportedAtMsOrNull: number | null;
     readonly origin: ProjectOrigin;
     readonly mayRun: boolean;
+    readonly copiedExample?: string;
 }
 
 export interface LibraryStorage {
@@ -67,7 +68,8 @@ function isOneOf(value: unknown, values: Readonly<Record<string, string>>): bool
 
 export function isLibraryProject(value: unknown): value is LibraryProject {
     return isRecord(value) && typeof value.id === "string" && typeof value.name === "string" && typeof value.createdAtMs === "number" && typeof value.changedAtMs === "number"
-        && (value.exportedAtMsOrNull === null || typeof value.exportedAtMsOrNull === "number") && isOneOf(value.origin, ProjectOrigin) && typeof value.mayRun === "boolean";
+        && (value.exportedAtMsOrNull === null || typeof value.exportedAtMsOrNull === "number") && isOneOf(value.origin, ProjectOrigin) && typeof value.mayRun === "boolean"
+        && (value.copiedExample === undefined || typeof value.copiedExample === "string");
 }
 
 export function isProjectLibrary(value: unknown): value is ProjectLibrary {

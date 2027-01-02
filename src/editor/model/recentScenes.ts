@@ -33,6 +33,10 @@ export function recentScenesProjectKey(projectName: string, rootLabel: string): 
     return `${projectName}${PROJECT_KEY_SEPARATOR}${rootLabel}`;
 }
 
+export function projectsWithRecentScenes(text: string | null): readonly string[] {
+    return Object.keys(parsed(text));
+}
+
 export function recentScenesOf(text: string | null, projectKey: string): string[] {
     return [...(parsed(text)[projectKey] ?? [])].slice(0, MAX_RECENT_SCENES);
 }

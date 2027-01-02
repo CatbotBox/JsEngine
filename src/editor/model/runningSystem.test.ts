@@ -30,6 +30,14 @@ describe("the shared mark of the system a game is running", () => {
         expect([namesWhenPosted, reader.nameOrNone]).toEqual([[undefined, "MoveSystem"], "MoveSystem"]);
     });
 
+    test("a mark without shared memory of its size is left alone", () => {
+        const reader = new RunningSystemReader(), posted: unknown[] = [];
+        new RunningSystemWriter<string>(runningSystemMemory(), message => posted.push(message)).running("Move", nameOf);
+        const mark = posted[0] as object;
+        for (const wrong of [{memory: {}}, {memory: 1e9}, {memory: new ArrayBuffer(4)}, {memory: new SharedArrayBuffer(0)}, {name: 5}]) expect(reader.receive({...mark, ...wrong})).toBe(false);
+        expect([reader.nameOrNone, reader.receive(mark)]).toEqual([undefined, true]);
+    });
+
     test("other messages are left alone", () => {
         const reader = new RunningSystemReader();
         expect([null, "text", {type: "frame"}, {}].map(data => reader.receive(data))).toEqual([false, false, false, false]);

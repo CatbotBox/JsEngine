@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, AUDIO_REPLY_OPCODES} from "../../engine/audio/audioCommands";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
-import {hostCommandRouterOf} from "./hostCommandRouter";
+import {hostCommandRouterOf, MAX_SCOPES_PER_GAME} from "./hostCommandRouter";
 import {audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAudioFakes";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {connectedPage} from "./testing/fakeWorldWorker";
@@ -109,8 +109,19 @@ describe("hostCommandRouterOf", () => {
         const {errors} = await capturedConsole(() => {
             worker.emit({...audio(STOP_ALL), channels: [AUDIO_CHANNEL_NAME, 7]});
             worker.emit({...audio(STOP_ALL), payloads: ["bytes"]});
+            worker.emit({...audio(STOP_ALL), records: Float64Array.of(0, STOP, -3)});
         });
-        expect([played, errors.length]).toEqual([[], 2]);
+        expect([played, errors.length]).toEqual([[], 3]);
+    });
+
+    test("one game gets a limited number of scopes, and another game still gets its own", async () => {
+        const {worker, page} = connectedPage(), opened = new Set<number>();
+        hostCommandRouterOf(page).handle(AUDIO_CHANNEL_NAME, () => undefined, () => ({play: reader => opened.add(reader.field(0)), close: () => undefined}));
+        const {warnings} = await capturedConsole(() => {
+            for (let scope = 0; scope < MAX_SCOPES_PER_GAME * 2; scope++) worker.emit(message([`audio#${scope}#1`], [record(0, STOP, scope)]));
+            worker.emit(message(["audio#2"], [record(0, STOP, -1)]));
+        });
+        expect([opened.size, opened.has(-1), warnings.length]).toEqual([MAX_SCOPES_PER_GAME + 1, true, 1]);
     });
 });
 

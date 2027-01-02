@@ -46,7 +46,9 @@ function requireEmptyFolder(folder: string, shownFolder: string): void {
 }
 
 export function requireProjectName(name: string): string {
-    if (projectNameProblem(name) !== undefined) throw usageError(`the project needs a name: ${PROJECT_MANIFEST_FILE} must have a non-empty "name"; give one with --name`);
+    const nameProblem = projectNameProblem(name);
+    if (nameProblem !== undefined && name.trim().length > 0) throw usageError(`the project cannot have this name: ${nameProblem}`);
+    if (nameProblem !== undefined) throw usageError(`the project needs a name: ${PROJECT_MANIFEST_FILE} must have a non-empty "name"; give one with --name`);
     return name.trim();
 }
 

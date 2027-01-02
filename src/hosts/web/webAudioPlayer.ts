@@ -11,7 +11,7 @@ import {
     UNLOAD_CLIP_FIELDS,
     UPDATE_FIELDS,
 } from "../../engine/audio/audioCommands";
-import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
+import {LAST_BUS_INDEX, MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
 import {errorText} from "../../engine/debugging/errorText";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import type {HostCommandReplier} from "./hostCommandRouter";
@@ -26,7 +26,7 @@ const UNKNOWN_OPCODE = "an unknown opcode";
 const WRONG_FIELD_COUNT = "the wrong number of fields for its opcode";
 const INVALID_VOICE = "a voice id that is not an integer >= 1";
 const INVALID_CLIP = "a clip id that is not an integer >= 1";
-const INVALID_BUS = "a bus that is not an integer >= 0";
+const INVALID_BUS = `a bus that is not an integer from ${MASTER_BUS_INDEX} to ${LAST_BUS_INDEX}`;
 const INVALID_GAIN = "a gain that is not a finite number >= 0";
 const INVALID_PAN = "a pan outside [-1, 1]";
 const INVALID_RATE = "a rate that is not a finite number > 0";

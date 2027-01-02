@@ -66,6 +66,14 @@ function withProjectCameras(text: string | null, projectKey: string, cameras: Ca
     return JSON.stringify(Object.fromEntries(kept.slice(0, MAX_CAMERA_PROJECTS)));
 }
 
+export function projectsWithSceneViewCameras(text: string | null): readonly string[] {
+    return Object.keys(parsed(text));
+}
+
+export function withoutSceneViewCameras(text: string | null, projectKey: string): string {
+    return withProjectCameras(text, projectKey, {});
+}
+
 export function storedSceneViewCamera(text: string | null, projectKey: string, view: SceneViewId): SceneViewCamera | undefined {
     return parsed(text)[projectKey]?.[view];
 }

@@ -75,6 +75,7 @@ export interface ProjectWorldHost extends ProjectServerReach {
     readonly wake?: () => void;
     readonly quietFetch?: HostedGameFetch;
     readonly fetchForGame?: HttpFetch;
+    readonly storageKeyOf?: (projectPath: string) => string;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -274,7 +275,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     public editorSessionOver(events: EditorEventSource): EditorSession | undefined {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
-        const editorProject = {name: project.name, startScene: project.startScene};
+        const editorProject = {name: project.name, startScene: project.startScene, storageKey: this.options.storageKeyOf?.(project.services.path)};
         const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role, ...this.readOnlyTexts(project)};
         return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject}, extras);
     }

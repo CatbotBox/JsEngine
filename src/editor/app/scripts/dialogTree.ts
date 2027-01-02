@@ -1,7 +1,7 @@
 import type {Component, Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiButton, UiInteractable, UiLayout, UiModal, UiSize, UiText} from "@jsengine/engine/ui";
-import type {UiAlign, UiJustify, UiTextWrap} from "@jsengine/engine/ui";
+import type {UiAlign, UiJustify, UiTextOverflow, UiTextWrap} from "@jsengine/engine/ui";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -13,6 +13,7 @@ export const NO_TEXT = "";
 const FILL_WIDTH = 1;
 const THEME_BUTTON_COLORS = {};
 const WORD_WRAP: UiTextWrap = "word";
+const CUT_WITH_ELLIPSIS: UiTextOverflow = "ellipsis";
 
 export function textOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
     return Object.assign(new UiText(), {text, foreground});
@@ -44,6 +45,10 @@ export function fixedSize(width: number, height: number): UiSize {
 
 export function wrappedTextParts(text: string, widthColumns: number, foreground: TextColor = TextColor.DEFAULT): Component[] {
     return [wrappedText(text, foreground), fixedWidth(widthColumns)];
+}
+
+export function cutTextOf(text: string, foreground: TextColor = TextColor.DEFAULT): UiText {
+    return Object.assign(textOf(text, foreground), {overflow: CUT_WITH_ELLIPSIS});
 }
 
 export function buttonParts(text: string): Component[] {

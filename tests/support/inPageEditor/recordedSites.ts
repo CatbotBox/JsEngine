@@ -1,13 +1,21 @@
-import {withEditorFolderHeaders} from "../../../src/toolchain/serve/editorFolderHeaders";
 import {productionSiteResponder, VersionedCaching} from "../../../src/toolchain/serve/siteFiles";
+import {answeringPlainPaths} from "../../../src/toolchain/serve/requestFailures";
 import {ISOLATION_HEADERS} from "../../../src/hosts/desktop";
-import {EDITOR_SITE_FOLDER} from "../../../src/toolchain/serve/editorFolderHeaders";
+import {EDITOR_SITE_FOLDER, editorFolderHeaders} from "../../../src/toolchain/serve/editorFolderHeaders";
 import type {SiteResponder} from "../../../src/editor/desktop";
 import {workerHookOrNone} from "./workerHooks";
 
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
+const NO_SOCKETS = {message: (): void => undefined};
 const EVERYBODY_MAY_READ = {"Access-Control-Allow-Origin": "*", "Cross-Origin-Resource-Policy": "cross-origin"};
+
+export const SentPolicy = {
+    OfTheEditor: "ofTheEditor",
+    None: "none",
+} as const;
+
+export type SentPolicy = typeof SentPolicy[keyof typeof SentPolicy];
 
 function permissiveAnswer(pathname: string): Response {
     const type = pathname.endsWith(".js") ? "text/javascript" : "text/html";
@@ -32,14 +40,14 @@ export class RecordedSites {
     public readonly otherSite: string;
     private readonly servers: readonly ReturnType<typeof Bun.serve>[];
 
-    public constructor(siteFolder: string) {
-        const respond = withEditorFolderHeaders(productionSiteResponder(siteFolder, {headers: ISOLATION_HEADERS, versionedCaching: VersionedCaching.Forever}));
-        const site = Bun.serve({port: ANY_FREE_PORT, hostname: LOOPBACK, fetch: async request => {
+    public constructor(siteFolder: string, policy: SentPolicy = SentPolicy.OfTheEditor) {
+        const respond = productionSiteResponder(siteFolder, {headers: ISOLATION_HEADERS, versionedCaching: VersionedCaching.Forever}, policy === SentPolicy.None ? {} : {setHeaders: editorFolderHeaders([])});
+        const site = Bun.serve({port: ANY_FREE_PORT, hostname: LOOPBACK, websocket: NO_SOCKETS, fetch: answeringPlainPaths(async (request: Request) => {
             const {pathname} = new URL(request.url);
             if (pathname.startsWith(EDITOR_SITE_FOLDER)) return await withWorkerHook(request, respond);
             this.asked.push(`site ${pathname}`);
             return permissiveAnswer(pathname);
-        }});
+        })});
         const other = Bun.serve({port: ANY_FREE_PORT, hostname: LOOPBACK, fetch: request => {
             const {pathname} = new URL(request.url);
             this.asked.push(`other site ${pathname}`);

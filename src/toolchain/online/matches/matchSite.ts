@@ -38,6 +38,7 @@ export type UpgradeSocket = (accept: NetworkTransportAcceptor) => Response | und
 export interface MatchSiteOptions {
     readonly siteFolder: string;
     readonly headers: HeaderValues;
+    readonly publicAddresses?: readonly string[];
     readonly keepTeamScore: KeepTeamScore;
     readonly clock?: MatchClock;
     readonly startChild?: StartMatchChild;
@@ -60,10 +61,6 @@ function segmentsOf(request: Request): OnlineSegments {
     return onlineSegmentsOf(new URL(request.url).pathname) ?? [];
 }
 
-function requireOwnPage({headers}: Request): void {
-    if (!isFromOwnPage(headers)) throw foreignPage();
-}
-
 function requireUpgrade({headers}: Request): void {
     if (headers.get(UPGRADE_HEADER)?.toLowerCase() !== WEBSOCKET_UPGRADE) throw socketRequired();
 }
@@ -74,15 +71,17 @@ export class MatchSite {
     private readonly clock: MatchClock;
     private readonly bodyDeadlineMs: number;
     private readonly headers: HeaderValues;
+    private readonly publicAddresses: readonly string[];
     private readonly reportedFailures = new Set<string>();
     private cancelSweep: () => void;
 
-    public constructor({siteFolder, headers, keepTeamScore, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS}: MatchSiteOptions) {
+    public constructor({siteFolder, headers, publicAddresses = [], keepTeamScore, clock = SYSTEM_CLOCK, startChild = startMatchChild, openSocket = openLoopbackSocket, bodyDeadlineMs = BODY_DEADLINE_MS}: MatchSiteOptions) {
         this.servers = new MatchServers(siteFolder);
         this.matches = new SiteMatches({currentVersionOf: game => this.readFilesOf(game)?.version, startChild, openSocket, clock, keepTeamScore});
         this.clock = clock;
         this.bodyDeadlineMs = bodyDeadlineMs;
         this.headers = headers;
+        this.publicAddresses = publicAddresses;
         this.cancelSweep = this.sweepLater();
     }
 
@@ -112,6 +111,10 @@ export class MatchSite {
     public kill(): void {
         this.cancelSweep();
         this.matches.kill();
+    }
+
+    private requireOwnPage({headers}: Request): void {
+        if (!isFromOwnPage(headers, this.publicAddresses)) throw foreignPage();
     }
 
     private sweepLater(): () => void {
@@ -156,7 +159,7 @@ export class MatchSite {
 
     private playedSocket({request, game}: GameRequest, writtenCode: string | undefined, upgrade: UpgradeSocket): Response | undefined {
         requireMethod(request.method, PLAY_METHODS);
-        requireOwnPage(request);
+        this.requireOwnPage(request);
         requireUpgrade(request);
         const code = matchCodeFrom(writtenCode), seat = new URL(request.url).searchParams.get(MATCH_SEAT_PARAMETER);
         if (code === undefined || !isMatchSeat(seat)) throw endedMatch();
@@ -166,7 +169,7 @@ export class MatchSite {
     }
 
     private async bodyOf({request, clientOrNone}: GameRequest): Promise<unknown> {
-        requireOwnPage(request);
+        this.requireOwnPage(request);
         requireJsonHeaders(request.headers, MAX_MATCH_BODY_BYTES);
         this.matches.countLookup(clientOrNone);
         return await jsonBodyOf(request, {maxBytes: MAX_MATCH_BODY_BYTES, deadlineMs: this.bodyDeadlineMs, unusable: unusableMatchRequest});

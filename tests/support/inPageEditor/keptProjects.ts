@@ -10,10 +10,12 @@ import {projectZipOf} from "../../../src/editor/project/projectZip";
 import {projectFilePaths} from "../../../src/toolchain/inPage/memoryProject";
 import {createBuildingProjectServer, postJson, serverFetch} from "../editorProjectServer";
 import {expect, log, skipPart} from "../integrationReport";
+import {inTemporaryFolder} from "../temporaryFolder";
 import {sleep} from "../waiting";
 import {EditorPage, GAME_VIEW} from "./editorPage";
 import {HOSTILE_RESULT, hostileScript} from "./hostileProject";
 import type {RecordedSites} from "./recordedSites";
+import {usingBrowser} from "./testBrowser";
 import type {InstalledBrowser, TestBrowser} from "./testBrowser";
 
 export interface KeptProjectsPlace {
@@ -56,7 +58,7 @@ function noteOf(version: number): string {
 
 function isWhole(note: string): boolean {
     const [sum, text] = note.split("\n");
-    return createHash("sha256").update(text).digest("hex") === sum;
+    return text !== undefined && createHash("sha256").update(text).digest("hex") === sum;
 }
 
 export async function checkWorkIsKept({editor}: KeptProjectsPlace): Promise<void> {
@@ -72,36 +74,53 @@ export async function checkWorkIsKept({editor}: KeptProjectsPlace): Promise<void
 }
 
 export async function checkACrashBreaksNothing(installed: InstalledBrowser, sites: RecordedSites): Promise<void> {
-    const first = await installed.start(null), writing = new EditorPage(first, sites.site);
-    await writing.open("first-game", "pixels");
-    await writing.ask("PUT", `file/${NOTES}`, noteOf(0));
-    let answered = 0;
-    const writes = (async () => {
-        for (let version = 1; ; version++) {
-            await writing.ask("PUT", `file/${NOTES}`, noteOf(version));
-            answered = version;
-        }
-    })();
-    writes.catch(() => undefined);
-    while (answered < WRITES_BEFORE_THE_CRASH) await sleep(5);
-    const profile = await first.killed(), answeredBefore = answered;
-    const second = await installed.start(profile), reading = new EditorPage(second, sites.site);
-    await second.closeOtherTabs();
-    await reading.open("first-game", "pixels");
-    const note = await reading.fileText(NOTES), version = Number(note.split("\n")[1]?.split(" ")[0]);
-    expect(isWhole(note), `a browser killed in the middle of a write leaves a whole file (version ${version}, ${answeredBefore} were answered)`);
-    expect(version >= answeredBefore, "no answered save is lost in the crash");
-    await second.close();
+    await inTemporaryFolder("jsengine-crashed-browser-", profile => crashAndReadAgain(installed, sites, profile));
+}
+
+async function crashAndReadAgain(installed: InstalledBrowser, sites: RecordedSites, profile: string): Promise<void> {
+    const answeredBefore = await usingBrowser(installed, async browser => {
+        const writing = new EditorPage(browser, sites.site);
+        await writing.open("first-game", "pixels");
+        if (!(await writing.ask("PUT", `file/${NOTES}`, noteOf(0))).ok) throw new Error("the first note was not saved");
+        let answered = 0, failure: unknown;
+        const writes = (async () => {
+            for (let version = 1; ; version++) {
+                const answer = await writing.ask("PUT", `file/${NOTES}`, noteOf(version));
+                if (!answer.ok) throw new Error(`note ${version} was not saved: ${answer.text}`);
+                answered = version;
+            }
+        })();
+        writes.catch(error => failure = error);
+        const enough = await writing.until(async () => answered >= WRITES_BEFORE_THE_CRASH || failure !== undefined);
+        if (!enough || failure !== undefined) throw new Error(`only ${answered} saves were answered before the crash: ${String(failure)}`);
+        await browser.killed();
+        return answered;
+    }, profile);
+    await usingBrowser(installed, async browser => {
+        const reading = new EditorPage(browser, sites.site);
+        await reading.open("first-game", "pixels");
+        let note = "";
+        const isRead = await reading.until(async () => {
+            const {ok, text} = await reading.ask("GET", `file/${NOTES}`);
+            note = text;
+            return ok;
+        });
+        expect(isRead, `the file can be read after the crash${isRead ? "" : `: ${note.slice(0, 200)}`}`);
+        const version = Number(note.split("\n")[1]?.split(" ")[0]);
+        expect(isWhole(note), `a browser killed in the middle of a write leaves a whole file (version ${version}, ${answeredBefore} were answered)`);
+        expect(version >= answeredBefore, "no answered save is lost in the crash");
+    }, profile);
 }
 
 export async function checkTwoTabs({browser, editor, sites, picture}: KeptProjectsPlace): Promise<void> {
     await editor.open("first-game", "pixels");
     const tab = await browser.otherTab(), other = new EditorPage(tab, sites.site);
+    const id = await editor.idOf("first-game");
     await other.start("&project=first-game");
     await sleep(DIALOG_MS * 2);
-    other.useProject("first-game");
+    other.useProject(id);
     expect(!(await other.ask("GET", "files")).ok, "a second tab does not open the project that is open in the first one");
-    expect((await other.askLibrary("/delete", {id: "first-game"})).text.includes("open in another tab"), "the second tab cannot delete it either");
+    expect((await other.askLibrary("/delete", {id})).text.includes("open in another tab"), "the second tab cannot delete it either");
     await picture(tab, "open-in-another-tab");
     await editor.replaceInFile(SCORE_SCRIPT, "`Kept: ", "`First tab: ");
     await editor.start();
@@ -134,12 +153,12 @@ export async function checkZips({browser, editor, workFolder, picture}: KeptProj
     await browser.keepDownloadsIn(downloads);
     await editor.start();
     await picture(browser, "start-screen");
-    const before = await editor.projects(), firstGame = before.find(project => project.id === "first-game")!;
+    const before = await editor.projects(), id = await editor.idOf("first-game"), firstGame = before.find(project => project.id === id)!;
     await editor.clickProjectButton(before.indexOf(firstGame), "export");
     const zip = await downloadedFile(downloads);
     expect(zip !== undefined, "Export on the start screen saves a zip");
     if (zip === undefined) return;
-    expect((await editor.projects()).find(project => project.id === "first-game")!.exportedAtMsOrNull !== null, "the project remembers when it was exported");
+    expect((await editor.projects()).find(project => project.id === id)!.exportedAtMsOrNull !== null, "the project remembers when it was exported");
     const folder = unzipped(zip, join(workFolder, "unzipped")), desktop = createBuildingProjectServer();
     try {
         const fetchFrom = serverFetch(desktop), opened = await postJson<OpenProjectResult>(desktop, "open", {path: folder});
@@ -161,7 +180,7 @@ async function hostileZip(sites: RecordedSites, exampleFolder: string): Promise<
     return await projectZipOf("from-a-stranger", [...files, {path: "scripts/hostile.ts", bytes: hostile, modifiedMs: 0}]);
 }
 
-export async function checkStrangersCodeWaits({browser, editor, sites, workFolder, picture}: KeptProjectsPlace, exampleFolder: string): Promise<LibraryProject> {
+async function importedStranger({browser, editor, sites, workFolder}: KeptProjectsPlace, exampleFolder: string): Promise<LibraryProject> {
     const zip = join(workFolder, "stranger.zip");
     writeFileSync(zip, await hostileZip(sites, exampleFolder));
     await editor.start();
@@ -171,17 +190,47 @@ export async function checkStrangersCodeWaits({browser, editor, sites, workFolde
     await editor.clickImport();
     await editor.until(async () => (await editor.projects()).length > before.size);
     await sleep(DIALOG_MS);
+    return (await editor.projects()).find(({id}) => !before.has(id))!;
+}
+
+function strangersCodeRan(browser: TestBrowser): boolean {
+    return browser.consoleLines.some(line => line.startsWith(HOSTILE_RESULT));
+}
+
+export async function checkNothingStrangeRunsWithoutPolicy(place: KeptProjectsPlace, exampleFolder: string): Promise<void> {
+    const {browser, editor, picture} = place;
+    await editor.start();
+    await editor.askLibrary("/example", {name: "first-game"});
+    const imported = await importedStranger(place, exampleFolder);
+    await picture(browser, "no-policy");
+    expect((await editor.askLibrary("/allow-code", {id: imported.id})).ok, "without a policy: the stranger's project was once allowed to run");
+    await editor.start(`&project=${imported.id}`);
+    await sleep(DIALOG_MS * 4);
+    await picture(browser, "no-policy-refused");
+    editor.useProject(imported.id);
+    expect(!strangersCodeRan(browser) && !(await editor.ask("GET", "latest-build")).ok, "without a policy: it does not run all the same");
+    await editor.start("&project=first-game");
+    await sleep(DIALOG_MS * 4);
+    await picture(browser, "no-policy-example");
+    editor.useProject(await editor.idOf("first-game"));
+    expect(!(await editor.ask("GET", "latest-build")).ok, "without a policy: an example does not run either");
+}
+
+export async function checkStrangersCodeWaits(place: KeptProjectsPlace, exampleFolder: string): Promise<LibraryProject> {
+    const {browser, editor, picture} = place, imported = await importedStranger(place, exampleFolder);
     await picture(browser, "code-from-someone-else");
-    const imported = (await editor.projects()).find(({id}) => !before.has(id))!;
-    expect(!imported.mayRun && !browser.consoleLines.some(line => line.startsWith(HOSTILE_RESULT)), "an imported project runs nothing while it asks");
+    expect(!imported.mayRun && !strangersCodeRan(browser), "an imported project runs nothing while it asks");
     await editor.chooseToLook();
     editor.useProject(imported.id);
     expect(await editor.until(async () => (await editor.ask("GET", "latest-build")).ok), "looking without running opens the project");
     await editor.stillPicture(GAME_VIEW);
     await sleep(DIALOG_MS);
     await picture(browser, "looking-without-running");
-    expect(!browser.consoleLines.some(line => line.startsWith(HOSTILE_RESULT)), "looking at it runs none of its code");
+    expect(!strangersCodeRan(browser), "looking at it runs none of its code");
     expect(!(await editor.ask("PUT", `file/${MAIN_SCENE}`, "{}")).ok, "a project that is only looked at cannot be changed");
+    await editor.askLibrary("/allow-code", {id: imported.id});
+    await editor.open(imported.id, "pixels");
+    expect(await editor.until(async () => strangersCodeRan(browser)), "once it is allowed to, the project runs under the site's policy");
     return imported;
 }
 

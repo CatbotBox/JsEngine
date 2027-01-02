@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {isFromOwnPage} from "./pageOrigin";
 
-function accepts(origin: string | undefined, host: string | undefined, forwardedHost?: string): boolean {
+function accepts(origin: string | undefined, host: string | undefined, forwardedHost?: string, publicAddresses?: readonly string[]): boolean {
     const headers = new Headers();
     for (const [name, value] of [["Origin", origin], ["Host", host], ["X-Forwarded-Host", forwardedHost]] as const) if (value !== undefined) headers.set(name, value);
-    return isFromOwnPage(headers);
+    return isFromOwnPage(headers, publicAddresses);
 }
 
 describe("a request of the site's own page", () => {
@@ -21,6 +21,14 @@ describe("a request of the site's own page", () => {
         expect(accepts("https://games.example", "games.example", "inner.example")).toBe(true);
         expect(accepts("https://games.example", "localhost:8080")).toBe(false);
         expect(accepts("https://elsewhere.example", "localhost:8080", "games.example")).toBe(false);
+    });
+
+    test("may come from the configured address, which ends the trust in what a tunnel sends along", () => {
+        const configured = ["https://games.example"];
+        expect(accepts("https://games.example", "127.0.0.1:8093", undefined, configured)).toBe(true);
+        expect(accepts("http://127.0.0.1:8093", "127.0.0.1:8093", undefined, configured)).toBe(true);
+        expect(accepts("http://games.example", "127.0.0.1:8093", undefined, configured)).toBe(false);
+        expect(accepts("https://elsewhere.example", "127.0.0.1:8093", "elsewhere.example", configured)).toBe(false);
     });
 
     test("is not one without an Origin or without a usable one", () => {

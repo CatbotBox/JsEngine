@@ -1,11 +1,14 @@
 import {errorText} from "../../engine/debugging/errorText";
-import {projectNameProblem} from "../../engine/project/projectManifest";
+import {oneLineText} from "../../engine/project/oneLineText";
+import {MAX_PROJECT_NAME_CHARACTERS} from "../../engine/project/projectManifest";
 import type {ExampleProject} from "../project/inPageProjects";
+import {StorageTrouble} from "../project/projectLibraryApi";
 import type {LibraryProject, LibraryStorage, ProjectLibrary} from "../project/projectLibraryApi";
 import type {ProjectLibraryClient} from "../project/projectLibraryClient";
 import {PROJECT_ZIP_ENDING} from "../project/projectZip";
 import type {EditorPrompts} from "./editorPrompts";
-import {newProjectFolderName} from "./newProjectForm";
+import type {LibraryLeftovers} from "./libraryLeftovers";
+import {newProjectFolderName, typedNameProblem} from "./newProjectForm";
 import {LOOK_ONLY_TEXT, RUN_CODE_QUESTION, RUN_CODE_TEXT, RUN_CODE_TITLE} from "./projectLibraryTexts";
 
 export interface HostFileAccess {
@@ -23,11 +26,12 @@ export interface ProjectLibraryPlace {
     readonly drawingNoteOrNone?: string;
     readonly files: HostFileAccess;
     readonly prompts: EditorPrompts;
+    readonly leftovers: Pick<LibraryLeftovers, "noted">;
 }
 
-export const PROJECTS_PER_PAGE = 5;
 export const PROJECT_NAME_NEEDED = "Type a name for the project first";
 
+const MAX_FILE_NAME_CHARACTERS = 80;
 const NO_PROJECTS: readonly LibraryProject[] = [];
 const RUN = "run", LOOK = "look", DELETE = "delete", EXPORT_FIRST = "export";
 
@@ -47,7 +51,6 @@ export class ProjectLibraryModel {
     private library: ProjectLibrary | undefined;
     private shownProblem: string | undefined;
     private workingOn: string | undefined;
-    private firstShown = 0;
     private askedToKeep = false;
 
     public constructor(private readonly place: ProjectLibraryPlace) {
@@ -59,10 +62,6 @@ export class ProjectLibraryModel {
 
     public get projects(): readonly LibraryProject[] {
         return this.library?.projects ?? NO_PROJECTS;
-    }
-
-    public get shown(): readonly LibraryProject[] {
-        return this.projects.slice(this.firstShown, this.firstShown + PROJECTS_PER_PAGE);
     }
 
     public get storage(): LibraryStorage | undefined {
@@ -77,25 +76,10 @@ export class ProjectLibraryModel {
         return this.workingOn;
     }
 
-    public get hasNewer(): boolean {
-        return this.firstShown > 0;
-    }
-
-    public get hasOlder(): boolean {
-        return this.firstShown + PROJECTS_PER_PAGE < this.projects.length;
-    }
-
-    public showNewer(): void {
-        this.firstShown = Math.max(0, this.firstShown - PROJECTS_PER_PAGE);
-    }
-
-    public showOlder(): void {
-        if (this.hasOlder) this.firstShown += PROJECTS_PER_PAGE;
-    }
-
     public async refresh(): Promise<void> {
-        this.library = await this.place.client.library();
-        if (this.firstShown >= this.projects.length) this.firstShown = 0;
+        const forgetAllBut = await this.place.leftovers.noted().catch(() => undefined), {projects, storage} = await this.place.client.library();
+        this.library = {projects: projects.map(project => ({...project, name: oneLineText(project.name, MAX_PROJECT_NAME_CHARACTERS)})), storage};
+        if (storage.trouble !== StorageTrouble.Refused) await forgetAllBut?.(projects.map(({id}) => id)).catch(() => undefined);
     }
 
     public copyExample(example: ExampleProject): Promise<LibraryProject | undefined> {
@@ -103,7 +87,7 @@ export class ProjectLibraryModel {
     }
 
     public async rename(project: LibraryProject): Promise<void> {
-        const name = await this.place.prompts.askForText({title: "Rename Project", label: "Name", initialValue: project.name, confirmText: "Rename", validate: value => projectNameProblem(value) === undefined ? undefined : PROJECT_NAME_NEEDED});
+        const name = await this.place.prompts.askForText({title: "Rename Project", label: "Name", initialValue: project.name, confirmText: "Rename", validate: value => typedNameProblem(value, PROJECT_NAME_NEEDED)});
         if (name !== undefined && name.trim() !== project.name) await this.working(`Renaming ${project.name}…`, () => this.place.client.rename(project.id, name.trim()));
     }
 
@@ -135,7 +119,7 @@ export class ProjectLibraryModel {
         await this.working("Choose a zip with a project…", async () => {
             const file = await this.place.files.pick([PROJECT_ZIP_ENDING]);
             if (file === undefined) return;
-            this.workingOn = `Importing ${file.name}…`;
+            this.workingOn = `Importing ${oneLineText(file.name, MAX_FILE_NAME_CHARACTERS)}…`;
             imported = await this.place.client.import(file.bytes);
         });
         return imported;

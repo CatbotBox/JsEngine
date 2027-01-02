@@ -9,6 +9,7 @@ import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 interface EditorProject {
     readonly name: string;
     readonly startScene: string | null;
+    readonly storageKey?: string;
 }
 
 export interface EditorEventSource {

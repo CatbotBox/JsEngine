@@ -1,9 +1,10 @@
 import {execFileSync} from "child_process";
-import {existsSync, mkdirSync, mkdtempSync, rmSync} from "fs";
-import {tmpdir} from "os";
+import {existsSync, mkdirSync, rmSync} from "fs";
 import {join} from "path";
 import {pathToFileURL} from "url";
 import {sleep, waitUntil} from "../waiting";
+import {browserProfile} from "./browserProfile";
+import type {BrowserProfile} from "./browserProfile";
 import type {ServerAnswer, ServerQuestion} from "./serverQuestions";
 import {KEY_HOLD_MS, TEST_WINDOW} from "./testBrowser";
 import type {InstalledBrowser, PressedKey, ScreenArea, ScreenPlace, TestBrowser} from "./testBrowser";
@@ -25,7 +26,6 @@ interface PlaywrightPage {
 interface PlaywrightContext {
     addInitScript(script: {readonly content: string}): Promise<void>;
     newPage(): Promise<PlaywrightPage>;
-    pages(): readonly PlaywrightPage[];
     close(): Promise<void>;
 }
 
@@ -50,7 +50,7 @@ export async function installedPlaywrightBrowsers(): Promise<readonly InstalledB
     const {firefox, webkit} = await import(pathToFileURL(join(folder, LIBRARY_FILE)).href) as PlaywrightLibrary;
     return [firefox, webkit].filter(type => existsSync(type.executablePath())).map(type => ({
         name: type.name(),
-        start: profileOrNullForNew => PlaywrightBrowser.start(type, profileOrNullForNew ?? mkdtempSync(join(tmpdir(), `jsengine-${type.name()}-`))),
+        start: keptProfileOrNullForNew => PlaywrightBrowser.start(type, browserProfile(type.name(), keptProfileOrNullForNew)),
     }));
 }
 
@@ -66,7 +66,7 @@ class PlaywrightBrowser implements TestBrowser {
     private pickedPath = "";
     private downloads = "";
 
-    private constructor(public readonly name: string, private readonly context: PlaywrightContext, private readonly folder: string, private readonly page: PlaywrightPage) {
+    private constructor(public readonly name: string, private readonly context: PlaywrightContext, private readonly profile: BrowserProfile, private readonly page: PlaywrightPage) {
         page.on("console", message => {
             this.consoleLines.push(message.text());
             if (message.type() === "error") this.errors.push(message.text());
@@ -76,12 +76,12 @@ class PlaywrightBrowser implements TestBrowser {
         page.on("download", download => void download.saveAs(join(this.downloads, download.suggestedFilename())));
     }
 
-    public static async start(type: PlaywrightBrowserType, folder: string): Promise<TestBrowser> {
-        const home = join(folder, HOME_FOLDER);
+    public static async start(type: PlaywrightBrowserType, profile: BrowserProfile): Promise<TestBrowser> {
+        const home = join(profile.folder, HOME_FOLDER);
         mkdirSync(home, {recursive: true});
-        const context = await type.launchPersistentContext(join(folder, PROFILE_FOLDER), {viewport: TEST_WINDOW, env: {...process.env, HOME: home, CFFIXED_USER_HOME: home}});
+        const context = await type.launchPersistentContext(join(profile.folder, PROFILE_FOLDER), {viewport: TEST_WINDOW, env: {...process.env, HOME: home, CFFIXED_USER_HOME: home}});
         await context.addInitScript({content: FOLLOW_WORKERS});
-        return new PlaywrightBrowser(type.name(), context, folder, await context.newPage());
+        return new PlaywrightBrowser(type.name(), context, profile, await context.newPage());
     }
 
     public async open(url: string): Promise<void> {
@@ -156,28 +156,23 @@ class PlaywrightBrowser implements TestBrowser {
     }
 
     public async otherTab(): Promise<TestBrowser> {
-        return new PlaywrightBrowser(this.name, this.context, this.folder, await this.context.newPage());
+        return new PlaywrightBrowser(this.name, this.context, this.profile, await this.context.newPage());
     }
 
     public async closeTab(): Promise<void> {
         await this.page.close();
     }
 
-    public async closeOtherTabs(): Promise<void> {
-        for (const page of this.context.pages()) if (page !== this.page) await page.close();
-    }
-
-    public async killed(): Promise<string> {
-        const running = processesUsing(this.folder);
-        for (const pid of running) process.kill(pid, "SIGKILL");
-        await waitUntil(() => processesUsing(this.folder).length === 0, PROCESS_ENDS_WITHIN_MS);
-        return this.folder;
+    public async killed(): Promise<void> {
+        for (const pid of processesUsing(this.profile.folder)) process.kill(pid, "SIGKILL");
+        await waitUntil(() => processesUsing(this.profile.folder).length === 0, PROCESS_ENDS_WITHIN_MS);
     }
 
     public async close(): Promise<void> {
-        await this.context.close();
-        if (process.platform === "darwin") execFileSync("chmod", ["-R", "-N", this.folder]);
-        rmSync(this.folder, {recursive: true, force: true, maxRetries: 10, retryDelay: KEY_HOLD_MS});
+        await this.context.close().catch(() => undefined);
+        await this.killed();
+        if (process.platform === "darwin") execFileSync("chmod", ["-R", "-N", this.profile.folder]);
+        if (!this.profile.isKept) rmSync(this.profile.folder, {recursive: true, force: true, maxRetries: 10, retryDelay: KEY_HOLD_MS});
     }
 
     private async moveTo({x, y}: ScreenPlace): Promise<void> {

@@ -2,7 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {UiButton, UiModal, UiTextField, UiTooltip} from "@jsengine/engine/ui";
 import {NEW_PROJECT_BUTTON_TEXT} from "../../model/newProjectForm";
 import {MAX_RECENT_PROJECTS} from "../../model/recentProjects";
-import {buttonParts, columnLayout, DIALOG_ROW_GAP, DialogTree, fixedWidth, NO_TEXT, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
+import {buttonParts, columnLayout, cutTextOf, DIALOG_ROW_GAP, DialogTree, fixedWidth, NO_TEXT, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import {spawnStartScreenLibrary} from "./startScreenLibrary";
 import type {StartScreenLibrary} from "./startScreenLibrary";
 import type {ShownDialog} from "./dialogSystem";
@@ -53,8 +53,8 @@ const STAYS_OPEN_ON_ESCAPE = false;
 
 function recentSlot(tree: DialogTree, parent: Entity, index: number): RecentProjectSlot {
     const row = tree.add(parent, `recent${index}`, [rowLayout(DIALOG_ROW_GAP)]);
-    const open = tree.add(row, `recent${index}Open`, [new UiButton(), textOf(NO_TEXT), fixedWidth(NAME_WIDTH)]);
-    const path = tree.add(row, `recent${index}Path`, [textOf(NO_TEXT, tree.look.note), fixedWidth(RECENT_PATH_WIDTH)]);
+    const open = tree.add(row, `recent${index}Open`, [new UiButton(), cutTextOf(NO_TEXT), fixedWidth(NAME_WIDTH)]);
+    const path = tree.add(row, `recent${index}Path`, [cutTextOf(NO_TEXT, tree.look.note), fixedWidth(RECENT_PATH_WIDTH)]);
     const forget = tree.add(row, `recent${index}Forget`, [...buttonParts(FORGET_TEXT), Object.assign(new UiTooltip(), {text: FORGET_TOOLTIP})]);
     return {row, open, path, forget};
 }

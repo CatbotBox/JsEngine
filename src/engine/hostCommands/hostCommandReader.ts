@@ -1,4 +1,4 @@
-import {HOST_COMMAND_CHANNEL_OFFSET, HOST_COMMAND_FIELD_COUNT_OFFSET, HOST_COMMAND_HEADER_LENGTH, HOST_COMMAND_OPCODE_OFFSET} from "./hostCommandBatch";
+import {HOST_COMMAND_CHANNEL_OFFSET, HOST_COMMAND_FIELD_COUNT_OFFSET, HOST_COMMAND_HEADER_LENGTH, HOST_COMMAND_OPCODE_OFFSET, hostCommandBatchProblem} from "./hostCommandBatch";
 import type {HostCommandBatch} from "./hostCommandBatch";
 
 const NOT_STARTED = -1;
@@ -30,11 +30,13 @@ export class HostCommandReader {
     }
 
     public reset(batch: HostCommandBatch): void {
-        this.batch = batch;
+        const problem = hostCommandBatchProblem(batch);
+        this.batch = problem === undefined ? batch : EMPTY_BATCH;
         this.start = NOT_STARTED;
         this._channelIndex = NOT_STARTED;
         this._opcode = NOT_STARTED;
         this._fieldCount = EMPTY;
+        if (problem !== undefined) throw new Error(`A batch of host commands is refused: ${problem}`);
     }
 
     public next(): boolean {

@@ -96,13 +96,13 @@ function bytesOf(files: Readonly<Record<string, string>>): Record<string, Uint8A
 class OpenedGame {
     public readonly events: string[] = [];
 
-    private constructor(public readonly client: ProjectServerClient, public readonly files: HttpProjectFileSystem, public readonly toolchain: CountingToolchain, private readonly stream: ServerEventStream) {
+    private constructor(public readonly id: string, public readonly client: ProjectServerClient, public readonly files: HttpProjectFileSystem, public readonly toolchain: CountingToolchain, private readonly stream: ServerEventStream) {
         for (const name of ["files-changed", "rebuilt", "build-failed"]) stream.on(name, () => this.events.push(name));
     }
 
     public static async open(browser: Browser = new Browser(), tab: Tab = new Tab(browser, browser)): Promise<OpenedGame> {
         const client = await tab.client(), {id} = await client.open(GAME), stream = client.events(id);
-        const game = new OpenedGame(client, client.files(id, "Game", stream), tab.toolchain, stream);
+        const game = new OpenedGame(id, client, client.files(id, "Game", stream), tab.toolchain, stream);
         await game.settle();
         return game;
     }
@@ -133,7 +133,7 @@ describe("the project server inside a page", () => {
     test("opens an example and nothing else", () => withGame(async ({client}) => {
         expect((await client.open(GAME)).validation.ok).toBe(true);
         expect(await problemOf(client.open("../../etc"))).toBe("../../etc is not one of the examples: first-game");
-        expect((await client.packageProject(GAME)).output).toEqual([NOT_IN_A_BROWSER]);
+        expect((await client.packageProject((await client.open(GAME)).id)).output).toEqual([NOT_IN_A_BROWSER]);
     }));
 
     test("lists, reads, writes, moves and removes files", () => withGame(async ({files}) => {
@@ -159,11 +159,11 @@ describe("the project server inside a page", () => {
     test("keeps every path inside the project", async () => {
         const tab = new Browser().tab(), ask = (method: string, route: string, body?: string) => tab.ask(method, route, body);
         tab.fileSystem.writeText("/jsengine-secret.ts", "secret");
-        await ask("POST", "open", JSON.stringify({path: GAME}));
+        const {id} = await (await ask("POST", "open", JSON.stringify({path: GAME}))).json() as {readonly id: string};
         for (const path of ["..%2F..%2Fjsengine-secret.ts", "%2Fjsengine-secret.ts", "a%2F..%2F..%2Fb", "C%3A%5Ca", "a%00b"]) {
-            expect([path, (await ask("GET", `${GAME}/file/${path}`)).status, (await ask("PUT", `${GAME}/file/${path}`, "x")).status]).toEqual([path, 400, 400]);
+            expect([path, (await ask("GET", `${id}/file/${path}`)).status, (await ask("PUT", `${id}/file/${path}`, "x")).status]).toEqual([path, 400, 400]);
         }
-        expect((await ask("POST", `${GAME}/rename`, JSON.stringify({moves: [{from: MANIFEST, to: "../out.json"}]}))).status).toBe(400);
+        expect((await ask("POST", `${id}/rename`, JSON.stringify({moves: [{from: MANIFEST, to: "../out.json"}]}))).status).toBe(400);
         expect((await tab.fetch("/online/marble", {})).status).toBe(404);
     });
 
@@ -176,8 +176,8 @@ describe("the project server inside a page", () => {
     }));
 
     test("rebuilds when code changes, and tells the editor only when the game's code differs", () => withGame(async game => {
-        const {client, files, toolchain, events} = game;
-        const first = await client.build(GAME, WEB_PIXELS);
+        const {id, client, files, toolchain, events} = game;
+        const first = await client.build(id, WEB_PIXELS);
         await game.settle();
         events.splice(0);
         await files.write(SCENE, `${FILES[SCENE]} `);
@@ -186,15 +186,15 @@ describe("the project server inside a page", () => {
         await files.write(SCRIPT, "export const a = 2;");
         await game.settle();
         expect(events.splice(0)).toEqual(["files-changed", "rebuilt"]);
-        expect(JSON.stringify(await client.latestBuild(GAME)) === JSON.stringify(first)).toBe(false);
+        expect(JSON.stringify(await client.latestBuild(id)) === JSON.stringify(first)).toBe(false);
         await files.write("sounds/beep.wav", "x");
         await game.settle();
         expect([events.splice(0), toolchain.builds]).toEqual([["files-changed"], 3]);
     }));
 
     test("repaired code is announced although it is the code that ran before", () => withGame(async game => {
-        const {client, files, toolchain, events} = game;
-        await client.build(GAME, WEB_PIXELS);
+        const {id, client, files, toolchain, events} = game;
+        await client.build(id, WEB_PIXELS);
         toolchain.failing = true;
         await files.write(SCRIPT, "broken");
         await game.settle();
@@ -205,10 +205,10 @@ describe("the project server inside a page", () => {
     }));
 
     test("a project whose code does not build opens without it when the editor asks for that, and its repair is announced", () => withGame(async game => {
-        const {client, files, toolchain, events} = game;
+        const {id, client, files, toolchain, events} = game;
         toolchain.failing = true;
-        expect(await client.build(GAME, WEB_PIXELS)).toEqual({errors: ["scripts/a.ts:1 broken"]});
-        const opened = await client.buildOrLatest(GAME, WEB_PIXELS);
+        expect(await client.build(id, WEB_PIXELS)).toEqual({errors: ["scripts/a.ts:1 broken"]});
+        const opened = await client.buildOrLatest(id, WEB_PIXELS);
         expect(["workerUrl" in opened, "codeErrors" in opened && opened.codeErrors]).toEqual([true, ["scripts/a.ts:1 broken"]]);
         await files.write(SCRIPT, "still broken");
         await game.settle();
@@ -219,9 +219,9 @@ describe("the project server inside a page", () => {
         expect(events.slice(-1)).toEqual(["rebuilt"]);
     }));
 
-    test("keeps the chosen game target with the project", () => withGame(async ({client}) => {
-        await client.updateEditorSettings(GAME, {gameTarget: {target: "web", backend: "cells"}});
-        expect((await client.editorSettings(GAME)).gameTarget).toEqual({target: "web", backend: "cells"});
+    test("keeps the chosen game target with the project", () => withGame(async ({id, client}) => {
+        await client.updateEditorSettings(id, {gameTarget: {target: "web", backend: "cells"}});
+        expect((await client.editorSettings(id)).gameTarget).toEqual({target: "web", backend: "cells"});
     }));
 });
 
@@ -240,31 +240,70 @@ describe("the projects kept in a browser", () => {
         expect(await again.files.readText(SCRIPT)).toBe("export const a = 2;");
         again.close();
         const tab = browser.tab(), copy = await tab.library.copyExample(GAME);
-        expect([copy.id, copy.name]).toEqual(["first-game-2", "First game 2"]);
+        expect([copy.id === game.id, copy.name]).toEqual([false, "First game 2"]);
         expect(new TextDecoder().decode((await browser.store.entriesOf(copy.id)).find(entry => entry.path === SCRIPT)!.bytesOrNullForFolder!)).toBe(FILES[SCRIPT]);
     });
 
     test("projects are made from a template, renamed, duplicated and deleted", async () => {
-        const browser = new Browser(), tab = browser.tab(), client = await tab.client();
-        expect((await client.create("~/my-game", "My Game", "2d")).id).toBe("my-game");
-        expect((await client.files("my-game", "", client.events("my-game")).list()).some(entry => entry.path === "scenes/main.scene.json")).toBe(true);
+        const browser = new Browser(), tab = browser.tab(), client = await tab.client(), {id} = await client.create("~/my-game", "My Game", "2d");
+        expect((await client.files(id, "", client.events(id)).list()).some(entry => entry.path === "scenes/main.scene.json")).toBe(true);
         browser.nowMs = 2_000;
-        expect((await tab.library.rename("my-game", "Space Race")).name).toBe("Space Race");
-        const {validation} = await client.open("my-game");
+        expect((await tab.library.rename(id, "Space Race")).name).toBe("Space Race");
+        const {validation} = await client.open(id);
         expect(validation.ok && validation.manifest.name).toBe("Space Race");
-        expect(await tab.library.copy("my-game").then(({id, name}) => [id, name])).toEqual(["space-race", "Space Race 2"]);
-        await tab.library.delete("my-game");
-        expect((await tab.library.library()).projects.map(({id}) => id)).toEqual(["space-race"]);
-        expect(await browser.store.entriesOf("my-game")).toEqual([]);
-        expect(await problemOf(tab.library.rename("space-race", "  "))).toBe("The project needs a name.");
+        const copy = await tab.library.copy(id);
+        expect(copy.name).toBe("Space Race 2");
+        await tab.library.delete(id);
+        expect((await tab.library.library()).projects.map(project => project.id)).toEqual([copy.id]);
+        expect(await browser.store.entriesOf(id)).toEqual([]);
+        expect(await problemOf(tab.library.rename(copy.id, "  "))).toBe("The project needs a name.");
+        expect((await problemOf(tab.library.rename(copy.id, "a\nb"))).includes("line break")).toBe(true);
+    });
+
+    test("an id is never given twice, also not to a project with the name of a deleted one", async () => {
+        const browser = new Browser(), tab = browser.tab(), ids = new Set<string>();
+        for (let round = 0; round < 5; round++) {
+            const {id} = await tab.library.import(await zipOf(FILES));
+            expect(/^game-[0-9a-f]{16}$/.test(id)).toBe(true);
+            ids.add(id);
+            await tab.library.delete(id);
+        }
+        expect(ids.size).toBe(5);
+    });
+
+    test("an address with an example's name opens the visitor's own copy, never a project that is only called so", async () => {
+        const browser = new Browser(), tab = browser.tab(), client = await tab.client();
+        const sent = await tab.library.import(await zipOf({...FILES, [MANIFEST]: JSON.stringify({name: GAME})})), {id} = await client.open(GAME);
+        expect([id === sent.id, (await client.open(GAME)).id === id, (await tab.library.library()).projects.length]).toEqual([false, true, 2]);
+    });
+
+    test("a zip with an unusable name is refused in a few words", async () => {
+        const tab = new Browser().tab();
+        for (const name of ["Nice game\n\n\n.", "W ".repeat(100_000), "safe\u202Egame", "", 5]) {
+            const problem = await problemOf(tab.library.import(await zipOf({...FILES, [MANIFEST]: JSON.stringify({name, startScene: SCENE})})));
+            expect([problem.startsWith("The project in the zip has problems: \"name\""), problem.length < 600]).toEqual([true, true]);
+        }
+        expect((await tab.library.library()).projects).toEqual([]);
+    });
+
+    test("a kept project whose name is refused can be exported, renamed, copied and deleted", async () => {
+        const browser = new Browser(), tab = browser.tab(), name = "line\n".repeat(1_000), id = "old-project";
+        const kept = {id, name, createdAtMs: 0, changedAtMs: 0, exportedAtMsOrNull: null, origin: "somebodyElse", mayRun: false} as const;
+        await browser.store.add(kept, Object.entries(bytesOf({...FILES, [MANIFEST]: JSON.stringify({name, startScene: SCENE})})).map(([path, bytesOrNullForFolder]) => ({path, bytesOrNullForFolder, writtenAtMs: 0})));
+        expect((await tab.library.zipOf(id)).length).toBeGreaterThan(0);
+        expect([...(await tab.library.copy(id)).name].length).toBe(80);
+        expect((await tab.library.rename(id, "Short")).name).toBe("Short");
+        expect((await (await tab.client()).open(id)).validation.ok).toBe(true);
+        await tab.library.delete(id);
+        expect((await tab.library.library()).projects.some(project => project.id === id)).toBe(false);
     });
 
     test("a project is open in one tab at a time", async () => {
         const browser = new Browser(), first = await OpenedGame.open(browser), second = browser.tab();
         expect(await problemOf((await second.client()).open(GAME))).toBe(OPEN_ELSEWHERE);
-        for (const change of [() => second.library.rename(GAME, "Mine"), () => second.library.delete(GAME)]) expect(await problemOf(change())).toBe(OPEN_ELSEWHERE);
+        for (const change of [() => second.library.rename(first.id, "Mine"), () => second.library.delete(first.id)]) expect(await problemOf(change())).toBe(OPEN_ELSEWHERE);
         await first.files.write(SCRIPT, "export const a = 2;");
-        expect((await second.library.zipOf(GAME)).length).toBeGreaterThan(0);
+        expect((await second.library.zipOf(first.id)).length).toBeGreaterThan(0);
         first.close();
     });
 
@@ -302,7 +341,7 @@ describe("the projects kept in a browser", () => {
         const browser = new Browser(), tab = browser.tab(), client = await tab.client();
         await tab.library.copyExample(GAME);
         const imported = await tab.library.import(await zipOf({...FILES, [MANIFEST]: JSON.stringify({name: "First game", startScene: SCENE})}));
-        expect(imported).toEqual({id: "first-game-2", name: "First game 2", createdAtMs: 1_000, changedAtMs: 1_000, exportedAtMsOrNull: null, origin: "somebodyElse", mayRun: false});
+        expect(imported).toEqual({id: imported.id, name: "First game 2", createdAtMs: 1_000, changedAtMs: 1_000, exportedAtMsOrNull: null, origin: "somebodyElse", mayRun: false});
         const opened = await client.open(imported.id);
         expect(opened.withoutCode).toBe(true);
         await client.build(imported.id, WEB_PIXELS);
@@ -318,12 +357,12 @@ describe("the projects kept in a browser", () => {
 
     test("an export remembers when it was made, and comes back whole", async () => {
         const browser = new Browser(), tab = browser.tab();
-        await tab.library.copyExample(GAME);
+        const {id} = await tab.library.copyExample(GAME);
         browser.nowMs = 5_000;
-        const zip = await tab.library.zipOf(GAME);
+        const zip = await tab.library.zipOf(id);
         expect((await tab.library.library()).projects[0].exportedAtMsOrNull).toBe(5_000);
-        const back = await tab.library.import(zip), texts = async (id: string) => Object.fromEntries((await browser.store.entriesOf(id)).map(({path, bytesOrNullForFolder}) => [path, bytesOrNullForFolder === null ? null : new TextDecoder().decode(bytesOrNullForFolder)]));
-        const [before, after] = [await texts(GAME), await texts(back.id)];
+        const back = await tab.library.import(zip), texts = async (projectId: string) => Object.fromEntries((await browser.store.entriesOf(projectId)).map(({path, bytesOrNullForFolder}) => [path, bytesOrNullForFolder === null ? null : new TextDecoder().decode(bytesOrNullForFolder)]));
+        const [before, after] = [await texts(id), await texts(back.id)];
         expect({...after, [MANIFEST]: ""}).toEqual({...before, [MANIFEST]: ""});
     });
 });

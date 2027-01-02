@@ -50,6 +50,8 @@ import {writeHomeScreenApp} from "./homeScreenApp";
 import {isHomeScreenIcon} from "./homeScreenIcons";
 import {withHomeScreenHead} from "./homeScreenPage";
 import {writeInPageProjects} from "../inPage/inPageProjectsBuild";
+import {staticEditorFolderHeaders} from "../serve/editorFolderHeaders";
+import {configuredPublicAddresses} from "../serve/publicAddresses";
 import {pageReferencesOf} from "./pageReferences";
 import {projectPageHtml, withAutostartHead} from "./projectPage";
 import {fileVersionsIn, pageWithFileVersions} from "./siteFileVersions";
@@ -106,7 +108,6 @@ const ISOLATION_SCRIPT = "coi-serviceworker.js";
 const PAGE_STYLESHEET = "demo.css";
 const FAVICON_FILE = "favicon.ico";
 const HOST_HEADERS_FILE = "_headers";
-const ROOT_STATIC_FILES: readonly string[] = [HOST_HEADERS_FILE];
 const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
 const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET, ISOLATION_SCRIPT];
 const EDITOR_ROLE: BundleRole = "editor";
@@ -308,7 +309,8 @@ class WebSiteBuild {
     }
 
     private writeRootFiles(): void {
-        copyInto(WEB, ROOT_STATIC_FILES, this.out);
+        const everywhere = readFileSync(join(WEB, HOST_HEADERS_FILE), "utf8");
+        writeFileSync(join(this.out, HOST_HEADERS_FILE), this.options.prod ? `${everywhere.trimEnd()}\n${staticEditorFolderHeaders(configuredPublicAddresses())}` : everywhere);
         if (this.showcase) {
             copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
             copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_ICO_FILE), join(this.out, FAVICON_FILE));

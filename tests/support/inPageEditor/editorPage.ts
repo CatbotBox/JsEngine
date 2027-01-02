@@ -1,9 +1,20 @@
 import type {LibraryProject, ProjectLibrary} from "../../../src/editor/project/projectLibraryApi";
-import {PROJECTS_PER_PAGE} from "../../../src/editor/model/projectLibraryModel";
 import {sleep} from "../waiting";
 import type {ServerAnswer} from "./serverQuestions";
 import type {PressedKey, ScreenArea, TestBrowser} from "./testBrowser";
 
+const KEPT_PROJECTS = `(async () => {
+    if (!(await indexedDB.databases()).some(({name}) => name === "jsengine-projects")) return [];
+    return await new Promise((done, fail) => {
+        const opening = indexedDB.open("jsengine-projects");
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+            const all = opening.result.transaction("projects").objectStore("projects").getAll();
+            all.onsuccess = () => { opening.result.close(); done(all.result.sort((a, b) => b.changedAtMs - a.changedAtMs)); };
+        };
+    });
+})()`;
+const PROJECTS_IN_VIEW = 5;
 const SETTLE_MS = 400;
 const STILL_PICTURES = 3;
 const PICTURE_INTERVAL_MS = 120;
@@ -17,7 +28,7 @@ export const PLAY_BUTTON = {x: 737, y: 41};
 export const STOP_BUTTON = {x: 706, y: 41};
 export type ProjectButton = "open" | "rename" | "duplicate" | "export" | "delete";
 const PROJECT_BUTTONS_X: Readonly<Record<ProjectButton, number>> = {open: 565, rename: 712, duplicate: 786, export: 855, delete: 916};
-const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, PAGE_BUTTONS_HEIGHT = 41, IMPORT_X = 600;
+const VIEW_HEIGHT = 763, START_SCREEN_REST_HEIGHT = 300, KEPT_SCREEN_REST_HEIGHT = 263, FIRST_PROJECT_Y = 87, PROJECT_ROW_HEIGHT = 61.4, IMPORT_X = 600;
 const HIERARCHY_X = 50, FIRST_HIERARCHY_ROW_Y = 171, HIERARCHY_ROW_HEIGHT = 20.9;
 export const PLAYER_ROW = 1;
 export const POSITION_X_FIELD = {x: 1231, y: 170};
@@ -34,14 +45,16 @@ export class EditorPage {
     }
 
     public async open(project: string, backend: string): Promise<number> {
-        this.useProject(project);
         await this.browser.open("about:blank");
         await sleep(SETTLE_MS);
         const started = performance.now();
         await this.browser.open(`${this.site}/app/?backend=${backend}&project=${project}`);
         await this.until(() => this.browser.hasProjectServer());
         const empty = await this.browser.picture(GAME_VIEW);
-        await this.until(async () => (await this.ask("GET", "latest-build", undefined, FIRST_ANSWER_DEADLINE_MS)).ok);
+        await this.until(async () => {
+            this.useProject(await this.idOf(project));
+            return (await this.ask("GET", "latest-build", undefined, FIRST_ANSWER_DEADLINE_MS)).ok;
+        });
         await this.changesFrom(GAME_VIEW, empty);
         await this.stillPicture(GAME_VIEW);
         return performance.now() - started;
@@ -69,6 +82,13 @@ export class EditorPage {
 
     public async changesFrom(area: ScreenArea, picture: string, deadlineMs?: number): Promise<boolean> {
         return await this.until(async () => await this.browser.picture(area) !== picture, deadlineMs);
+    }
+
+    public async idOf(project: string): Promise<string> {
+        const projects = await this.browser.evaluate<readonly LibraryProject[]>(KEPT_PROJECTS);
+        const found = projects.find(({id, copiedExample}) => id === project || copiedExample === project);
+        if (found === undefined) throw new Error(`there is no project ${project}`);
+        return found.id;
     }
 
     public async askLibrary(action: string, body?: Readonly<Record<string, string>>): Promise<ServerAnswer> {
@@ -101,12 +121,12 @@ export class EditorPage {
     }
 
     private async shownProjects(): Promise<number> {
-        return Math.min((await this.projects()).length, PROJECTS_PER_PAGE);
+        return Math.min((await this.projects()).length, PROJECTS_IN_VIEW);
     }
 
     private async startScreenTop(): Promise<number> {
-        const {projects, storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT, pages = projects.length > PROJECTS_PER_PAGE ? PAGE_BUTTONS_HEIGHT : 0;
-        return (VIEW_HEIGHT - rest - pages - Math.min(projects.length, PROJECTS_PER_PAGE) * PROJECT_ROW_HEIGHT) / 2;
+        const {projects, storage} = await this.library(), rest = storage.keptByBrowser ? KEPT_SCREEN_REST_HEIGHT : START_SCREEN_REST_HEIGHT;
+        return (VIEW_HEIGHT - rest - Math.min(projects.length, PROJECTS_IN_VIEW) * PROJECT_ROW_HEIGHT) / 2;
     }
 
     public async chooseToLook(): Promise<void> {
@@ -116,7 +136,7 @@ export class EditorPage {
 
     public async forgetProject(id: string): Promise<void> {
         await this.start();
-        await this.askLibrary("/delete", {id});
+        for (const project of await this.projects()) if (project.id === id || project.copiedExample === id) await this.askLibrary("/delete", {id: project.id});
     }
 
     public useProject(project: string): void {
