@@ -190,7 +190,8 @@ class Link {
         for (const {file, compiled, imports} of this.modules.values()) {
             lines.push(`${JSON.stringify(file)}: [function (exports, require, module) {`);
             maps.push({source: file, text: compiled.source, mappings: compiled.mappings, firstLine: lines.length});
-            lines.push(...compiled.code.split(LINE_BREAK), `}, {${[...imports].map(([specifier, loading]) => `${JSON.stringify(specifier)}: () => ${loading}`).join(", ")}}],`);
+            for (const line of compiled.code.split(LINE_BREAK)) lines.push(line);
+            lines.push(`}, {${[...imports].map(([specifier, loading]) => `${JSON.stringify(specifier)}: () => ${loading}`).join(", ")}}],`);
         }
         lines.push("};", `$load(${JSON.stringify(slashed(this.request.entry))});`, SOURCE_MAP_PREFIX + base64Of(joinedSourceMap(maps)), "");
         return lines.join(LINE_BREAK);

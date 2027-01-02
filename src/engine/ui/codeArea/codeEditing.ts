@@ -1,4 +1,4 @@
-import {replaceCodePoints, storeCodePoints} from "../text/codePoints";
+import {replaceCodePoints, storeCodePoints, textOfCodePoints} from "../text/codePoints";
 import {COLLAPSE_SELECTION, EXTEND_SELECTION} from "../text/textEditing";
 import {NO_RUN} from "../text/textEditHistory";
 import {MultiLineTextEditing} from "../textArea/multiLineTextEditing";
@@ -63,7 +63,7 @@ export class CodeEditing extends MultiLineTextEditing {
 
     public toggleLineComment(mark: string): boolean {
         const lines = this.selectedLines().filter(line => line.trim().length > 0), commented = lines.length > 0 && lines.every(line => line.trimStart().startsWith(mark));
-        const column = Math.min(...lines.map(line => line.length - line.trimStart().length));
+        const column = lines.reduce((least, line) => Math.min(least, line.length - line.trimStart().length), Number.POSITIVE_INFINITY);
         return this.changeSelectedLines(line => {
             if (line.trim().length === 0) return line;
             if (!commented) return `${line.slice(0, column)}${mark} ${line.slice(column)}`;
@@ -114,7 +114,7 @@ export class CodeEditing extends MultiLineTextEditing {
     }
 
     private textBetween(start: number, end: number): string {
-        return String.fromCodePoint(...this.codePoints.slice(start, end));
+        return textOfCodePoints(this.codePoints, start, end);
     }
 
     private touchedLines(): CodeRange {

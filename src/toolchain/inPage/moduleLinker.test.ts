@@ -11,6 +11,7 @@ import type {LinkResult} from "./moduleLinker";
 const PROJECT = "/project";
 const ENTRY = `${PROJECT}/main.ts`;
 const ENGINE_MODULE = `export const $engine$core = {named: "core", started: () => "started"};`;
+const MANY_LINES = 200_000;
 const RESULT_KEY = "linkedTestResult";
 
 type Files = Readonly<Record<string, string>>;
@@ -108,6 +109,11 @@ describe("linking a project's modules", () => {
         };
         expect(placeOf("\"marked place\"")).toBe("/project/deep/fail.ts:4");
         expect(placeOf("(0, fail_1.fail)")).toBe("/project/main.ts:4");
+    });
+
+    test("a file of very many lines is linked", () => {
+        const numbers = `[${Array<string>(MANY_LINES).fill("1").join(",\n")}]`;
+        expect(codeOf(projectOf({"main.ts": "import numbers from \"./numbers.json\"; numbers.length;", "numbers.json": numbers}).link()).includes(numbers)).toBe(true);
     });
 
     test("only a changed script is compiled again", () => {

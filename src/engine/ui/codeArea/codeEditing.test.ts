@@ -39,6 +39,20 @@ describe("CodeEditing", () => {
         expect(editing.text).toBe("  a\n\n    b");
     });
 
+    for (const [name, lineCount, line] of [["200,000 characters", 2_000, "x".repeat(99)], ["200,000 lines", 200_000, "x"]] as const) test(`a selection of ${name} is indented, outdented and commented`, () => {
+        const text = Array<string>(lineCount).fill(line).join("\n"), editing = editingOf(text, 0);
+        const changed = (start: string): string => text.split("\n").map(each => start + each).join("\n");
+        editing.selectAll();
+        editing.indent();
+        expect(editing.text === changed("    ")).toBe(true);
+        editing.outdent();
+        expect(editing.text === text).toBe(true);
+        editing.toggleLineComment("//");
+        expect(editing.text === changed("// ")).toBe(true);
+        editing.toggleLineComment("//");
+        expect(editing.text === text).toBe(true);
+    });
+
     test("every command is one step to undo", () => {
         const editing = editingOf("a {", 3);
         editing.insertLineBreak();
