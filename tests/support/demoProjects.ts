@@ -48,6 +48,12 @@ import {generatedCellsSchemas as tanksCellsSchemas} from "../../demo/tanks/gener
 import {generatedPixelsSchemas as tanksPixelsSchemas} from "../../demo/tanks/generated/schemas.pixels";
 import {generatedCellsPasses as tanksCellsPasses, generatedCellsSystems as tanksCellsSystems} from "../../demo/tanks/generated/systems.cells";
 import {generatedPixelsPasses as tanksPixelsPasses, generatedPixelsSystems as tanksPixelsSystems} from "../../demo/tanks/generated/systems.pixels";
+import {startProject as startUnderworksProject} from "../../demo/underworks/generated/game";
+import {generatedSystems as underworksSharedSystems} from "../../demo/underworks/generated/systems";
+import {generatedCellsSchemas as underworksCellsSchemas} from "../../demo/underworks/generated/schemas.cells";
+import {generatedPixelsSchemas as underworksPixelsSchemas} from "../../demo/underworks/generated/schemas.pixels";
+import {generatedCellsPasses as underworksCellsPasses, generatedCellsSystems as underworksCellsSystems} from "../../demo/underworks/generated/systems.cells";
+import {generatedPixelsPasses as underworksPixelsPasses, generatedPixelsSystems as underworksPixelsSystems} from "../../demo/underworks/generated/systems.pixels";
 
 export interface DemoBackendHost {
     readonly passes: readonly RenderPassCtor[];
@@ -119,6 +125,14 @@ export const TANKS_PROJECT: DemoProject = {
     sharedSystems: tanksSharedSystems,
     cells: {passes: tanksCellsPasses, systems: tanksCellsSystems, schemas: tanksCellsSchemas},
     pixels: {passes: tanksPixelsPasses, systems: tanksPixelsSystems, schemas: tanksPixelsSchemas},
+};
+
+export const UNDERWORKS_PROJECT: DemoProject = {
+    directory: "demo/underworks",
+    startProject: startUnderworksProject,
+    sharedSystems: underworksSharedSystems,
+    cells: {passes: underworksCellsPasses, systems: underworksCellsSystems, schemas: underworksCellsSchemas},
+    pixels: {passes: underworksPixelsPasses, systems: underworksPixelsSystems, schemas: underworksPixelsSchemas},
 };
 
 function startDemo(world: World, project: DemoProject, backend: DemoBackendHost, host: DemoHost): Promise<StartedGame> {

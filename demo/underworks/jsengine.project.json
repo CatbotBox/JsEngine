@@ -1,0 +1,36 @@
+{
+  "name": "Underworks",
+  "startScene": "scenes/cave.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    },
+    {
+      "type": "TouchControls",
+      "path": "assets/touchControls.asset.json"
+    },
+    {
+      "type": "UnderworksConfig",
+      "path": "assets/config.asset.json"
+    },
+    {
+      "type": "NetworkSettings",
+      "path": "assets/network.asset.json"
+    }
+  ],
+  "targets": {
+    "web": {
+      "backend": "gpu",
+      "pixelScale": 1
+    },
+    "window": {
+      "backend": "gpu",
+      "pixelScale": 1
+    },
+    "terminal": {},
+    "server": {
+      "port": 7795
+    }
+  }
+}
