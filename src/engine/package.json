@@ -37,6 +37,7 @@
     "./particles": "./particles/index.ts",
     "./tileMaps": "./tileMaps/index.ts",
     "./tileMaps/online": "./tileMaps/online/index.ts",
+    "./tileMaps/saving": "./tileMaps/saving/index.ts",
     "./pathfinding": "./pathfinding/index.ts",
     "./physics": "./physics/index.ts",
     "./players": "./players/index.ts",
