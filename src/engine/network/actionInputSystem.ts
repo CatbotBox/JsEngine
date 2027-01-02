@@ -16,7 +16,6 @@ import {GhostInterpolationSystem} from "./ghostInterpolationSystem";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputCommandApplySystem} from "./inputCommandApplySystem";
 import {InputSystem} from "../input/inputSystem";
-import {GcSystem} from "../core/gcSystem";
 import {UiInputSystemGroup} from "../ui/input/uiInputSystemGroup";
 import type {SystemCtor} from "../core/system";
 
@@ -46,7 +45,7 @@ export class ActionInputSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

@@ -61,6 +61,24 @@ describe("EntityQueryStream rows", () => {
     });
 });
 
+describe("EntityQueryStream over empty archetypes", () => {
+    test("an archetype that empties and fills again is streamed, whatever archetypes around it are empty", () => {
+        const extras = [[], [new Velocity()], [new Tag()], [new Velocity(), new Tag()]];
+        const entities = extras.map(extra => em.createEntity(undefined, [new Position(), ...extra]));
+        const streamed = () => {
+            const found: Entity[] = [];
+            positions.stream({read: {p: Position}}, {includeEntity: true}).forEach(({entity}) => found.push(entity));
+            return found;
+        };
+        for (const index of extras.keys()) {
+            em.destroyEntity(entities[index]);
+            expect(streamed()).toEqual(entities.filter((_, other) => other !== index));
+            entities[index] = em.createEntity(undefined, [new Position(), ...extras[index]]);
+            expect(streamed()).toEqual(entities);
+        }
+    });
+});
+
 describe("EntityQueryStream change filters", () => {
     test("a write stream wakes a filter unless every row returns Unchanged", () => {
         const all = spawn(3);

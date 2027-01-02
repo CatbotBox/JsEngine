@@ -7,9 +7,9 @@ export function isStale(entry: FrameStamped, frame: number, maxUnusedFrames: num
 }
 
 export function evictStale<K, T extends FrameStamped>(entries: Map<K, T>, frame: number, maxUnusedFrames: number, dispose?: (entry: T) => void): void {
-    for (const [key, entry] of entries) {
-        if (!isStale(entry, frame, maxUnusedFrames)) continue;
+    entries.forEach((entry, key) => {
+        if (!isStale(entry, frame, maxUnusedFrames)) return;
         dispose?.(entry);
         entries.delete(key);
-    }
+    });
 }

@@ -1,4 +1,4 @@
-﻿import {type Component, type ComponentCtor} from "./component";
+﻿import {type Component, type ComponentCtor, ComponentType} from "./component";
 import {EntityArchetype, NO_SOURCE_COLUMN, type OccupancyWatcher} from "./entityArchetype";
 import {World} from "./world";
 import {Entity} from "./entity";
@@ -11,7 +11,6 @@ import {
     TokensFrom,
     TokensOfList,
     toTokens,
-    toTokenSpec,
     TupleToUnion
 } from "../util/tokenUtils";
 import {EntityQueryStream} from "./entityQueryStream";
@@ -100,7 +99,6 @@ export class EntityQuery<
         this.getCachedArchetypes = () => this._lazyLoaded.cachedArchetypes;
         this.refreshCache();
         this._lazyLoaded.world.archetypes.onCreateArchetype.add(this.onArchetypeCreated);
-        this._lazyLoaded.world.archetypes.onPruneArchetype.add(this.onArchetypePruned);
     }
 
     private getWorld() {
@@ -113,8 +111,8 @@ export class EntityQuery<
         return this._lazyLoaded.cachedArchetypes
     }
 
-    public get archetypes(): IterableIterator<EntityArchetype<AnyCT>> {
-        return this.getCachedArchetypes().values();
+    public get archetypes(): readonly EntityArchetype<AnyCT>[] {
+        return this.getCachedArchetypes();
     }
 
     public noteAccess(spec: QueryStreamSpec): void {
@@ -160,7 +158,6 @@ export class EntityQuery<
         const world = this._lazyLoaded.world;
         if (world !== undefined) {
             world.archetypes.onCreateArchetype.remove(this.onArchetypeCreated);
-            world.archetypes.onPruneArchetype.remove(this.onArchetypePruned);
         }
         if (this._tracked) {
             const cached = this._lazyLoaded.cachedArchetypes;
@@ -185,15 +182,6 @@ export class EntityQuery<
         if (this._tracked) arch.addOccupancyWatcher(this._archetypeWatcher);
     };
 
-    private onArchetypePruned = (arch: EntityArchetype<AnyCT>) => {
-        const cached = this._lazyLoaded.cachedArchetypes;
-        const index = cached.indexOf(arch);
-        if (index === -1) return;
-        cached.splice(index, 1);
-        for (const columns of this._streamColumns) columns.forgetArchetypeAt(index);
-        if (this._tracked) arch.removeOccupancyWatcher(this._archetypeWatcher);
-    };
-
     public matches(arch: EntityArchetype<AnyCT>): boolean {
         const include = this._include, exclude = this._exclude;
         for (let i = 0; i < include.length; i++) if (arch.columnIndexOf(include[i]) === NO_SOURCE_COLUMN) return false;
@@ -213,22 +201,23 @@ export class EntityQuery<
         specOrConstructors: Record<string, TokenOrCtor>,
         options?: EntityStreamOptions<boolean>,
     ): any {
-        const spec = toTokenSpec(specOrConstructors);
-        const keys = Object.keys(spec);
-        if (keys.length > 0) this.noteAccess({read: specOrConstructors});
-        let rowData: any = undefined;
-        for (const arch of this.archetypes) {
-            const entityCount = options?.includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
-            if (entityCount == 0) continue;
-            if (entityCount > 1) return AMBIGUOUS;
-            if (rowData != undefined) return AMBIGUOUS;
-
-            const data = arch.getDataAtIndexUntracked(0) as Map<AnyCT, Component>;
-            rowData = {};
-            if (options?.includeEntity) rowData.entity = arch.getEntityAtIndex(0);
-            for (const k of keys) rowData[k] = data.get(spec[k] as AnyCT);
+        if (streamObserver !== undefined && Object.keys(specOrConstructors).length > 0) this.noteAccess({read: specOrConstructors});
+        let occupied: EntityArchetype<AnyCT> | undefined;
+        const archetypes = this.getCachedArchetypes();
+        for (let i = 0; i < archetypes.length; i++) {
+            const arch = archetypes[i], entityCount = options?.includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
+            if (entityCount === NO_ENTITIES) continue;
+            if (entityCount > 1 || occupied !== undefined) return AMBIGUOUS;
+            occupied = arch;
         }
-        return rowData;
+        if (occupied === undefined) return undefined;
+        const row: any = {};
+        if (options?.includeEntity) row.entity = occupied.getEntityAtIndex(FIRST_ROW);
+        for (const key in specOrConstructors) {
+            const type = specOrConstructors[key];
+            row[key] = occupied.getColumn(typeof type === "function" ? ComponentType.of(type) : type)?.get(FIRST_ROW);
+        }
+        return row;
     }
 
     public tryGetSingleton<
@@ -310,7 +299,8 @@ export class EntityQuery<
     }
 
     private columnsFor(spec: QueryStreamSpec, ignoredChanges: readonly TokenOrCtor[] | undefined): StreamColumns {
-        for (const columns of this._streamColumns) if (columns.servesStreamOf(spec, ignoredChanges)) return columns;
+        const known = this._streamColumns;
+        for (let i = 0; i < known.length; i++) if (known[i].servesStreamOf(spec, ignoredChanges)) return known[i];
         const columns = new StreamColumns(spec, ignoredChanges);
         this._streamColumns.push(columns);
         return columns;

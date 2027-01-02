@@ -13,7 +13,7 @@ import {NO_QUANTIZE_STEP} from "./replicatedFieldLayout";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {EntityCommandBufferSystem} from "../core/entityCommandBufferSystem";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
-import {GcSystem} from "../core/gcSystem";
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {TransformInterpolationCaptureSystem} from "../rendering/transformInterpolationCaptureSystem";
 import type {SystemCtor} from "../core/system";
 
@@ -40,7 +40,7 @@ export class LagCompensationHistorySystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, TranslationSystemGroup, AfterPhysicsSystemGroup, GhostSendSystem];
+        return [BeforeTranslationSystemGroup, TranslationSystemGroup, AfterPhysicsSystemGroup, GhostSendSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

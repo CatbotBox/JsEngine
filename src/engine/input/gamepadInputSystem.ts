@@ -9,7 +9,6 @@ import {GamepadStickRepeats} from "./gamepadStickRepeats";
 import {Input} from "./input";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {InputSystem} from "./inputSystem";
-import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 export class GamepadInputSystem extends System {
@@ -21,7 +20,7 @@ export class GamepadInputSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

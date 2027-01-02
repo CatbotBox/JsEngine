@@ -28,8 +28,9 @@ const BODY_RULE_COLUMNS = {parent: Parent, velocity: Velocity};
 type MembershipSpan = ColumnSpan<"collider" | "parent" | "body" | "trigger">;
 type BodyRuleSpan = ColumnSpan<"body" | "parent" | "velocity">;
 
-function changedSince(archetypes: IterableIterator<EntityArchetype<AnyCT>>, column: AnyCT, since: number): boolean {
-    for (const archetype of archetypes) {
+function changedSince(archetypes: readonly EntityArchetype<AnyCT>[], column: AnyCT, since: number): boolean {
+    for (let i = 0; i < archetypes.length; i++) {
+        const archetype = archetypes[i];
         if (archetype.lastStructuralChangeStamp >= since) return true;
         const store = archetype.getColumn(column);
         if (store !== undefined && store.lastChangeStamp >= since) return true;

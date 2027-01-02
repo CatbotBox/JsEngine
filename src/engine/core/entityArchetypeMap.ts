@@ -14,10 +14,6 @@ function hashTypeIds(ids: Int32Array, count: number): number {
   return h;
 }
 
-function everyArchetype(): boolean {
-  return true;
-}
-
 function sameTypeIds(key: Int32Array, ids: Int32Array, count: number): boolean {
   if (key.length !== count) return false;
   for (let i = 0; i < count; i++) if (key[i] !== ids[i]) return false;
@@ -44,7 +40,6 @@ export class EntityArchetypeMap<CT extends ComponentType<any> = ComponentType<an
   }
 
   public onCreateArchetype: Event<EntityArchetype<CT>> = new Event();
-  public onPruneArchetype: Event<EntityArchetype<CT>> = new Event();
 
   public getOrCreate(types: readonly TokenOrCtor[]): EntityArchetype<CT> {
     const count = this.writeSortedUniqueIdsToScratch(types);
@@ -100,42 +95,12 @@ export class EntityArchetypeMap<CT extends ComponentType<any> = ComponentType<an
     return from.removeEdges.get(token)!;
   }
 
-  public prune(isPrunable: (archetype: EntityArchetype<CT>) => boolean = everyArchetype): number {
-    let pruneCount = 0;
-    for (const arch of this._archetypes) {
-      const holdsAnyEntity = arch.entityCountIncludingDisabled !== 0;
-      const isSpawnArchetype = arch.componentTypes.length === 0;
-      if (holdsAnyEntity || isSpawnArchetype || !isPrunable(arch)) continue;
-      this._archetypes.delete(arch);
-      this.forgetTypeKey(arch);
-      this.unlink(arch);
-      this.onPruneArchetype.invoke(arch);
-      pruneCount++;
-    }
-    return pruneCount;
-  }
-
   public values(): IterableIterator<EntityArchetype<CT>> {
     return this._archetypes.values();
-  }
-
-  private forgetTypeKey(arch: EntityArchetype<CT>) {
-    const key = arch.sortedTypeIds;
-    const hash = hashTypeIds(key, key.length);
-    const bucket = this._byTypeHash.get(hash)!;
-    if (bucket.length === 1) this._byTypeHash.delete(hash);
-    else bucket.splice(bucket.indexOf(arch), 1);
   }
 
   private linkBothWays(smaller: EntityArchetype<CT>, larger: EntityArchetype<CT>, token: CT) {
     smaller.addEdges.set(token, {target: larger, columnMap: buildColumnMap(smaller, larger)});
     larger.removeEdges.set(token, {target: smaller, columnMap: buildColumnMap(larger, smaller)});
-  }
-
-  private unlink(arch: EntityArchetype<CT>) {
-    for (const [token, edge] of arch.addEdges) edge.target.removeEdges.delete(token);
-    for (const [token, edge] of arch.removeEdges) edge.target.addEdges.delete(token);
-    arch.addEdges.clear();
-    arch.removeEdges.clear();
   }
 }

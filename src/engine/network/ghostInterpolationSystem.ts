@@ -17,7 +17,6 @@ import {interpolationDelaySnapshotsOf, ticksPerSnapshotOf} from "./snapshotCaden
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {GhostReceiveSystem} from "./ghostReceiveSystem";
 import {InputSystem} from "../input/inputSystem";
-import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
 
 export const CLOCK_SNAP_THRESHOLD_SNAPSHOTS = 2;
@@ -43,7 +42,7 @@ export class GhostInterpolationSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected override onCreate(): void {

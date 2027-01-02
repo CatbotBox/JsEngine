@@ -99,7 +99,6 @@ describe("EntityQuery disposal", () => {
     test("a removed system's queries leave no listeners on the world", () => {
         const listeners = () => [
             world.archetypes.onCreateArchetype.listenerCount,
-            world.archetypes.onPruneArchetype.listenerCount,
             getOwner(world, moving)!.occupancyWatcherCount,
         ];
         const ownerCtor = class extends System {

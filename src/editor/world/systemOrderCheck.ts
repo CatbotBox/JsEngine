@@ -18,8 +18,7 @@ export interface CheckedSystemOrder {
 
 interface CheckedState {
     readonly systems: readonly System[];
-    readonly accesses: number;
-    readonly archetypes: number;
+    readonly observations: number;
 }
 
 const NO_PEERS: readonly UnorderedPeer[] = [];
@@ -45,7 +44,7 @@ function checkedOrderOf(world: World, recorder: QueryAccessRecorder): CheckedSys
 }
 
 function sameState(a: CheckedState, b: CheckedState): boolean {
-    return a.accesses === b.accesses && a.archetypes === b.archetypes && a.systems.length === b.systems.length && a.systems.every((system, index) => system === b.systems[index]);
+    return a.observations === b.observations && a.systems.length === b.systems.length && a.systems.every((system, index) => system === b.systems[index]);
 }
 
 export class SystemOrderCheck {
@@ -56,7 +55,7 @@ export class SystemOrderCheck {
     }
 
     public orderOf(systems: readonly System[]): CheckedSystemOrder {
-        const state: CheckedState = {systems, accesses: this.recorder.recordedAccesses, archetypes: this.world.archetypes.loadedArchetypes};
+        const state: CheckedState = {systems, observations: this.recorder.recordedObservations};
         if (this.checked !== undefined && this.state !== undefined && sameState(this.state, state)) return this.checked;
         this.state = state;
         this.checked = checkedOrderOf(this.world, this.recorder);

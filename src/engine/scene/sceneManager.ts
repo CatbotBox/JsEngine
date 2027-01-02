@@ -140,7 +140,6 @@ export class SceneManager {
         const replaced = mode === "additive" ? NO_ENTITIES
             : persistentEntities === "destroy" ? sceneEntitiesInCreationOrder(this.world)
             : this.membersOf(replacedScenes);
-        const archetypesBeforeLoad = new Set(this.world.archetypes.values());
         const loaded = deserializeInto(this.world, this.registry, withoutSceneMembership(document), {
             assets: this.assets,
             unknownComponentTypes: this.options.unknownComponentTypes,
@@ -149,7 +148,6 @@ export class SceneManager {
         const handle = this.handleOf(this.nextSceneId(), request.path);
         const roots = loaded.entities.filter(entity => parentEntityOf(this.world, entity) === undefined);
         for (const root of roots) this.world.entityManager.addComponent(root, new SceneInstance(handle.id, handle.path));
-        this.world.archetypes.prune(archetype => !archetypesBeforeLoad.has(archetype));
         if ((request.activation ?? DEFAULT_ACTIVATION) === "onCommandBufferPlayback") this.activateOnCommandBufferPlayback(loaded.entities);
         this.destroy(replaced);
         this.forgetScenes(replacedScenes);

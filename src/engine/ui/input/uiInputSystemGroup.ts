@@ -3,7 +3,6 @@ import {UiEvents} from "./uiEvents";
 import {UiTreeIndex} from "../node/uiTreeIndex";
 import {BeforeTranslationSystemGroup} from "../../core/beforeTranslationSystemGroup";
 import {InputSystem} from "../../input/inputSystem";
-import {GcSystem} from "../../core/gcSystem";
 import type {System, SystemCtor} from "../../core/system";
 
 export class UiInputSystemGroup extends SystemGroup {
@@ -12,7 +11,7 @@ export class UiInputSystemGroup extends SystemGroup {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [BeforeTranslationSystemGroup, GcSystem];
+        return [BeforeTranslationSystemGroup];
     }
 
     protected onCreate() {
