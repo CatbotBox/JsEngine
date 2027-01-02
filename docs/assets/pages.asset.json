@@ -49,7 +49,8 @@
           {"address": "guides/menus-and-settings", "title": "Menus, settings and saves", "text": null},
           {"address": "guides/phones", "title": "Games on a phone", "text": {"path": "guides/phones.md"}},
           {"address": "guides/edit-together", "title": "Edit a project together", "text": {"path": "guides/edit-together.md"}},
-          {"address": "guides/serve-to-friends", "title": "Serve games to friends", "text": {"path": "guides/serve-to-friends.md"}}
+          {"address": "guides/serve-to-friends", "title": "Serve games to friends", "text": {"path": "guides/serve-to-friends.md"}},
+          {"address": "guides/saved-worlds", "title": "A world that stays", "text": {"path": "guides/saved-worlds.md"}}
         ]
       }
     ]
