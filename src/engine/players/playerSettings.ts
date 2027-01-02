@@ -8,7 +8,7 @@ export class PlayerSettings extends Resource {
     public moveCodeMinutes = 10;
     public moveCodesEachPlayer: Int = 5;
     public moveTriesEachAddress: Int = 10;
-    public moveTriesInTotal: Int = 100;
+    public moveTriesInTotal: Int = 1_000_000;
     public newPlayersEachAddress: Int = 30;
     public newPlayersInTotal: Int = 3000;
 }
