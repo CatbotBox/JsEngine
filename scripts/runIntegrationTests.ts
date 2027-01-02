@@ -7,7 +7,7 @@ import {recordedSkips, SKIPS_FILE_VARIABLE} from "../tests/support/integrationSk
 import type {IntegrationSkip} from "../tests/support/integrationSkips";
 import {inTemporaryFolder} from "../tests/support/temporaryFolder";
 import {CHECKS_FOLDER, runInTurn, SKIP_QUEUE_VARIABLE} from "./heavyJobQueue";
-import {eachAtOnce, jobsAtOnceOn} from "./jobsAtOnce";
+import {eachAtOnce, jobsAtOnceOn, ONE_JOB} from "./jobsAtOnce";
 
 const ROOT = resolve(__dirname, "..");
 const INTEGRATION_TESTS = join(ROOT, "tests", "integration");
@@ -132,7 +132,8 @@ async function main(): Promise<void> {
         process.exit(1);
     }
 
-    if (files.length > MOST_FILES_WITHOUT_WAITING && process.env[SKIP_QUEUE_VARIABLE] === undefined) {
+    const waitsItsTurn = files.length > MOST_FILES_WITHOUT_WAITING || jobsAtOnceOn() === ONE_JOB;
+    if (waitsItsTurn && process.env[SKIP_QUEUE_VARIABLE] === undefined) {
         process.exit(await runInTurn([process.execPath, NO_ORPHANS_FLAG, __filename, ...ARGUMENTS]));
     }
 
