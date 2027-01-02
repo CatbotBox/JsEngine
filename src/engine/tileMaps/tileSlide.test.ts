@@ -3,7 +3,9 @@ import {describe, expect, test} from "../testing/harness";
 import {tileArea} from "./tileArea";
 import {TileMap} from "./tileMap";
 import {TileKind, TileSet} from "./tileSet";
-import {TileSlide} from "./tileSlide";
+import {PIECE_TILES} from "./tilePiece";
+import {EVERY_TILE_KNOWN, TileSlide} from "./tileSlide";
+import type {TileKnowledge} from "./tileSlide";
 
 const RADIUS = 0.3;
 const STEP = 0.1;
@@ -59,6 +61,13 @@ describe("TileSlide", () => {
             seen.add(map.cellAt(x, y));
         }
         expect(seen.size).toBe(ROOM.join("").replaceAll("#", "").length);
+    });
+
+    test("a piece that isn't known stops a walk like a wall, until it is known", () => {
+        const map = mapOf(["....................".repeat(2)]), slide = new TileSlide(), knowsFirst = {isKnown: (column: number, row: number) => column === 0 && row === 0};
+        const walkedTo = (knowledge: TileKnowledge | undefined): number => slide.move(map, 15, 0.5, FAR_STEP, 0, RADIUS, knowledge).x;
+        expect(walkedTo(knowsFirst)).toBeCloseTo(PIECE_TILES - RADIUS, DIGITS);
+        expect(walkedTo(EVERY_TILE_KNOWN)).toBeCloseTo(15 + FAR_STEP, DIGITS);
     });
 
     test("who stands in a tile that became solid is let out at its open side", () => {

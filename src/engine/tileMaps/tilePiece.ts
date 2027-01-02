@@ -5,6 +5,9 @@ export const EMPTY_LETTER = ".";
 export const EMPTY_PIECE_ROW = EMPTY_LETTER.repeat(PIECE_TILES);
 export const FARTHEST_TILE = 2 ** 20;
 
+export const TILES_IN_PIECE = PIECE_TILES * PIECE_TILES;
+export const EMPTY_LETTERS: readonly string[] = new Array<string>(TILES_IN_PIECE).fill(EMPTY_LETTER);
+
 const TILES_ACROSS_WORLD = 2 * FARTHEST_TILE;
 const NO_TILES = 0;
 
@@ -30,7 +33,7 @@ export function pieceAlong(tile: number): number {
 
 export class TilePiece {
     public version = 0;
-    private readonly _letters: string[] = new Array<string>(PIECE_TILES * PIECE_TILES).fill(EMPTY_LETTER);
+    private readonly _letters: string[] = [...EMPTY_LETTERS];
     private _filled = NO_TILES;
     private _extent: TileRectangle | undefined;
 
@@ -39,6 +42,19 @@ export class TilePiece {
 
     public get isEmpty(): boolean {
         return this._filled === NO_TILES;
+    }
+
+    public get letters(): readonly string[] {
+        return this._letters;
+    }
+
+    public replace(letters: readonly string[]): void {
+        this._filled = NO_TILES;
+        for (let index = 0; index < TILES_IN_PIECE; index++) {
+            const letter = this._letters[index] = letters[index];
+            if (letter !== EMPTY_LETTER) this._filled++;
+        }
+        this._extent = undefined;
     }
 
     public letterAt(x: number, y: number): string {
