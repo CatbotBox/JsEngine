@@ -63,6 +63,10 @@ export class Coin extends Component {
 }
 ```
 
+In the editor, a double click on a script opens it in the program your computer uses for such files. Set `JSENGINE_EDITOR`
+to choose another one: for VS Code that is `code`, or on a Mac without that command `open -a "Visual Studio Code"`. To edit a
+script in the editor itself, right-click it and choose **Open in Code Panel**.
+
 Then put a coin in the scene. You can do that in the editor (`bun run editor`), or with these commands, which change the
 scene file for you:
 

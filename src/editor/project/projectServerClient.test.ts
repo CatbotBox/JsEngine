@@ -12,7 +12,7 @@ import {OWNER_KEY_HEADER} from "./sharingApi";
 const KEY = "owner-key";
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
-const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: true, browse: true, showInFolder: true};
+const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: true, browse: true, showInFolder: true, openExternally: true};
 const NOT_A_FOLDER = "/games/marble is not a folder";
 const SERVERS_REFUSAL = "only the owner's own editor page can do this";
 const SHARED_SERVERS_REFUSAL = "this server shares one project with other machines";
@@ -45,7 +45,7 @@ describe("the owner's key", () => {
         const events = client.events("p1"), files = client.files("p1", "Marble", events);
         for (const ask of [
             () => client.open("/games/marble"), () => client.create("/games/new", "New"), () => client.browse(undefined), () => client.pickFolder(),
-            () => files.openExternally("game.ts"), () => files.showInFolder!("game.ts"),
+            () => files.openExternally!("game.ts"), () => files.showInFolder!("game.ts"),
             () => client.shared(), () => client.build("p1"), () => client.latestBuild("p1"), () => client.packageProject("p1"), () => client.editorSettings("p1"),
             () => files.list(), () => files.read("menu.ts"), () => files.makeDirectory("art"), () => files.write("game.ts", ""), () => files.remove("menu.ts"), () => files.move({moves: [{from: "game.ts", to: "main.ts"}], updates: {}}),
             () => client.allowControls("p1", "revision"),
@@ -59,7 +59,7 @@ describe("the owner's key", () => {
     test("stays with the owner's own server: an editor that visits a shared project sends it nowhere", async () => {
         const {client, asked} = await connected(ownerRightsOf(KEY), HTTP_OK, {}, {...CAPABILITIES, sharedProjectOnly: true});
         const events = client.events("p1"), files = client.files("p1", "Marble", events);
-        for (const ask of [() => files.write("game.ts", ""), () => files.move({moves: [{from: "game.ts", to: "main.ts"}], updates: {}}), () => files.openExternally("game.ts")]) await ask().catch(() => undefined);
+        for (const ask of [() => files.write("game.ts", ""), () => files.move({moves: [{from: "game.ts", to: "main.ts"}], updates: {}}), () => files.openExternally!("game.ts")]) await ask().catch(() => undefined);
         events.close();
         expect([asked.length > 3, asked.filter(({keyOrNone}) => keyOrNone !== undefined)]).toEqual([true, []]);
     });
