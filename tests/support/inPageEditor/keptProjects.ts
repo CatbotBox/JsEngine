@@ -9,19 +9,19 @@ import type {LibraryProject} from "../../../src/editor/project/projectLibraryApi
 import {projectZipOf} from "../../../src/editor/project/projectZip";
 import {projectFilePaths} from "../../../src/toolchain/inPage/memoryProject";
 import {createBuildingProjectServer, postJson, serverFetch} from "../editorProjectServer";
-import {expect, log} from "../integrationReport";
+import {expect, log, skipPart} from "../integrationReport";
 import {sleep} from "../waiting";
-import {Chromium} from "./chromium";
 import {EditorPage, GAME_VIEW} from "./editorPage";
 import {HOSTILE_RESULT, hostileScript} from "./hostileProject";
 import type {RecordedSites} from "./recordedSites";
+import type {InstalledBrowser, TestBrowser} from "./testBrowser";
 
 export interface KeptProjectsPlace {
-    readonly browser: Chromium;
+    readonly browser: TestBrowser;
     readonly editor: EditorPage;
     readonly sites: RecordedSites;
     readonly workFolder: string;
-    readonly picture: (browser: Chromium, name: string) => Promise<void>;
+    readonly picture: (browser: TestBrowser, name: string) => Promise<void>;
 }
 
 const SCORE_SCRIPT = "scripts/scoreText.ts";
@@ -59,8 +59,8 @@ export async function checkWorkIsKept({editor}: KeptProjectsPlace): Promise<void
     await editor.ask("PUT", `file/${SCORE_SCRIPT}`, text);
 }
 
-export async function checkACrashBreaksNothing(executable: string, sites: RecordedSites): Promise<void> {
-    const first = await Chromium.start(executable), writing = new EditorPage(first, sites.site);
+export async function checkACrashBreaksNothing(installed: InstalledBrowser, sites: RecordedSites): Promise<void> {
+    const first = await installed.start(null), writing = new EditorPage(first, sites.site);
     await writing.open("first-game", "pixels");
     await writing.ask("PUT", `file/${NOTES}`, noteOf(0));
     let answered = 0;
@@ -73,7 +73,7 @@ export async function checkACrashBreaksNothing(executable: string, sites: Record
     writes.catch(() => undefined);
     while (answered < WRITES_BEFORE_THE_CRASH) await sleep(5);
     const profile = await first.killed(), answeredBefore = answered;
-    const second = await Chromium.start(executable, profile), reading = new EditorPage(second, sites.site);
+    const second = await installed.start(profile), reading = new EditorPage(second, sites.site);
     await reading.open("first-game", "pixels");
     const note = await reading.fileText(NOTES), version = Number(note.split("\n")[1]?.split(" ")[0]);
     expect(isWhole(note), `a browser killed in the middle of a write leaves a whole file (version ${version}, ${answeredBefore} were answered)`);
@@ -95,7 +95,7 @@ export async function checkTwoTabs({browser, editor, sites, picture}: KeptProjec
     await other.open("first-game", "pixels");
     expect((await other.fileText(SCORE_SCRIPT)).includes("`First tab: "), "once the first tab leaves, the second one opens the project with everything the first one saved");
     await other.start();
-    await tab.call("Page.close");
+    await tab.closeTab();
 }
 
 async function downloadedFile(folder: string): Promise<string | undefined> {
@@ -173,8 +173,13 @@ export async function checkStrangersCodeWaits({browser, editor, sites, workFolde
 }
 
 export async function checkFullStorage({browser, editor, sites, picture}: KeptProjectsPlace): Promise<void> {
+    const limitStorage = browser.limitStorageOrNone;
+    if (limitStorage === undefined) {
+        skipPart(`${browser.name}: full storage`, "this browser's storage cannot be limited for a test");
+        return;
+    }
     await editor.start();
-    await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site, quotaSize: NO_QUOTA_BYTES});
+    await limitStorage(sites.site, NO_QUOTA_BYTES);
     await sleep(QUOTA_NOTICED_MS);
     await editor.open("first-game", "pixels");
     const before = await editor.fileText(MAIN_SCENE), answer = await editor.ask("PUT", "file/big.txt", randomBytes(BIG_FILE_BYTES).toString("hex"));
@@ -186,7 +191,7 @@ export async function checkFullStorage({browser, editor, sites, picture}: KeptPr
     await picture(browser, "storage-full");
     expect(await editor.fileText(MAIN_SCENE) === before, "a scene that could not be saved is still the old one on disk");
     expect((await editor.library()).storage.trouble === StorageTrouble.Full, "the start screen warns about it");
-    await browser.call("Storage.overrideQuotaForOrigin", {origin: sites.site});
+    await limitStorage(sites.site, null);
     await sleep(QUOTA_NOTICED_MS);
     await editor.save();
     expect(await editor.until(async () => await editor.fileText(MAIN_SCENE) !== before), "the unsaved change was kept and is saved once there is room");

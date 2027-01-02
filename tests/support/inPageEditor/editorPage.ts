@@ -1,15 +1,9 @@
-import {FETCH_RELAY_MESSAGE_TYPE} from "../../../src/editor/project/fetchRelayProtocol";
 import type {LibraryProject, ProjectLibrary} from "../../../src/editor/project/projectLibraryApi";
 import {PROJECTS_PER_PAGE} from "../../../src/editor/model/projectLibraryModel";
 import {sleep} from "../waiting";
-import type {Chromium, PressedKey, ScreenArea} from "./chromium";
+import type {ServerAnswer} from "./serverQuestions";
+import type {PressedKey, ScreenArea, TestBrowser} from "./testBrowser";
 
-export interface ServerAnswer {
-    readonly ok: boolean;
-    readonly text: string;
-}
-
-const CONTROL_KEY = 2;
 const SETTLE_MS = 400;
 const STILL_PICTURES = 3;
 const PICTURE_INTERVAL_MS = 120;
@@ -17,7 +11,6 @@ const START_SCREEN_MS = 1500;
 const DEADLINE_MS = 40_000;
 const ANSWER_DEADLINE_MS = 10_000;
 const FIRST_ANSWER_DEADLINE_MS = 500;
-const SERVER_SCRIPT = "/inPage/projectServer.worker.js";
 export const GAME_VIEW: ScreenArea = {x: 650, y: 84, width: 436, height: 456};
 export const SCENE_VIEW: ScreenArea = {x: 222, y: 108, width: 420, height: 432};
 export const PLAY_BUTTON = {x: 737, y: 41};
@@ -37,7 +30,7 @@ export class EditorPage {
     private projectPrefix = "";
     private lastRequest = 0;
 
-    public constructor(private readonly browser: Chromium, private readonly site: string) {
+    public constructor(private readonly browser: TestBrowser, private readonly site: string) {
     }
 
     public async open(project: string, backend: string): Promise<number> {
@@ -46,7 +39,7 @@ export class EditorPage {
         await sleep(SETTLE_MS);
         const started = performance.now();
         await this.browser.open(`${this.site}/app/?backend=${backend}&project=${project}`);
-        await this.until(async () => this.browser.workerAt(SERVER_SCRIPT) !== undefined);
+        await this.until(() => this.browser.hasProjectServer());
         const empty = await this.browser.picture(GAME_VIEW);
         await this.until(async () => (await this.ask("GET", "latest-build", undefined, FIRST_ANSWER_DEADLINE_MS)).ok);
         await this.changesFrom(GAME_VIEW, empty);
@@ -94,7 +87,7 @@ export class EditorPage {
         await this.browser.open("about:blank");
         await sleep(SETTLE_MS);
         await this.browser.open(`${this.site}/app/?backend=pixels${query}`);
-        await this.until(async () => this.browser.workerAt(SERVER_SCRIPT) !== undefined);
+        await this.until(() => this.browser.hasProjectServer());
         await sleep(START_SCREEN_MS);
     }
 
@@ -135,23 +128,7 @@ export class EditorPage {
     }
 
     private async askServer(method: string, url: string, body: string | undefined, deadlineMs: number): Promise<ServerAnswer> {
-        const worker = this.browser.workerAt(SERVER_SCRIPT);
-        if (worker === undefined) throw new Error("the page has no project server");
-        const request = {type: FETCH_RELAY_MESSAGE_TYPE, kind: "request", requestId: -++this.lastRequest, url, init: {method, body}};
-        return await this.browser.evaluate<ServerAnswer>(`new Promise(done => {
-            const post = self.postMessage, decoder = new TextDecoder(), request = ${JSON.stringify(request)};
-            let ok = false, text = "";
-            self.postMessage = (message, transfer) => {
-                if (message.requestId !== request.requestId) return post.call(self, message, transfer);
-                if (message.kind === "head") ok = message.ok;
-                if (message.kind === "chunk") text += decoder.decode(message.bytes, {stream: true});
-                if (message.kind !== "end" && message.kind !== "failed") return;
-                self.postMessage = post;
-                done({ok, text});
-            };
-            setTimeout(() => done({ok, text: "no answer"}), ${deadlineMs});
-            self.dispatchEvent(new MessageEvent("message", {data: request}));
-        })`, worker);
+        return await this.browser.askProjectServer({requestId: -++this.lastRequest, method, url, body}, deadlineMs);
     }
 
     public async fileText(path: string): Promise<string> {
@@ -172,7 +149,7 @@ export class EditorPage {
 
     public async typeInto(x: number, y: number, text: string): Promise<void> {
         await this.browser.click(x, y);
-        await this.browser.shortcut(KEY_A, CONTROL_KEY);
+        await this.browser.withControl(KEY_A);
         await this.browser.type(text);
         await this.browser.press(ENTER);
         await sleep(SETTLE_MS);
@@ -184,7 +161,7 @@ export class EditorPage {
     }
 
     public async save(): Promise<void> {
-        await this.browser.shortcut(KEY_S, CONTROL_KEY);
+        await this.browser.withControl(KEY_S);
         await sleep(SETTLE_MS);
     }
 

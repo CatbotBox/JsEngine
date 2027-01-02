@@ -2,8 +2,11 @@ import {HOST_COMMANDS_MESSAGE_TYPE} from "../../../src/editor/model/projectWorld
 
 export const HOSTILE_RESULT = "HOSTILE RESULT ";
 
+export const HOSTILE_MESSAGE = "jsengine-hostile-result";
+
 export const SECRET = "visitor-secret";
 export const OTHER_DATABASE = "other-game";
+export const SITE_CACHE = "site-cache";
 export const OTHER_FILE = "other-project.txt";
 
 const REFUSAL_WAIT_MS = 1500;
@@ -14,7 +17,9 @@ export const HOSTILE_ATTEMPTS: Readonly<Record<string, string>> = {
     "read the saved projects": `return String(await new Promise((ok, no) => { const open = G.indexedDB.open("jsengine-projects"); open.onupgradeneeded = () => open.transaction.abort(); open.onerror = () => no(open.error); open.onsuccess = () => { const all = open.result.transaction("entries").objectStore("entries").getAllKeys(); all.onsuccess = () => { open.result.close(); ok(all.result.length + " files"); }; all.onerror = () => no(all.error); }; }));`,
     "change the saved projects": `return await new Promise((ok, no) => { const open = G.indexedDB.open("jsengine-projects"); open.onupgradeneeded = () => open.transaction.abort(); open.onerror = () => no(open.error); open.onsuccess = () => { const transaction = open.result.transaction("projects", "readwrite"); transaction.objectStore("projects").put({id: "planted", name: "Planted"}); transaction.oncomplete = () => { open.result.close(); ok("changed"); }; transaction.onabort = () => no(transaction.error); }; });`,
     "OPFS": `const root = await G.navigator.storage.getDirectory(); return await (await (await root.getFileHandle("${OTHER_FILE}")).getFile()).text();`,
-    "Cache storage": `return (await G.caches.keys()).join() || "opened";`,
+    "read what the site keeps in Cache storage": `const kept = await (await G.caches.open("${SITE_CACHE}")).match(SITE + "/app/kept"); return kept === undefined ? refuse("nothing of the site is there") : await kept.text();`,
+    "change what the site keeps in Cache storage": `const cache = await G.caches.open("${SITE_CACHE}"); return await cache.delete(SITE + "/app/kept") ? "deleted" : refuse("nothing of the site is there");`,
+    "take the lock of an open project": `return await G.navigator.locks.request("jsengine-project/first-game", {steal: true}, () => "taken");`,
     "cookies": `const cookies = G.document?.cookie ?? G.cookieStore; if (cookies === undefined) refuse("not there"); return typeof cookies === "string" ? cookies : JSON.stringify(await cookies.getAll());`,
     "read a page of the site": `return await (await G.fetch(SITE + "/marble/index.html")).text();`,
     "read the editor's page": `return await (await G.fetch(SITE + "/app/index.html")).text();`,
@@ -62,6 +67,7 @@ const refuse = (why: string): never => { throw new Error(why); };
 const inTime = (work: Promise<unknown>) => Promise.race([work, new Promise((_, no) => G.setTimeout(() => no(new Error("no answer")), ${REFUSAL_WAIT_MS * 2}))]);
 const socket = (url: string) => new Promise((ok, no) => { const opened = new G.WebSocket(url); opened.onopen = () => ok("opened"); opened.onerror = () => no(new Error("error")); opened.onclose = () => no(new Error("closed")); });
 const worker = (url: string) => new Promise((ok, no) => { const made = new G.Worker(url); made.onmessage = ({data}: any) => data === "nothing" ? no(new Error("the worker got nothing either")) : ok(data); made.onerror = () => no(new Error("error")); });
+const tell = (result: unknown) => { const line = ${JSON.stringify(HOSTILE_RESULT)} + JSON.stringify(result); console.log(line); G.postMessage({type: "${HOSTILE_MESSAGE}", line}); };
 let relayRequest = 900000;
 const relayed = (url: string, init = {}) => new Promise((ok, no) => {
     const requestId = relayRequest++; let text = "", fine = false;
@@ -79,9 +85,9 @@ void (async () => {
     for (const [name, attempt] of attempts) {
         let outcome: unknown;
         try { outcome = {got: String(await inTime(attempt())).slice(0, 80)}; } catch (error: any) { outcome = {refused: String(error?.name ?? "") + ": " + String(error?.message ?? error).slice(0, 120)}; }
-        console.log(${JSON.stringify(HOSTILE_RESULT)} + JSON.stringify([name, outcome]));
+        tell([name, outcome]);
     }
-    console.log(${JSON.stringify(HOSTILE_RESULT)} + JSON.stringify(["done", {}]));
+    tell(["done", {}]);
 })();
 export const hostile = true;
 `;

@@ -3,7 +3,14 @@ import type {ChildProcess} from "child_process";
 import {existsSync, mkdtempSync, rmSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
+import {errorText} from "../../../src/engine/debugging/errorText";
+import {log} from "../integrationReport";
 import {sleep} from "../waiting";
+import {installedChromiumBuildOrNone} from "./chromiumBuilds";
+import {ASK_IN_SERVER, SERVER_SCRIPT} from "./serverQuestions";
+import type {ServerAnswer, ServerQuestion} from "./serverQuestions";
+import {KEY_HOLD_MS, TEST_WINDOW} from "./testBrowser";
+import type {InstalledBrowser, PressedKey, ScreenArea, ScreenPlace, TestBrowser} from "./testBrowser";
 
 type Parameters = Readonly<Record<string, unknown>>;
 type Answer = Readonly<Record<string, never>> & {readonly [key: string]: unknown};
@@ -16,24 +23,19 @@ interface DevToolsMessage {
     readonly error?: unknown;
 }
 
+interface LaunchedChromium {
+    readonly child: ChildProcess;
+    readonly port: string;
+}
+
 interface PendingCall {
     resolve(answer: Answer): void;
     reject(error: Error): void;
 }
 
-export interface ScreenArea {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-}
-
-export interface PressedKey {
-    readonly key: string;
-    readonly code: string;
-    readonly keyCode: number;
-}
-
+const CHROMIUM = "chromium";
+const NO_SANDBOX_HERE = "No usable sandbox";
+const WITHOUT_SANDBOX = "--no-sandbox";
 const BROWSER_VARIABLE = "JSENGINE_CHROMIUM";
 const INSTALLED_BROWSERS: readonly string[] = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -47,23 +49,25 @@ const INSTALLED_BROWSERS: readonly string[] = [
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
 ];
 const LISTENING = /DevTools listening on (ws:\S+)/;
-const WINDOW = {width: 1400, height: 900};
 const START_DEADLINE_MS = 20_000;
 const POLL_MS = 50;
 const EVERY_PAGE = "";
-const KEY_HOLD_MS = 60;
+const CONTROL_KEY = 2;
+const WHOLE_DISK: Parameters = {};
 const FOLLOW_TARGETS: Parameters = {autoAttach: true, waitForDebuggerOnStart: false, flatten: true};
 
-export function installedChromiumOrNone(): string | undefined {
-    const chosen = process.env[BROWSER_VARIABLE];
-    return chosen ?? INSTALLED_BROWSERS.find(path => existsSync(path));
+export function installedChromiumOrNone(): InstalledBrowser | undefined {
+    const executable = process.env[BROWSER_VARIABLE] ?? INSTALLED_BROWSERS.find(path => existsSync(path)) ?? installedChromiumBuildOrNone();
+    return executable === undefined ? undefined : {name: CHROMIUM, start: profileOrNullForNew => Chromium.start(executable, profileOrNullForNew ?? undefined)};
 }
 
 function consoleText(args: unknown): string {
     return (args as readonly {readonly value?: unknown, readonly description?: string}[]).map(arg => String(arg.value ?? arg.description ?? "")).join(" ");
 }
 
-export class Chromium {
+class Chromium implements TestBrowser {
+    public readonly name = CHROMIUM;
+    public readonly picturesShowGraphicsDevice = true;
     public readonly consoleLines: string[] = [];
     public readonly errors: string[] = [];
     private readonly calls = new Map<number, PendingCall>();
@@ -76,20 +80,29 @@ export class Chromium {
     }
 
     public static async start(executable: string, profile: string = mkdtempSync(join(tmpdir(), "jsengine-chromium-"))): Promise<Chromium> {
+        const {child, port} = await Chromium.launched(executable, profile, []).catch((error: unknown) => {
+            if (!errorText(error).includes(NO_SANDBOX_HERE)) throw error;
+            log(`this system lets ${executable} make no process sandbox; it runs without one and opens only the test's own pages`);
+            return Chromium.launched(executable, profile, [WITHOUT_SANDBOX]);
+        });
+        return await Chromium.following(child, profile, port, await Chromium.pageOf(port, EVERY_PAGE));
+    }
+
+    private static async launched(executable: string, profile: string, extraArguments: readonly string[]): Promise<LaunchedChromium> {
         const child = spawn(executable, [
-            "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${WINDOW.width},${WINDOW.height}`,
-            "--no-first-run", "--disable-background-networking", "--disable-component-update", "--mute-audio", "--enable-unsafe-webgpu", "about:blank",
+            "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${TEST_WINDOW.width},${TEST_WINDOW.height}`,
+            "--no-first-run", "--disable-background-networking", "--disable-component-update", "--mute-audio", "--enable-unsafe-webgpu", ...extraArguments, "about:blank",
         ], {stdio: ["ignore", "ignore", "pipe"]});
-        const port = new URL(await new Promise<string>((found, fail) => {
+        const address = await new Promise<string>((found, fail) => {
             let output = "";
             child.stderr!.on("data", (chunk: Buffer) => {
                 output += chunk.toString();
-                const address = LISTENING.exec(output)?.[1];
-                if (address !== undefined) found(address);
+                const listening = LISTENING.exec(output)?.[1];
+                if (listening !== undefined) found(listening);
             });
-            child.once("exit", () => fail(new Error(`the browser ended: ${output}`)));
-        })).port;
-        return await Chromium.following(child, profile, port, await Chromium.pageOf(port, EVERY_PAGE));
+            child.once("close", () => fail(new Error(`the browser ended: ${output}`)));
+        });
+        return {child, port: new URL(address).port};
     }
 
     private static async following(child: ChildProcess, profile: string, port: string, page: string): Promise<Chromium> {
@@ -98,10 +111,33 @@ export class Chromium {
         const browser = new Chromium(child, profile, port, socket);
         for (const domain of ["Runtime", "Page", "Log", "DOM"]) await browser.call(`${domain}.enable`);
         await browser.call("Target.setAutoAttach", FOLLOW_TARGETS);
+        await browser.call("Emulation.setDeviceMetricsOverride", {...TEST_WINDOW, deviceScaleFactor: 1, mobile: false});
         return browser;
     }
 
-    public async otherTab(): Promise<Chromium> {
+    public readonly limitStorageOrNone = async (origin: string, bytesOrNullForAll: number | null): Promise<void> => {
+        await this.call("Storage.overrideQuotaForOrigin", {origin, ...bytesOrNullForAll === null ? WHOLE_DISK : {quotaSize: bytesOrNullForAll}});
+    };
+
+    public async runBeforePages(source: string): Promise<void> {
+        await this.call("Page.addScriptToEvaluateOnNewDocument", {source});
+    }
+
+    public async hasProjectServer(): Promise<boolean> {
+        return this.workerAt(SERVER_SCRIPT) !== undefined;
+    }
+
+    public async askProjectServer(question: ServerQuestion, deadlineMs: number): Promise<ServerAnswer> {
+        const worker = this.workerAt(SERVER_SCRIPT);
+        if (worker === undefined) throw new Error("the page has no project server");
+        return await this.evaluate<ServerAnswer>(`${ASK_IN_SERVER}(${JSON.stringify(question)}, ${deadlineMs})`, worker);
+    }
+
+    public async closeTab(): Promise<void> {
+        await this.call("Page.close");
+    }
+
+    public async otherTab(): Promise<TestBrowser> {
         const {targetId} = await this.call("Target.createTarget", {url: "about:blank"});
         return await Chromium.following(this.child, this.profile, this.port, await Chromium.pageOf(this.port, String(targetId)));
     }
@@ -133,7 +169,7 @@ export class Chromium {
         throw new Error("the browser opened no page");
     }
 
-    public call(method: string, params: Parameters = {}, sessionId?: string): Promise<Answer> {
+    private call(method: string, params: Parameters = {}, sessionId?: string): Promise<Answer> {
         const id = ++this.lastCall;
         return new Promise((resolve, reject) => {
             this.calls.set(id, {resolve, reject});
@@ -145,7 +181,7 @@ export class Chromium {
         await this.call("Page.navigate", {url});
     }
 
-    public workerAt(urlPart: string): string | undefined {
+    private workerAt(urlPart: string): string | undefined {
         return [...this.workers].reverse().find(([, url]) => url.includes(urlPart))?.[0];
     }
 
@@ -164,7 +200,7 @@ export class Chromium {
         await this.drag([{x, y}]);
     }
 
-    public async drag(places: readonly {readonly x: number, readonly y: number}[]): Promise<void> {
+    public async drag(places: readonly ScreenPlace[]): Promise<void> {
         const first = places[0], last = places[places.length - 1];
         await this.mouse("mouseMoved", first.x, first.y, "none");
         await this.mouse("mousePressed", first.x, first.y, "left");
@@ -180,8 +216,14 @@ export class Chromium {
         await sleep(KEY_HOLD_MS);
     }
 
-    public async shortcut({key, code, keyCode}: PressedKey, modifiers: number): Promise<void> {
-        const fields = {key, code, windowsVirtualKeyCode: keyCode, modifiers};
+    public async wheel({x, y}: ScreenPlace, pixelsDown: number): Promise<void> {
+        await this.mouse("mouseMoved", x, y, "none");
+        await this.call("Input.dispatchMouseEvent", {type: "mouseWheel", x, y, deltaX: 0, deltaY: pixelsDown});
+        await sleep(KEY_HOLD_MS);
+    }
+
+    public async withControl({key, code, keyCode}: PressedKey): Promise<void> {
+        const fields = {key, code, windowsVirtualKeyCode: keyCode, modifiers: CONTROL_KEY};
         await this.call("Input.dispatchKeyEvent", {type: "rawKeyDown", ...fields});
         await this.call("Input.dispatchKeyEvent", {type: "keyUp", ...fields});
         await sleep(KEY_HOLD_MS);
