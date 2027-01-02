@@ -57,8 +57,8 @@ export async function webSocketServerTransport(port: number, options: WebSocketL
     return hasFeature("bun") ? new BunWebSocketServerTransport(options) : await NodeWebSocketServerTransport.bind(port, options);
 }
 
-export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])}));
+export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string, allowedOriginsOrNoneForAll = allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])): Promise<RunningLocalGameServer> {
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {

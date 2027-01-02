@@ -10,7 +10,7 @@ import type {SavedWorldStore} from "./savedWorldStore";
 export const SAVE_INTERVAL_MS = 1000;
 export const SLOW_SAVE_MS = 5000;
 
-const IDLE_CHECK_MS = 10_000;
+const IDLE_CHECK_MS = 4000;
 const LONGEST_RETRY_PAUSE_MS = 15_000;
 const RETRY_PAUSE_GROWTH = 2;
 const REPEATED_WARNING_MS = 60_000;

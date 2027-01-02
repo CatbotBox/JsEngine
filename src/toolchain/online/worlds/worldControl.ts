@@ -1,5 +1,5 @@
 import {randomBytes, timingSafeEqual} from "crypto";
-import {mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join} from "path";
 import {errorText} from "../../../engine/debugging/errorText";
 import {jsonRecordOf} from "../../../engine/online/jsonRecord";
@@ -30,6 +30,7 @@ const MS_PER_SECOND = 1000;
 const FORBIDDEN_STATUS = 403;
 const FAILED_STATUS = 500;
 const KEEP_ALIVE_MS = 10_000;
+const PUT_BACK_INTERVAL_MS = 2000;
 const BLANK = " ";
 
 interface ControlFile {
@@ -98,11 +99,22 @@ export function openWorldControl(dataFolder: string, worlds: WorldSite): () => v
             }
         },
     });
-    const text = JSON.stringify({port: server.port!, key} satisfies ControlFile);
-    mkdirSync(dataFolder, {recursive: true, mode: PRIVATE_FOLDER_MODE});
+    const text = JSON.stringify({port: server.port!, key} satisfies ControlFile), write = (): void => {
+        mkdirSync(dataFolder, {recursive: true, mode: PRIVATE_FOLDER_MODE});
+        writeFileSync(path, text, {mode: PRIVATE_FILE_MODE});
+    };
     rmSync(path, {force: true});
-    writeFileSync(path, text, {mode: PRIVATE_FILE_MODE});
+    write();
+    const putBackTimer = setInterval(() => {
+        try {
+            if (!existsSync(path)) write();
+        } catch (error) {
+            console.error(`${path} can't be written, and jsengine online needs it: ${errorText(error)}`);
+        }
+    }, PUT_BACK_INTERVAL_MS);
+    putBackTimer.unref();
     return () => {
+        clearInterval(putBackTimer);
         void server.stop(true);
         if (writtenTextOf(path) === text) rmSync(path, {force: true});
     };
