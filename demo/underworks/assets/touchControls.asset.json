@@ -12,7 +12,7 @@
     "buttons": [
       {
         "button": "South",
-        "label": "DIG"
+        "label": "CLEAR"
       }
     ],
     "opacity": 0.9,

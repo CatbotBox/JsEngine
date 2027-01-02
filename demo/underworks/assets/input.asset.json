@@ -85,7 +85,7 @@
         "taps": false
       },
       {
-        "name": "dig",
+        "name": "clear",
         "keys": [
           "Space",
           "E"

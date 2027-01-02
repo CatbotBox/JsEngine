@@ -6,11 +6,11 @@ import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {UnderworksConfig} from "../../generated/resources";
 import {CaveTiles} from "../cave/caveTiles";
-import {Digger, DiggerFacing, DiggerPick} from "./diggerComponents";
+import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 
 const STILL = 0;
 const FULL_PUSH = 1;
-const WALK_ROWS = {read: {input: ActionInput, owner: GhostOwner}, write: {position: LocalPosition, pick: DiggerPick}};
+const WALK_ROWS = {read: {input: ActionInput, owner: GhostOwner}, write: {position: LocalPosition, tool: GroundTool}};
 
 function facingAlong(x: number, y: number): DiggerFacing {
     if (Math.abs(x) >= Math.abs(y)) return x < STILL ? DiggerFacing.Left : DiggerFacing.Right;
@@ -22,7 +22,7 @@ function snappedTo(value: number, step: number): number {
 }
 
 export class DiggerWalkSystem extends System {
-    private readonly _diggers = this.createEntityQuery([Digger, DiggerPick, GhostOwner, ActionInput, LocalPosition], [InterpolatedGhost]);
+    private readonly _diggers = this.createEntityQuery([Digger, GroundTool, GhostOwner, ActionInput, LocalPosition], [InterpolatedGhost]);
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -40,11 +40,11 @@ export class DiggerWalkSystem extends System {
         if (!tiles.find(this.world)) return;
         const {unitsPerSecond, bodyRadiusUnits} = resources.get(UnderworksConfig).walk, step = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
         const actions = this._actions, unitsPerTick = unitsPerSecond * loopTiming.tickDeltaMs / MS_PER_SECOND;
-        this._diggers.stream(WALK_ROWS).consume(({input, owner, position, pick}) => {
+        this._diggers.stream(WALK_ROWS).consume(({input, owner, position, tool}) => {
             const pushX = actionInputAxis(input, actions.walkRight, actions.walkLeft), pushY = actionInputAxis(input, actions.walkDown, actions.walkUp);
             if (pushX === STILL && pushY === STILL) return Unchanged;
             const pace = unitsPerTick / Math.max(FULL_PUSH, Math.hypot(pushX, pushY)), {x, y} = tiles.walk(position.x, position.y, pushX * pace, pushY * pace, bodyRadiusUnits, tiles.knownTo(this.world, owner.connectionId));
-            pick.facing = facingAlong(pushX, pushY);
+            tool.facing = facingAlong(pushX, pushY);
             const nextX = snappedTo(x, step), nextY = snappedTo(y, step);
             position.x = nextX;
             position.y = nextY;

@@ -102,10 +102,6 @@ const TILES: readonly DrawTile[] = [
     ...Array.from({length: EDGE_PICTURES}, (_, edges) => wallTile(SOFT_ROCK, edges, SOFT_SPECKS)),
 ];
 
-export function refusedRock(): Picture {
-    return new Canvas(TILE_PX, TILE_PX).detail((layer: Layer) => floorTile(3, SPECKS, STONES)((x, y, color) => layer.put(x, y, flatRgb(Color.hex(color)))));
-}
-
 export function tileSheet(): Picture {
     return new Canvas(SHEET_COLUMNS * TILE_PX, SHEET_ROWS * TILE_PX).detail((layer: Layer) => TILES.forEach((draw, index) => {
         const left = index % SHEET_COLUMNS * TILE_PX, top = Math.floor(index / SHEET_COLUMNS) * TILE_PX;

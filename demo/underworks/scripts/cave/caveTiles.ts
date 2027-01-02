@@ -1,11 +1,9 @@
 import {EntityQuery, Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {pieceAlong, TileMap, TileSlide} from "@jsengine/engine/tileMaps";
+import {CANNOT_BE_CLEARED, pieceAlong, TileMap, TileSlide} from "@jsengine/engine/tileMaps";
 import type {TileKnowledge} from "@jsengine/engine/tileMaps";
 import {putTile, tilesKnownTo} from "@jsengine/engine/tileMaps/online";
 import {CaveGround} from "./caveComponents";
-
-const DIGGABLE = "diggable";
 
 export class CaveTiles extends Resource {
     public readonly slide = new TileSlide();
@@ -30,12 +28,12 @@ export class CaveTiles extends Resource {
         return this.slide.move(this.ground(), x, y, alongX, alongY, radiusUnits, knowledgeOrNoneForAll);
     }
 
-    public dig(world: World, x: number, y: number, leaves: string, knowledgeOrNoneForAll: TileKnowledge | undefined): boolean {
+    public clear(world: World, x: number, y: number, knowledgeOrNoneForAll: TileKnowledge | undefined): boolean {
         const ground = this.ground(), {tileSet} = ground;
         if (tileSet === undefined) return false;
-        const column = Math.floor((x - ground.leftUnits) / tileSet.tileWidthUnits), row = Math.floor((y - ground.topUnits) / tileSet.tileHeightUnits);
-        if (knowledgeOrNoneForAll?.isKnown(pieceAlong(column), pieceAlong(row)) === false || ground.tileIn(column, row)?.numberOf(DIGGABLE) === undefined) return false;
-        putTile(world, ground, column, row, leaves);
+        const column = Math.floor((x - ground.leftUnits) / tileSet.tileWidthUnits), row = Math.floor((y - ground.topUnits) / tileSet.tileHeightUnits), clearsTo = ground.tileIn(column, row)?.clearsTo ?? CANNOT_BE_CLEARED;
+        if (knowledgeOrNoneForAll?.isKnown(pieceAlong(column), pieceAlong(row)) === false || clearsTo === CANNOT_BE_CLEARED) return false;
+        putTile(world, ground, column, row, clearsTo);
         return true;
     }
 

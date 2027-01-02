@@ -4,7 +4,7 @@
   "entities": [
     {
       "id": 1,
-      "name": "refusedRock",
+      "name": "refusedTile",
       "enabled": true,
       "components": {
         "LocalPosition": {
@@ -17,9 +17,6 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Sprite": {
-          "image": {
-            "path": "sprites/refusedRock.png"
-          },
           "tint": "#ffffff",
           "opacity": 1
         },

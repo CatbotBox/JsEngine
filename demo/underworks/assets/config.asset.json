@@ -32,10 +32,9 @@
       "outdated": "string",
       "retryMs": "number"
     },
-    "DigConfig": {
+    "ClearingConfig": {
       "reachUnits": "number",
       "cooldownMs": "number",
-      "leaves": "string",
       "refusedPrefab": "asset<prefab>?"
     }
   },
@@ -48,7 +47,7 @@
     "names": "NamesConfig",
     "camera": "FollowConfig",
     "joining": "JoiningConfig",
-    "dig": "DigConfig"
+    "clearing": "ClearingConfig"
   },
   "fields": {
     "diggerPrefab": {
@@ -187,12 +186,11 @@
       "outdated": "This page is older than the game. Please reload it.",
       "retryMs": 3000
     },
-    "dig": {
+    "clearing": {
       "reachUnits": 3,
       "cooldownMs": 350,
-      "leaves": "pebbleFloor",
       "refusedPrefab": {
-        "path": "prefabs/refusedRock.prefab.json"
+        "path": "prefabs/refusedTile.prefab.json"
       }
     }
   }

@@ -179,7 +179,7 @@ async function checkDigging(server: World, digger: Player, watcher: Player): Pro
     expect(digger.world.resources.get(NetworkStats).mispredictionCount === missesBefore, "digging needed no correction");
 
     await standBeside(second);
-    server.resources.get(UnderworksConfig).dig.reachUnits = 0;
+    server.resources.get(UnderworksConfig).clearing.reachUnits = 0;
     let refusedTiles = 0, wasShown = false;
     digger.keys.hold([Key.Space]);
     await run(2);

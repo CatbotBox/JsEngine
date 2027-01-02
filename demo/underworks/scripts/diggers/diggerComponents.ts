@@ -28,8 +28,8 @@ export class Digger extends Component {
     public suit: Int = FIRST;
 }
 
-export class DiggerPick extends Component {
-    public static readonly schema = componentSchema(DiggerPick, "DiggerPick")
+export class GroundTool extends Component {
+    public static readonly schema = componentSchema(GroundTool, "GroundTool")
         .enum("facing", DiggerFacing).replicated()
         .integer("readyTick").replicated()
         .category(UNDERWORKS_CATEGORY)

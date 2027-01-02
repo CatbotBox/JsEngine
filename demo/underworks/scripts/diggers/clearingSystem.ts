@@ -6,10 +6,10 @@ import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {UnderworksConfig} from "../../generated/resources";
 import {CaveTiles} from "../cave/caveTiles";
-import {Digger, DiggerFacing, DiggerPick} from "./diggerComponents";
+import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 import {DiggerWalkSystem} from "./diggerWalkSystem";
 
-const DIG_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: LocalPosition}, write: {pick: DiggerPick}};
+const CLEARING_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: LocalPosition}, write: {tool: GroundTool}};
 const ALONG: Readonly<Record<DiggerFacing, {readonly x: number, readonly y: number}>> = {
     [DiggerFacing.Down]: {x: 0, y: 1},
     [DiggerFacing.Up]: {x: 0, y: -1},
@@ -17,8 +17,8 @@ const ALONG: Readonly<Record<DiggerFacing, {readonly x: number, readonly y: numb
     [DiggerFacing.Right]: {x: 1, y: 0},
 };
 
-export class DigSystem extends System {
-    private readonly _diggers = this.createEntityQuery([Digger, DiggerPick, GhostOwner, ActionInput, LocalPosition], [InterpolatedGhost]);
+export class ClearingSystem extends System {
+    private readonly _diggers = this.createEntityQuery([Digger, GroundTool, GhostOwner, ActionInput, LocalPosition], [InterpolatedGhost]);
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -38,12 +38,12 @@ export class DigSystem extends System {
     public onUpdate(): void {
         const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(CaveTiles), {tick} = resources.get(PredictionTick);
         if (!tiles.find(this.world)) return;
-        const {reachUnits, cooldownMs, leaves} = resources.get(UnderworksConfig).dig, cooldownTicks = Math.ceil(cooldownMs / loopTiming.tickDeltaMs);
-        this._diggers.stream(DIG_ROWS).consume(({input, owner, position, pick}) => {
-            if (!actionInputHeld(input, this._actions.dig) || tick < pick.readyTick) return Unchanged;
-            const {x, y} = ALONG[pick.facing];
-            if (!tiles.dig(this.world, position.x + x * reachUnits, position.y + y * reachUnits, leaves, tiles.knownTo(this.world, owner.connectionId))) return Unchanged;
-            pick.readyTick = tick + cooldownTicks;
+        const {reachUnits, cooldownMs} = resources.get(UnderworksConfig).clearing, cooldownTicks = Math.ceil(cooldownMs / loopTiming.tickDeltaMs);
+        this._diggers.stream(CLEARING_ROWS).consume(({input, owner, position, tool}) => {
+            if (!actionInputHeld(input, this._actions.clear) || tick < tool.readyTick) return Unchanged;
+            const {x, y} = ALONG[tool.facing];
+            if (!tiles.clear(this.world, position.x + x * reachUnits, position.y + y * reachUnits, tiles.knownTo(this.world, owner.connectionId))) return Unchanged;
+            tool.readyTick = tick + cooldownTicks;
             return undefined;
         });
     }

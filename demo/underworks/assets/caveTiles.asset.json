@@ -106,12 +106,8 @@
         "edges": true,
         "solid": true,
         "walkCost": 1,
-        "numbers": [
-          {
-            "name": "diggable",
-            "value": 1
-          }
-        ]
+        "numbers": [],
+        "clearsTo": "pebbleFloor"
       }
     ]
   }
