@@ -1,7 +1,7 @@
 import {writeFileSync} from "fs";
 import {join} from "path";
-import {startProject} from "../../../demo/underworks/generated/game";
-import {ArrivalArea, LandGround} from "../../../demo/underworks/scripts/land/groundComponents";
+import {startProject} from "../../../demo/mmo/generated/game";
+import {ArrivalArea, LandGround} from "../../../demo/mmo/scripts/land/groundComponents";
 import {BeforeTranslationSystemGroup, EntityQuery, NetworkRoles, System} from "../../../src/engine/core";
 import type {World} from "../../../src/engine/core";
 import {TileMap} from "../../../src/engine/tileMaps";
@@ -25,7 +25,7 @@ export interface SeenMap {
 }
 
 export function watchedServerScript(notesFolder: string, build: string): string {
-    return `require(${JSON.stringify(__filename)}).runWatchedUnderworks(${JSON.stringify(notesFolder)}); // ${build}`;
+    return `require(${JSON.stringify(__filename)}).runWatchedMmo(${JSON.stringify(notesFolder)}); // ${build}`;
 }
 
 function rockBesideRoom(map: TileMap): readonly [number, number] {
@@ -61,7 +61,7 @@ function onlyOne<T>(world: World, types: readonly (new () => never)[] | readonly
     return entity === undefined ? undefined : world.entityManager.getComponent(entity, wanted as never) as T | undefined;
 }
 
-export function runWatchedUnderworks(notesFolder: string): void {
+export function runWatchedMmo(notesFolder: string): void {
     writeFileSync(join(notesFolder, PROCESS_FILE), String(process.pid));
     runHostedGameServer(nodePlatform(), {lanAddresses: () => []}, async (world, directory) => {
         world.createSystem(arrivalBesideRock(notesFolder));

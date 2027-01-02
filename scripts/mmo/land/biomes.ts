@@ -1,5 +1,5 @@
-import {LandBiome} from "../../../demo/underworks/scripts/land/landComponents";
-import {landNoise} from "../../../demo/underworks/scripts/land/landNoise";
+import {LandBiome} from "../../../demo/mmo/scripts/land/landComponents";
+import {landNoise} from "../../../demo/mmo/scripts/land/landNoise";
 
 export const DRAWN_TILES_ACROSS = 400;
 

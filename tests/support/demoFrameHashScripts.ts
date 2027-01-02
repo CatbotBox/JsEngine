@@ -931,15 +931,15 @@ const MARBLE_SCRIPT: readonly ScriptPhase[] = [
     {segment: "goal", ticks: MARBLE_GOAL_TICKS, eachTick: (_tick, keys, world) => FIRST_ROLL_PILOT.steer(world, keys)},
 ];
 
-const UNDERWORKS_START_TICKS = 30;
-const UNDERWORKS_WALK_TICKS = 90;
+const MMO_START_TICKS = 30;
+const MMO_WALK_TICKS = 90;
 
-const UNDERWORKS_SCRIPT: readonly ScriptPhase[] = [
-    {segment: "start", ticks: UNDERWORKS_START_TICKS},
-    {segment: "walk", ticks: UNDERWORKS_WALK_TICKS, atStart: keys => keys.hold([Key.D, Key.S])},
-    {segment: "walk", ticks: UNDERWORKS_WALK_TICKS, atStart: keys => keys.hold([Key.Left])},
-    {segment: "walk", ticks: UNDERWORKS_WALK_TICKS, atStart: keys => keys.hold([Key.W])},
-    {segment: "rest", ticks: UNDERWORKS_START_TICKS, atStart: keys => keys.hold([])},
+const MMO_SCRIPT: readonly ScriptPhase[] = [
+    {segment: "start", ticks: MMO_START_TICKS},
+    {segment: "walk", ticks: MMO_WALK_TICKS, atStart: keys => keys.hold([Key.D, Key.S])},
+    {segment: "walk", ticks: MMO_WALK_TICKS, atStart: keys => keys.hold([Key.Left])},
+    {segment: "walk", ticks: MMO_WALK_TICKS, atStart: keys => keys.hold([Key.W])},
+    {segment: "rest", ticks: MMO_START_TICKS, atStart: keys => keys.hold([])},
 ];
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {
@@ -949,5 +949,5 @@ export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly Scrip
     "3d": DEMO_3D_SCRIPT,
     "widgets": WIDGETS_SCRIPT,
     "marble": MARBLE_SCRIPT,
-    "underworks": UNDERWORKS_SCRIPT,
+    "mmo": MMO_SCRIPT,
 };

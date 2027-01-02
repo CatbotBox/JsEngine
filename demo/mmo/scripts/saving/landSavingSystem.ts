@@ -5,7 +5,7 @@ import {openSavedWorld, SavedWorld} from "@jsengine/engine/savedWorlds";
 import {SavedTileMap} from "@jsengine/engine/tileMaps/saving";
 import {LandTiles} from "../land/landTiles";
 import {isServing, playsAlone} from "../session";
-import {UNDERWORKS_WORLD} from "./savedDiggers";
+import {MMO_WORLD} from "./savedDiggers";
 
 const LAND_NAME = "land";
 
@@ -29,7 +29,7 @@ export class LandSavingSystem extends System {
     }
 
     protected override onCreate(): void {
-        openSavedWorld(this.world, UNDERWORKS_WORLD);
+        openSavedWorld(this.world, MMO_WORLD);
         this.requireResourceForUpdate(SavedWorld);
     }
 

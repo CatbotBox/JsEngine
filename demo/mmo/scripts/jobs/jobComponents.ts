@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
+import {MMO_CATEGORY} from "../land/groundComponents";
 
 export const NO_JOB = 0;
 export const NO_HEAP = 0;
@@ -18,7 +18,7 @@ export const StrikeResult = {
 export type StrikeResult = typeof StrikeResult[keyof typeof StrikeResult];
 
 export class Worker extends Component {
-    public static readonly schema = componentSchema(Worker, "Worker").integer("job").replicated().category(UNDERWORKS_CATEGORY).build();
+    public static readonly schema = componentSchema(Worker, "Worker").integer("job").replicated().category(MMO_CATEGORY).build();
 
     public job: Int = NO_JOB;
 }
@@ -33,7 +33,7 @@ export class GlintChase extends Component {
         .integer("loosened").replicated()
         .integer("streak").replicated()
         .integer("strikes").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public heap: Int = NO_HEAP;
@@ -54,7 +54,7 @@ export class Strike extends Component {
         .number("x").replicated()
         .number("y").replicated()
         .boolean("freedPiece").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public tick: Int = NEVER_TICK;
@@ -66,7 +66,7 @@ export class Strike extends Component {
 }
 
 export class Gathered extends Component {
-    public static readonly schema = componentSchema(Gathered, "Gathered").integer("scrap").replicated().integer("pipePieces").replicated().category(UNDERWORKS_CATEGORY).build();
+    public static readonly schema = componentSchema(Gathered, "Gathered").integer("scrap").replicated().integer("pipePieces").replicated().category(MMO_CATEGORY).build();
 
     public scrap: Int = NOTHING;
     public pipePieces: Int = NOTHING;
@@ -82,7 +82,7 @@ export class EmptiedHeaps extends Component {
         .integer("thirdUntilTick").replicated()
         .integer("fourthHeap").replicated()
         .integer("fourthUntilTick").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public firstHeap: Int = NO_HEAP;
@@ -96,13 +96,13 @@ export class EmptiedHeaps extends Component {
 }
 
 export class ToolPeg extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
+    public static readonly category = MMO_CATEGORY;
 
     public job = "";
 }
 
 export class ScrapHeap extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
+    public static readonly category = MMO_CATEGORY;
 
     public coreUnits = 0;
 }

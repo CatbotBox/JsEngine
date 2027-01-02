@@ -1,6 +1,6 @@
 import type {World} from "../../src/engine/core";
-import {JobsConfig, PipesConfig} from "../../demo/underworks/generated/resources";
-import type {Spot} from "./underworksWalk";
+import {JobsConfig, PipesConfig} from "../../demo/mmo/generated/resources";
+import type {Spot} from "./mmoWalk";
 
 const RACK = 0;
 const TOWN_HEAPS = 1;

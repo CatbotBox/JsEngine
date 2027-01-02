@@ -8,11 +8,11 @@ import {keepPlayerKeys} from "@jsengine/engine/players";
 import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {JobsConfig, UnderworksConfig} from "../../generated/resources";
+import {JobsConfig, MmoConfig} from "../../generated/resources";
 import {ArrivalArea} from "../land/groundComponents";
 import {LandTiles} from "../land/landTiles";
 import {Gathered, Worker} from "../jobs/jobComponents";
-import {isServing, playsAlone, UNDERWORKS_CONFIG_FILE} from "../session";
+import {isServing, playsAlone, MMO_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
 import type {DiggerName} from "./diggerNames";
@@ -20,7 +20,7 @@ import {SavedLand} from "../saving/landSavingSystem";
 import {SAVED_DIGGERS} from "../saving/savedDiggers";
 import {takeUpWork, workToSave} from "../saving/savedWork";
 
-const DIGGER_PREFAB_FIELD = "UnderworksConfig.diggerPrefab";
+const DIGGER_PREFAB_FIELD = "MmoConfig.diggerPrefab";
 const ANY_SEED = undefined;
 const MOST_SPOT_TRIES = 100;
 const ROSTER_ROWS = {read: {digger: Digger, owner: GhostOwner}};
@@ -49,7 +49,7 @@ export class DiggerRosterSystem extends System {
 
     protected override onCreate(): void {
         this.requireResourceForUpdate(SavedWorld);
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireResourceForUpdate(JobsConfig);
     }
 
@@ -93,8 +93,8 @@ export class DiggerRosterSystem extends System {
     private spawnFor(ownerId: number, connection: NetworkServerConnection | undefined): Entity | undefined {
         const arrival = this._arrivals.tryGetSingleton(AREA_ROWS);
         if (arrival === undefined) return undefined;
-        const config = this.world.resources.get(UnderworksConfig), random = seededRandomOf(this.world, ANY_SEED);
-        const spawned = this.world.resources.get(PrefabSpawner).spawn(this._buffer, requirePrefab(config.diggerPrefab, DIGGER_PREFAB_FIELD, UNDERWORKS_CONFIG_FILE));
+        const config = this.world.resources.get(MmoConfig), random = seededRandomOf(this.world, ANY_SEED);
+        const spawned = this.world.resources.get(PrefabSpawner).spawn(this._buffer, requirePrefab(config.diggerPrefab, DIGGER_PREFAB_FIELD, MMO_CONFIG_FILE));
         const key = connection === undefined || connection.playerId === "" ? undefined : connection.playerId;
         const savedOrNone = key === undefined ? undefined : this.world.resources.get(SavedWorld).get(SAVED_DIGGERS, key);
         const name = savedOrNone?.look ?? unusedName(config, random, ({firstName, secondName}) => this._names.some(used => used.firstName === firstName && used.secondName === secondName));

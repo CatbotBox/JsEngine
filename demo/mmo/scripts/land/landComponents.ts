@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema, structFields} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "./groundComponents";
+import {MMO_CATEGORY} from "./groundComponents";
 
 const SHOWN = 1;
 const NONE = 0;
@@ -45,7 +45,7 @@ export class LandArea extends Component {
         .number("halfWidthUnits")
         .number("halfHeightUnits")
         .list("resources", {kind: "struct", typeName: "ResourcePlace", fields: structFields<ResourcePlace>().string("kind").integer("tier").number("x").number("y").number("radiusUnits").build(), create: () => new ResourcePlace()})
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public title = "";
@@ -59,7 +59,7 @@ export class LandArea extends Component {
 }
 
 export class Overhead extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
+    public static readonly category = MMO_CATEGORY;
 
     public centreX = 0;
     public centreY = 0;
@@ -71,7 +71,7 @@ export class Overhead extends Component {
 }
 
 export class DriftingAir extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
+    public static readonly category = MMO_CATEGORY;
 }
 
 export class LandPiece extends Component {

@@ -4,11 +4,11 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {tilePicture} from "@jsengine/engine/tileMaps";
 import {refusedTilesIn} from "@jsengine/engine/tileMaps/online";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {UnderworksConfig} from "../../generated/resources";
-import {UNDERWORKS_CONFIG_FILE} from "../session";
+import {MmoConfig} from "../../generated/resources";
+import {MMO_CONFIG_FILE} from "../session";
 
 const HALF = 0.5;
-const REFUSED_PREFAB_FIELD = "UnderworksConfig.clearing.refusedPrefab";
+const REFUSED_PREFAB_FIELD = "MmoConfig.clearing.refusedPrefab";
 
 export class RefusedTileSystem extends System {
     public override networkRoles(): NetworkRoles {
@@ -20,13 +20,13 @@ export class RefusedTileSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
     }
 
     public onUpdate(): void {
         for (const {map: {leftUnits, topUnits, tileSet}, column, row, shown} of refusedTilesIn(this.world)) {
             if (tileSet === undefined || shown === undefined) continue;
-            const prefab = requirePrefab(this.world.resources.get(UnderworksConfig).clearing.refusedPrefab, REFUSED_PREFAB_FIELD, UNDERWORKS_CONFIG_FILE);
+            const prefab = requirePrefab(this.world.resources.get(MmoConfig).clearing.refusedPrefab, REFUSED_PREFAB_FIELD, MMO_CONFIG_FILE);
             const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab), position = spawned.rootComponent(LocalPosition);
             spawned.rootComponent(Sprite).image = tilePicture(tileSet, shown);
             position.x = leftUnits + (column + HALF) * tileSet.tileWidthUnits;

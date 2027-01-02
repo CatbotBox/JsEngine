@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {pixelTextImage, Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, Parent} from "@jsengine/engine/translation";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import {Digger, NameTag} from "./diggerComponents";
 import {nameTextOf} from "./diggerNames";
 import {namesWithRoom} from "./nameRoom";
@@ -42,12 +42,12 @@ export class NameTagSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireAnyForUpdate(this._tags);
     }
 
     public onUpdate(): void {
-        const config = this.world.resources.get(UnderworksConfig), spots = this._spots;
+        const config = this.world.resources.get(MmoConfig), spots = this._spots;
         this.findOwnDigger();
         spots.length = 0;
         this._tags.stream(TAG_ROWS).consume(({parent, tag, sprite}) => this.writeName(config, parent.entity, tag, sprite));
@@ -65,7 +65,7 @@ export class NameTagSystem extends System {
         });
     }
 
-    private writeName(config: UnderworksConfig, digger: Parent["entity"], tag: NameTag, sprite: Sprite): typeof Unchanged | undefined {
+    private writeName(config: MmoConfig, digger: Parent["entity"], tag: NameTag, sprite: Sprite): typeof Unchanged | undefined {
         const entities = this.entityManager, {names} = config, position = entities.getComponent<LocalPosition>(digger, LocalPosition);
         const named = entities.getComponent<Digger>(digger, Digger), owner = entities.getComponent<GhostOwner>(digger, GhostOwner);
         if (position === undefined || named === undefined || owner === undefined) return Unchanged;

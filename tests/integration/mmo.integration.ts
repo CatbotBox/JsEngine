@@ -12,12 +12,12 @@ import {refusedTilesIn} from "../../src/engine/tileMaps/online";
 import {LocalPosition} from "../../src/engine/translation";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
-import {UnderworksConfig} from "../../demo/underworks/generated/resources";
-import {ArrivalArea} from "../../demo/underworks/scripts/land/groundComponents";
-import {Digger} from "../../demo/underworks/scripts/diggers/diggerComponents";
-import {nameTextOf} from "../../demo/underworks/scripts/diggers/diggerNames";
-import {JoiningNote} from "../../demo/underworks/scripts/joining/joiningComponents";
-import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {MmoConfig} from "../../demo/mmo/generated/resources";
+import {ArrivalArea} from "../../demo/mmo/scripts/land/groundComponents";
+import {Digger} from "../../demo/mmo/scripts/diggers/diggerComponents";
+import {nameTextOf} from "../../demo/mmo/scripts/diggers/diggerNames";
+import {JoiningNote} from "../../demo/mmo/scripts/joining/joiningComponents";
+import {startCellsDemo, MMO_PROJECT} from "../support/demoProjects";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
 
@@ -71,7 +71,7 @@ function projectPlatform(): MemoryPlatform {
 }
 
 function diggersIn(world: World): DiggerView[] {
-    const diggers: DiggerView[] = [], config = world.resources.get(UnderworksConfig), query = new EntityQuery(world, [Digger, GhostOwner, LocalPosition]);
+    const diggers: DiggerView[] = [], config = world.resources.get(MmoConfig), query = new EntityQuery(world, [Digger, GhostOwner, LocalPosition]);
     query.stream({read: {digger: Digger, owner: GhostOwner, position: LocalPosition}}).forEach(({digger, owner, position}) => diggers.push({owner: owner.connectionId, name: nameTextOf(config, digger), x: position.x, y: position.y}));
     query.dispose();
     return diggers.sort((a, b) => a.owner - b.owner);
@@ -93,7 +93,7 @@ async function run(ticks: number): Promise<void> {
 async function startServer(): Promise<{readonly world: World, readonly server: NetworkServer, readonly url: string}> {
     const world = new App({platform: projectPlatform()}).createWorld();
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-    await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    await MMO_PROJECT.startProject(world, {directory: MMO_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     const server = world.resources.getOrCreate(NetworkServer), listener = server.listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
     worlds.push(world);
     return {world, server, url: memoryNetworkUrl(listener.port)};
@@ -104,7 +104,7 @@ async function startPlayer(urlOrNoneForAlone: string | undefined): Promise<Playe
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     if (urlOrNoneForAlone !== undefined) client.connect(urlOrNoneForAlone);
     installWorldJoining(world);
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MMO_PROJECT);
     const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal};
     worlds.push(world);
     players.push(player);
@@ -177,7 +177,7 @@ async function checkDigging(server: World, digger: Player, watcher: Player): Pro
     expect(digger.world.resources.get(NetworkStats).mispredictionCount === missesBefore, "digging needed no correction");
 
     await standBeside(second);
-    server.resources.get(UnderworksConfig).clearing.reachUnits = 0;
+    server.resources.get(MmoConfig).clearing.reachUnits = 0;
     let refusedTiles = 0, wasShown = false;
     digger.keys.hold([Key.Space]);
     await run(2);
@@ -253,7 +253,7 @@ async function main(): Promise<void> {
     await run(SETTLE_TICKS);
     expect(noteIn(mapless.world), "a page without a server and without a map shows a note instead");
     for (const world of worlds) world.stop();
-    finishTest("underworks integration test");
+    finishTest("mmo integration test");
 }
 
 void main();

@@ -84,7 +84,7 @@ function phrase(): SoundCanvas {
     return new SoundCanvas(0.2, 2151).tone({from: 420, to: 640, bend: 0.03, gain: 0.7, attack: 0.003, decay: 0.035}).tone({from: 840, to: 1280, bend: 0.03, gain: 0.2, attack: 0.003, decay: 0.025});
 }
 
-export const UNDERWORKS_SOUNDS: readonly Sound[] = [
+export const MMO_SOUNDS: readonly Sound[] = [
     ...STRIKE_PITCHES.map((pitch, index) => ({file: index === 0 ? "strike" : `strike${index + 1}`, shape: Mono, loudness: -21, draw: () => strike(FIRST_STRIKE_SEED + index, pitch)})),
     {file: "strikePerfect", shape: Mono, loudness: -18, draw: strikePerfect},
     {file: "pieceFreed", shape: Mono, loudness: -18, draw: pieceFreed},

@@ -12,7 +12,7 @@ import {PhraseButton, Saying} from "./talkComponents";
 
 const TALK_CONFIG_FILE = "assets/talk.asset.json";
 const PANEL_PREFAB_FIELD = "TalkConfig.panelPrefab";
-const PANEL_PIECE = "underworks.phrases";
+const PANEL_PIECE = "mmo.phrases";
 const BUTTON_ROWS = {read: {button: PhraseButton}};
 const SPEAKER_ROWS = {read: {owner: GhostOwner}, write: {saying: Saying}};
 const WITH_ENTITIES = {includeEntity: true} as const;

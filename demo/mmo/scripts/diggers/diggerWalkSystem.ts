@@ -4,7 +4,7 @@ import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
 import {Strike} from "../jobs/jobComponents";
 import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
@@ -31,7 +31,7 @@ export class DiggerWalkSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireAnyForUpdate(this._diggers);
         this._actions = projectInputActionsOf(this.world);
     }
@@ -39,7 +39,7 @@ export class DiggerWalkSystem extends System {
     public onUpdate(): void {
         const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(LandTiles);
         if (!tiles.find(this.world)) return;
-        const {unitsPerSecond, bodyRadiusUnits} = resources.get(UnderworksConfig).walk, step = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
+        const {unitsPerSecond, bodyRadiusUnits} = resources.get(MmoConfig).walk, step = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
         const {tick} = resources.get(PredictionTick), actions = this._actions, unitsPerTick = unitsPerSecond * loopTiming.tickDeltaMs / MS_PER_SECOND;
         this._diggers.stream(WALK_ROWS).consume(({input, owner, position, tool, strike}) => {
             if (strike !== undefined && tick < strike.standsUntilTick) return Unchanged;

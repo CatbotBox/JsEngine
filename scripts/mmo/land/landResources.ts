@@ -1,5 +1,5 @@
-import type {LandBiome} from "../../../demo/underworks/scripts/land/landComponents";
-import {landNoise} from "../../../demo/underworks/scripts/land/landNoise";
+import type {LandBiome} from "../../../demo/mmo/scripts/land/landComponents";
+import {landNoise} from "../../../demo/mmo/scripts/land/landNoise";
 import type {LandBuilder, ResourceSpot} from "./landBuilder";
 import {isWithin} from "./landGrid";
 

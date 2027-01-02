@@ -3,7 +3,7 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@js
 import type {SystemCtor} from "@jsengine/engine/core";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import {Digger, GroundTool, DiggerPose} from "./diggerComponents";
 
 const WALK_ENDS_AFTER_MS = 90;
@@ -27,12 +27,12 @@ export class DiggerPoseSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireAnyForUpdate(this._diggers);
     }
 
     public onUpdate(): void {
-        const {suits} = this.world.resources.get(UnderworksConfig), tickMs = this.world.loopTiming.tickDeltaMs;
+        const {suits} = this.world.resources.get(MmoConfig), tickMs = this.world.loopTiming.tickDeltaMs;
         this._diggers.stream(POSE_ROWS).consume(({digger, tool, position, pose, animator}) => {
             const movedX = position.x - pose.lastX, movedY = position.y - pose.lastY, hasMoved = Math.hypot(movedX, movedY) > TURNS_FROM_UNITS;
             pose.lastX = position.x;

@@ -1,5 +1,5 @@
-import type {LandBiome} from "../../../demo/underworks/scripts/land/landComponents";
-import {landNoise} from "../../../demo/underworks/scripts/land/landNoise";
+import type {LandBiome} from "../../../demo/mmo/scripts/land/landComponents";
+import {landNoise} from "../../../demo/mmo/scripts/land/landNoise";
 import type {FixtureName} from "../art/fixtures";
 import {DRAWN_TILES_ACROSS} from "./biomes";
 import {buildHalls} from "./landHalls";

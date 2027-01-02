@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {Camera} from "@jsengine/engine/rendering";
 import {InterpolatedTransform, LocalPosition} from "@jsengine/engine/translation";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import {Digger} from "./diggerComponents";
 
 const DIGGER_ROWS = {read: {owner: GhostOwner, position: LocalPosition}};
@@ -26,12 +26,12 @@ export class FollowCameraSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireAnyForUpdate(this._diggers);
     }
 
     public onUpdate(): void {
-        const localOwner = localGhostOwnerOf(this.world), {followMs, jumpBeyondUnits} = this.world.resources.get(UnderworksConfig).camera;
+        const localOwner = localGhostOwnerOf(this.world), {followMs, jumpBeyondUnits} = this.world.resources.get(MmoConfig).camera;
         const share = 1 - Math.exp(-this.world.loopTiming.tickDeltaMs / followMs);
         this._diggers.stream(DIGGER_ROWS).consume(({owner, position: {x, y}}) => {
             if (owner.connectionId !== localOwner) return;

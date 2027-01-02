@@ -5,7 +5,7 @@ import {chip, dust, glint, glintRing, pick, pipeIcon, pipePiece, scrapHeaps, scr
 import {bridge, pipeBend, pipeCrate, pipeGap, pipeInlet, pipeStraight, pipeTee, pipeValve} from "./art/pipeThings";
 import {PIXELS_PER_UNIT} from "./art/palette";
 
-const SPRITES_FOLDER = join(REPO_ROOT, "demo", "underworks", "sprites");
+const SPRITES_FOLDER = join(REPO_ROOT, "demo", "mmo", "sprites");
 const FIRST_HEAP = 1;
 
 for (const [name, draw] of Object.entries({pick, wrench, toolRack, pipePiece, pipeIcon, scrapCount: scrapIcon, glint, glintRing, spark, chip, dust, bridge, pipeBend, pipeCrate, pipeGap, pipeInlet, pipeStraight, pipeTee, pipeValve})) writePicture(SPRITES_FOLDER, name, draw(), PIXELS_PER_UNIT);

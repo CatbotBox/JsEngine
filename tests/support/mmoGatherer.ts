@@ -4,14 +4,14 @@ import {Key} from "../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../src/engine/math";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "../../src/engine/network";
 import {LocalPosition, LocalToWorld} from "../../src/engine/translation";
-import {JobsConfig, UnderworksConfig} from "../../demo/underworks/generated/resources";
-import {gathererPush} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
-import type {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
-import {isEmptied} from "../../demo/underworks/scripts/jobs/emptiedHeaps";
-import {gatherTicksOf} from "../../demo/underworks/scripts/jobs/glintChase";
-import {HeapPlaces} from "../../demo/underworks/scripts/jobs/heapPlaces";
-import {EmptiedHeaps, Gathered, GlintChase, Strike, ToolPeg, Worker} from "../../demo/underworks/scripts/jobs/jobComponents";
-import {jobNumberOf} from "../../demo/underworks/scripts/jobs/jobList";
+import {JobsConfig, MmoConfig} from "../../demo/mmo/generated/resources";
+import {gathererPush} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
+import type {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
+import {isEmptied} from "../../demo/mmo/scripts/jobs/emptiedHeaps";
+import {gatherTicksOf} from "../../demo/mmo/scripts/jobs/glintChase";
+import {HeapPlaces} from "../../demo/mmo/scripts/jobs/heapPlaces";
+import {EmptiedHeaps, Gathered, GlintChase, Strike, ToolPeg, Worker} from "../../demo/mmo/scripts/jobs/jobComponents";
+import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
 import type {ScriptedInput} from "./demoFrameHashScripts";
 
 export const GATHERER = "gatherer";
@@ -62,7 +62,7 @@ export function gatherKeysIn(world: World, care: BotCare): readonly Key[] {
     if (own === undefined) return [];
     const tick = resources.get(PredictionTick).tick, jobs = resources.get(JobsConfig), peg = pegOf(world, GATHERER);
     const obstacles = resources.getOrCreate(HeapPlaces).all, {x, y, uses} = gathererPush({
-        tick, x: own.x, y: own.y, hasPick: own.job === jobNumberOf(jobs, GATHERER), pegX: peg.x, pegY: peg.y, bodyRadiusUnits: resources.get(UnderworksConfig).walk.bodyRadiusUnits,
+        tick, x: own.x, y: own.y, hasPick: own.job === jobNumberOf(jobs, GATHERER), pegX: peg.x, pegY: peg.y, bodyRadiusUnits: resources.get(MmoConfig).walk.bodyRadiusUnits,
         bestTicks: gatherTicksOf(jobs.gathering, MS_PER_SECOND / loopTiming.tickDeltaMs).best, obstacles, heaps: obstacles.filter(({number}) => !isEmptied(own.emptied, number, tick)), chase: own.chase,
     }, care);
     return [x > LEAST_PUSH && Key.D, x < -LEAST_PUSH && Key.A, y > LEAST_PUSH && Key.S, y < -LEAST_PUSH && Key.W, uses && Key.E].filter(key => key !== false);

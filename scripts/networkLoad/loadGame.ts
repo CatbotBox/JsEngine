@@ -8,7 +8,7 @@ import type {WalkDirection} from "./walker";
 
 export const LoadGameName = {
     Plain: "plain",
-    Underworks: "underworks",
+    Mmo: "mmo",
 } as const;
 
 export type LoadGameName = typeof LoadGameName[keyof typeof LoadGameName];

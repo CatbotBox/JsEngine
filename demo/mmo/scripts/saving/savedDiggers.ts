@@ -14,4 +14,4 @@ export const SAVED_DIGGERS = savedCollection("diggers", savedRecord({
     work: savedOr(savedRecord({job: SAVED_TEXT, scrap: SAVED_COUNT, pipePieces: SAVED_COUNT}), () => NEVER_WORKED),
 }));
 
-export const UNDERWORKS_WORLD = savedWorldFormat({game: "underworks", collections: [SAVED_DIGGERS, SAVED_PIPE_WORKS, PLAYER_KEYS, ...TILE_COLLECTIONS]});
+export const MMO_WORLD = savedWorldFormat({game: "mmo", collections: [SAVED_DIGGERS, SAVED_PIPE_WORKS, PLAYER_KEYS, ...TILE_COLLECTIONS]});

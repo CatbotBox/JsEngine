@@ -1,6 +1,6 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join} from "path";
-import {LandDepths} from "../../demo/underworks/scripts/land/landDepths";
+import {LandDepths} from "../../demo/mmo/scripts/land/landDepths";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
 import {REPO_ROOT} from "../../src/toolchain/repoPaths";
 import {airEffects} from "./art/airEffects";
@@ -11,7 +11,7 @@ import {CRANKS, GATE, landFromSeed, SPAWN_AREA} from "./land/land";
 import type {PlacedFixture} from "./land/landBuilder";
 import type {TileRectangle} from "./land/landGrid";
 
-const PROJECT = join(REPO_ROOT, "demo", "underworks");
+const PROJECT = join(REPO_ROOT, "demo", "mmo");
 const LAND_SEED = 1;
 const LAND_TILES_ACROSS = 400;
 const TILE_UNITS = TILE_PX / PIXELS_PER_UNIT;

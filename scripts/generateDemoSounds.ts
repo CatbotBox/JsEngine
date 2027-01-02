@@ -9,7 +9,7 @@ import {recordingsFolder} from "./shopkeeper/recordingsFolder";
 import {shopkeeperSounds} from "./shopkeeper/sounds";
 import {TANKS_SONGS} from "./tanks/music";
 import {TANKS_SOUNDS} from "./tanks/sounds";
-import {UNDERWORKS_SOUNDS} from "./underworks/sounds";
+import {MMO_SOUNDS} from "./mmo/sounds";
 import {writeWidgetsSounds} from "./widgets/sounds";
 import {writeDemoSounds} from "./audio/demoSounds";
 import {mp3EncoderIsInstalled} from "./audio/encodedAudio";
@@ -68,7 +68,7 @@ const WRITERS: Readonly<Record<string, () => readonly string[]>> = {
     swarm: () => writeDemoSounds(fs, {directory: "demo/swarm/sounds", songs: SWARM_SONGS, sounds: SWARM_SOUNDS}),
     tanks: () => writeDemoSounds(fs, {directory: "demo/tanks/sounds", songs: TANKS_SONGS, sounds: TANKS_SOUNDS}),
     marble: () => writeDemoSounds(fs, {directory: "demo/marble/sounds", songs: MARBLE_SONGS, sounds: MARBLE_SOUNDS}),
-    underworks: () => writeDemoSounds(fs, {directory: "demo/underworks/sounds", songs: [], sounds: UNDERWORKS_SOUNDS}),
+    mmo: () => writeDemoSounds(fs, {directory: "demo/mmo/sounds", songs: [], sounds: MMO_SOUNDS}),
     shopkeeper: writeShopkeeperSounds,
 };
 

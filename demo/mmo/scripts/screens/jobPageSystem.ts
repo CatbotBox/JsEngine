@@ -15,7 +15,7 @@ import {JobPagePart, PageText} from "./screenComponents";
 
 const SCREENS_CONFIG_FILE = "assets/screens.asset.json";
 const PAGE_PREFAB_FIELD = "ScreensConfig.jobPagePrefab";
-const PAGE_PIECE = "underworks.jobPage";
+const PAGE_PIECE = "mmo.jobPage";
 const PART_ROWS = {read: {part: JobPagePart}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const CLOSED = false;

@@ -16,7 +16,7 @@ import {PIXELS_PER_UNIT, TILE_PX} from "./art/palette";
 import {Paper} from "./art/paper";
 import {thingPictures} from "./art/plants";
 
-const PROJECT = join(REPO_ROOT, "demo", "underworks");
+const PROJECT = join(REPO_ROOT, "demo", "mmo");
 const SPRITES_FOLDER = join(PROJECT, "sprites");
 const FIRST_DIGGER = 1;
 const JSON_INDENT_SPACES = 2;

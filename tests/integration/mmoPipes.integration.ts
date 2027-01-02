@@ -10,17 +10,17 @@ import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPla
 import {TileMap} from "../../src/engine/tileMaps";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
-import {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
-import {PipePart, PipeShape, PipeWorkStage} from "../../demo/underworks/scripts/pipes/pipeComponents";
+import {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
+import {PipePart, PipeShape, PipeWorkStage} from "../../demo/mmo/scripts/pipes/pipeComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
-import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {startCellsDemo, MMO_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
-import {buildAStep, CROSSING_PIPES, pipePlacesIn, pipeWorkIn} from "../support/underworksBuilder";
-import {BUILDER_JOB, gatherAStep, GATHERER_JOB, workerOf} from "../support/underworksGatherer";
-import {workSpotsOf} from "../support/underworksPlaces";
+import {buildAStep, CROSSING_PIPES, pipePlacesIn, pipeWorkIn} from "../support/mmoBuilder";
+import {BUILDER_JOB, gatherAStep, GATHERER_JOB, workerOf} from "../support/mmoGatherer";
+import {workSpotsOf} from "../support/mmoPlaces";
 import {sleep} from "../support/waiting";
-import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
-import type {Spot} from "../support/underworksWalk";
+import {ScriptedWalk, wayBetween} from "../support/mmoWalk";
+import type {Spot} from "../support/mmoWalk";
 
 const NETWORK_SEED = 20270104;
 const TICKS_PER_SECOND = 60;
@@ -58,7 +58,7 @@ async function startServer(store: MemorySavedWorldStore): Promise<{readonly worl
     const world = new App({platform: projectPlatform()}).createWorld();
     world.resources.insert(new SavedWorldPlace(store));
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-    await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    await MMO_PROJECT.startProject(world, {directory: MMO_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
     return {world, url: memoryNetworkUrl(listener.port)};
 }
@@ -66,7 +66,7 @@ async function startServer(store: MemorySavedWorldStore): Promise<{readonly worl
 async function startPlayer(url: string): Promise<Player> {
     const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE), client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     client.connect(url);
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MMO_PROJECT);
     const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal};
     players.push(player);
     return player;
@@ -159,7 +159,7 @@ async function main(): Promise<void> {
     expect(pipeWorkIn(later.world)?.stage === PipeWorkStage.Awake && shapesIn(later.world) === shapes && isOpenTile(later.world, STREAM), "after the server has started again the part is still awake, with its pipes and its bridge");
     expect(pipePlacesIn(later.world).every(({isLocked}) => isLocked), "and still locked");
     later.world.stop();
-    finishTest("underworks pipes integration test");
+    finishTest("mmo pipes integration test");
 }
 
 void main();

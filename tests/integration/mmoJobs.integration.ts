@@ -9,20 +9,20 @@ import type {MemoryNetworkConditions} from "../../src/engine/testing/memoryNetwo
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {backendTypeNames} from "../../src/toolchain/generate/reachability";
-import {JobsConfig} from "../../demo/underworks/generated/resources";
-import {BotCare} from "../../demo/underworks/scripts/jobs/bots/gathererBot";
-import {Gathered, StrikeResult} from "../../demo/underworks/scripts/jobs/jobComponents";
-import {jobNumberOf} from "../../demo/underworks/scripts/jobs/jobList";
-import {SAVED_DIGGERS} from "../../demo/underworks/scripts/saving/savedDiggers";
-import {Saying} from "../../demo/underworks/scripts/talk/talkComponents";
+import {JobsConfig} from "../../demo/mmo/generated/resources";
+import {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
+import {Gathered, StrikeResult} from "../../demo/mmo/scripts/jobs/jobComponents";
+import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
+import {SAVED_DIGGERS} from "../../demo/mmo/scripts/saving/savedDiggers";
+import {Saying} from "../../demo/mmo/scripts/talk/talkComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
-import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {startCellsDemo, MMO_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
 import {sleep} from "../support/waiting";
-import {GATHERER, GATHERER_JOB, gatherAStep, workerOf} from "../support/underworksGatherer";
-import {workSpotsOf} from "../support/underworksPlaces";
-import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
-import type {Spot} from "../support/underworksWalk";
+import {GATHERER, GATHERER_JOB, gatherAStep, workerOf} from "../support/mmoGatherer";
+import {workSpotsOf} from "../support/mmoPlaces";
+import {ScriptedWalk, wayBetween} from "../support/mmoWalk";
+import type {Spot} from "../support/mmoWalk";
 
 const NETWORK_SEED = 20270103;
 const TICKS_PER_SECOND = 60;
@@ -69,7 +69,7 @@ function projectPlatform(): MemoryPlatform {
 async function startServer(): Promise<{readonly world: World, readonly url: string}> {
     const world = new App({platform: projectPlatform()}).createWorld();
     createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-    await UNDERWORKS_PROJECT.startProject(world, {directory: UNDERWORKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    await MMO_PROJECT.startProject(world, {directory: MMO_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now, clientReceiveLimitsOf(world));
     return {world, url: memoryNetworkUrl(listener.port)};
 }
@@ -77,7 +77,7 @@ async function startServer(): Promise<{readonly world: World, readonly url: stri
 async function startPlayer(url: string, care: BotCare): Promise<Player> {
     const world = new App({platform: projectPlatform()}).createDebugWorld(), terminal = new MemoryTerminal(TERMINAL_SIZE), client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     client.connect(url);
-    await startCellsDemo(world, new AnsiCellPresenter(terminal), UNDERWORKS_PROJECT);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MMO_PROJECT);
     const player = {world, client, keys: new ScriptedInput(world.resources.getOrCreate(Input)), terminal, care};
     players.push(player);
     return player;
@@ -178,7 +178,7 @@ async function main(): Promise<void> {
     expect(timesSaid(eager.world, calmId) <= PHRASES_HEARD_AT_MOST, `of ${PHRASES_IN_A_ROW} more phrases in a row only ${timesSaid(eager.world, calmId) - 1} were heard`);
     for (const {world} of players) world.stop();
     server.world.stop();
-    finishTest("underworks jobs integration test");
+    finishTest("mmo jobs integration test");
 }
 
 void main();

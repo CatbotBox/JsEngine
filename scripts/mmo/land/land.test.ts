@@ -27,7 +27,7 @@ function openShareOf({grid}: Land, {left, top, columns, rows}: Land["areas"][num
     return open / (columns * rows);
 }
 
-describe("the land of Underworks", () => {
+describe("the land of the MMO Game", () => {
     test("is the same for the same seed and another one for another seed", () => {
         expect(landFromSeed(SEED).grid.rowTexts()).toEqual(land.grid.rowTexts());
         expect(landFromSeed(OTHER_SEED).grid.rowTexts()).not.toEqual(land.grid.rowTexts());

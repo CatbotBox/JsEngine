@@ -1,4 +1,4 @@
-import {landNoise} from "../../../demo/underworks/scripts/land/landNoise";
+import {landNoise} from "../../../demo/mmo/scripts/land/landNoise";
 import type {LandBuilder} from "./landBuilder";
 
 const ASH_SEED = 91;

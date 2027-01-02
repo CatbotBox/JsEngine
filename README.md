@@ -20,7 +20,7 @@ bun run editor                                    # project editor
 bun run jsengine help                             # every command
 ```
 
-Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game), `demo/underworks` (an online world seen from
+Sample projects: `demo/2d`, `demo/3d`, `demo/swarm` (a twin-stick survival game), `demo/mmo` (an online world seen from
 above), and `demo/libraryOnly` (using the engine without the editor or a project manifest).
 
 Keys in `demo/2d`: arrows move the cross, WASD moves the camera, Space spawns a thousand fading pixels, H switches half-block
@@ -90,11 +90,11 @@ terminal has to be at least 160 columns by 45 rows.
 Over the internet no address is needed: `jsengine serve --prod` finds matches for the players of its web pages.
 [Serve games to friends](docs/guides/serve-to-friends.md#play-together) explains it.
 
-`demo/underworks` is one world for everybody that is always there. The site starts it, and its page walks in by itself:
+`demo/mmo` is one world for everybody that is always there. The site starts it, and its page walks in by itself:
 
 ```sh
-bun run jsengine build --target web --prod --project demo/underworks
-bun run jsengine serve --prod --no-build        # open http://localhost:8080/underworks/
+bun run jsengine build --target web --prod --project demo/mmo
+bun run jsengine serve --prod --no-build        # open http://localhost:8080/mmo/
 bun run jsengine online                         # shows how the world does
 ```
 
@@ -102,13 +102,13 @@ bun run jsengine online                         # shows how the world does
 page with the server's address behind `?join=`:
 
 ```sh
-bun run demo --project demo/underworks --target server                                         # listens on port 7795
-open 'http://localhost:8080/underworks/?join=ws://localhost:7795'
-bun run test:network-load --game=underworks --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
+bun run demo --project demo/mmo --target server                                         # listens on port 7795
+open 'http://localhost:8080/mmo/?join=ws://localhost:7795'
+bun run test:network-load --game=mmo --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
 ```
 
-Its land comes from a seed and its pictures from code: `bun scripts/underworks/generateArt.ts` draws them, and
-`bun scripts/underworks/generateLand.ts` lays out the map, whose size is a number at the top of the file.
+Its land comes from a seed and its pictures from code: `bun scripts/mmo/generateArt.ts` draws them, and
+`bun scripts/mmo/generateLand.ts` lays out the map, whose size is a number at the top of the file.
 
 ### Splash screen
 

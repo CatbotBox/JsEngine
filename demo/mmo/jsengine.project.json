@@ -11,7 +11,7 @@
       "path": "assets/touchControls.asset.json"
     },
     {
-      "type": "UnderworksConfig",
+      "type": "MmoConfig",
       "path": "assets/config.asset.json"
     },
     {

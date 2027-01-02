@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
+import {MMO_CATEGORY} from "../land/groundComponents";
 
 export const NO_PLACE = 0;
 export const NEVER_TICK = 0;
@@ -51,7 +51,7 @@ export class PipePlace extends Component {
         .integer("heldUntilTick").replicated()
         .integer("steamTick").replicated()
         .boolean("isLocked").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public work: Int = NOTHING;
@@ -73,7 +73,7 @@ export class PipeWork extends Component {
         .enum("stage", PipeWorkStage).replicated()
         .integer("pieces").replicated()
         .integer("stageTick").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public work: Int = NOTHING;
@@ -90,7 +90,7 @@ export class PipeHand extends Component {
         .enum("shape", PipeShape).replicated()
         .integer("turns").replicated()
         .integer("changedTick").replicated()
-        .category(UNDERWORKS_CATEGORY)
+        .category(MMO_CATEGORY)
         .build();
 
     public chosen: PipeShape = PipeShape.Straight;

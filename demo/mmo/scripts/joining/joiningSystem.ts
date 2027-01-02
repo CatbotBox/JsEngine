@@ -3,7 +3,7 @@ import {WorldJoining, WorldJoinState} from "@jsengine/engine/lastingWorlds";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {NetworkClient} from "@jsengine/engine/network";
 import {UiText} from "@jsengine/engine/ui";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import type {JoiningConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
 import {JoiningNote} from "./joiningComponents";
@@ -25,12 +25,12 @@ export class JoiningSystem extends System {
 
     protected override onCreate(): void {
         this.requireResourceForUpdate(WorldJoining);
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
     }
 
     public onUpdate(): void {
         const {resources} = this.world;
-        this.show(this.noteFor(resources.get(WorldJoining).state, resources.get(UnderworksConfig).joining));
+        this.show(this.noteFor(resources.get(WorldJoining).state, resources.get(MmoConfig).joining));
     }
 
     private noteFor(state: WorldJoinState, joining: JoiningConfig): string {

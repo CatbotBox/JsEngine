@@ -4,7 +4,7 @@ import {ActionInput, actionInputHeld, GhostOwner, InterpolatedGhost, PredictedSi
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {UnderworksConfig} from "../../generated/resources";
+import {MmoConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
 import {Digger, DiggerFacing, GroundTool} from "./diggerComponents";
 import {DiggerWalkSystem} from "./diggerWalkSystem";
@@ -30,7 +30,7 @@ export class ClearingSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireAnyForUpdate(this._diggers);
         this._actions = projectInputActionsOf(this.world);
     }
@@ -38,7 +38,7 @@ export class ClearingSystem extends System {
     public onUpdate(): void {
         const {resources, loopTiming} = this.world, tiles = resources.getOrCreate(LandTiles), {tick} = resources.get(PredictionTick);
         if (!tiles.find(this.world)) return;
-        const {reachUnits, cooldownMs} = resources.get(UnderworksConfig).clearing, cooldownTicks = Math.ceil(cooldownMs / loopTiming.tickDeltaMs);
+        const {reachUnits, cooldownMs} = resources.get(MmoConfig).clearing, cooldownTicks = Math.ceil(cooldownMs / loopTiming.tickDeltaMs);
         this._diggers.stream(CLEARING_ROWS).consume(({input, owner, position, tool}) => {
             if (!actionInputHeld(input, this._actions.clear) || tick < tool.readyTick) return Unchanged;
             const {x, y} = ALONG[tool.facing];

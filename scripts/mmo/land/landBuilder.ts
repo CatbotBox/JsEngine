@@ -1,5 +1,5 @@
-import type {LandAreaKind, LandBiome} from "../../../demo/underworks/scripts/land/landComponents";
-import {landNoise} from "../../../demo/underworks/scripts/land/landNoise";
+import type {LandAreaKind, LandBiome} from "../../../demo/mmo/scripts/land/landComponents";
+import {landNoise} from "../../../demo/mmo/scripts/land/landNoise";
 import {Random} from "../../../src/engine/math";
 import {FIXTURES} from "../art/fixtures";
 import type {FixtureName} from "../art/fixtures";

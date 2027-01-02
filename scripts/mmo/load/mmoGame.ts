@@ -10,15 +10,15 @@ import {LocalPosition} from "../../../src/engine/translation";
 import {nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {REPO_ROOT} from "../../../src/toolchain/repoPaths";
-import {startProject} from "../../../demo/underworks/generated/game";
-import {UnderworksConfig} from "../../../demo/underworks/generated/resources";
-import {Digger} from "../../../demo/underworks/scripts/diggers/diggerComponents";
+import {startProject} from "../../../demo/mmo/generated/game";
+import {MmoConfig} from "../../../demo/mmo/generated/resources";
+import {Digger} from "../../../demo/mmo/scripts/diggers/diggerComponents";
 import type {LoadGame} from "../../networkLoad/loadGame";
 import {LoadPlace, playerSpotSeed} from "../../networkLoad/loadScenario";
 import {TickEndSystem, TickStartSystem} from "../../networkLoad/tickTimes";
 import {LandMap, LandWalker} from "./landWalker";
 
-const PROJECT_FOLDER = join(REPO_ROOT, "demo", "underworks");
+const PROJECT_FOLDER = join(REPO_ROOT, "demo", "mmo");
 const WALK_ACTIONS = {left: "walkLeft", right: "walkRight", up: "walkUp", down: "walkDown"} as const;
 const WALKS_BY_SIGHT = true;
 const HALF_VIEW_WIDTH_UNITS = 54;
@@ -36,7 +36,7 @@ async function startServerWorld(world: World): Promise<void> {
 function landMapOf(world: World): LandMap {
     const maps = new EntityQuery(world, [TileMap]), map = maps.tryGetSingleton({map: TileMap})?.map as TileMap | undefined;
     maps.dispose();
-    if (map === undefined) throw new Error("the start scene of Underworks has no tile map for the bots to walk on");
+    if (map === undefined) throw new Error("the start scene of the MMO Game has no tile map for the bots to walk on");
     return new LandMap(map);
 }
 
@@ -90,7 +90,7 @@ class ScatterSystem extends System {
     }
 }
 
-export const UNDERWORKS_GAME: LoadGame = {
+export const MMO_GAME: LoadGame = {
     platform: nodePlatform,
     startServer: async (world, {place, tileChangesPerSecond = 0}) => {
         await startServerWorld(world);
@@ -100,8 +100,8 @@ export const UNDERWORKS_GAME: LoadGame = {
         const world = new App({platform: nodePlatform()}).createWorld();
         await startServerWorld(world);
         world.step();
-        const land = landMapOf(world), {unitsPerSecond} = world.resources.get(UnderworksConfig).walk, registry = replicationRegistryOf(world);
-        if (registry === undefined) throw new Error("Underworks started without its component schemas");
+        const land = landMapOf(world), {unitsPerSecond} = world.resources.get(MmoConfig).walk, registry = replicationRegistryOf(world);
+        if (registry === undefined) throw new Error("the MMO Game started without its component schemas");
         return {
             registry,
             inputMap: world.resources.get(InputMap),

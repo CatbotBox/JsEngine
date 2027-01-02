@@ -6,7 +6,7 @@ import {GhostOwner, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {writeUiText} from "@jsengine/engine/ui";
-import {ScreensConfig, UnderworksConfig} from "../../generated/resources";
+import {ScreensConfig, MmoConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
 import {ALONG} from "../diggers/clearingSystem";
 import {GroundTool} from "../diggers/diggerComponents";
@@ -21,9 +21,9 @@ import type {UseWords} from "./useWords";
 
 const SCREENS_CONFIG_FILE = "assets/screens.asset.json";
 const HUD_PREFAB_FIELD = "ScreensConfig.hudPrefab";
-const HUD_PIECE = "underworks.workHud";
+const HUD_PIECE = "mmo.workHud";
 const PROMPT_PREFAB_FIELD = "ScreensConfig.usePromptPrefab";
-const PROMPT_PIECE = "underworks.usePrompt";
+const PROMPT_PIECE = "mmo.usePrompt";
 const COUNT_ROWS = {read: {count: GatheredCount}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NOTHING_YET = new Gathered();
@@ -91,7 +91,7 @@ export class WorkHudSystem extends System {
     private standsBeforeSoftRock(own: ReturnType<typeof ownWorkerIn>): boolean {
         const {resources} = this.world, tiles = resources.getOrCreate(LandTiles), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), tool = this.entityManager.getComponent<GroundTool>(own, GroundTool);
         if (at === undefined || tool === undefined || !tiles.find(this.world)) return false;
-        const {x, y} = ALONG[tool.facing], {reachUnits} = resources.get(UnderworksConfig).clearing;
+        const {x, y} = ALONG[tool.facing], {reachUnits} = resources.get(MmoConfig).clearing;
         return tiles.canClear(at.x + x * reachUnits, at.y + y * reachUnits);
     }
 

@@ -4,7 +4,7 @@ import {ActionInput, actionInputAxis, InterpolatedGhost, NetworkSettings, positi
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {JobsConfig, UnderworksConfig} from "../../generated/resources";
+import {JobsConfig, MmoConfig} from "../../generated/resources";
 import {Digger} from "../diggers/diggerComponents";
 import {DiggerWalkSystem} from "../diggers/diggerWalkSystem";
 import {isEmptied} from "./emptiedHeaps";
@@ -47,14 +47,14 @@ export class HeapEdgeSystem extends System {
     }
 
     protected override onCreate(): void {
-        this.requireResourceForUpdate(UnderworksConfig);
+        this.requireResourceForUpdate(MmoConfig);
         this.requireResourceForUpdate(JobsConfig);
         this.requireAnyForUpdate(this._heaps);
         this._actions = projectInputActionsOf(this.world);
     }
 
     public onUpdate(): void {
-        const {resources} = this.world, places = resources.getOrCreate(HeapPlaces), {bodyRadiusUnits} = resources.get(UnderworksConfig).walk, jobs = resources.get(JobsConfig), {tick} = resources.get(PredictionTick);
+        const {resources} = this.world, places = resources.getOrCreate(HeapPlaces), {bodyRadiusUnits} = resources.get(MmoConfig).walk, jobs = resources.get(JobsConfig), {tick} = resources.get(PredictionTick);
         const step = positionQuantizeStepOf(resources.tryGet(NetworkSettings)), {walkLeft, walkRight, walkUp, walkDown} = this._actions;
         places.gather(this._heaps);
         this._diggers.stream(DIGGER_ROWS).consume(({position, input, worker, emptied}) => {
