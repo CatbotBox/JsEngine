@@ -5,6 +5,7 @@ import {join} from "path";
 import {deflateRawSync} from "zlib";
 import type {GameServerFiles, PackagedLaunch} from "../../editor/desktop";
 import {fileSafeNameOf} from "../../engine/platform";
+import {copyServerOnlyFiles} from "../build/serverOnlyFolders";
 import {builtGameServerOf} from "../build/gameServerBuild";
 import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess, projectIconFilePath} from "../build/windowBuild";
 import {readProjectManifest} from "../project";
@@ -99,7 +100,11 @@ async function stageApp({project, page}: WindowPackageOptions, product: Product,
     mkdirSync(STAGING, {recursive: true});
     await bundleMainProcess(STAGING);
     const stagedSite = join(STAGED_SITE_FOLDER, projectSlug(project));
-    if (gameServerOrNone !== undefined) copyFileSync(gameServerOrNone.script, join(STAGING, STAGED_GAME_SERVER_FILE));
+    if (gameServerOrNone !== undefined) {
+        const stagedScript = join(STAGING, STAGED_GAME_SERVER_FILE);
+        copyFileSync(gameServerOrNone.script, stagedScript);
+        copyServerOnlyFiles(gameServerOrNone.script, stagedScript);
+    }
     const launch: PackagedLaunch = {
         page,
         title: product.title,

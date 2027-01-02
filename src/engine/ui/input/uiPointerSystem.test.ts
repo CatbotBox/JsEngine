@@ -31,7 +31,7 @@ import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DEC
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiRect} from "../node/uiRect";
-import {UiTouchTargets} from "./uiTouchTargets";
+import {TOUCH_RECT_FIELDS, UiTouchTargets} from "./uiTouchTargets";
 import {UiScroll} from "../node/uiScroll";
 import {UI_FOCUS_STATE_BITS, UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_FOCUSED, UI_STATE_FOCUS_VISIBLE, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
@@ -123,26 +123,23 @@ describe("UiPointerSystem", () => {
         expect(POINTER_NODE_ACCEPTS_PRESS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG);
     });
 
-    test("says whether anything to tap is shown: a hidden, switched off or untappable part doesn't count", () => {
-        const anyShown = (): boolean => world.resources.get(UiTouchTargets).anyShown;
-        world.step();
+    test("tells where a touch belongs to the interface: on parts to tap, switched off or not, and all over a root that blocks the game's input", () => {
+        const rects = (): number[][] => {
+            frame();
+            frame();
+            const values = world.resources.get(UiTouchTargets).rects;
+            return Array.from({length: values.length / TOUCH_RECT_FIELDS}, (_, index) => values.slice(index * TOUCH_RECT_FIELDS, (index + 1) * TOUCH_RECT_FIELDS).map((value, field) => Math.round(value * (field % 2 === 0 ? SCREEN_WIDTH : SCREEN_HEIGHT) * 100) / 100));
+        };
         rootWith("labels", [named("label", [labelled("HELLO")])]);
-        world.step();
-        expect(anyShown()).toBe(false);
-        const ok = button("ok", [2, 2, 10, 3]), menu = rootWith("menu", [ok]);
-        world.step();
-        expect(anyShown()).toBe(true);
-        entityManager.setEnabledState(menu, false);
-        frame();
-        frame();
-        expect(anyShown()).toBe(false);
-        entityManager.setEnabledState(menu, true);
-        frame();
-        frame();
-        expect(anyShown()).toBe(true);
+        expect(rects()).toEqual([]);
+        const ok = button("ok", [2, 2, 10, 3]), hud = rootWith("hud", [ok]);
+        expect(rects()).toEqual([[2, 2, 10, 3]]);
         entityManager.setComponent(ok, interactable({click: true, disabled: true}));
-        frame();
-        expect(anyShown()).toBe(false);
+        expect(rects()).toEqual([[2, 2, 10, 3]]);
+        entityManager.setEnabledState(hud, false);
+        expect(rects()).toEqual([]);
+        rootWith("menu", [], new UiBlocksGameInput());
+        expect(rects()).toEqual([[0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]]);
     });
 
     test("the deepest drawn node under the pointer is the origin, and a click bubbles to the nearest clickable ancestor", () => {

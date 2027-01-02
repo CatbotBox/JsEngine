@@ -218,16 +218,24 @@ describe("TouchControlsOverlay placement", () => {
         expect([rootBox(page), page.reservations, page.overlay!.properties.has(TOUCH_CONTROLS_SIZE_PROPERTIES.column)]).toEqual([["0px", "0px", "800px", "400px"], [], false]);
     });
 
-    test("over the picture the sticks reach wide, but not while the interface has something to tap, nor beside the picture", () => {
-        const {page, overlay} = installed({}), reachesWide = (): boolean => page.overlay!.classes.has(CLASSES.wideReach);
-        expect(reachesWide()).toBe(true);
-        overlay.play({kind: "shareWithUi"});
-        expect(reachesWide()).toBe(false);
-        overlay.applyLayout(touchLayout({opacity: HALF}));
-        expect(reachesWide()).toBe(false);
-        overlay.play({kind: "stopSharingWithUi"});
-        expect(reachesWide()).toBe(true);
+    test("over the picture the sticks reach wide, beside it they don't", () => {
+        expect(installed({}).page.overlay!.classes.has(CLASSES.wideReach)).toBe(true);
         expect(installedOnLandscape().page.overlay!.classes.has(CLASSES.wideReach)).toBe(false);
+    });
+
+    test("a stick leaves out the places of the interface, also after a new layout and a resize, until they are gone", () => {
+        const {page, overlay} = installed({}), {left, top, width, height} = CONTAINER_RECT, holeIn = (): string | undefined => page.stick.properties.get("clip-path");
+        expect(holeIn()).toBe("none");
+        const button = {left: (STICK_RECT.left + 10 - left) / width, top: (STICK_RECT.top + 20 - top) / height, width: 30 / width, height: 80 / height};
+        overlay.play({kind: "interfaceRects", rects: [button]});
+        const around = 'path("M0 0h100v20h-100ZM0 20h10v80h-10ZM40 20h60v80h-60Z")';
+        expect(holeIn()).toBe(around);
+        overlay.applyLayout(touchLayout({opacity: HALF}));
+        expect(holeIn()).toBe(around);
+        overlay.play({kind: "interfaceRects", rects: [{left: 0, top: 0, width: 1, height: 1}]});
+        expect(holeIn()).toBe('path("M0 0Z")');
+        overlay.play({kind: "interfaceRects", rects: []});
+        expect(holeIn()).toBe("none");
     });
 
     test("Beside on a landscape container holds the controls in a column each side: the container shrinks, the overlay covers the whole area, and the sizes are px of the viewport", () => {
