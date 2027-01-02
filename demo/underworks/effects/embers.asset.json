@@ -1,0 +1,81 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 30,
+    "layers": [
+      {
+        "image": {
+          "path": "sprites/seedFluff.png"
+        },
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 0,
+        "perSecond": 5,
+        "lifetimeMs": {
+          "min": 2400,
+          "max": 4200
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            110,
+            80,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 0,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "minDriftUnitsPerSecond": [
+            -1,
+            -7,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            3,
+            -3,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 0.6,
+          "max": 1.1
+        },
+        "scaleOverLife": null,
+        "opacity": 0.95,
+        "opacityOverLife": {
+          "path": "effects/appearAndFade.curve.json"
+        },
+        "colors": [
+          "#ff6a3a",
+          "#ffb04a",
+          "#ff3a2a"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

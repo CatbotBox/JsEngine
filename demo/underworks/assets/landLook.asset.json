@@ -1,0 +1,1788 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "LandLook",
+  "types": {
+    "GroundLook": {
+      "name": "string",
+      "picture": "asset<spriteImage>?",
+      "patch": "asset<spriteImage>?",
+      "patchShare": "number",
+      "face": "asset<spriteImage>?",
+      "rise": "integer",
+      "slabPx": "integer",
+      "roughness": "number"
+    },
+    "ThingLook": {
+      "name": "string",
+      "low": "asset<spriteImage>?",
+      "high": "asset<spriteImage>?",
+      "footPx": "integer",
+      "highFootPx": "integer",
+      "spreadPx": "integer",
+      "sways": "boolean"
+    },
+    "TileLook": {
+      "tile": "string",
+      "ground": "string",
+      "things": [
+        "string"
+      ]
+    },
+    "ScatterLook": {
+      "ground": "string",
+      "things": [
+        "string"
+      ],
+      "share": "number"
+    },
+    "AirLook": {
+      "grounds": [
+        "string"
+      ],
+      "effect": "asset<ParticleEffect>?",
+      "light": "rgb",
+      "lightShare": "number"
+    },
+    "WindLook": {
+      "swayUnits": "number",
+      "swaysPerSecond": "number",
+      "gustUnits": "number"
+    }
+  },
+  "schema": {
+    "beyond": "string",
+    "seed": "integer",
+    "seenUnits": "number",
+    "fadeMs": "number",
+    "lightFadeMs": "number",
+    "airReachUnits": "number",
+    "crownFade": "number",
+    "seenThroughOpacity": "number",
+    "wind": "WindLook",
+    "airs": [
+      "AirLook"
+    ],
+    "grounds": [
+      "GroundLook"
+    ],
+    "things": [
+      "ThingLook"
+    ],
+    "tiles": [
+      "TileLook"
+    ],
+    "scatter": [
+      "ScatterLook"
+    ]
+  },
+  "fields": {
+    "beyond": "leaves",
+    "seed": 5,
+    "seenUnits": 60,
+    "fadeMs": 220,
+    "lightFadeMs": 9000,
+    "airReachUnits": 26,
+    "crownFade": 0.42,
+    "seenThroughOpacity": 0.85,
+    "wind": {
+      "swayUnits": 0.125,
+      "swaysPerSecond": 0.22,
+      "gustUnits": 26
+    },
+    "airs": [
+      {
+        "grounds": [
+          "meadow",
+          "paving",
+          "field"
+        ],
+        "effect": {
+          "path": "effects/seedFluff.asset.json"
+        },
+        "light": "#fff3b0",
+        "lightShare": 0.04
+      },
+      {
+        "grounds": [
+          "forest"
+        ],
+        "effect": {
+          "path": "effects/blownLeaves.asset.json"
+        },
+        "light": "#06372f",
+        "lightShare": 0.13
+      },
+      {
+        "grounds": [
+          "heath"
+        ],
+        "effect": {
+          "path": "effects/seedFluff.asset.json"
+        },
+        "light": "#b9d2ea",
+        "lightShare": 0.1
+      },
+      {
+        "grounds": [
+          "cinder",
+          "worksFloor"
+        ],
+        "effect": {
+          "path": "effects/soot.asset.json"
+        },
+        "light": "#ff8a4a",
+        "lightShare": 0.07
+      },
+      {
+        "grounds": [
+          "ash"
+        ],
+        "effect": {
+          "path": "effects/embers.asset.json"
+        },
+        "light": "#c01818",
+        "lightShare": 0.17
+      },
+      {
+        "grounds": [
+          "underFloor",
+          "underPlates"
+        ],
+        "effect": {
+          "path": "effects/glowDust.asset.json"
+        },
+        "light": "#160d38",
+        "lightShare": 0.26
+      }
+    ],
+    "grounds": [
+      {
+        "name": "mist",
+        "picture": {
+          "path": "sprites/mist.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/abyssFace.png"
+        },
+        "rise": -2,
+        "slabPx": 1,
+        "roughness": 0.22
+      },
+      {
+        "name": "water",
+        "picture": {
+          "path": "sprites/water.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/bankFace.png"
+        },
+        "rise": -1,
+        "slabPx": 1,
+        "roughness": 0.22
+      },
+      {
+        "name": "underFloor",
+        "picture": {
+          "path": "sprites/underFloor.png"
+        },
+        "patch": {
+          "path": "sprites/underFloorWorn.png"
+        },
+        "patchShare": 0.45,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "underPlates",
+        "picture": {
+          "path": "sprites/underPlates.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": null,
+        "rise": 0,
+        "slabPx": 16,
+        "roughness": 0.7
+      },
+      {
+        "name": "field",
+        "picture": {
+          "path": "sprites/field.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.22
+      },
+      {
+        "name": "track",
+        "picture": {
+          "path": "sprites/track.png"
+        },
+        "patch": {
+          "path": "sprites/trackWorn.png"
+        },
+        "patchShare": 0.45,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "cinder",
+        "picture": {
+          "path": "sprites/cinder.png"
+        },
+        "patch": {
+          "path": "sprites/cinderRusty.png"
+        },
+        "patchShare": 0.42,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "paving",
+        "picture": {
+          "path": "sprites/paving.png"
+        },
+        "patch": {
+          "path": "sprites/pavingMossy.png"
+        },
+        "patchShare": 0.42,
+        "face": null,
+        "rise": 0,
+        "slabPx": 16,
+        "roughness": 0.7
+      },
+      {
+        "name": "ash",
+        "picture": {
+          "path": "sprites/ash.png"
+        },
+        "patch": {
+          "path": "sprites/ashGlowing.png"
+        },
+        "patchShare": 0.4,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.7
+      },
+      {
+        "name": "plates",
+        "picture": {
+          "path": "sprites/plates.png"
+        },
+        "patch": {
+          "path": "sprites/platesRusty.png"
+        },
+        "patchShare": 0.45,
+        "face": null,
+        "rise": 0,
+        "slabPx": 16,
+        "roughness": 0.7
+      },
+      {
+        "name": "heath",
+        "picture": {
+          "path": "sprites/heath.png"
+        },
+        "patch": {
+          "path": "sprites/heather.png"
+        },
+        "patchShare": 0.42,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "forest",
+        "picture": {
+          "path": "sprites/forestFloor.png"
+        },
+        "patch": {
+          "path": "sprites/forestLitter.png"
+        },
+        "patchShare": 0.36,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "meadow",
+        "picture": {
+          "path": "sprites/meadow.png"
+        },
+        "patch": {
+          "path": "sprites/meadowLush.png"
+        },
+        "patchShare": 0.45,
+        "face": null,
+        "rise": 0,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "worksFloor",
+        "picture": {
+          "path": "sprites/worksFloor.png"
+        },
+        "patch": {
+          "path": "sprites/worksFloorWorn.png"
+        },
+        "patchShare": 0.45,
+        "face": null,
+        "rise": 0,
+        "slabPx": 32,
+        "roughness": 0
+      },
+      {
+        "name": "bridge",
+        "picture": {
+          "path": "sprites/plates.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/girderFace.png"
+        },
+        "rise": 0,
+        "slabPx": 32,
+        "roughness": 0
+      },
+      {
+        "name": "scrap",
+        "picture": {
+          "path": "sprites/scrap.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/scrapFace.png"
+        },
+        "rise": 1,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "softRock",
+        "picture": {
+          "path": "sprites/softRock.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/softRockFace.png"
+        },
+        "rise": 1,
+        "slabPx": 1,
+        "roughness": 0.5
+      },
+      {
+        "name": "leaves",
+        "picture": {
+          "path": "sprites/leaves.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/leavesFace.png"
+        },
+        "rise": 1,
+        "slabPx": 1,
+        "roughness": 0.55
+      },
+      {
+        "name": "paleRock",
+        "picture": {
+          "path": "sprites/paleRock.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/paleRockFace.png"
+        },
+        "rise": 2,
+        "slabPx": 1,
+        "roughness": 0.22
+      },
+      {
+        "name": "darkRock",
+        "picture": {
+          "path": "sprites/darkRock.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/darkRockFace.png"
+        },
+        "rise": 2,
+        "slabPx": 1,
+        "roughness": 0.22
+      },
+      {
+        "name": "brick",
+        "picture": {
+          "path": "sprites/brick.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/brickFace.png"
+        },
+        "rise": 3,
+        "slabPx": 32,
+        "roughness": 0
+      },
+      {
+        "name": "steel",
+        "picture": {
+          "path": "sprites/steel.png"
+        },
+        "patch": null,
+        "patchShare": 0,
+        "face": {
+          "path": "sprites/steelFace.png"
+        },
+        "rise": 3,
+        "slabPx": 32,
+        "roughness": 0
+      }
+    ],
+    "things": [
+      {
+        "name": "nothing",
+        "low": null,
+        "high": null,
+        "footPx": 0,
+        "highFootPx": 0,
+        "spreadPx": 0,
+        "sways": false
+      },
+      {
+        "name": "oakWide",
+        "low": {
+          "path": "sprites/oakWideLow.png"
+        },
+        "high": {
+          "path": "sprites/oakWideHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "oakTall",
+        "low": {
+          "path": "sprites/oakTallLow.png"
+        },
+        "high": {
+          "path": "sprites/oakTallHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "oakDeep",
+        "low": {
+          "path": "sprites/oakDeepLow.png"
+        },
+        "high": {
+          "path": "sprites/oakDeepHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "oakOld",
+        "low": {
+          "path": "sprites/oakOldLow.png"
+        },
+        "high": {
+          "path": "sprites/oakOldHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "oakAncient",
+        "low": {
+          "path": "sprites/oakAncientLow.png"
+        },
+        "high": {
+          "path": "sprites/oakAncientHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "birch",
+        "low": {
+          "path": "sprites/birchLow.png"
+        },
+        "high": {
+          "path": "sprites/birchHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "amber",
+        "low": {
+          "path": "sprites/amberLow.png"
+        },
+        "high": {
+          "path": "sprites/amberHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "apple",
+        "low": {
+          "path": "sprites/appleLow.png"
+        },
+        "high": {
+          "path": "sprites/appleHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "blossom",
+        "low": {
+          "path": "sprites/blossomLow.png"
+        },
+        "high": {
+          "path": "sprites/blossomHigh.png"
+        },
+        "footPx": 22,
+        "highFootPx": -12,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "pine",
+        "low": {
+          "path": "sprites/pineLow.png"
+        },
+        "high": {
+          "path": "sprites/pineHigh.png"
+        },
+        "footPx": 20,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": true
+      },
+      {
+        "name": "pineSmall",
+        "low": {
+          "path": "sprites/pineSmallLow.png"
+        },
+        "high": {
+          "path": "sprites/pineSmallHigh.png"
+        },
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": true
+      },
+      {
+        "name": "bushRound",
+        "low": {
+          "path": "sprites/bushRoundLow.png"
+        },
+        "high": null,
+        "footPx": 20,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "bushDeep",
+        "low": {
+          "path": "sprites/bushDeepLow.png"
+        },
+        "high": null,
+        "footPx": 21,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "bushBerry",
+        "low": {
+          "path": "sprites/bushBerryLow.png"
+        },
+        "high": null,
+        "footPx": 19,
+        "highFootPx": 0,
+        "spreadPx": 8,
+        "sways": false
+      },
+      {
+        "name": "bushGold",
+        "low": {
+          "path": "sprites/bushGoldLow.png"
+        },
+        "high": null,
+        "footPx": 19,
+        "highFootPx": 0,
+        "spreadPx": 8,
+        "sways": false
+      },
+      {
+        "name": "bushRose",
+        "low": {
+          "path": "sprites/bushRoseLow.png"
+        },
+        "high": null,
+        "footPx": 19,
+        "highFootPx": 0,
+        "spreadPx": 8,
+        "sways": false
+      },
+      {
+        "name": "bushAmber",
+        "low": {
+          "path": "sprites/bushAmberLow.png"
+        },
+        "high": null,
+        "footPx": 19,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "fern",
+        "low": {
+          "path": "sprites/fernLow.png"
+        },
+        "high": null,
+        "footPx": 14,
+        "highFootPx": 0,
+        "spreadPx": 16,
+        "sways": false
+      },
+      {
+        "name": "fernWide",
+        "low": {
+          "path": "sprites/fernWideLow.png"
+        },
+        "high": null,
+        "footPx": 14,
+        "highFootPx": 0,
+        "spreadPx": 16,
+        "sways": false
+      },
+      {
+        "name": "tuft",
+        "low": {
+          "path": "sprites/tuftLow.png"
+        },
+        "high": null,
+        "footPx": 9,
+        "highFootPx": 0,
+        "spreadPx": 22,
+        "sways": false
+      },
+      {
+        "name": "tuftTall",
+        "low": {
+          "path": "sprites/tuftTallLow.png"
+        },
+        "high": null,
+        "footPx": 12,
+        "highFootPx": 0,
+        "spreadPx": 20,
+        "sways": false
+      },
+      {
+        "name": "tuftDry",
+        "low": {
+          "path": "sprites/tuftDryLow.png"
+        },
+        "high": null,
+        "footPx": 12,
+        "highFootPx": 0,
+        "spreadPx": 22,
+        "sways": false
+      },
+      {
+        "name": "tuftSeed",
+        "low": {
+          "path": "sprites/tuftSeedLow.png"
+        },
+        "high": null,
+        "footPx": 13,
+        "highFootPx": 0,
+        "spreadPx": 20,
+        "sways": false
+      },
+      {
+        "name": "tuftDeep",
+        "low": {
+          "path": "sprites/tuftDeepLow.png"
+        },
+        "high": null,
+        "footPx": 10,
+        "highFootPx": 0,
+        "spreadPx": 22,
+        "sways": false
+      },
+      {
+        "name": "heatherTuft",
+        "low": {
+          "path": "sprites/heatherTuftLow.png"
+        },
+        "high": null,
+        "footPx": 10,
+        "highFootPx": 0,
+        "spreadPx": 20,
+        "sways": false
+      },
+      {
+        "name": "daisies",
+        "low": {
+          "path": "sprites/daisiesLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": false
+      },
+      {
+        "name": "poppies",
+        "low": {
+          "path": "sprites/poppiesLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": false
+      },
+      {
+        "name": "bluebells",
+        "low": {
+          "path": "sprites/bluebellsLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": false
+      },
+      {
+        "name": "buttercups",
+        "low": {
+          "path": "sprites/buttercupsLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": false
+      },
+      {
+        "name": "pinks",
+        "low": {
+          "path": "sprites/pinksLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 14,
+        "sways": false
+      },
+      {
+        "name": "stone",
+        "low": {
+          "path": "sprites/stoneLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "stoneMossy",
+        "low": {
+          "path": "sprites/stoneMossyLow.png"
+        },
+        "high": null,
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "stonePale",
+        "low": {
+          "path": "sprites/stonePaleLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "stoneDark",
+        "low": {
+          "path": "sprites/stoneDarkLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "boulder",
+        "low": {
+          "path": "sprites/boulderLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "boulderPale",
+        "low": {
+          "path": "sprites/boulderPaleLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "boulderDark",
+        "low": {
+          "path": "sprites/boulderDarkLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "toadstools",
+        "low": {
+          "path": "sprites/toadstoolsLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "browncaps",
+        "low": {
+          "path": "sprites/browncapsLow.png"
+        },
+        "high": null,
+        "footPx": 15,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "glowcaps",
+        "low": {
+          "path": "sprites/glowcapsLow.png"
+        },
+        "high": null,
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "log",
+        "low": {
+          "path": "sprites/logLow.png"
+        },
+        "high": null,
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 8,
+        "sways": false
+      },
+      {
+        "name": "stump",
+        "low": {
+          "path": "sprites/stumpLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "reeds",
+        "low": {
+          "path": "sprites/reedsLow.png"
+        },
+        "high": null,
+        "footPx": 20,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "reedsThin",
+        "low": {
+          "path": "sprites/reedsThinLow.png"
+        },
+        "high": null,
+        "footPx": 20,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "lilies",
+        "low": {
+          "path": "sprites/liliesLow.png"
+        },
+        "high": null,
+        "footPx": 12,
+        "highFootPx": 0,
+        "spreadPx": 10,
+        "sways": false
+      },
+      {
+        "name": "cabbage",
+        "low": {
+          "path": "sprites/cabbageLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 3,
+        "sways": false
+      },
+      {
+        "name": "wheat",
+        "low": {
+          "path": "sprites/wheatLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "wheatTall",
+        "low": {
+          "path": "sprites/wheatTallLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "pumpkin",
+        "low": {
+          "path": "sprites/pumpkinLow.png"
+        },
+        "high": null,
+        "footPx": 17,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "cogBrass",
+        "low": {
+          "path": "sprites/cogBrassLow.png"
+        },
+        "high": null,
+        "footPx": 19,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "cogSteel",
+        "low": {
+          "path": "sprites/cogSteelLow.png"
+        },
+        "high": null,
+        "footPx": 23,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "scrapRed",
+        "low": {
+          "path": "sprites/scrapRedLow.png"
+        },
+        "high": null,
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "scrapSteel",
+        "low": {
+          "path": "sprites/scrapSteelLow.png"
+        },
+        "high": null,
+        "footPx": 18,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "flax",
+        "low": {
+          "path": "sprites/flaxLow.png"
+        },
+        "high": null,
+        "footPx": 21,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "flaxDeep",
+        "low": {
+          "path": "sprites/flaxDeepLow.png"
+        },
+        "high": null,
+        "footPx": 21,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "flaxGold",
+        "low": {
+          "path": "sprites/flaxGoldLow.png"
+        },
+        "high": null,
+        "footPx": 21,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "stoneStack",
+        "low": {
+          "path": "sprites/stoneStackLow.png"
+        },
+        "high": null,
+        "footPx": 26,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "stoneStackPale",
+        "low": {
+          "path": "sprites/stoneStackPaleLow.png"
+        },
+        "high": null,
+        "footPx": 26,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "oreCopper",
+        "low": {
+          "path": "sprites/oreCopperLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "oreCopperPale",
+        "low": {
+          "path": "sprites/oreCopperPaleLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "oreCrystal",
+        "low": {
+          "path": "sprites/oreCrystalLow.png"
+        },
+        "high": null,
+        "footPx": 30,
+        "highFootPx": 0,
+        "spreadPx": 4,
+        "sways": false
+      },
+      {
+        "name": "warnPost",
+        "low": {
+          "path": "sprites/warnPostLow.png"
+        },
+        "high": null,
+        "footPx": 14,
+        "highFootPx": 0,
+        "spreadPx": 0,
+        "sways": false
+      },
+      {
+        "name": "deadTree",
+        "low": {
+          "path": "sprites/deadTreeLow.png"
+        },
+        "high": null,
+        "footPx": 22,
+        "highFootPx": 0,
+        "spreadPx": 6,
+        "sways": false
+      },
+      {
+        "name": "thorns",
+        "low": {
+          "path": "sprites/thornsLow.png"
+        },
+        "high": null,
+        "footPx": 16,
+        "highFootPx": 0,
+        "spreadPx": 12,
+        "sways": false
+      },
+      {
+        "name": "lampPost",
+        "low": {
+          "path": "sprites/lampPostLow.png"
+        },
+        "high": null,
+        "footPx": 14,
+        "highFootPx": 0,
+        "spreadPx": 0,
+        "sways": false
+      },
+      {
+        "name": "lampGlow",
+        "low": {
+          "path": "sprites/lampGlowLow.png"
+        },
+        "high": null,
+        "footPx": 72,
+        "highFootPx": 0,
+        "spreadPx": 0,
+        "sways": false
+      }
+    ],
+    "tiles": [
+      {
+        "tile": "meadow",
+        "ground": "meadow",
+        "things": []
+      },
+      {
+        "tile": "forestFloor",
+        "ground": "forest",
+        "things": []
+      },
+      {
+        "tile": "heath",
+        "ground": "heath",
+        "things": []
+      },
+      {
+        "tile": "cinder",
+        "ground": "cinder",
+        "things": []
+      },
+      {
+        "tile": "track",
+        "ground": "track",
+        "things": []
+      },
+      {
+        "tile": "paving",
+        "ground": "paving",
+        "things": []
+      },
+      {
+        "tile": "plates",
+        "ground": "plates",
+        "things": []
+      },
+      {
+        "tile": "worksFloor",
+        "ground": "worksFloor",
+        "things": []
+      },
+      {
+        "tile": "bridge",
+        "ground": "bridge",
+        "things": []
+      },
+      {
+        "tile": "underFloor",
+        "ground": "underFloor",
+        "things": []
+      },
+      {
+        "tile": "underPlates",
+        "ground": "underPlates",
+        "things": []
+      },
+      {
+        "tile": "ash",
+        "ground": "ash",
+        "things": []
+      },
+      {
+        "tile": "warnPost",
+        "ground": "ash",
+        "things": [
+          "warnPost"
+        ]
+      },
+      {
+        "tile": "ashTree",
+        "ground": "ash",
+        "things": [
+          "deadTree",
+          "deadTree",
+          "boulderDark"
+        ]
+      },
+      {
+        "tile": "soil",
+        "ground": "field",
+        "things": []
+      },
+      {
+        "tile": "cabbages",
+        "ground": "field",
+        "things": [
+          "cabbage"
+        ]
+      },
+      {
+        "tile": "wheat",
+        "ground": "field",
+        "things": [
+          "wheat",
+          "wheatTall"
+        ]
+      },
+      {
+        "tile": "pumpkins",
+        "ground": "field",
+        "things": [
+          "pumpkin"
+        ]
+      },
+      {
+        "tile": "flowerbed",
+        "ground": "meadow",
+        "things": [
+          "daisies",
+          "poppies",
+          "buttercups",
+          "pinks",
+          "bluebells"
+        ]
+      },
+      {
+        "tile": "herbs",
+        "ground": "forest",
+        "things": [
+          "fernWide",
+          "toadstools",
+          "bluebells",
+          "bushBerry"
+        ]
+      },
+      {
+        "tile": "reedbank",
+        "ground": "meadow",
+        "things": [
+          "reeds",
+          "reedsThin",
+          "tuftTall"
+        ]
+      },
+      {
+        "tile": "water",
+        "ground": "water",
+        "things": []
+      },
+      {
+        "tile": "mist",
+        "ground": "mist",
+        "things": []
+      },
+      {
+        "tile": "thicket",
+        "ground": "leaves",
+        "things": []
+      },
+      {
+        "tile": "paleRock",
+        "ground": "paleRock",
+        "things": []
+      },
+      {
+        "tile": "darkRock",
+        "ground": "darkRock",
+        "things": []
+      },
+      {
+        "tile": "scrapHeap",
+        "ground": "scrap",
+        "things": []
+      },
+      {
+        "tile": "softRock",
+        "ground": "softRock",
+        "things": []
+      },
+      {
+        "tile": "brickWall",
+        "ground": "brick",
+        "things": []
+      },
+      {
+        "tile": "steelWall",
+        "ground": "steel",
+        "things": []
+      },
+      {
+        "tile": "meadowTree",
+        "ground": "meadow",
+        "things": [
+          "oakWide",
+          "oakTall",
+          "birch",
+          "oakWide",
+          "amber",
+          "oakTall"
+        ]
+      },
+      {
+        "tile": "orchardTree",
+        "ground": "meadow",
+        "things": [
+          "apple",
+          "apple",
+          "blossom"
+        ]
+      },
+      {
+        "tile": "forestTree",
+        "ground": "forest",
+        "things": [
+          "oakDeep",
+          "oakOld",
+          "oakDeep",
+          "oakOld",
+          "birch",
+          "pine"
+        ]
+      },
+      {
+        "tile": "heathTree",
+        "ground": "heath",
+        "things": [
+          "pine",
+          "pineSmall",
+          "pineSmall"
+        ]
+      },
+      {
+        "tile": "meadowBoulder",
+        "ground": "meadow",
+        "things": [
+          "boulder"
+        ]
+      },
+      {
+        "tile": "forestBoulder",
+        "ground": "forest",
+        "things": [
+          "boulder",
+          "stump"
+        ]
+      },
+      {
+        "tile": "heathBoulder",
+        "ground": "heath",
+        "things": [
+          "boulderPale"
+        ]
+      },
+      {
+        "tile": "underBoulder",
+        "ground": "underFloor",
+        "things": [
+          "boulderDark"
+        ]
+      },
+      {
+        "tile": "meadowBase",
+        "ground": "meadow",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "forestBase",
+        "ground": "forest",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "heathBase",
+        "ground": "heath",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "cinderBase",
+        "ground": "cinder",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "pavingBase",
+        "ground": "paving",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "platesBase",
+        "ground": "plates",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "worksBase",
+        "ground": "worksFloor",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "underBase",
+        "ground": "underFloor",
+        "things": [
+          "nothing"
+        ]
+      },
+      {
+        "tile": "meadowFlax",
+        "ground": "meadow",
+        "things": [
+          "flax"
+        ]
+      },
+      {
+        "tile": "forestFlax",
+        "ground": "forest",
+        "things": [
+          "flaxDeep"
+        ]
+      },
+      {
+        "tile": "heathFlax",
+        "ground": "heath",
+        "things": [
+          "flaxGold"
+        ]
+      },
+      {
+        "tile": "ancientTree",
+        "ground": "forest",
+        "things": [
+          "oakAncient"
+        ]
+      },
+      {
+        "tile": "stoneBlocks",
+        "ground": "meadow",
+        "things": [
+          "stoneStack"
+        ]
+      },
+      {
+        "tile": "paleBlocks",
+        "ground": "heath",
+        "things": [
+          "stoneStackPale"
+        ]
+      },
+      {
+        "tile": "heathOre",
+        "ground": "heath",
+        "things": [
+          "oreCopperPale"
+        ]
+      },
+      {
+        "tile": "underOre",
+        "ground": "underFloor",
+        "things": [
+          "oreCopper"
+        ]
+      },
+      {
+        "tile": "underCrystal",
+        "ground": "underFloor",
+        "things": [
+          "oreCrystal"
+        ]
+      },
+      {
+        "tile": "lamp",
+        "ground": "paving",
+        "things": [
+          "lampPost"
+        ]
+      },
+      {
+        "tile": "underLamp",
+        "ground": "underFloor",
+        "things": [
+          "lampGlow"
+        ]
+      },
+      {
+        "tile": "bareMeadow",
+        "ground": "meadow",
+        "things": [
+          "nothing"
+        ]
+      }
+    ],
+    "scatter": [
+      {
+        "ground": "meadow",
+        "things": [
+          "tuft",
+          "tuftTall",
+          "tuft"
+        ],
+        "share": 0.15
+      },
+      {
+        "ground": "meadow",
+        "things": [
+          "daisies",
+          "buttercups",
+          "daisies",
+          "poppies",
+          "pinks"
+        ],
+        "share": 0.07
+      },
+      {
+        "ground": "meadow",
+        "things": [
+          "bushRound",
+          "stone",
+          "bushGold"
+        ],
+        "share": 0.012
+      },
+      {
+        "ground": "forest",
+        "things": [
+          "fern",
+          "fernWide",
+          "tuftDeep",
+          "fern",
+          "tuftDeep"
+        ],
+        "share": 0.17
+      },
+      {
+        "ground": "forest",
+        "things": [
+          "bluebells",
+          "toadstools",
+          "browncaps",
+          "bluebells",
+          "tuftDeep"
+        ],
+        "share": 0.04
+      },
+      {
+        "ground": "forest",
+        "things": [
+          "bushDeep",
+          "stoneMossy",
+          "log",
+          "bushAmber",
+          "stump"
+        ],
+        "share": 0.03
+      },
+      {
+        "ground": "heath",
+        "things": [
+          "tuftDry",
+          "tuftSeed",
+          "heatherTuft",
+          "tuftDry"
+        ],
+        "share": 0.24
+      },
+      {
+        "ground": "heath",
+        "things": [
+          "stonePale",
+          "stonePale",
+          "bushDeep"
+        ],
+        "share": 0.025
+      },
+      {
+        "ground": "cinder",
+        "things": [
+          "cogBrass",
+          "scrapRed",
+          "scrapSteel",
+          "cogSteel",
+          "stone",
+          "tuft"
+        ],
+        "share": 0.075
+      },
+      {
+        "ground": "ash",
+        "things": [
+          "thorns",
+          "stoneDark",
+          "thorns",
+          "scrapRed"
+        ],
+        "share": 0.15
+      },
+      {
+        "ground": "track",
+        "things": [
+          "tuft",
+          "stone"
+        ],
+        "share": 0.018
+      },
+      {
+        "ground": "paving",
+        "things": [
+          "tuft"
+        ],
+        "share": 0.02
+      },
+      {
+        "ground": "plates",
+        "things": [
+          "tuft",
+          "cogBrass"
+        ],
+        "share": 0.02
+      },
+      {
+        "ground": "underFloor",
+        "things": [
+          "stoneDark",
+          "glowcaps",
+          "cogSteel",
+          "glowcaps"
+        ],
+        "share": 0.06
+      },
+      {
+        "ground": "water",
+        "things": [
+          "lilies"
+        ],
+        "share": 0.09
+      },
+      {
+        "ground": "leaves",
+        "things": [
+          "oakDeep",
+          "oakTall",
+          "oakWide"
+        ],
+        "share": 0.17
+      },
+      {
+        "ground": "scrap",
+        "things": [
+          "cogSteel",
+          "cogBrass",
+          "scrapRed"
+        ],
+        "share": 0.1
+      },
+      {
+        "ground": "paleRock",
+        "things": [
+          "tuftDry",
+          "pineSmall",
+          "stonePale"
+        ],
+        "share": 0.1
+      }
+    ]
+  }
+}

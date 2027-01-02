@@ -107,6 +107,9 @@ open 'http://localhost:8080/underworks/?join=ws://localhost:7795'
 bun run test:network-load --game=underworks --join=ws://localhost:7795 --players=50 --seconds=60  # 50 bots walk along
 ```
 
+Its land comes from a seed and its pictures from code: `bun scripts/underworks/generateArt.ts` draws them, and
+`bun scripts/underworks/generateLand.ts` lays out the map, whose size is a number at the top of the file.
+
 ### Splash screen
 
 Set `"splash"` in `jsengine.project.json` to show a screen before the start scene. `true` shows the engine logo and

@@ -1,0 +1,82 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 10,
+    "layers": [
+      {
+        "image": {
+          "path": "sprites/smokePuff.png"
+        },
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 0,
+        "perSecond": 1.6,
+        "lifetimeMs": {
+          "min": 3200,
+          "max": 4600
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            1,
+            0.5,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 0,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "minDriftUnitsPerSecond": [
+            0.8,
+            -3.4,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            2.2,
+            -2.2,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1.1,
+          "max": 1.7
+        },
+        "scaleOverLife": {
+          "path": "effects/swell.curve.json"
+        },
+        "opacity": 0.62,
+        "opacityOverLife": {
+          "path": "effects/appearAndFade.curve.json"
+        },
+        "colors": [
+          "#8d8688",
+          "#a39c9d"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

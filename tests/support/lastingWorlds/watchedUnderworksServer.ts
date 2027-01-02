@@ -1,10 +1,10 @@
 import {writeFileSync} from "fs";
 import {join} from "path";
 import {startProject} from "../../../demo/underworks/generated/game";
-import {ArrivalArea, CaveGround} from "../../../demo/underworks/scripts/cave/caveComponents";
+import {ArrivalArea, LandGround} from "../../../demo/underworks/scripts/land/groundComponents";
 import {BeforeTranslationSystemGroup, EntityQuery, NetworkRoles, System} from "../../../src/engine/core";
 import type {World} from "../../../src/engine/core";
-import {CANNOT_BE_CLEARED, TileMap} from "../../../src/engine/tileMaps";
+import {TileMap} from "../../../src/engine/tileMaps";
 import {LocalPosition} from "../../../src/engine/translation";
 import {runHostedGameServer} from "../../../src/hosts/server";
 import {nodePlatform} from "../../../src/hosts/terminal";
@@ -13,6 +13,7 @@ import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 export const PROCESS_FILE = "world.pid";
 export const MAP_FILE = "map.json";
 
+export const SOFT_ROCK = "softRock";
 const BORDER_TILES = 3;
 const HALF = 0.5;
 const ROOM_TILES = [[-1, 0], [-2, 0], [-3, 0], [-1, -1], [-1, 1], [-2, -1], [-2, 1]] as const;
@@ -30,10 +31,9 @@ export function watchedServerScript(notesFolder: string, build: string): string 
 function rockBesideRoom(map: TileMap): readonly [number, number] {
     const {columns, rows} = map.extent, isOpen = (column: number, row: number): boolean => map.tileIn(column, row)?.solid === false;
     for (let row = BORDER_TILES; row < rows - BORDER_TILES; row++) for (let column = BORDER_TILES; column < columns - BORDER_TILES; column++) {
-        const clearsTo = map.tileIn(column, row)?.clearsTo ?? CANNOT_BE_CLEARED;
-        if (clearsTo !== CANNOT_BE_CLEARED && ROOM_TILES.every(([x, y]) => isOpen(column + x, row + y))) return [column, row];
+        if (map.tileIn(column, row)?.name === SOFT_ROCK && ROOM_TILES.every(([x, y]) => isOpen(column + x, row + y))) return [column, row];
     }
-    throw new Error("the map has no rock beside open ground");
+    throw new Error("the map has no soft rock beside open ground");
 }
 
 function arrivalBesideRock(notesFolder: string): new () => System {
@@ -43,7 +43,7 @@ function arrivalBesideRock(notesFolder: string): new () => System {
         }
 
         public onUpdate(): void {
-            const map = onlyOne(this.world, [CaveGround, TileMap], TileMap), area = onlyOne(this.world, [ArrivalArea, LocalPosition], ArrivalArea), place = onlyOne(this.world, [ArrivalArea, LocalPosition], LocalPosition);
+            const map = onlyOne(this.world, [LandGround, TileMap], TileMap), area = onlyOne(this.world, [ArrivalArea, LocalPosition], ArrivalArea), place = onlyOne(this.world, [ArrivalArea, LocalPosition], LocalPosition);
             if (map === undefined || area === undefined || place === undefined) return;
             const {columns, rows} = map.extent, rock = rockBesideRoom(map), tileUnits = map.tileSet!.tileWidthUnits;
             area.halfWidthUnits = area.halfHeightUnits = 0;

@@ -1,0 +1,26 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/turbineBlades.png",
+    "frameWidth": 184,
+    "frameHeight": 184
+  },
+  "clips": [
+    {
+      "name": "turn",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

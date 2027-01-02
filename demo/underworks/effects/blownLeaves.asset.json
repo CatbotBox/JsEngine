@@ -1,0 +1,82 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 24,
+    "layers": [
+      {
+        "image": {
+          "path": "sprites/blownLeaf.png"
+        },
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 0,
+        "perSecond": 2.6,
+        "lifetimeMs": {
+          "min": 3600,
+          "max": 5600
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            110,
+            80,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 0,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "minDriftUnitsPerSecond": [
+            3,
+            1.5,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            7,
+            4,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 0.9,
+          "max": 1.5
+        },
+        "scaleOverLife": null,
+        "opacity": 0.95,
+        "opacityOverLife": {
+          "path": "effects/appearAndFade.curve.json"
+        },
+        "colors": [
+          "#ffffff",
+          "#ffd9a0",
+          "#ffb77a",
+          "#d9f2b0"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}
