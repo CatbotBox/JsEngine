@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
 
 export const NOT_HEARD_YET = -1;
 

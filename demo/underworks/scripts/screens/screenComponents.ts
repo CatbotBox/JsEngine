@@ -1,5 +1,5 @@
 import {Component} from "@jsengine/engine/core";
-import {UNDERWORKS_CATEGORY} from "../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
 
 export const GatheredPart = {
     Scrap: "Scrap",

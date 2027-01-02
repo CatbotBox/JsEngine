@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
 
 export const NO_PLACE = 0;
 export const NEVER_TICK = 0;
@@ -99,10 +99,4 @@ export class PipeHand extends Component {
     public shape: PipeShape = PipeShape.None;
     public turns: Int = NOTHING;
     public changedTick: Int = NEVER_TICK;
-}
-
-export class PipeWorkSite extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
-
-    public work = "";
 }

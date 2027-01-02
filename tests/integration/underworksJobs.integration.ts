@@ -18,7 +18,10 @@ import {Saying} from "../../demo/underworks/scripts/talk/talkComponents";
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
-import {GATHERER, gatherAStep, workerOf} from "../support/underworksGatherer";
+import {GATHERER, GATHERER_JOB, gatherAStep, workerOf} from "../support/underworksGatherer";
+import {workSpotsOf} from "../support/underworksPlaces";
+import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
+import type {Spot} from "../support/underworksWalk";
 
 const NETWORK_SEED = 20270103;
 const TICKS_PER_SECOND = 60;
@@ -27,6 +30,7 @@ const ROUND_TRIP_150_MS: MemoryNetworkConditions = {oneWayLatencyMs: 75, jitterM
 const TERMINAL_SIZE = {columns: 80, rows: 24};
 const ANY_FREE_PORT = 0;
 const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
+const MOST_WALK_TICKS = 40 * TICKS_PER_SECOND;
 const WORK_TICKS = 45 * TICKS_PER_SECOND;
 const PERFECT_SHARE_AT_LEAST = 0.85;
 const CORRECTIONS_AT_MOST = 3;
@@ -99,6 +103,17 @@ function timesSaid(world: World, speaker: number): number {
 async function main(): Promise<void> {
     const server = await startServer(), calm = await startPlayer(server.url, BotCare.HoldsTheButton), eager = await startPlayer(server.url, BotCare.HitsTheGlint);
     await run(server.world, SETTLE_TICKS);
+    const {rack, townHeaps} = workSpotsOf(server.world), ways: readonly ((player: Player) => Spot)[] = [() => rack, () => townHeaps];
+    for (const goalOf of ways) {
+        for (const player of players) {
+            const here = (): Spot => workerOf(player.world, player.client.connectionId)!, walk = new ScriptedWalk(wayBetween(server.world, here(), goalOf(player)));
+            let isThere = false;
+            for (let tick = 0; tick < MOST_WALK_TICKS && !isThere; tick++) await run(server.world, 1, () => {
+                isThere = walk.step(here(), player.keys);
+            });
+        }
+        if (goalOf(calm) === rack) await run(server.world, SETTLE_TICKS, () => players.forEach(({world, keys, care, client}) => workerOf(world, client.connectionId)?.job === GATHERER_JOB ? keys.hold([]) : gatherAStep(world, keys, care)));
+    }
     const lastStrike = new Map<number, number>(), tallies = new Map<number, Tally>();
     const countStrikes = (): void => {
         for (const {client: {connectionId}} of players) {

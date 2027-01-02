@@ -1,0 +1,101 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tool rack",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/toolRack.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "pick on the rack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -2,
+            0,
+            -0.1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pick.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "toolPeg",
+          "action": "Take pick",
+          "tool": "",
+          "exceptTool": "pick",
+          "reachUnits": 5
+        },
+        "ToolPeg": {
+          "job": "gatherer"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "wrench on the rack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            2,
+            0,
+            -0.1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/wrench.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "toolPeg",
+          "action": "Take wrench",
+          "tool": "",
+          "exceptTool": "wrench",
+          "reachUnits": 5
+        },
+        "ToolPeg": {
+          "job": "builder"
+        }
+      }
+    }
+  ]
+}

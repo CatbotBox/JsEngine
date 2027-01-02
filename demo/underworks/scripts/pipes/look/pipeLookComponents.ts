@@ -1,6 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../../land/groundComponents";
 import {NEVER_TICK} from "../pipeComponents";
 
 export const NOT_SEEN_YET = -1;
@@ -25,10 +25,9 @@ export class PipeWorkLook extends Component {
 export class LoweredBridge extends Component {
     public static readonly schema = componentSchema(LoweredBridge, "LoweredBridge").category(UNDERWORKS_CATEGORY).build();
 
-    public work = NOTHING;
     public startsTick = NEVER_TICK;
-    public topUnits = NOTHING;
-    public heightUnits = NOTHING;
+    public leftUnits = NOTHING;
+    public widthUnits = NOTHING;
 }
 
 export class CrateCount extends Component {

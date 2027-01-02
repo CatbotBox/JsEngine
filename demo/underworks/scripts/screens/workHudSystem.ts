@@ -7,7 +7,7 @@ import {requirePrefab, SpawnedPiece} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {writeUiText} from "@jsengine/engine/ui";
 import {ScreensConfig, UnderworksConfig} from "../../generated/resources";
-import {CaveTiles} from "../cave/caveTiles";
+import {LandTiles} from "../land/landTiles";
 import {ALONG} from "../diggers/clearingSystem";
 import {GroundTool} from "../diggers/diggerComponents";
 import {Gathered, NO_JOB, Worker} from "../jobs/jobComponents";
@@ -89,7 +89,7 @@ export class WorkHudSystem extends System {
     }
 
     private standsBeforeSoftRock(own: ReturnType<typeof ownWorkerIn>): boolean {
-        const {resources} = this.world, tiles = resources.getOrCreate(CaveTiles), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), tool = this.entityManager.getComponent<GroundTool>(own, GroundTool);
+        const {resources} = this.world, tiles = resources.getOrCreate(LandTiles), at = this.entityManager.getComponent<LocalPosition>(own, LocalPosition), tool = this.entityManager.getComponent<GroundTool>(own, GroundTool);
         if (at === undefined || tool === undefined || !tiles.find(this.world)) return false;
         const {x, y} = ALONG[tool.facing], {reachUnits} = resources.get(UnderworksConfig).clearing;
         return tiles.canClear(at.x + x * reachUnits, at.y + y * reachUnits);

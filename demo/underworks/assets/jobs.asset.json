@@ -15,6 +15,11 @@
       "activity": "string",
       "bestBonus": "number"
     },
+    "WorkPlace": {
+      "prefab": "asset<prefab>?",
+      "x": "number",
+      "y": "number"
+    },
     "GatherRules": {
       "betweenStrikesMs": "number",
       "strikesEachHeap": "integer",
@@ -32,16 +37,38 @@
     }
   },
   "schema": {
-    "yardPrefab": "asset<prefab>?",
+    "places": [
+      "WorkPlace"
+    ],
     "jobs": [
       "Job"
     ],
     "gathering": "GatherRules"
   },
   "fields": {
-    "yardPrefab": {
-      "path": "prefabs/workYard.prefab.json"
-    },
+    "places": [
+      {
+        "prefab": {
+          "path": "prefabs/toolRack.prefab.json"
+        },
+        "x": 781,
+        "y": 829
+      },
+      {
+        "prefab": {
+          "path": "prefabs/heapField.prefab.json"
+        },
+        "x": 886,
+        "y": 770
+      },
+      {
+        "prefab": {
+          "path": "prefabs/heapField.prefab.json"
+        },
+        "x": 808,
+        "y": 612
+      }
+    ],
     "jobs": [
       {
         "id": "gatherer",

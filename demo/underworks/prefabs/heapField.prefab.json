@@ -1,0 +1,153 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "heap field",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            2
+          ]
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "scrap heap 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            -9,
+            -7,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/scrapHeap1.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "scrapHeap",
+          "action": "Strike",
+          "tool": "pick",
+          "exceptTool": "",
+          "reachUnits": 6.5
+        },
+        "ScrapHeap": {
+          "coreUnits": 2.6
+        },
+        "HeapLook": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "scrap heap 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            9,
+            -4,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/scrapHeap2.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "scrapHeap",
+          "action": "Strike",
+          "tool": "pick",
+          "exceptTool": "",
+          "reachUnits": 6.5
+        },
+        "ScrapHeap": {
+          "coreUnits": 2.6
+        },
+        "HeapLook": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "scrap heap 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            9,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/scrapHeap2.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "InteractionSpot": {
+          "kind": "scrapHeap",
+          "action": "Strike",
+          "tool": "pick",
+          "exceptTool": "",
+          "reachUnits": 6.5
+        },
+        "ScrapHeap": {
+          "coreUnits": 2.6
+        },
+        "HeapLook": {}
+      }
+    }
+  ]
+}

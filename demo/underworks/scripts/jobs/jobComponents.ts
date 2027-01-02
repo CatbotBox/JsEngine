@@ -1,7 +1,7 @@
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../land/groundComponents";
 
 export const NO_JOB = 0;
 export const NO_HEAP = 0;
@@ -105,8 +105,4 @@ export class ScrapHeap extends Component {
     public static readonly category = UNDERWORKS_CATEGORY;
 
     public coreUnits = 0;
-}
-
-export class WorkYard extends Component {
-    public static readonly category = UNDERWORKS_CATEGORY;
 }

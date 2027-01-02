@@ -2,7 +2,7 @@ import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {componentSchema} from "@jsengine/engine/scene";
-import {UNDERWORKS_CATEGORY} from "../../cave/caveComponents";
+import {UNDERWORKS_CATEGORY} from "../../land/groundComponents";
 
 export const NOT_SEEN_YET = -1;
 

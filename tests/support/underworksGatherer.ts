@@ -15,6 +15,8 @@ import {jobNumberOf} from "../../demo/underworks/scripts/jobs/jobList";
 import type {ScriptedInput} from "./demoFrameHashScripts";
 
 export const GATHERER = "gatherer";
+export const GATHERER_JOB = 1;
+export const BUILDER_JOB = 2;
 
 const LEAST_PUSH = 0.38;
 const NOWHERE = {x: 0, y: 0};

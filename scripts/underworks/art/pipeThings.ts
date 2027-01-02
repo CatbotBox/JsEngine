@@ -11,8 +11,8 @@ const GROUND: Ink = flat("#20141a", 60);
 const MIDDLE = TILE_PX / 2;
 const PIPE_PX = 12;
 const DASH_PX = 4;
-const BRIDGE_WIDTH_PX = 6 * TILE_PX;
-const BRIDGE_HEIGHT_PX = 4 * TILE_PX;
+const BRIDGE_WIDTH_PX = 5 * TILE_PX;
+const BRIDGE_HEIGHT_PX = 2 * TILE_PX;
 const PLANK_PX = 16;
 
 type End = "up" | "right" | "down";
@@ -79,11 +79,11 @@ export function bridge(): Picture {
     return new Canvas(BRIDGE_WIDTH_PX, BRIDGE_HEIGHT_PX)
         .layer(layer => layer.rect(0, 0, BRIDGE_WIDTH_PX, BRIDGE_HEIGHT_PX, STEEL))
         .layer(layer => {
-            for (let y = 0; y < BRIDGE_HEIGHT_PX; y += PLANK_PX) layer.rect(14, y + 1, BRIDGE_WIDTH_PX - 28, PLANK_PX - 2, WOOD);
+            for (let x = 0; x < BRIDGE_WIDTH_PX; x += PLANK_PX) layer.rect(x + 1, 8, PLANK_PX - 2, BRIDGE_HEIGHT_PX - 16, WOOD);
         })
-        .layer(layer => layer.rect(4, 0, 8, BRIDGE_HEIGHT_PX, BRASS).rect(BRIDGE_WIDTH_PX - 12, 0, 8, BRIDGE_HEIGHT_PX, BRASS))
+        .layer(layer => layer.rect(0, 2, BRIDGE_WIDTH_PX, 5, BRASS).rect(0, BRIDGE_HEIGHT_PX - 7, BRIDGE_WIDTH_PX, 5, BRASS))
         .detail(layer => {
-            for (let y = PLANK_PX / 2; y < BRIDGE_HEIGHT_PX; y += PLANK_PX) layer.rect(18, y, 2, 2, HOLE).rect(BRIDGE_WIDTH_PX - 20, y, 2, 2, HOLE);
+            for (let x = PLANK_PX / 2; x < BRIDGE_WIDTH_PX; x += PLANK_PX) layer.rect(x, 11, 2, 2, HOLE).rect(x, BRIDGE_HEIGHT_PX - 13, 2, 2, HOLE);
         })
         .outline();
 }

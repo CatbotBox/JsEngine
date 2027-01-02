@@ -11,14 +11,13 @@ import {PipeLooks, PipesConfig} from "../../../generated/resources";
 import {Worker} from "../../jobs/jobComponents";
 import {ownWorkerIn} from "../../jobs/look/ownWorker";
 import {playHeard} from "../../jobs/look/strikeEffects";
-import {PipeWork, PipeWorkSite, PipeWorkStage} from "../pipeComponents";
+import {PipeWork, PipeWorkStage} from "../pipeComponents";
 import {LoweredBridge, NOT_SEEN_YET, PipeWorkLook} from "./pipeLookComponents";
 import {PipeLookSystem} from "./pipeLookSystem";
 
 const PIPE_LOOKS_FILE = "assets/pipeLooks.asset.json";
 const BRIDGE_PREFAB_FIELD = "PipeLooks.bridgePrefab";
 const WORK_ROWS = {read: {work: PipeWork}, write: {look: PipeWorkLook}};
-const SITE_ROWS = {read: {site: PipeWorkSite, position: LocalPosition}};
 const BRIDGE_ROWS = {read: {bridge: LoweredBridge}, write: {position: LocalPosition, scale: LocalScale, sprite: Sprite}};
 const WHOLE = 1;
 const HALF = 0.5;
@@ -28,7 +27,6 @@ const SHOWN = 1;
 
 export class PipeWorkLookSystem extends System {
     private readonly _works = this.createEntityQuery([PipeWork, PipeWorkLook]);
-    private readonly _sites = this.createEntityQuery([PipeWorkSite, LocalPosition]);
     private readonly _bridges = this.createEntityQuery([LoweredBridge, LocalPosition, LocalScale, Sprite]);
     private readonly _workers = this.createEntityQuery([Worker, GhostOwner]);
     private readonly _bridged = new Set<number>();
@@ -67,40 +65,30 @@ export class PipeWorkLookSystem extends System {
     }
 
     private celebrate({work, stage}: Readonly<PipeWork>): void {
-        const world = this.world, {sounds, awakeShake, awakeRumble, awakeEffect} = world.resources.get(PipeLooks), ear = this.entityManager.getComponent<LocalPosition>(ownWorkerIn(world, this._workers), LocalPosition), site = this.siteOf(work);
-        const distanceUnits = ear === undefined || site === undefined ? Number.POSITIVE_INFINITY : Math.hypot(site.x - ear.x, site.y - ear.y);
+        const world = this.world, {sounds, awakeShake, awakeRumble, awakeEffect} = world.resources.get(PipeLooks), ear = this.entityManager.getComponent<LocalPosition>(ownWorkerIn(world, this._workers), LocalPosition), site = world.resources.get(PipesConfig).works[work];
+        const distanceUnits = ear === undefined ? Number.POSITIVE_INFINITY : Math.hypot(site.x - ear.x, site.y - ear.y);
         if (stage === PipeWorkStage.Steaming) playHeard(world, sounds.valve, {isOwn: false, distanceUnits});
-        if (stage !== PipeWorkStage.Awake || site === undefined) return;
+        if (stage !== PipeWorkStage.Awake) return;
         playHeard(world, sounds.awake, {isOwn: true, distanceUnits});
         particlesOf(world).burst(awakeEffect, site.x, site.y, EFFECTS_DEPTH);
         shakeCamera(world, awakeShake);
         rumbleEveryPad(world, awakeRumble);
     }
 
-    private siteOf(number: number): {readonly x: number, readonly y: number} | undefined {
-        const id = this.world.resources.get(PipesConfig).works[number]?.id;
-        let found: {readonly x: number, readonly y: number} | undefined;
-        this._sites.stream(SITE_ROWS).consume(({site, position: {x, y}}) => {
-            if (site.work === id) found = {x, y};
-        });
-        return found;
-    }
-
     private hangBridge({work, stageTick}: Readonly<PipeWork>): void {
-        const {resources} = this.world, site = this.siteOf(work);
-        if (site === undefined) return;
+        const {resources} = this.world, {x, y, bridge: {leftUnits, topUnits, heightUnits, widthUnits}} = resources.get(PipesConfig).works[work];
         this._bridged.add(work);
-        const {leftUnits, topUnits, widthUnits, heightUnits} = resources.get(PipesConfig).works[work].bridge, spawned = resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(resources.get(PipeLooks).bridgePrefab, BRIDGE_PREFAB_FIELD, PIPE_LOOKS_FILE));
-        Object.assign(spawned.rootComponent(LoweredBridge), {work, startsTick: stageTick, topUnits: site.y + topUnits, heightUnits});
-        spawned.rootComponent(LocalPosition).x = site.x + leftUnits + widthUnits * HALF;
+        const spawned = resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(resources.get(PipeLooks).bridgePrefab, BRIDGE_PREFAB_FIELD, PIPE_LOOKS_FILE));
+        Object.assign(spawned.rootComponent(LoweredBridge), {startsTick: stageTick, leftUnits: x + leftUnits, widthUnits});
+        spawned.rootComponent(LocalPosition).y = y + topUnits + heightUnits * HALF;
     }
 
     private lowerBridges(): void {
         const {resources, loopTiming} = this.world, tick = resources.getOrCreate(PredictionTick).tick, {bridgeLowersMs} = resources.get(PipeLooks);
-        this._bridges.stream(BRIDGE_ROWS).consume(({bridge: {startsTick, topUnits, heightUnits}, position, scale, sprite}) => {
+        this._bridges.stream(BRIDGE_ROWS).consume(({bridge: {startsTick, leftUnits, widthUnits}, position, scale, sprite}) => {
             const share = Math.min(WHOLE, Math.max(0, (tick - startsTick) * loopTiming.tickDeltaMs / bridgeLowersMs)), lowered = Math.max(LEAST_SCALE, share * share);
-            scale.y = lowered;
-            position.y = topUnits + heightUnits * lowered * HALF;
+            scale.x = lowered;
+            position.x = leftUnits + widthUnits * lowered * HALF;
             sprite.opacity = SHOWN;
         });
     }

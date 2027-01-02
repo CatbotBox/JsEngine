@@ -15,14 +15,14 @@ import type {PipeWorkStage} from "../../demo/underworks/scripts/pipes/pipeCompon
 import {laidPipeAt} from "../../demo/underworks/scripts/pipes/pipePlaces";
 import type {ScriptedInput} from "./demoFrameHashScripts";
 import {workerOf} from "./underworksGatherer";
+import {keysTowards} from "./underworksWalk";
 
 export const BUILDER = "builder";
-export const FIRST_GATE_PIPES: readonly WantedPipe[] = [
+export const CROSSING_PIPES: readonly WantedPipe[] = [
     {column: 2, row: 1, shape: PipeShape.Tee, turns: 2}, {column: 2, row: 0, shape: PipeShape.Bend, turns: 1}, {column: 3, row: 0, shape: PipeShape.Straight, turns: 1}, {column: 4, row: 0, shape: PipeShape.Straight, turns: 1},
     {column: 2, row: 2, shape: PipeShape.Bend, turns: 0}, {column: 3, row: 2, shape: PipeShape.Straight, turns: 1}, {column: 4, row: 2, shape: PipeShape.Straight, turns: 1},
 ];
 
-const LEAST_PUSH = 0.38;
 const NOWHERE: SpotToGo = {x: 0, y: 0};
 
 export interface SeenPlace extends SeenPipePlace {
@@ -71,11 +71,7 @@ function pegOf(world: World): SpotToGo {
     return place;
 }
 
-export function keysTowards(push: SpotToGo): readonly Key[] {
-    return [push.x > LEAST_PUSH && Key.D, push.x < -LEAST_PUSH && Key.A, push.y > LEAST_PUSH && Key.S, push.y < -LEAST_PUSH && Key.W].filter(key => key !== false);
-}
-
-export function buildAStep(world: World, keys: ScriptedInput, wanted: readonly WantedPipe[] = FIRST_GATE_PIPES): void {
+export function buildAStep(world: World, keys: ScriptedInput, wanted: readonly WantedPipe[] = CROSSING_PIPES): void {
     const owner = localGhostOwnerOf(world), own = workerOf(world, owner), hand = handOf(world, owner);
     if (own === undefined || hand === undefined) return;
     const places = pipePlacesIn(world, hand), valve = places.find(({part}) => part === PipePart.Valve) ?? NOWHERE;

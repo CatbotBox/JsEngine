@@ -38,7 +38,7 @@
         },
         "UiImage": {
           "image": {
-            "path": "sprites/scrap.png"
+            "path": "sprites/scrapCount.png"
           }
         }
       }

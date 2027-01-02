@@ -15,8 +15,11 @@ import {PipePart, PipeShape, PipeWorkStage} from "../../demo/underworks/scripts/
 import {pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {startCellsDemo, UNDERWORKS_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, NETWORK_WARNINGS, recordConsole} from "../support/integrationReport";
-import {buildAStep, FIRST_GATE_PIPES, keysTowards, pipePlacesIn, pipeWorkIn} from "../support/underworksBuilder";
-import {gatherAStep, workerOf} from "../support/underworksGatherer";
+import {buildAStep, CROSSING_PIPES, pipePlacesIn, pipeWorkIn} from "../support/underworksBuilder";
+import {BUILDER_JOB, gatherAStep, GATHERER_JOB, workerOf} from "../support/underworksGatherer";
+import {workSpotsOf} from "../support/underworksPlaces";
+import {ScriptedWalk, wayBetween} from "../support/underworksWalk";
+import type {Spot} from "../support/underworksWalk";
 
 const NETWORK_SEED = 20270104;
 const TICKS_PER_SECOND = 60;
@@ -27,9 +30,8 @@ const ANY_FREE_PORT = 0;
 const SETTLE_TICKS = 2 * TICKS_PER_SECOND;
 const MOST_TICKS = 120 * TICKS_PER_SECOND;
 const LEAK_TICKS = 3 * TICKS_PER_SECOND;
-const AT_CRATE_UNITS = 2;
 const CORRECTIONS_AT_MOST = 3;
-const GATE = {column: 199, row: 203};
+const STREAM = {column: 226, row: 149};
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 
 recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
@@ -85,29 +87,45 @@ async function until(server: World, isDone: () => boolean, eachTick: () => void 
 
 const NEVER = (): boolean => false;
 
-function isOpenTile(world: World, {column, row}: typeof GATE): boolean {
+function isOpenTile(world: World, {column, row}: typeof STREAM): boolean {
     const maps = new EntityQuery(world, [TileMap]), map = maps.tryGetSingleton({map: TileMap})!.map as TileMap, isOpen = map.tileIn(column, row)?.solid === false;
     maps.dispose();
     return isOpen;
 }
 
+async function walkTo(server: World, player: Player, goal: Spot): Promise<void> {
+    const here = (): Spot => workerOf(player.world, player.client.connectionId)!, walk = new ScriptedWalk(wayBetween(server, here(), goal));
+    let isThere = false;
+    await until(server, () => isThere, () => {
+        isThere = walk.step(here(), player.keys);
+    });
+    expect(isThere, `a way leads to ${goal.x}, ${goal.y}`);
+}
+
 async function main(): Promise<void> {
     const store = new MemorySavedWorldStore(), server = await startServer(store), gatherer = await startPlayer(server.url), builder = await startPlayer(server.url);
     await until(server.world, NEVER, undefined, SETTLE_TICKS);
-    expect(pipePlacesIn(builder.world).length === pipePlacesIn(server.world).length && pipeWorkIn(builder.world)?.stage === PipeWorkStage.Broken, `everybody sees the broken part, with ${FIRST_GATE_PIPES.length} gaps`);
-    expect(!isOpenTile(server.world, GATE), "the way behind it is closed");
+    const {rack, crossingHeaps, crossing, crate} = workSpotsOf(server.world);
+    for (const player of players) await walkTo(server.world, player, rack);
+    await until(server.world, () => workerOf(server.world, gatherer.client.connectionId)?.job === GATHERER_JOB && workerOf(server.world, builder.client.connectionId)?.job === BUILDER_JOB, () => {
+        gatherAStep(gatherer.world, gatherer.keys, BotCare.HitsTheGlint);
+        buildAStep(builder.world, builder.keys);
+    }, SETTLE_TICKS);
+    await walkTo(server.world, gatherer, crossingHeaps);
+    await walkTo(server.world, builder, crossing);
+    await until(server.world, NEVER, undefined, SETTLE_TICKS);
+    expect(pipePlacesIn(builder.world).length === pipePlacesIn(server.world).length && pipeWorkIn(builder.world)?.stage === PipeWorkStage.Broken, `everybody sees the broken part, with ${CROSSING_PIPES.length} gaps`);
+    expect(!isOpenTile(server.world, STREAM), "the way behind it is closed");
 
-    const needed = FIRST_GATE_PIPES.length, piecesOf = (): number => workerOf(server.world, workerId())?.gathered.pipePieces ?? 0, workerId = (): number => gatherer.client.connectionId;
+    const needed = CROSSING_PIPES.length, piecesOf = (): number => workerOf(server.world, workerId())?.gathered.pipePieces ?? 0, workerId = (): number => gatherer.client.connectionId;
     const gatherTicks = await until(server.world, () => piecesOf() >= needed, () => gatherAStep(gatherer.world, gatherer.keys, BotCare.HitsTheGlint));
     expect(piecesOf() >= needed, `a Gatherer found ${piecesOf()} pipe pieces in ${Math.round(gatherTicks / TICKS_PER_SECOND)} seconds`);
-    await until(server.world, () => piecesOf() === 0, () => {
-        const crate = pipeWorkIn(gatherer.world)!, {x, y} = workerOf(gatherer.world, workerId())!, isThere = Math.hypot(crate.x - x, crate.y - y) < AT_CRATE_UNITS;
-        gatherer.keys.hold(isThere ? [Key.E] : keysTowards({x: (crate.x - x) / Math.hypot(crate.x - x, crate.y - y), y: (crate.y - y) / Math.hypot(crate.x - x, crate.y - y)}));
-    });
+    await walkTo(server.world, gatherer, crate);
+    await until(server.world, () => piecesOf() === 0, () => gatherer.keys.hold([Key.E]), SETTLE_TICKS);
     gatherer.keys.hold([]);
     expect((pipeWorkIn(server.world)?.pieces ?? 0) >= needed, `and put them into the crate for others: ${pipeWorkIn(server.world)?.pieces}`);
 
-    const wrong = FIRST_GATE_PIPES.map(pipe => pipe.shape === PipeShape.Bend ? {...pipe, turns: 2} : pipe);
+    const wrong = CROSSING_PIPES.map(pipe => pipe.shape === PipeShape.Bend ? {...pipe, turns: 2} : pipe);
     const buildTicks = await until(server.world, () => pipeWorkIn(server.world)?.stage === PipeWorkStage.Steaming, () => buildAStep(builder.world, builder.keys, wrong));
     builder.keys.hold([]);
     await until(server.world, NEVER, undefined, LEAK_TICKS);
@@ -118,7 +136,7 @@ async function main(): Promise<void> {
     builder.keys.hold([]);
     await until(server.world, NEVER, undefined, SETTLE_TICKS);
     expect([server.world, gatherer.world, builder.world].every(world => pipeWorkIn(world)?.stage === PipeWorkStage.Awake), "with the leaks closed the part wakes, for everybody");
-    expect([server.world, gatherer.world, builder.world].every(world => isOpenTile(world, GATE)), "its bridge opens the way for everybody");
+    expect([server.world, gatherer.world, builder.world].every(world => isOpenTile(world, STREAM)), "its bridge opens the way for everybody");
     expect(pipePlacesIn(server.world).every(({isLocked}) => isLocked), "finished work is locked");
     const shapesIn = (world: World): string => pipePlacesIn(world).map(({column, row, shape, turns}) => [column, row, shape, turns].join()).sort().join(";");
     expect(shapesIn(builder.world) === shapesIn(server.world) && shapesIn(gatherer.world) === shapesIn(server.world), "every player sees the same pipes");
@@ -131,7 +149,7 @@ async function main(): Promise<void> {
 
     const later = await startServer(store);
     await until(later.world, NEVER, undefined, SETTLE_TICKS);
-    expect(pipeWorkIn(later.world)?.stage === PipeWorkStage.Awake && shapesIn(later.world) === shapes && isOpenTile(later.world, GATE), "after the server has started again the part is still awake, with its pipes and its bridge");
+    expect(pipeWorkIn(later.world)?.stage === PipeWorkStage.Awake && shapesIn(later.world) === shapes && isOpenTile(later.world, STREAM), "after the server has started again the part is still awake, with its pipes and its bridge");
     expect(pipePlacesIn(later.world).every(({isLocked}) => isLocked), "and still locked");
     later.world.stop();
     finishTest("underworks pipes integration test");

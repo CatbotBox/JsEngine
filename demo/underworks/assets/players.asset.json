@@ -3,6 +3,13 @@
   "version": 1,
   "type": "PlayerSettings",
   "fields": {
-    "rejoinSeconds": 30
+    "rejoinSeconds": 30,
+    "mostRejoinTries": 12,
+    "moveCodeMinutes": 10,
+    "moveCodesEachPlayer": 5,
+    "moveTriesEachAddress": 10,
+    "moveTriesInTotal": 100,
+    "newPlayersEachAddress": 30,
+    "newPlayersInTotal": 3000
   }
 }

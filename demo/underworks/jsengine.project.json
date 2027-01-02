@@ -1,6 +1,6 @@
 {
   "name": "MMO Game",
-  "startScene": "scenes/cave.scene.json",
+  "startScene": "scenes/land.scene.json",
   "resources": [
     {
       "type": "InputMap",
@@ -13,6 +13,10 @@
     {
       "type": "UnderworksConfig",
       "path": "assets/config.asset.json"
+    },
+    {
+      "type": "LandLook",
+      "path": "assets/landLook.asset.json"
     },
     {
       "type": "NetworkSettings",

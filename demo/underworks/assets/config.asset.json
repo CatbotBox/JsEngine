@@ -183,8 +183,8 @@
     "joining": {
       "connecting": "Joining the others...",
       "lost": "Connection lost. Trying again...",
-      "nowhere": "This page has no cave of its own. Open the game on a site where the cave is running.",
-      "full": "The cave is full. Trying again...",
+      "nowhere": "This page has no world of its own. Open the game on a site where the world is running.",
+      "full": "The world is full. Trying again...",
       "outdated": "The game was updated. If this page doesn't reload, please do it yourself.",
       "restarting": "The game gets an update in {seconds} s. You come back to the same place."
     },

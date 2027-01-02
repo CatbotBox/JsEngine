@@ -18,6 +18,8 @@
     },
     "PipeWorkPlan": {
       "id": "string",
+      "x": "number",
+      "y": "number",
       "rows": [
         "string"
       ],
@@ -87,7 +89,9 @@
     ],
     "works": [
       {
-        "id": "firstGate",
+        "id": "streamCrossing",
+        "x": 872,
+        "y": 612,
         "rows": [
           "..oooI",
           "V-o...",
@@ -96,11 +100,11 @@
         "crateXUnits": -16,
         "crateYUnits": 0,
         "bridge": {
-          "leftUnits": -12,
-          "topUnits": -24,
-          "widthUnits": 24,
-          "heightUnits": 16,
-          "tile": "rivetedPlate"
+          "leftUnits": 24,
+          "topUnits": -16,
+          "widthUnits": 20,
+          "heightUnits": 8,
+          "tile": "bridge"
         }
       }
     ]
