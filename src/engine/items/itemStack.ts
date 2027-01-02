@@ -19,7 +19,7 @@ export class ItemStack {
 
 export type ReadonlyItemStack = Readonly<ItemStack>;
 
-export const EMPTY_PLACE: ReadonlyItemStack = Object.freeze(new ItemStack());
+export const EMPTY_PLACE: ReadonlyItemStack = {kind: NO_KIND, tier: LOWEST_TIER, quality: NONE, count: NONE, usesLeft: NONE, id: NO_ITEM_ID, maker: NO_MAKER};
 
 export function itemStack(fields: Pick<ReadonlyItemStack, "kind" | "count"> & Partial<ReadonlyItemStack>): ReadonlyItemStack {
     const {kind, count, tier = LOWEST_TIER, quality = NONE, usesLeft = NONE, id = NO_ITEM_ID, maker = NO_MAKER} = fields;

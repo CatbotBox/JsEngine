@@ -103,6 +103,7 @@ export class Items extends Resource {
 
     public constructor(private readonly kindsNow: () => ItemKinds, private readonly store: ItemStore = new MemoryItemStore()) {
         super();
+        Object.freeze(EMPTY_PLACE);
         for (const key of store.keys()) this.closed.addAll(store.get(key)!, ADDED);
         for (const [good, {made, used}] of store.counts()) this.counts.set(good, {made, used});
     }
