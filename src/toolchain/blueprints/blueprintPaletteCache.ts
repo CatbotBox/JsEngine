@@ -1,6 +1,6 @@
 import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintPaletteEntry} from "../../editor/project/blueprintReportApi";
-import {sha256} from "../../editor/project/sha256";
+import {sha256} from "../../engine/util/sha256";
 import type {BlueprintCatalog} from "./blueprintCatalog";
 import {orderableSystemsOf, requirableComponentsOf} from "./blueprintCatalogNames";
 import {CUSTOM_EVENT_NODE_TYPE} from "./blueprintInteropNames";

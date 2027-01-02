@@ -1,4 +1,5 @@
 import {errorText} from "../../engine/debugging/errorText";
+import {clientKeyOf} from "../../hosts/server";
 import {
     declaredGroupOf,
     isBoardId,
@@ -14,7 +15,6 @@ import {
 } from "../../engine/leaderboards";
 import type {LeaderboardGroup, LeaderboardKey, LeaderboardPage, OnlineOffer} from "../../engine/leaderboards";
 import type {TeamScoreReport} from "../../engine/platform";
-import {clientKeyOf} from "./clientKeys";
 import {DeclaredBoards, isGameSlug} from "./declaredBoards";
 import {answerOf, notFound, OnlineRefusal, POST_METHOD, READING_METHODS, refusalAnswerOf, requireMethod, tooManyRequests, unavailable} from "./onlineAnswers";
 import {onlineSegmentsOf} from "./onlineSegments";
