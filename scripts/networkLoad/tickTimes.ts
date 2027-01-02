@@ -1,6 +1,7 @@
 import {EntityCommandBufferSystem, NetworkRoles, Resource, System} from "../../src/engine/core";
 import type {SystemCtor} from "../../src/engine/core";
 import {GcSystem} from "../../src/engine/core/gcSystem";
+import {HostCommandPlaybackGroup} from "../../src/engine/hostCommands";
 import {GhostSendSystem, NetworkServerSystem} from "../../src/engine/network";
 
 const NOT_STARTED_MS = 0;
@@ -49,7 +50,11 @@ export class TickEndSystem extends System {
     }
 
     public override updateAfter(): readonly SystemCtor<System>[] {
-        return [GcSystem, GhostSendSystem, EntityCommandBufferSystem];
+        return [GcSystem, GhostSendSystem];
+    }
+
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [HostCommandPlaybackGroup, EntityCommandBufferSystem];
     }
 
     public onUpdate(): void {
