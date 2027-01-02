@@ -1,17 +1,10 @@
 import {Component} from "@jsengine/engine/core";
 import {MMO_CATEGORY} from "../land/groundComponents";
 
-export const GatheredPart = {
-    Scrap: "Scrap",
-    PipePieces: "PipePieces",
-} as const;
-
-export type GatheredPart = typeof GatheredPart[keyof typeof GatheredPart];
-
 export class GatheredCount extends Component {
     public static readonly category = MMO_CATEGORY;
 
-    public part: GatheredPart = GatheredPart.Scrap;
+    public item = "";
 }
 
 export const PageText = {

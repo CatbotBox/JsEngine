@@ -65,13 +65,6 @@ export class Strike extends Component {
     public freedPiece = NO_PIECE;
 }
 
-export class Gathered extends Component {
-    public static readonly schema = componentSchema(Gathered, "Gathered").integer("scrap").replicated().integer("pipePieces").replicated().category(MMO_CATEGORY).build();
-
-    public scrap: Int = NOTHING;
-    public pipePieces: Int = NOTHING;
-}
-
 export class EmptiedHeaps extends Component {
     public static readonly schema = componentSchema(EmptiedHeaps, "EmptiedHeaps")
         .integer("firstHeap").replicated()

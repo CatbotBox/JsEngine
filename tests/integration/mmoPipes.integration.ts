@@ -1,6 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../src/engine/core";
 import type {DebugWorld, World} from "../../src/engine/core";
 import {Input, Key} from "../../src/engine/input";
+import {Items} from "../../src/engine/items";
 import {clientReceiveLimitsOf, NETWORK_SYSTEMS, NetworkClient, networkLinkSettingsOf, NetworkServer, NetworkStats} from "../../src/engine/network";
 import {MemorySavedWorldStore, SavedWorldPlace} from "../../src/engine/savedWorlds";
 import type {SchemaEntry} from "../../src/engine/scene";
@@ -158,6 +159,8 @@ async function main(): Promise<void> {
     await until(later.world, NEVER, undefined, SETTLE_TICKS);
     expect(pipeWorkIn(later.world)?.stage === PipeWorkStage.Awake && shapesIn(later.world) === shapes && isOpenTile(later.world, STREAM), "after the server has started again the part is still awake, with its pipes and its bridge");
     expect(pipePlacesIn(later.world).every(({isLocked}) => isLocked), "and still locked");
+    const items = later.world.resources.get(Items);
+    expect(items.differences().length === 0 && items.copiedIds().length === 0, `every item adds up after the restart: ${JSON.stringify(items.differences())}`);
     later.world.stop();
     finishTest("mmo pipes integration test");
 }

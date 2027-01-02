@@ -36,7 +36,13 @@
           "reachUnits": 4.5
         },
         "PipeWork": {},
-        "PipeWorkLook": {}
+        "PipeWorkLook": {},
+        "ItemContainer": {
+          "size": 4,
+          "accepts": [
+            "pipe"
+          ]
+        }
       }
     },
     {

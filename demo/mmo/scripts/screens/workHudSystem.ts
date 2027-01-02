@@ -10,12 +10,13 @@ import {ScreensConfig, MmoConfig} from "../../generated/resources";
 import {LandTiles} from "../land/landTiles";
 import {ALONG} from "../diggers/clearingSystem";
 import {GroundTool} from "../diggers/diggerComponents";
-import {Gathered, NO_JOB, Worker} from "../jobs/jobComponents";
+import {belongingsOf} from "../belongings/ownBelongings";
+import {NO_JOB, Worker} from "../jobs/jobComponents";
 import {ownWorkerIn} from "../jobs/look/ownWorker";
 import {builderWordsOf} from "../pipes/builderWords";
 import type {BuilderWords} from "../pipes/builderWords";
 import {PipeWork} from "../pipes/pipeComponents";
-import {GatheredCount, GatheredPart} from "./screenComponents";
+import {GatheredCount} from "./screenComponents";
 import {NO_WORDS, useWordsFor} from "./useWords";
 import type {UseWords} from "./useWords";
 
@@ -26,19 +27,10 @@ const PROMPT_PREFAB_FIELD = "ScreensConfig.usePromptPrefab";
 const PROMPT_PIECE = "mmo.usePrompt";
 const COUNT_ROWS = {read: {count: GatheredCount}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-const NOTHING_YET = new Gathered();
+const NOTHING = 0;
 const SHAPE_BUTTON = GamepadButton.East;
 const NOT_FOUND = -1;
 const ONE_BUTTON = 1;
-
-function countOf({scrap, pipePieces}: Readonly<Gathered>, part: GatheredPart): number {
-    switch (part) {
-        case GatheredPart.Scrap:
-            return scrap;
-        case GatheredPart.PipePieces:
-            return pipePieces;
-    }
-}
 
 export class WorkHudSystem extends System {
     private readonly _workers = this.createEntityQuery([Worker, GhostOwner]);
@@ -68,8 +60,8 @@ export class WorkHudSystem extends System {
         const {resources} = this.world;
         if (!this._hud.exists) this._hud.spawn(requirePrefab(resources.get(ScreensConfig).hudPrefab, HUD_PREFAB_FIELD, SCREENS_CONFIG_FILE));
         if (!this._prompt.exists) this._prompt.spawn(requirePrefab(resources.get(ScreensConfig).usePromptPrefab, PROMPT_PREFAB_FIELD, SCREENS_CONFIG_FILE));
-        const own = ownWorkerIn(this.world, this._workers), gathered = this.entityManager.getComponent<Gathered>(own, Gathered) ?? NOTHING_YET;
-        this._counts.stream(COUNT_ROWS, WITH_ENTITIES).consume(({entity, count: {part}}) => writeUiText(this.world, entity, String(countOf(gathered, part))));
+        const own = ownWorkerIn(this.world, this._workers), bag = belongingsOf(this.world, own)?.bag;
+        this._counts.stream(COUNT_ROWS, WITH_ENTITIES).consume(({entity, count: {item}}) => writeUiText(this.world, entity, String(bag?.countOf(item) ?? NOTHING)));
         const builder = builderWordsOf(this.world, this.entityManager, own, this._works, resources.get(ScreensConfig).shape);
         this.showUse(this.useWordsOf(own, builder));
         this.showShapeButton(builder);

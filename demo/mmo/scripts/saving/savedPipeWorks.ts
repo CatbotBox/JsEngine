@@ -4,6 +4,5 @@ import {PipeShape, PipeWorkStage} from "../pipes/pipeComponents";
 
 export const SAVED_PIPE_WORKS = savedCollection("pipeWorks", savedRecord({
     stage: savedChoice(Object.values(PipeWorkStage)),
-    pieces: SAVED_COUNT,
     pipes: savedList(savedRecord({column: SAVED_COUNT, row: SAVED_COUNT, shape: savedChoice(Object.values(PipeShape)), turns: SAVED_COUNT})),
 }));

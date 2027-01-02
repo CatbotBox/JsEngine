@@ -1,16 +1,18 @@
 import {EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
+import {ItemContainer} from "../../src/engine/items";
 import {MS_PER_SECOND, Vec} from "../../src/engine/math";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "../../src/engine/network";
 import {LocalPosition, LocalToWorld} from "../../src/engine/translation";
 import {JobsConfig, MmoConfig} from "../../demo/mmo/generated/resources";
+import {ItemId} from "../../demo/mmo/scripts/belongings/itemNames";
 import {gathererPush} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
 import type {BotCare} from "../../demo/mmo/scripts/jobs/bots/gathererBot";
 import {isEmptied} from "../../demo/mmo/scripts/jobs/emptiedHeaps";
 import {gatherTicksOf} from "../../demo/mmo/scripts/jobs/glintChase";
 import {HeapPlaces} from "../../demo/mmo/scripts/jobs/heapPlaces";
-import {EmptiedHeaps, Gathered, GlintChase, Strike, ToolPeg, Worker} from "../../demo/mmo/scripts/jobs/jobComponents";
+import {EmptiedHeaps, GlintChase, Strike, ToolPeg, Worker} from "../../demo/mmo/scripts/jobs/jobComponents";
 import {jobNumberOf} from "../../demo/mmo/scripts/jobs/jobList";
 import type {ScriptedInput} from "./demoFrameHashScripts";
 
@@ -20,7 +22,16 @@ export const BUILDER_JOB = 2;
 
 const LEAST_PUSH = 0.38;
 const NOWHERE = {x: 0, y: 0};
-const WORKER_ROWS = {read: {owner: GhostOwner, worker: Worker, chase: GlintChase, emptied: EmptiedHeaps, strike: Strike, gathered: Gathered, position: LocalPosition}};
+const WORKER_ROWS = {read: {owner: GhostOwner, worker: Worker, chase: GlintChase, emptied: EmptiedHeaps, strike: Strike, bag: ItemContainer, position: LocalPosition}};
+
+export interface GatheredCounts {
+    readonly scrap: number;
+    readonly pipePieces: number;
+}
+
+function countIn({places}: {readonly places: readonly {readonly kind: string, readonly count: number}[]}, item: ItemId): number {
+    return places.reduce((sum, {kind, count}) => kind === item ? sum + count : sum, 0);
+}
 
 export interface WorkerView {
     readonly owner: number;
@@ -30,14 +41,14 @@ export interface WorkerView {
     readonly chase: GlintChase;
     readonly emptied: EmptiedHeaps;
     readonly strike: Strike;
-    readonly gathered: Gathered;
+    readonly gathered: GatheredCounts;
 }
 
 export function workersIn(world: World): WorkerView[] {
-    const query = new EntityQuery(world, [GhostOwner, Worker, GlintChase, EmptiedHeaps, Strike, Gathered, LocalPosition]), workers: WorkerView[] = [];
-    query.stream(WORKER_ROWS).forEach(({owner, worker, chase, emptied, strike, gathered, position}) => workers.push({
+    const query = new EntityQuery(world, [GhostOwner, Worker, GlintChase, EmptiedHeaps, Strike, ItemContainer, LocalPosition]), workers: WorkerView[] = [];
+    query.stream(WORKER_ROWS).forEach(({owner, worker, chase, emptied, strike, bag, position}) => workers.push({
         owner: owner.connectionId, job: worker.job, x: position.x, y: position.y,
-        chase: Object.assign(new GlintChase(), chase), emptied: Object.assign(new EmptiedHeaps(), emptied), strike: Object.assign(new Strike(), strike), gathered: Object.assign(new Gathered(), gathered),
+        chase: Object.assign(new GlintChase(), chase), emptied: Object.assign(new EmptiedHeaps(), emptied), strike: Object.assign(new Strike(), strike), gathered: {scrap: countIn(bag, ItemId.Scrap), pipePieces: countIn(bag, ItemId.PipePiece)},
     }));
     query.dispose();
     return workers;

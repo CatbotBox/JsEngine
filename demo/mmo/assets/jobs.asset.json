@@ -13,7 +13,8 @@
       "picture": "asset<spriteImage>?",
       "rgb": "rgb",
       "activity": "string",
-      "bestBonus": "number"
+      "bestBonus": "number",
+      "basicTool": "string"
     },
     "WorkPlace": {
       "prefab": "asset<prefab>?",
@@ -82,7 +83,8 @@
         },
         "rgb": "#ffc46b",
         "activity": "gatherScrap",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": "roughPick"
       },
       {
         "id": "builder",
@@ -96,7 +98,8 @@
         },
         "rgb": "#8fd8e8",
         "activity": "layPipes",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": "roughWrench"
       },
       {
         "id": "miner",
@@ -108,7 +111,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "woodcutter",
@@ -120,7 +124,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "farmer",
@@ -132,7 +137,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "scavenger",
@@ -144,7 +150,8 @@
         "picture": null,
         "rgb": "#ffc46b",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "engineer",
@@ -156,7 +163,8 @@
         "picture": null,
         "rgb": "#8fd8e8",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       },
       {
         "id": "mason",
@@ -168,7 +176,8 @@
         "picture": null,
         "rgb": "#8fd8e8",
         "activity": "none",
-        "bestBonus": 0.25
+        "bestBonus": 0.25,
+        "basicTool": ""
       }
     ],
     "gathering": {

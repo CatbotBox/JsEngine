@@ -2,7 +2,9 @@ import type {Entity, EntityManager, World} from "@jsengine/engine/core";
 import {Interactor} from "@jsengine/engine/interaction";
 import type {ScreensConfig} from "../../generated/resources";
 import {JobsConfig} from "../../generated/resources";
-import {Gathered, Worker} from "../jobs/jobComponents";
+import {ItemId} from "../belongings/itemNames";
+import {belongingsOf} from "../belongings/ownBelongings";
+import {Worker} from "../jobs/jobComponents";
 import {jobOf} from "../jobs/jobList";
 import {LAYS_PIPES} from "./layPipesSystem";
 import {PipeHand, PipePart, PipePlace, PipeShape, PipeWork} from "./pipeComponents";
@@ -43,6 +45,6 @@ export function builderWordsOf(world: World, entities: EntityManager, own: Entit
     const worker = entities.getComponent<Worker>(own, Worker), hand = entities.getComponent<PipeHand>(own, PipeHand);
     if (worker === undefined || hand === undefined || jobOf(world.resources.get(JobsConfig), worker.job)?.activity !== LAYS_PIPES) return undefined;
     const spot = entities.getComponent<Interactor>(own, Interactor)?.spot, place = spot === undefined ? undefined : entities.getComponent<PipePlace>(spot, PipePlace), isAtGap = place?.part === PipePart.Gap;
-    const isEmpty = place !== undefined && isAtGap && laidPipeAt(place, hand).shape === PipeShape.None, pieces = entities.getComponent<Gathered>(own, Gathered)?.pipePieces ?? NO_PIECES;
+    const isEmpty = place !== undefined && isAtGap && laidPipeAt(place, hand).shape === PipeShape.None, pieces = belongingsOf(world, own)?.bag.countOf(ItemId.PipePiece) ?? NO_PIECES;
     return {shape: shapeWord(texts, hand.chosen), isAtGap, lacksPieces: isEmpty && pieces === NO_PIECES && piecesIn(works, place.work) === NO_PIECES};
 }

@@ -1,5 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
+import {Items} from "@jsengine/engine/items";
 import {seededRandomOf} from "@jsengine/engine/math";
 import type {Random} from "@jsengine/engine/math";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
@@ -11,16 +12,17 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {JobsConfig, MmoConfig} from "../../generated/resources";
 import {ArrivalArea} from "../land/groundComponents";
 import {LandTiles} from "../land/landTiles";
-import {Gathered, Worker} from "../jobs/jobComponents";
+import {PlayerRecord} from "../belongings/belongingsComponents";
+import {belongingsOf} from "../belongings/ownBelongings";
 import {isServing, playsAlone, MMO_CONFIG_FILE} from "../session";
 import {Digger} from "./diggerComponents";
 import {unusedName} from "./diggerNames";
 import type {DiggerName} from "./diggerNames";
 import {SavedLand} from "../saving/landSavingSystem";
 import {SAVED_DIGGERS} from "../saving/savedDiggers";
-import {takeUpWork, workToSave} from "../saving/savedWork";
 
 const DIGGER_PREFAB_FIELD = "MmoConfig.diggerPrefab";
+const VISITOR = "visitor-";
 const ANY_SEED = undefined;
 const MOST_SPOT_TRIES = 100;
 const ROSTER_ROWS = {read: {digger: Digger, owner: GhostOwner}};
@@ -74,7 +76,14 @@ export class DiggerRosterSystem extends System {
     }
 
     private leave(digger: Entity, connectionId: number): void {
-        const key = this._keys.get(connectionId);
+        const key = this._keys.get(connectionId), items = this.world.resources.tryGet(Items), belongings = belongingsOf(this.world, digger);
+        if (items !== undefined && belongings !== undefined) {
+            for (const container of [belongings.bag, belongings.worn]) {
+                if (!items.isOpen(container)) continue;
+                if (key === undefined) items.discard(container);
+                else items.close(container);
+            }
+        }
         if (key !== undefined) this.world.resources.get(SavedWorld).release(SAVED_DIGGERS, key);
         this._keys.delete(connectionId);
         this._buffer.destroyEntity(digger);
@@ -84,9 +93,7 @@ export class DiggerRosterSystem extends System {
         this.world.resources.get(SavedWorld).follow(SAVED_DIGGERS, key, () => {
             if (!this.entityManager.exists(digger)) return undefined;
             const place = this.entityManager.getComponent<LocalPosition>(digger, LocalPosition), look = this.entityManager.getComponent<Digger>(digger, Digger);
-            const worker = this.entityManager.getComponent<Worker>(digger, Worker), gathered = this.entityManager.getComponent<Gathered>(digger, Gathered);
-            if (place === undefined || look === undefined || worker === undefined || gathered === undefined) return undefined;
-            return {place, mapEdition: this.world.resources.get(SavedLand).tiles.edition, look, work: workToSave(this.world, worker, gathered)};
+            return place === undefined || look === undefined ? undefined : {place, mapEdition: this.world.resources.get(SavedLand).tiles.edition, look};
         });
     }
 
@@ -101,7 +108,7 @@ export class DiggerRosterSystem extends System {
         this._names.push(name);
         spawned.rootComponent(GhostOwner).connectionId = ownerId;
         Object.assign(spawned.rootComponent(Digger), {...name, suit: savedOrNone?.look.suit ?? random.indexBelow(config.suits.length)});
-        if (savedOrNone !== undefined) takeUpWork(this.world, savedOrNone.work, spawned.rootComponent(Worker), spawned.rootComponent(Gathered));
+        spawned.rootComponent(PlayerRecord).key = key ?? `${VISITOR}${ownerId}`;
         const position = spawned.rootComponent(LocalPosition);
         const {resources} = this.world, roundingStepUnits = positionQuantizeStepOf(resources.tryGet(NetworkSettings));
         if (savedOrNone?.mapEdition === resources.get(SavedLand).tiles.edition && resources.get(LandTiles).hasRoomAtRounded(savedOrNone.place.x, savedOrNone.place.y, config.walk.bodyRadiusUnits, roundingStepUnits)) Object.assign(position, savedOrNone.place);

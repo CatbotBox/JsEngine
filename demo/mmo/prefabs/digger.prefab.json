@@ -48,13 +48,40 @@
         "GlintChase": {},
         "EmptiedHeaps": {},
         "Strike": {},
-        "Gathered": {},
         "Interactor": {
           "inputAction": "use"
         },
         "WorkLook": {},
         "Saying": {},
-        "PipeHand": {}
+        "PipeHand": {},
+        "PlayerRecord": {},
+        "ItemContainer": {
+          "size": 12,
+          "mostWeight": 60
+        },
+        "WornItems": {
+          "named": [
+            {
+              "name": "hand",
+              "accepts": [
+                "hand"
+              ]
+            },
+            {
+              "name": "clothes",
+              "accepts": [
+                "clothes"
+              ]
+            },
+            {
+              "name": "shoes",
+              "accepts": [
+                "shoes"
+              ]
+            }
+          ]
+        },
+        "ShownWornItems": {}
       }
     },
     {

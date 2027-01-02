@@ -14,6 +14,11 @@ export function jobNumberOf({jobs}: JobsConfig, id: string): number {
     return index + FIRST_JOB;
 }
 
+export function jobWithTool({jobs}: JobsConfig, tags: readonly string[]): number {
+    const index = jobs.findIndex(({tool}) => tool !== "" && tags.includes(tool));
+    return index === NOT_FOUND ? NO_JOB : index + FIRST_JOB;
+}
+
 export function branchesOf({jobs}: JobsConfig, {id}: Job): readonly Job[] {
     return jobs.filter(job => job.comesFrom === id);
 }

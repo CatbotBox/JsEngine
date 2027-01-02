@@ -49,6 +49,10 @@
     {
       "type": "PipeLooks",
       "path": "assets/pipeLooks.asset.json"
+    },
+    {
+      "type": "ItemKinds",
+      "path": "assets/items.asset.json"
     }
   ],
   "targets": {

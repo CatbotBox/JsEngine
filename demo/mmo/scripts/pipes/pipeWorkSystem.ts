@@ -2,12 +2,14 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unc
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {ticksOf} from "@jsengine/engine/interaction";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {ItemContainer, Items} from "@jsengine/engine/items";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {SavedWorld} from "@jsengine/engine/savedWorlds";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PipesConfig} from "../../generated/resources";
 import type {PipeWorkPlan} from "../../generated/resources";
+import {ItemId} from "../belongings/itemNames";
 import {LandTiles} from "../land/landTiles";
 import {SavedLand} from "../saving/landSavingSystem";
 import {SAVED_PIPE_WORKS} from "../saving/savedPipeWorks";
@@ -47,6 +49,7 @@ export class PipeWorkSystem extends System {
         this.requireResourceForUpdate(PipesConfig);
         this.requireResourceForUpdate(SavedWorld);
         this.requireResourceForUpdate(SavedLand);
+        this.requireResourceForUpdate(Items);
     }
 
     public onUpdate(): void {
@@ -54,14 +57,19 @@ export class PipeWorkSystem extends System {
         if (!this._isBuilt) this.world.resources.get(PipesConfig).works.forEach((plan, number) => this.build(plan, number));
         this._isBuilt = true;
         const tick = this.world.time.tickCount;
-        this._works.stream(WORK_ROWS).consume(({work}) => work.stage === PipeWorkStage.Steaming && this.runSteam(work, tick) ? undefined : Unchanged);
+        const counted = this.countPieces();
+        this._works.stream(WORK_ROWS).consume(({work}) => {
+            const pieces = counted.get(work.work) ?? NO_PIECES, hasChanged = work.pieces !== pieces;
+            work.pieces = pieces;
+            return work.stage === PipeWorkStage.Steaming && this.runSteam(work, tick) || hasChanged ? undefined : Unchanged;
+        });
     }
 
     private build(plan: PipeWorkPlan, number: number): void {
         const {resources} = this.world, config = resources.get(PipesConfig), {id, x, y} = plan, buffer = commandBufferOf(this.world), spawner = resources.get(PrefabSpawner);
         const savedOrNone = resources.get(SavedWorld).get(SAVED_PIPE_WORKS, id), isAwake = savedOrNone?.stage === PipeWorkStage.Awake;
         const crate = spawner.spawn(buffer, requirePrefab(config.cratePrefab, "PipesConfig.cratePrefab", PIPES_CONFIG_FILE)), cratePosition = crate.rootComponent(LocalPosition);
-        Object.assign(crate.rootComponent(PipeWork), {work: number, stage: savedOrNone?.stage ?? PipeWorkStage.Broken, pieces: savedOrNone?.pieces ?? NO_PIECES});
+        Object.assign(crate.rootComponent(PipeWork), {work: number, stage: savedOrNone?.stage ?? PipeWorkStage.Broken, pieces: NO_PIECES});
         cratePosition.x = x + plan.crateXUnits;
         cratePosition.y = y + plan.crateYUnits;
         for (const {column, row, xUnits, yUnits, part, shape, turns} of plannedPipesOf(plan, config.letters, config.cellUnits)) {
@@ -76,12 +84,23 @@ export class PipeWorkSystem extends System {
         this.keep(id, number, crate.root);
     }
 
+    private countPieces(): ReadonlyMap<number, number> {
+        const items = this.world.resources.get(Items), pieces = new Map<number, number>();
+        this._works.stream({read: {work: PipeWork}}, WITH_ENTITIES).consume(({entity, work}) => {
+            const crate = this.entityManager.getComponent<ItemContainer>(entity, ItemContainer);
+            if (crate === undefined) return;
+            if (!items.isOpen(crate)) items.open(crate, `crate/${this.world.resources.get(PipesConfig).works[work.work].id}`);
+            pieces.set(work.work, crate.countOf(ItemId.PipePiece));
+        });
+        return pieces;
+    }
+
     private keep(id: string, number: number, crate: Entity): void {
         this.world.resources.get(SavedWorld).follow(SAVED_PIPE_WORKS, id, () => {
             const work = this.entityManager.exists(crate) ? this.entityManager.getComponent<PipeWork>(crate, PipeWork) : undefined;
             if (work === undefined) return undefined;
             const pipes = this.placesOf(number).filter(({part, shape}) => part === PipePart.Gap && shape !== PipeShape.None).map(({column, row, shape, turns}) => ({column, row, shape, turns}));
-            return {stage: work.stage, pieces: work.pieces, pipes};
+            return {stage: work.stage, pipes};
         });
     }
 
