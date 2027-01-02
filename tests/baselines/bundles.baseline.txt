@@ -63,14 +63,14 @@ demo/tanks web pixels page: 99 modules, 111150 bytes minified
 demo/tanks web pixels worker: 970 modules, 1160274 bytes minified
 demo/tanks web gpu page: 100 modules, 111679 bytes minified
 demo/tanks web gpu worker: 1027 modules, 1254273 bytes minified
-demo/underworks terminal cells main: 729 modules, 823468 bytes minified
-demo/underworks web all bootstrap: 9 modules, 2952 bytes minified
-demo/underworks web cells page: 99 modules, 117246 bytes minified
-demo/underworks web cells worker: 730 modules, 832013 bytes minified
-demo/underworks web pixels page: 99 modules, 111155 bytes minified
-demo/underworks web pixels worker: 754 modules, 854890 bytes minified
-demo/underworks web gpu page: 100 modules, 111689 bytes minified
-demo/underworks web gpu worker: 812 modules, 949011 bytes minified
+demo/mmo terminal cells main: 729 modules, 823363 bytes minified
+demo/mmo web all bootstrap: 9 modules, 2931 bytes minified
+demo/mmo web cells page: 99 modules, 117239 bytes minified
+demo/mmo web cells worker: 730 modules, 831908 bytes minified
+demo/mmo web pixels page: 99 modules, 111148 bytes minified
+demo/mmo web pixels worker: 754 modules, 854785 bytes minified
+demo/mmo web gpu page: 100 modules, 111675 bytes minified
+demo/mmo web gpu worker: 812 modules, 948906 bytes minified
 src/editor/app terminal cells main: 1863 modules, 2199650 bytes minified
 src/editor/app web all bootstrap: 9 modules, 2931 bytes minified
 src/editor/app web cells page: 82 modules, 81578 bytes minified
@@ -312,6 +312,99 @@ src/editor/app web gpu worker: 1981 modules, 2356396 bytes minified
   demo/marble/scripts/viewShake.ts: 41,44,46,48
   demo/marble/scripts/volumes.ts: 41,44,46,48
   demo/marble/scripts/worldTabs.ts: 41,44,46,48
+  demo/mmo/generated/game.ts: 65,68,70,72
+  demo/mmo/generated/inputActions.ts: 65,68,70,72
+  demo/mmo/generated/main.terminal.ts: 65
+  demo/mmo/generated/main.web-cells.ts: 67
+  demo/mmo/generated/main.web-cells.worker.ts: 68
+  demo/mmo/generated/main.web-gpu.ts: 71
+  demo/mmo/generated/main.web-gpu.worker.ts: 72
+  demo/mmo/generated/main.web-pixels.ts: 69
+  demo/mmo/generated/main.web-pixels.worker.ts: 70
+  demo/mmo/generated/main.web.ts: 66
+  demo/mmo/generated/resources.ts: 65,68,70,72
+  demo/mmo/generated/schemas.cells.ts: 65,68
+  demo/mmo/generated/schemas.gpu.ts: 72
+  demo/mmo/generated/schemas.pixels.ts: 70
+  demo/mmo/generated/schemas.ts: 65,68,70,72
+  demo/mmo/generated/systems.cells.ts: 65,68
+  demo/mmo/generated/systems.gpu.ts: 72
+  demo/mmo/generated/systems.pixels.ts: 70
+  demo/mmo/generated/systems.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/clearingSystem.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/diggerComponents.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/diggerNames.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/diggerPoseSystem.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/diggerRosterSystem.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/diggerWalkSystem.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/followCameraSystem.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/nameRoom.ts: 65,68,70,72
+  demo/mmo/scripts/diggers/nameTagSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/emptiedHeaps.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/gatherSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/gathering.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/glintChase.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/heapEdgeSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/heapPlaces.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/jobComponents.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/jobList.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/jobToolSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/flyingGainsSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/glintViewSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/heapLookSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/heldToolSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/jobTagSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/lookComponents.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/ownWorker.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/strikeEffects.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/look/strikeEffectsSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/takeToolSystem.ts: 65,68,70,72
+  demo/mmo/scripts/jobs/workPlaceSystem.ts: 65,68,70,72
+  demo/mmo/scripts/joining/joiningComponents.ts: 65,68,70,72
+  demo/mmo/scripts/joining/joiningSystem.ts: 65,68,70,72
+  demo/mmo/scripts/land/driftingAirSystem.ts: 65,68,70,72
+  demo/mmo/scripts/land/groundComponents.ts: 65,68,70,72
+  demo/mmo/scripts/land/landComponents.ts: 65,68,70,72
+  demo/mmo/scripts/land/landDepths.ts: 65,68,70,72
+  demo/mmo/scripts/land/landNoise.ts: 65,68,70,72
+  demo/mmo/scripts/land/landPainter.ts: 65,68,70,72
+  demo/mmo/scripts/land/landPixels.ts: 65,68,70,72
+  demo/mmo/scripts/land/landPlan.ts: 65,68,70,72
+  demo/mmo/scripts/land/landTiles.ts: 65,68,70,72
+  demo/mmo/scripts/land/landViewSystem.ts: 65,68,70,72
+  demo/mmo/scripts/land/landWindSystem.ts: 65,68,70,72
+  demo/mmo/scripts/land/overheadSystem.ts: 65,68,70,72
+  demo/mmo/scripts/land/refusedTileSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/builderWords.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/layPipesSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/look/crateCountSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/look/pipeLookComponents.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/look/pipeLookSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/look/pipePictures.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/look/pipeWorkLookSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/pipeComponents.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/pipePlaces.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/pipeShapes.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/pipeWorkPlan.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/pipeWorkSystem.ts: 65,68,70,72
+  demo/mmo/scripts/pipes/steamFlow.ts: 65,68,70,72
+  demo/mmo/scripts/quitSystem.ts: 65,68,70,72
+  demo/mmo/scripts/saving/landSavingSystem.ts: 65,68,70,72
+  demo/mmo/scripts/saving/savedDiggers.ts: 65,68,70,72
+  demo/mmo/scripts/saving/savedPipeWorks.ts: 65,68,70,72
+  demo/mmo/scripts/saving/savedWork.ts: 65,68,70,72
+  demo/mmo/scripts/screens/jobPageSystem.ts: 65,68,70,72
+  demo/mmo/scripts/screens/jobPageTexts.ts: 65,68,70,72
+  demo/mmo/scripts/screens/screenComponents.ts: 65,68,70,72
+  demo/mmo/scripts/screens/useWords.ts: 65,68,70,72
+  demo/mmo/scripts/screens/workHudSystem.ts: 65,68,70,72
+  demo/mmo/scripts/session.ts: 65,68,70,72
+  demo/mmo/scripts/talk/bubbleImage.ts: 65,68,70,72
+  demo/mmo/scripts/talk/hearPhraseSystem.ts: 65,68,70,72
+  demo/mmo/scripts/talk/phraseMessage.ts: 65,68,70,72
+  demo/mmo/scripts/talk/phrasePanelSystem.ts: 65,68,70,72
+  demo/mmo/scripts/talk/speechBubbleSystem.ts: 65,68,70,72
+  demo/mmo/scripts/talk/talkComponents.ts: 65,68,70,72
   demo/shopkeeper/generated/game.ts: 49,52,54,56
   demo/shopkeeper/generated/inputActions.ts: 49,52,54,56
   demo/shopkeeper/generated/main.terminal.ts: 49
@@ -821,99 +914,6 @@ src/editor/app web gpu worker: 1981 modules, 2356396 bytes minified
   demo/tanks/scripts/versus/versusRosterSystem.ts: 57,60,62,64
   demo/tanks/scripts/versus/versusState.ts: 57,60,62,64
   demo/tanks/scripts/viewFit.ts: 62,64
-  demo/underworks/generated/game.ts: 65,68,70,72
-  demo/underworks/generated/inputActions.ts: 65,68,70,72
-  demo/underworks/generated/main.terminal.ts: 65
-  demo/underworks/generated/main.web-cells.ts: 67
-  demo/underworks/generated/main.web-cells.worker.ts: 68
-  demo/underworks/generated/main.web-gpu.ts: 71
-  demo/underworks/generated/main.web-gpu.worker.ts: 72
-  demo/underworks/generated/main.web-pixels.ts: 69
-  demo/underworks/generated/main.web-pixels.worker.ts: 70
-  demo/underworks/generated/main.web.ts: 66
-  demo/underworks/generated/resources.ts: 65,68,70,72
-  demo/underworks/generated/schemas.cells.ts: 65,68
-  demo/underworks/generated/schemas.gpu.ts: 72
-  demo/underworks/generated/schemas.pixels.ts: 70
-  demo/underworks/generated/schemas.ts: 65,68,70,72
-  demo/underworks/generated/systems.cells.ts: 65,68
-  demo/underworks/generated/systems.gpu.ts: 72
-  demo/underworks/generated/systems.pixels.ts: 70
-  demo/underworks/generated/systems.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/clearingSystem.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/diggerComponents.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/diggerNames.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/diggerPoseSystem.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/diggerRosterSystem.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/diggerWalkSystem.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/followCameraSystem.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/nameRoom.ts: 65,68,70,72
-  demo/underworks/scripts/diggers/nameTagSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/emptiedHeaps.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/gatherSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/gathering.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/glintChase.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/heapEdgeSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/heapPlaces.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/jobComponents.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/jobList.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/jobToolSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/flyingGainsSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/glintViewSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/heapLookSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/heldToolSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/jobTagSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/lookComponents.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/ownWorker.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/strikeEffects.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/look/strikeEffectsSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/takeToolSystem.ts: 65,68,70,72
-  demo/underworks/scripts/jobs/workPlaceSystem.ts: 65,68,70,72
-  demo/underworks/scripts/joining/joiningComponents.ts: 65,68,70,72
-  demo/underworks/scripts/joining/joiningSystem.ts: 65,68,70,72
-  demo/underworks/scripts/land/driftingAirSystem.ts: 65,68,70,72
-  demo/underworks/scripts/land/groundComponents.ts: 65,68,70,72
-  demo/underworks/scripts/land/landComponents.ts: 65,68,70,72
-  demo/underworks/scripts/land/landDepths.ts: 65,68,70,72
-  demo/underworks/scripts/land/landNoise.ts: 65,68,70,72
-  demo/underworks/scripts/land/landPainter.ts: 65,68,70,72
-  demo/underworks/scripts/land/landPixels.ts: 65,68,70,72
-  demo/underworks/scripts/land/landPlan.ts: 65,68,70,72
-  demo/underworks/scripts/land/landTiles.ts: 65,68,70,72
-  demo/underworks/scripts/land/landViewSystem.ts: 65,68,70,72
-  demo/underworks/scripts/land/landWindSystem.ts: 65,68,70,72
-  demo/underworks/scripts/land/overheadSystem.ts: 65,68,70,72
-  demo/underworks/scripts/land/refusedTileSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/builderWords.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/layPipesSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/look/crateCountSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/look/pipeLookComponents.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/look/pipeLookSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/look/pipePictures.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/look/pipeWorkLookSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/pipeComponents.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/pipePlaces.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/pipeShapes.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/pipeWorkPlan.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/pipeWorkSystem.ts: 65,68,70,72
-  demo/underworks/scripts/pipes/steamFlow.ts: 65,68,70,72
-  demo/underworks/scripts/quitSystem.ts: 65,68,70,72
-  demo/underworks/scripts/saving/landSavingSystem.ts: 65,68,70,72
-  demo/underworks/scripts/saving/savedDiggers.ts: 65,68,70,72
-  demo/underworks/scripts/saving/savedPipeWorks.ts: 65,68,70,72
-  demo/underworks/scripts/saving/savedWork.ts: 65,68,70,72
-  demo/underworks/scripts/screens/jobPageSystem.ts: 65,68,70,72
-  demo/underworks/scripts/screens/jobPageTexts.ts: 65,68,70,72
-  demo/underworks/scripts/screens/screenComponents.ts: 65,68,70,72
-  demo/underworks/scripts/screens/useWords.ts: 65,68,70,72
-  demo/underworks/scripts/screens/workHudSystem.ts: 65,68,70,72
-  demo/underworks/scripts/session.ts: 65,68,70,72
-  demo/underworks/scripts/talk/bubbleImage.ts: 65,68,70,72
-  demo/underworks/scripts/talk/hearPhraseSystem.ts: 65,68,70,72
-  demo/underworks/scripts/talk/phraseMessage.ts: 65,68,70,72
-  demo/underworks/scripts/talk/phrasePanelSystem.ts: 65,68,70,72
-  demo/underworks/scripts/talk/speechBubbleSystem.ts: 65,68,70,72
-  demo/underworks/scripts/talk/talkComponents.ts: 65,68,70,72
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts: 25,28,30,32
   demo/widgets/generated/blueprints/galleryTweenButton.ts: 25,28,30,32
   demo/widgets/generated/game.ts: 25,28,30,32

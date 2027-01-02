@@ -34,7 +34,7 @@ const EXPECTED: Readonly<Record<string, InstalledFeatures>> = {
     "demo/shopkeeper": ONE_PLAYER,
     "demo/swarm": withDevicePixels(CO_OP),
     "demo/tanks": CO_OP,
-    "demo/underworks": {
+    "demo/mmo": {
         page: ["GAMEPAD_PAGE_FEATURE", "KEEP_SCREEN_ON_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "webAudioPageFeature"],
         worker: ["installDefaultUiFontText", "installNetworkClient", "installPageHostCommands", "installSaveData", "installWorldJoining"],
         terminal: ["installNetworkClient", "installSaveData", "installWorldJoining"],

@@ -4,7 +4,7 @@ import {cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rm
 import {connect} from "net";
 import {networkInterfaces} from "os";
 import {join, resolve} from "path";
-import {Digger} from "../../demo/underworks/scripts/diggers/diggerComponents";
+import {Digger} from "../../demo/mmo/scripts/diggers/diggerComponents";
 import {EntityQuery} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
 import {installWorldJoining, WorldJoining, WorldJoinState} from "../../src/engine/lastingWorlds";
@@ -20,10 +20,10 @@ import {buildWebSite} from "../../src/toolchain/build/webBuild";
 import {webDistOf} from "../../src/toolchain/repoPaths";
 import type {LastingWorldStatus} from "../../src/toolchain/online/worlds/lastingWorld";
 import {bunExecutable, HAS_PROCESS_GROUPS, isRunning, killProcessGroup, printedPort} from "../support/childServers";
-import {UNDERWORKS_PROJECT} from "../support/demoProjects";
+import {MMO_PROJECT} from "../support/demoProjects";
 import {expect, finishTest, log, skippedWithoutProjectBuilds} from "../support/integrationReport";
-import {MAP_FILE, PROCESS_FILE, SOFT_ROCK, watchedServerScript} from "../support/lastingWorlds/watchedUnderworksServer";
-import type {SeenMap} from "../support/lastingWorlds/watchedUnderworksServer";
+import {MAP_FILE, PROCESS_FILE, SOFT_ROCK, watchedServerScript} from "../support/lastingWorlds/watchedMmoServer";
+import type {SeenMap} from "../support/lastingWorlds/watchedMmoServer";
 import {ServedSite} from "../support/servedSite";
 import {inTemporaryFolder} from "../support/temporaryFolder";
 import {waitUntil} from "../support/waiting";
@@ -32,7 +32,7 @@ import {WebSocketPlayer} from "../support/webSocketPlayer";
 const ROOT = resolve(__dirname, "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
 const WORKING_PROGRAM = join(__dirname, "..", "support", "lastingWorlds", "worldBesideWork.ts");
-const GAME = "underworks";
+const GAME = "mmo";
 const GAME_SOURCES = join(ROOT, "demo", GAME);
 const WAIT_MS = 30_000;
 const SAVED_MS = 2500;
@@ -77,7 +77,7 @@ class PagePlayer {
 
     public static async open(site: ServedSite, browser = BROWSER): Promise<PagePlayer> {
         const page = new PagePlayer(), origin = `http://127.0.0.1:${site.port}`;
-        page.player = await WebSocketPlayer.start(UNDERWORKS_PROJECT, originSockets(origin), {
+        page.player = await WebSocketPlayer.start(MMO_PROJECT, originSockets(origin), {
             site: {folderUrl: `${origin}/${GAME}/`, request: (url, init) => fetch(url, init)},
             reloadForUpdate: version => void page.reloads.push(version),
             install: world => {
@@ -253,7 +253,7 @@ async function checkMapStaysOnServer(place: Deployed, site: ServedSite): Promise
     }
     expect(texts.length > 1000 && files.length > 10 && telling.length === 0, `none of the ${files.length} text files of the site has any of ${texts.length} bits of the map${telling.length === 0 ? "" : `: ${telling.join(", ")}`}`);
     const scripts = "web-prod-match-servers", only = `${GAME}-server-files`, scene = SCENE_FILE;
-    const paths = [`/${only}/${scene}`, `/${GAME}/${only}/${scene}`, `/${scripts}/${only}/${scene}`, `/../${scripts}/${only}/${scene}`, `/${GAME}/../../${scripts}/${only}/${scene}`, `/..%2f${scripts}%2f${only}%2f${scene}`, `/%2e%2e/${scripts}/${only}/${scene}`, `/${GAME}/..%5c..%5c${scripts}%5c${only}%5cscenes%5ccave.scene.json`, `/../${scripts}/${GAME}.js`, "/../../.jsengine/online/worlds/underworks/world.sqlite", "/../../.jsengine/online/site-control.json"];
+    const paths = [`/${only}/${scene}`, `/${GAME}/${only}/${scene}`, `/${scripts}/${only}/${scene}`, `/../${scripts}/${only}/${scene}`, `/${GAME}/../../${scripts}/${only}/${scene}`, `/..%2f${scripts}%2f${only}%2f${scene}`, `/%2e%2e/${scripts}/${only}/${scene}`, `/${GAME}/..%5c..%5c${scripts}%5c${only}%5cscenes%5ccave.scene.json`, `/../${scripts}/${GAME}.js`, "/../../.jsengine/online/worlds/mmo/world.sqlite", "/../../.jsengine/online/site-control.json"];
     const statuses = await Promise.all(paths.map(path => rawStatus(site.port, path)));
     expect(existsSync(serverScene(place)) && statuses.every(status => status >= 400 && status < 500), `and ${paths.length} ways to ask for the server's own files are refused (${[...new Set(statuses)].join(", ")})`);
     expect((await fetch(`http://127.0.0.1:${site.port}/${GAME}/${GAME}-server-files/`)).status === NOT_FOUND, "nor is there a folder of them");

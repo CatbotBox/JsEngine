@@ -1,7 +1,7 @@
 # A world that is always there
 
 A match ends when the last player leaves. A lasting world doesn't: there is one for each game, it goes on when nobody is in it, and
-everybody who opens the page walks into the same one. `demo/underworks` is such a game.
+everybody who opens the page walks into the same one. `demo/mmo` is such a game.
 
 ## Turn it on
 
@@ -24,13 +24,13 @@ What the world keeps is up to your game; [A world that stays](saved-worlds.md) s
 [Players who come back](players-who-return.md) how to know a player again. The site gives each world a folder,
 `.jsengine/online/worlds/<game>/`, or one in the folder of `--online-data`.
 
-To try it on your own computer, for example with the MMO demo, this is enough. Then open `http://localhost:8080/underworks/` in two windows:
+To try it on your own computer, for example with the MMO demo, this is enough. Then open `http://localhost:8080/mmo/` in two windows:
 
 ```sh
-bun run jsengine build --target web --prod --project demo/underworks && bun run jsengine serve --prod --no-build
+bun run jsengine build --target web --prod --project demo/mmo && bun run jsengine serve --prod --no-build
 ```
 
-Ctrl+C saves the world and ends the site. To begin with a new world, delete `.jsengine/online/worlds/underworks` afterwards.
+Ctrl+C saves the world and ends the site. To begin with a new world, delete `.jsengine/online/worlds/mmo` afterwards.
 
 ## Show what happens
 
@@ -70,7 +70,7 @@ bun run jsengine online
 ```
 
 ```
-underworks: running 3 h 12 min, 42 of 200 players, 60 ticks/s of 2.1 ms, longest 9.4 ms, saved 0.6 s ago, 97 MB
+mmo: running 3 h 12 min, 42 of 200 players, 60 ticks/s of 2.1 ms, longest 9.4 ms, saved 0.6 s ago, 97 MB
 ```
 
 The command fails when a world doesn't run, isn't being saved or is overloaded, so a script can watch it. `--json` has all numbers.
@@ -83,7 +83,7 @@ begins at 1 second again. A world that hangs for ten seconds or takes more than 
 ## Update the game
 
 ```sh
-bun run jsengine online restart underworks --in 30
+bun run jsengine online restart mmo --in 30
 ```
 
 This tells the players that the game restarts in 30 seconds, waits, saves the world and starts the files that are now on the disk.

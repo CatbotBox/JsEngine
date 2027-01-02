@@ -1,0 +1,71 @@
+{
+  "name": "MMO Game",
+  "startScene": "scenes/land.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    },
+    {
+      "type": "TouchControls",
+      "path": "assets/touchControls.asset.json"
+    },
+    {
+      "type": "MmoConfig",
+      "path": "assets/config.asset.json"
+    },
+    {
+      "type": "LandLook",
+      "path": "assets/landLook.asset.json"
+    },
+    {
+      "type": "NetworkSettings",
+      "path": "assets/network.asset.json"
+    },
+    {
+      "type": "PlayerSettings",
+      "path": "assets/players.asset.json"
+    },
+    {
+      "type": "JobsConfig",
+      "path": "assets/jobs.asset.json"
+    },
+    {
+      "type": "JobLook",
+      "path": "assets/jobLook.asset.json"
+    },
+    {
+      "type": "TalkConfig",
+      "path": "assets/talk.asset.json"
+    },
+    {
+      "type": "ScreensConfig",
+      "path": "assets/screens.asset.json"
+    },
+    {
+      "type": "PipesConfig",
+      "path": "assets/pipes.asset.json"
+    },
+    {
+      "type": "PipeLooks",
+      "path": "assets/pipeLooks.asset.json"
+    }
+  ],
+  "targets": {
+    "web": {
+      "backend": "gpu",
+      "pixelScale": 1
+    },
+    "window": {
+      "backend": "gpu",
+      "pixelScale": 1
+    },
+    "terminal": {},
+    "server": {
+      "port": 7795,
+      "lastingWorld": {
+        "maxPlayers": 200
+      }
+    }
+  }
+}
