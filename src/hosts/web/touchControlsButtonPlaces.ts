@@ -17,6 +17,11 @@ export function isMainButton(button: GamepadButton, layout: TouchControlsLayout)
     return button === MAIN_BUTTON && (!layout.rightStick || hasTrackLevers(layout));
 }
 
+export function differsOnlyInButtonLabels(before: TouchControlsLayout, after: TouchControlsLayout): boolean {
+    const withoutLabels = (layout: TouchControlsLayout): string => JSON.stringify({...layout, buttons: layout.buttons.map(({button}) => button)});
+    return withoutLabels(before) === withoutLabels(after);
+}
+
 export function groupedButtonsOf({buttons}: TouchControlsLayout): readonly TouchControlsLayoutButton[] {
     return buttons.filter(button => !isPauseButton(button));
 }

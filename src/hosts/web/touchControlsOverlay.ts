@@ -21,7 +21,7 @@ import type {
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {groupedButtonsOf, hasTrackLevers, isMainButton, isPauseButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
+import {differsOnlyInButtonLabels, groupedButtonsOf, hasTrackLevers, isMainButton, isPauseButton, pauseButtonsOf} from "./touchControlsButtonPlaces";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesBand, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
@@ -248,10 +248,22 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     public applyLayout(layout: TouchControlsLayout): void {
+        if (this.root !== undefined && this.layout !== undefined && differsOnlyInButtonLabels(this.layout, layout)) {
+            this.layout = layout;
+            this.relabelButtons(layout);
+            return;
+        }
         this.layout = layout;
         if (this.autoTouch === AutoTouchState.NotTouched && this.page.primaryPointerIsCoarse()) this.autoTouch = AutoTouchState.Touched;
         if (this.root !== undefined) this.removeControls();
         this.refresh();
+    }
+
+    private relabelButtons({buttons}: TouchControlsLayout): void {
+        for (const control of this.buttons) {
+            const label = buttons.find(({button}) => button === control.button)!.label;
+            if (control.element.textContent !== label) control.element.textContent = label;
+        }
     }
 
     public removeLayout(): void {
