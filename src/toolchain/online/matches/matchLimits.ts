@@ -1,5 +1,5 @@
-import {LimitedRequests} from "../requestLimits";
-import type {Allowance} from "../requestLimits";
+import {LimitedRequests} from "../../../engine/online/limitedRequests";
+import type {Allowance} from "../../../engine/online/limitedRequests";
 
 const MINUTE_MS = 60_000;
 

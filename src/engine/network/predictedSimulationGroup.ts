@@ -32,6 +32,7 @@ export class PredictedSimulationGroup extends SystemGroup {
 
     public override onUpdate(): void {
         const client = this.world.resources.tryGet(NetworkClient);
+        if (client?.state === NetworkClientState.Reconnecting) return;
         if (client === undefined || client.state !== NetworkClientState.Connected) {
             this.simulateTick(this.world.time.tickCount, NOT_RESIMULATING);
             return;

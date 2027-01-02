@@ -57,6 +57,7 @@ export {
     DEFAULT_SNAPSHOT_BANDWIDTH_SETTINGS,
     DEFAULT_SNAPSHOTS_PER_SECOND,
     clientReceiveLimitsOf,
+    DEFAULT_CONNECTION_LIMITS,
     NetworkSettings,
     networkLinkSettingsOf,
     NO_SNAPSHOT_BUDGET_BYTES,
@@ -66,6 +67,11 @@ export {
 export type {PredictionCorrectionSettings, SnapshotBandwidthSettings} from "./networkSettings";
 export {ByteRateWindow, NETWORK_STATS_WINDOW_MS} from "./byteRateWindow";
 export {formatNetworkStats, NetworkStats} from "./networkStats";
+export type {ClientCredential, ClientIdentity, PlayerProof} from "./clientIdentity";
+export type {AdmittedPlayer, MoveCode, PlayerChallenge, ServerIdentity} from "./serverIdentity";
+export {gameMessage} from "./gameMessageKinds";
+export type {GameMessageKind, GameMessageReceiver, GameMessageRules, GameMessageShape} from "./gameMessageKinds";
+export {NO_PLAYER_ID} from "./joinedConnection";
 export {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 export {
     DEFAULT_GHOST_IMPORTANCE,
@@ -178,7 +184,7 @@ export {interpolateReplicatedComponentSlots, readReplicatedComponentSlots, write
 export {replicatedComponentDiffers, replicatedSlotDiffers, replicatedValuesDiffer} from "./replicatedValueDiff";
 export {changeMaskBytes, NO_PREDICTED_SPAWN_ORDINAL, NO_PREDICTED_SPAWN_TICK, NO_STRAY_MASK_BIT, SnapshotReader, SnapshotWriter} from "./snapshotCodec";
 export {NetworkServer, replicationHashText} from "./networkServer";
-export type {NetworkServerConnection, ServerGameMessageHandlers} from "./networkServer";
+export type {NetworkServerConnection, ServerConnectionLimits, ServerGameMessageHandlers} from "./networkServer";
 export {NetworkClient, NetworkClientState} from "./networkClient";
 export type {ClientGameMessageHandlers} from "./networkClient";
 export {NETWORK_SYSTEMS, NetworkClientSystem, NetworkServerSystem, replicationRegistryOf} from "./networkSystems";

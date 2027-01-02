@@ -81,7 +81,7 @@ export class InputCommandSendSystem extends System {
         const resources = this.world.resources;
         const client = resources.get(NetworkClient);
         const commands = resources.getOrCreate(ClientInputCommands);
-        if (commands.connectionId !== client.connectionId) commands.reset(client.connectionId);
+        if (commands.session !== client.session) commands.reset(client.connectionId, client.session);
         const reports = client.receivedSnapshotMessages;
         for (let i = 0; i < reports.length; i++) commands.receiveReport(reports[i].reportedInputTick, reports[i].inputMarginTicks, reports[i].lateInputCount);
         const ghosts = resources.tryGet(ClientGhosts);

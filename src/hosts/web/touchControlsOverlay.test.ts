@@ -209,6 +209,18 @@ describe("TouchControlsOverlay placement", () => {
         expect([rootBox(page), page.reservations, page.overlay!.properties.has(TOUCH_CONTROLS_SIZE_PROPERTIES.column)]).toEqual([["0px", "0px", "800px", "400px"], [], false]);
     });
 
+    test("over the picture the sticks reach wide, but not while the interface has something to tap, nor beside the picture", () => {
+        const {page, overlay} = installed({}), reachesWide = (): boolean => page.overlay!.classes.has(CLASSES.wideReach);
+        expect(reachesWide()).toBe(true);
+        overlay.play({kind: "shareWithUi"});
+        expect(reachesWide()).toBe(false);
+        overlay.applyLayout(touchLayout({opacity: HALF}));
+        expect(reachesWide()).toBe(false);
+        overlay.play({kind: "stopSharingWithUi"});
+        expect(reachesWide()).toBe(true);
+        expect(installedOnLandscape().page.overlay!.classes.has(CLASSES.wideReach)).toBe(false);
+    });
+
     test("Beside on a landscape container holds the controls in a column each side: the container shrinks, the overlay covers the whole area, and the sizes are px of the viewport", () => {
         const {page} = installedOnLandscape();
         expect(page.reservations).toEqual([COLUMNS]);

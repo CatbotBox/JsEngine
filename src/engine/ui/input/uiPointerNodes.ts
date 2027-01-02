@@ -42,6 +42,7 @@ const CAPACITY_GROWTH_FACTOR = 2;
 const DEVICE_POSITION_EPSILON = 1e-6;
 const NO_SCALE = 0;
 const NO_REACH = 0;
+const NO_EXTENT = 0;
 const TAKES_TOUCH = POINTER_NODE_DECLARES_CLICK | POINTER_NODE_ACCEPTS_PRESS;
 
 export interface PointerNodeComponents {
@@ -123,6 +124,15 @@ export class UiPointerNodes {
         this._flags[node] = flags;
         this._scrollbars.set(node, scroll);
         if (hitTest !== undefined && (hitTest.touchReachX > NO_REACH || hitTest.touchReachY > NO_REACH)) this._touchReaches.set(node, hitTest);
+    }
+
+    public takesTouchAnywhere(): boolean {
+        for (let node = 0; node < this._count; node++) {
+            const flags = this._flags[node], base = node * UI_RECT_FLOATS;
+            if ((flags & POINTER_NODE_HITTABLE) === NO_POINTER_FLAGS || (flags & TAKES_TOUCH) === NO_POINTER_FLAGS || (flags & POINTER_NODE_DISABLED) !== NO_POINTER_FLAGS) continue;
+            if (this._rects[base + UI_RECT_WIDTH] > NO_EXTENT && this._rects[base + UI_RECT_HEIGHT] > NO_EXTENT) return true;
+        }
+        return false;
     }
 
     public ignoreHitsWithinIgnoringNodes(tree: UiTreeIndex): void {

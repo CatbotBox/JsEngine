@@ -31,6 +31,7 @@ import {POINTER_NODE_ACCEPTS_PRESS, POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DEC
 import {DOUBLE_CLICK_MAX_INTERVAL_MS, UiPointerSystem} from "./uiPointerSystem";
 import {UiBlocksGameInput} from "./uiBlocksGameInput";
 import {UiRect} from "../node/uiRect";
+import {UiTouchTargets} from "./uiTouchTargets";
 import {UiScroll} from "../node/uiScroll";
 import {UI_FOCUS_STATE_BITS, UI_POINTER_STATE_BITS, UI_STATE_DISABLED, UI_STATE_FOCUSED, UI_STATE_FOCUS_VISIBLE, UI_STATE_HOVERED, UI_STATE_PRESSED, UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
@@ -120,6 +121,28 @@ describe("UiPointerSystem", () => {
         expect(POINTER_SCROLLBAR_ACCEPTS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG | POINTER_NODE_DECLARES_WHEEL);
         expect(UI_POINTER_STATE_BITS).toBe(UI_STATE_HOVERED | UI_STATE_PRESSED | UI_STATE_DISABLED);
         expect(POINTER_NODE_ACCEPTS_PRESS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG);
+    });
+
+    test("says whether anything to tap is shown: a hidden, switched off or untappable part doesn't count", () => {
+        const anyShown = (): boolean => world.resources.get(UiTouchTargets).anyShown;
+        world.step();
+        rootWith("labels", [named("label", [labelled("HELLO")])]);
+        world.step();
+        expect(anyShown()).toBe(false);
+        const ok = button("ok", [2, 2, 10, 3]), menu = rootWith("menu", [ok]);
+        world.step();
+        expect(anyShown()).toBe(true);
+        entityManager.setEnabledState(menu, false);
+        frame();
+        frame();
+        expect(anyShown()).toBe(false);
+        entityManager.setEnabledState(menu, true);
+        frame();
+        frame();
+        expect(anyShown()).toBe(true);
+        entityManager.setComponent(ok, interactable({click: true, disabled: true}));
+        frame();
+        expect(anyShown()).toBe(false);
     });
 
     test("the deepest drawn node under the pointer is the origin, and a click bubbles to the nearest clickable ancestor", () => {

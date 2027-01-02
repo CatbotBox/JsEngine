@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
+import {UiTouchTargets} from "../ui/input/uiTouchTargets";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadSettings} from "./gamepadSettings";
@@ -85,6 +86,7 @@ export class TouchControlsSystem extends System {
     private layoutSent = false;
     private sentRecalibrations = 0;
     private sentConcealed = false;
+    private sentSharing = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [InputSystem];
@@ -106,10 +108,13 @@ export class TouchControlsSystem extends System {
         if (!this.layoutSent) {
             this.sentRecalibrations = controls.tiltRecalibrations;
             this.sentConcealed = false;
+            this.sentSharing = false;
         }
         if (!this.layoutSent || !this.sent.matches(controls)) this.sendLayout(commands, controls);
         if (controls.tiltRecalibrations !== this.sentRecalibrations) this.sendRecalibrateTilt(commands, controls);
         if (controls.concealed !== this.sentConcealed) this.sendConcealment(commands, controls);
+        const isSharing = resources.tryGet(UiTouchTargets)?.anyShown === true;
+        if (isSharing !== this.sentSharing) this.sendSharing(commands, isSharing);
         if (this.watchedSwitchFromTouch() && controls.visibility === TouchControlsVisibility.Auto) this.sendSwitchedFromTouch(commands);
     }
 
@@ -134,6 +139,11 @@ export class TouchControlsSystem extends System {
     private sendConcealment(commands: HostCommands, controls: TouchControls): void {
         this.sentConcealed = controls.concealed;
         commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), controls.concealed ? TOUCH_CONTROLS_OPCODES.conceal : TOUCH_CONTROLS_OPCODES.reveal);
+    }
+
+    private sendSharing(commands: HostCommands, isSharing: boolean): void {
+        this.sentSharing = isSharing;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), isSharing ? TOUCH_CONTROLS_OPCODES.shareWithUi : TOUCH_CONTROLS_OPCODES.stopSharingWithUi);
     }
 
     private sendRemove(commands: HostCommands): void {

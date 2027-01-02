@@ -11,8 +11,8 @@ import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkConnection, NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {DEFAULT_NETWORK_LINK_SETTINGS, NetworkLink, NetworkLinkState} from "./networkLink";
 import {NetworkMessageCodec} from "./networkMessageCodec";
-import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind} from "./networkMessages";
-import type {NetworkMessage, NetworkRejectReason, SnapshotMessage} from "./networkMessages";
+import {MalformedNetworkMessageError, NETWORK_PROTOCOL_VERSION, NetworkMessageKind} from "./networkMessages";
+import type {KindMessage, NetworkMessage, NetworkRejectReason, PlayerChallengeMessage, SnapshotMessage} from "./networkMessages";
 import {decodedOrClosed} from "./networkMessageReceiving";
 import {positionQuantizeStepOf} from "./networkSettings";
 import type {NetworkSettings} from "./networkSettings";
@@ -20,6 +20,9 @@ import type {NetworkStats} from "./networkStats";
 import type {NetworkClientTransport} from "./networkTransport";
 import {ReplicationLayoutCache} from "./replicationLayout";
 import type {ReplicationLayout} from "./replicationLayout";
+import type {ClientCredential, ClientIdentity} from "./clientIdentity";
+import {encodedGameMessage, GameMessageAllowances, GameMessageReceivers} from "./gameMessageKinds";
+import type {GameMessageKind} from "./gameMessageKinds";
 import {errorText} from "../debugging/errorText";
 
 export const NetworkClientState = {
@@ -27,9 +30,22 @@ export const NetworkClientState = {
     Connecting: "connecting",
     Handshaking: "handshaking",
     Connected: "connected",
+    Reconnecting: "reconnecting",
 } as const;
 
 export type NetworkClientState = typeof NetworkClientState[keyof typeof NetworkClientState];
+
+function mayRejoinAfter(reason: NetworkCloseReason): boolean {
+    switch (reason) {
+        case NetworkCloseReason.ClosedByPeer:
+        case NetworkCloseReason.TransportError:
+        case NetworkCloseReason.TimedOut:
+        case NetworkCloseReason.Refused:
+            return true;
+        default:
+            return false;
+    }
+}
 
 export interface ClientGameMessageHandlers {
     joined(link: NetworkLink): void;
@@ -46,9 +62,14 @@ const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
 const CONNECTED_COUNT = 1;
 const DISCONNECTED_COUNT = 0;
+const NO_TRIES = 0;
+const REJOIN_WAITS_MS: readonly number[] = [0, 500, 1000, 2000, 4000, 8000];
+const SHORTEST_WAIT_SHARE = 0.5;
+const NO_SENDER = undefined;
 
 export class NetworkClient extends Resource {
     public gameMessages: ClientGameMessageHandlers | undefined;
+    public identity: ClientIdentity | undefined;
     private _state: NetworkClientState = NetworkClientState.Disconnected;
     private _connectionId = NO_NETWORK_CONNECTION_ID;
     private _closeReason: NetworkCloseReason | undefined;
@@ -56,6 +77,16 @@ export class NetworkClient extends Resource {
     private _closeDetail = NO_DETAIL;
     private requestedUrl: string | undefined;
     private _latestUrl: string | undefined;
+    private _session = NO_TRIES;
+    private credentialOrNone: ClientCredential | undefined;
+    private saidHello = false;
+    private answeredChallenge = false;
+    private rejoinTries = NO_TRIES;
+    private nextTryMs = NO_TRIES;
+    private reconnectAfterDisconnect = false;
+    private messageAllowances: GameMessageAllowances;
+    private readonly receivers = new GameMessageReceivers<undefined>();
+    private readonly unknownMessageNumbers = new Set<number>();
     private disconnectRequested = false;
     private link: NetworkLink | undefined;
     private entity: Entity = NULL_ENTITY;
@@ -72,6 +103,7 @@ export class NetworkClient extends Resource {
 
     public constructor(private readonly transport: NetworkClientTransport, private readonly nowMs: () => number) {
         super();
+        this.messageAllowances = new GameMessageAllowances(nowMs);
     }
 
     public get state(): NetworkClientState {
@@ -96,6 +128,10 @@ export class NetworkClient extends Resource {
 
     public get latestUrlOrNone(): string | undefined {
         return this._latestUrl;
+    }
+
+    public get session(): number {
+        return this._session;
     }
 
     public get replicationLayout(): ReplicationLayout {
@@ -144,6 +180,35 @@ export class NetworkClient extends Resource {
         this._closeDetail = NO_DETAIL;
         this.requestedUrl = this._latestUrl = url;
         this.disconnectRequested = false;
+        this.rejoinTries = NO_TRIES;
+    }
+
+    public reconnect(): void {
+        const url = this._latestUrl;
+        if (url === undefined) throw new Error("NetworkClient.reconnect: this client has not connected to a server yet");
+        if (this._state === NetworkClientState.Disconnected) {
+            this.connect(url);
+            return;
+        }
+        this.disconnectRequested = true;
+        this.reconnectAfterDisconnect = true;
+    }
+
+    public receive<T>(kind: GameMessageKind<T>, receive: (value: T) => void): void {
+        this.receivers.add(kind, receive);
+    }
+
+    public send<T>(kind: GameMessageKind<T>, value: T): boolean {
+        const payload = encodedGameMessage(kind, value), link = this.openLink();
+        if (link === undefined || !this.messageAllowances.takes(kind)) return false;
+        link.send(this.codec.encode({kind: NetworkMessageKind.KindMessage, number: kind.number, payload}));
+        return true;
+    }
+
+    public requestMoveCode(): boolean {
+        const link = this.openLink();
+        link?.send(this.codec.encode({kind: NetworkMessageKind.MoveCodeRequest}));
+        return link !== undefined;
     }
 
     public disconnect(): void {
@@ -156,8 +221,8 @@ export class NetworkClient extends Resource {
     }
 
     public sendInputCommands(body: Uint8Array): boolean {
-        const link = this.link;
-        if (this._state !== NetworkClientState.Connected || link === undefined || link.state !== NetworkLinkState.Open) return false;
+        const link = this.openLink();
+        if (link === undefined) return false;
         link.send(this.codec.encode({kind: NetworkMessageKind.InputCommands, payload: body}));
         return true;
     }
@@ -177,28 +242,61 @@ export class NetworkClient extends Resource {
         if (this.disconnectRequested) {
             this.disconnectRequested = false;
             this.closeLocally(commands);
+            if (this.reconnectAfterDisconnect) this.connect(this._latestUrl!);
+            this.reconnectAfterDisconnect = false;
             return;
         }
-        const url = this.requestedUrl;
+        const url = this.urlDue();
         if (url !== undefined) {
             this.requestedUrl = undefined;
+            this.saidHello = false;
+            this.answeredChallenge = false;
             this.link = new NetworkLink(this.nowMs, settings?.linkSettings() ?? DEFAULT_NETWORK_LINK_SETTINGS);
             this.link.connect(this.transport, url);
         }
         const link = this.link;
         if (link === undefined) return;
         link.update();
-        if (this._state === NetworkClientState.Connecting && link.state === NetworkLinkState.Open) {
+        if (!this.saidHello && link.state === NetworkLinkState.Open) {
             link.send(this.codec.encode({
                 kind: NetworkMessageKind.Hello,
                 protocolVersion: NETWORK_PROTOCOL_VERSION,
                 replicationHash: this.layout.hash,
                 inputCommandHash: this.inputLayout.hash,
+                playerTagOrNone: this.credentialOrNone?.tag,
             }));
-            this._state = NetworkClientState.Handshaking;
+            this.saidHello = true;
+            if (this._state === NetworkClientState.Connecting) this._state = NetworkClientState.Handshaking;
         }
-        this.receive(link, commands, scenes);
-        if (this.link === link && link.state === NetworkLinkState.Closed) this.finish(commands, link.closeReason!, link.closeDetail);
+        this.receiveAll(link, commands, scenes);
+        if (this.link === link && link.state === NetworkLinkState.Closed) this.lose(commands, link.closeReason!, link.closeDetail);
+    }
+
+    private openLink(): NetworkLink | undefined {
+        return this._state === NetworkClientState.Connected && this.link?.state === NetworkLinkState.Open ? this.link : undefined;
+    }
+
+    private urlDue(): string | undefined {
+        const url = this._state === NetworkClientState.Reconnecting && this.link === undefined && this.nowMs() >= this.nextTryMs ? this._latestUrl : this.requestedUrl;
+        if (url === undefined || this.identity === undefined) return url;
+        this.credentialOrNone = this.identity.credentialFor(url);
+        return this.credentialOrNone === undefined ? undefined : url;
+    }
+
+    private lose(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {
+        const hadJoined = this._state === NetworkClientState.Connected || this._state === NetworkClientState.Reconnecting;
+        if (!hadJoined || this.credentialOrNone === undefined || !mayRejoinAfter(reason) || this.rejoinTries >= this.identity!.mostRejoinTries) {
+            this.finish(commands, reason, detail);
+            return;
+        }
+        const wait = REJOIN_WAITS_MS[Math.min(this.rejoinTries, REJOIN_WAITS_MS.length - 1)];
+        this.nextTryMs = this.nowMs() + wait * (SHORTEST_WAIT_SHARE + Math.random() * (1 - SHORTEST_WAIT_SHARE));
+        this.rejoinTries++;
+        if (this._state === NetworkClientState.Connected) this.gameMessages?.disconnected();
+        this.endLink(commands);
+        this._state = NetworkClientState.Reconnecting;
+        this._closeReason = reason;
+        this._closeDetail = detail;
     }
 
     private closeLocally(commands: EntityCommandBuffer): void {
@@ -208,11 +306,12 @@ export class NetworkClient extends Resource {
             this.finish(commands, NetworkCloseReason.ClosedLocally, DISCONNECTED_BEFORE_CONNECTING_DETAIL);
             return;
         }
+        if (this.credentialOrNone !== undefined && link.state === NetworkLinkState.Open && this._state === NetworkClientState.Connected) link.send(this.codec.encode({kind: NetworkMessageKind.Leave}));
         link.close();
         this.finish(commands, link.closeReason!, link.closeDetail);
     }
 
-    private receive(link: NetworkLink, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): void {
+    private receiveAll(link: NetworkLink, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): void {
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
             const message = decodedOrClosed(this.codec, link, payload, this.gameMessages);
             if (message === undefined || !this.handle(link, message, commands, scenes)) return;
@@ -222,8 +321,14 @@ export class NetworkClient extends Resource {
     private handle(link: NetworkLink, message: NetworkMessage, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): boolean {
         switch (message.kind) {
             case NetworkMessageKind.Welcome:
-                if (this._state !== NetworkClientState.Handshaking) return this.closeMalformed(link, `received Welcome while ${this._state}`);
+                if (!this.saidHello || this._state === NetworkClientState.Connected) return this.closeMalformed(link, `received Welcome while ${this._state}`);
                 this._state = NetworkClientState.Connected;
+                this._session++;
+                this.rejoinTries = NO_TRIES;
+                this._closeReason = undefined;
+                this._closeDetail = NO_DETAIL;
+                this.messageAllowances = new GameMessageAllowances(this.nowMs);
+                this.identity?.joined();
                 this._connectionId = message.connectionId;
                 this.entity = commands.createEntity(CLIENT_CONNECTION_ENTITY_NAME, [new NetworkConnection(message.connectionId)]);
                 this.loadScene(scenes, message.scenePath);
@@ -237,6 +342,7 @@ export class NetworkClient extends Resource {
                 link.close();
                 this.finish(commands, link.closeReason!, message.detail);
                 this._rejectReason = message.reason;
+                this.identity?.refused(message.reason);
                 return false;
             case NetworkMessageKind.Snapshot:
                 if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received Snapshot while ${this._state}`);
@@ -254,6 +360,40 @@ export class NetworkClient extends Resource {
                 return this.closeMalformed(link, "received Hello, which only clients send");
             case NetworkMessageKind.InputCommands:
                 return this.closeMalformed(link, "received InputCommands, which only clients send");
+            case NetworkMessageKind.PlayerChallenge:
+                return this.answerChallenge(link, message);
+            case NetworkMessageKind.MoveCode:
+                this.identity?.moveCodeReceived(message.code, message.validMs);
+                return true;
+            case NetworkMessageKind.KindMessage:
+                return this.receivedKind(link, message);
+            case NetworkMessageKind.PlayerProof:
+            case NetworkMessageKind.Leave:
+            case NetworkMessageKind.MoveCodeRequest:
+                return this.closeMalformed(link, `received a message of kind ${message.kind}, which only clients send`);
+        }
+    }
+
+    private answerChallenge(link: NetworkLink, {nonce, isKnown}: PlayerChallengeMessage): boolean {
+        const credential = this.credentialOrNone;
+        if (!this.saidHello || this.answeredChallenge || credential === undefined || this._state === NetworkClientState.Connected) return this.closeMalformed(link, `received PlayerChallenge while ${this._state}`);
+        this.answeredChallenge = true;
+        link.send(this.codec.encode({kind: NetworkMessageKind.PlayerProof, ...credential.proofFor(nonce, isKnown)}));
+        return true;
+    }
+
+    private receivedKind(link: NetworkLink, {number, payload}: KindMessage): boolean {
+        if (this.receivers.kindOf(number) === undefined) {
+            if (!this.unknownMessageNumbers.has(number)) console.warn(`NetworkClient: the server sent a game message with the number ${number}, which this game does not receive`);
+            this.unknownMessageNumbers.add(number);
+            return true;
+        }
+        try {
+            this.receivers.deliver(number, payload, NO_SENDER);
+            return true;
+        } catch (error) {
+            if (!(error instanceof MalformedNetworkMessageError)) throw error;
+            return this.closeMalformed(link, error.message);
         }
     }
 
@@ -273,6 +413,18 @@ export class NetworkClient extends Resource {
     }
 
     private finish(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {
+        const wasTold = this._state === NetworkClientState.Reconnecting;
+        this.endLink(commands);
+        this._state = NetworkClientState.Disconnected;
+        this._session++;
+        this.credentialOrNone = undefined;
+        this._connectionId = NO_NETWORK_CONNECTION_ID;
+        this._closeReason = reason;
+        this._closeDetail = detail;
+        if (!wasTold) this.gameMessages?.disconnected();
+    }
+
+    private endLink(commands: EntityCommandBuffer): void {
         if (this.entity !== NULL_ENTITY) commands.destroyEntity(this.entity);
         this.entity = NULL_ENTITY;
         const link = this.link;
@@ -284,10 +436,5 @@ export class NetworkClient extends Resource {
         this.snapshots.length = 0;
         this.snapshotMessages.length = 0;
         this.tilePieces.length = 0;
-        this._state = NetworkClientState.Disconnected;
-        this._connectionId = NO_NETWORK_CONNECTION_ID;
-        this._closeReason = reason;
-        this._closeDetail = detail;
-        this.gameMessages?.disconnected();
     }
 }

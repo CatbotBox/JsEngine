@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import {MOST_REMEMBERED_CLIENTS, NEW_NAME_ALLOWANCE, POST_ALLOWANCE, READ_ALLOWANCE, RequestLimits} from "./requestLimits";
+import {MOST_REMEMBERED_CLIENTS} from "../../engine/online/limitedRequests";
+import {NEW_NAME_ALLOWANCE, POST_ALLOWANCE, READ_ALLOWANCE, RequestLimits} from "./requestLimits";
 
 const MINUTE_SECONDS = 60;
 const HOUR_SECONDS = 3600;

@@ -18,6 +18,7 @@ import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiPointerDowns} from "./uiPointerDowns";
+import {UiTouchTargets} from "./uiTouchTargets";
 import {
     NO_HIT,
     NO_POINTER_FLAGS,
@@ -283,6 +284,7 @@ export class UiPointerSystem extends System {
             });
             nodes.ignoreHitsWithinIgnoringNodes(tree);
         }
+        this.world.resources.getOrCreate(UiTouchTargets).anyShown = nodes.takesTouchAnywhere();
         this._gatheredVersion = tree?.version ?? NO_TREE_VERSION;
         this._gatheredCount = this._nodes.entityCountIncludingDisabled();
         this._gatheredStamp = this.world.changeStamps.advance();

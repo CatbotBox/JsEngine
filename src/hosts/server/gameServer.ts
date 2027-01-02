@@ -21,8 +21,15 @@ export interface WebSocketListenOptions extends WebSocketServerLimits {
 const PORT_FLAG = "--port";
 const PORT_ASSIGNMENT_PREFIX = "--port=";
 const MAX_PORT = 65535;
+const ALLOWED_ORIGINS_VARIABLE = "JSENGINE_ALLOWED_ORIGINS";
+const ORIGIN_SEPARATOR = ",";
 const FIRST_USER_ARGUMENT_INDEX = 2;
 const NEXT_ARGUMENT_OFFSET = 1;
+
+export function allowedOriginsIn(textOrNone: string | undefined): readonly string[] | undefined {
+    const origins = (textOrNone ?? "").split(ORIGIN_SEPARATOR).map(origin => origin.trim().toLowerCase()).filter(origin => origin.length > 0);
+    return origins.length === 0 ? undefined : origins;
+}
 
 function parsePort(text: string | undefined): number {
     const port = text === undefined || text.trim() === "" ? Number.NaN : Number(text);
@@ -51,7 +58,7 @@ export async function webSocketServerTransport(port: number, options: WebSocketL
 }
 
 export function startGameServer(world: World, port: number, start: ServedWorldStart, hostnameOrNoneForAll?: string): Promise<RunningLocalGameServer> {
-    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll}));
+    return startServedWorld(world, port, start, ({maxMessageBytes}) => webSocketServerTransport(port, {maxMessageBytes, hostname: hostnameOrNoneForAll, allowedOriginsOrNoneForAll: allowedOriginsIn(process.env[ALLOWED_ORIGINS_VARIABLE])}));
 }
 
 export async function runGameServer(platform: Platform, name: string, options: GameServerOptions, start: ServedWorldStart): Promise<void> {

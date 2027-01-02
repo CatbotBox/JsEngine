@@ -57,6 +57,10 @@ export class PayloadWriter {
         return this.bytes(utf8);
     }
 
+    public shortBytes(bytes: Uint8Array): this {
+        return this.u8(bytes.length).bytes(bytes);
+    }
+
     public bytes(bytes: Uint8Array): this {
         this.payload.set(bytes, this.offset);
         this.offset += bytes.length;
@@ -128,6 +132,13 @@ export class PayloadReader {
         const rest = this.payload.subarray(this.offset);
         this.offset = this.payload.length;
         return rest;
+    }
+
+    public shortBytes(field: string): Uint8Array {
+        const length = this.u8(`the length of ${field}`);
+        this.require(length, field);
+        this.offset += length;
+        return this.payload.slice(this.offset - length, this.offset);
     }
 
     public finish(): void {

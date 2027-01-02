@@ -6,7 +6,7 @@ import {ClientGhost, ClientGhostMode, NO_DESPAWN_TICK} from "./clientGhost";
 import {FIRST_GHOST_SPAWN_ORDINAL} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
 import {NO_VIEW_TICK, quantizedViewTick} from "./inputCommandCodec";
-import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
+import {NO_NETWORK_CONNECTION_ID, NO_NETWORK_SESSION} from "./networkConnection";
 import {MalformedNetworkMessageError} from "./networkMessages";
 import type {ReplicationLayout} from "./replicationLayout";
 
@@ -35,6 +35,7 @@ function removeGhost(list: ClientGhost[], ghost: ClientGhost): void {
 
 export class ClientGhosts extends Resource {
     private _connectionId = NO_NETWORK_CONNECTION_ID;
+    private _session = NO_NETWORK_SESSION;
     private readonly prefabPaths: string[] = [];
     private readonly ghostsById = new Map<number, ClientGhost>();
     private readonly _ghosts: ClientGhost[] = [];
@@ -55,6 +56,10 @@ export class ClientGhosts extends Resource {
 
     public get connectionId(): number {
         return this._connectionId;
+    }
+
+    public get session(): number {
+        return this._session;
     }
 
     public get ghosts(): readonly ClientGhost[] {
@@ -111,7 +116,7 @@ export class ClientGhosts extends Resource {
         return this.prefabPaths[index];
     }
 
-    public reset(commands: EntityCommandBuffer, connectionId: number): void {
+    public reset(commands: EntityCommandBuffer, connectionId: number, session: number = NO_NETWORK_SESSION): void {
         const ghosts = this._ghosts, pending = this._pendingSpawns;
         for (let i = 0; i < ghosts.length; i++) ghosts[i].destroy(commands);
         for (let i = 0; i < pending.length; i++) pending[i].destroy(commands);
@@ -127,6 +132,7 @@ export class ClientGhosts extends Resource {
         this.prefabPaths.length = 0;
         this.unspawnablePrefabPaths.clear();
         this._connectionId = connectionId;
+        this._session = session;
         this._hasServerTick = false;
         this._firstServerTick = 0;
         this._newestServerTick = 0;

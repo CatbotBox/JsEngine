@@ -43,6 +43,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     tiltOn: "jsengine-touch-tilt-on",
     tiltUnavailable: "jsengine-touch-tilt-unavailable",
     tiltSteering: "jsengine-touch-tilt-steering",
+    wideReach: "jsengine-touch-wide-reach",
     concealed: "jsengine-touch-concealed",
     ...PAGE_NOTICE_CLASSES,
 } as const;
@@ -56,6 +57,15 @@ const LABEL_VIEWPORT_PERCENT = 2.6;
 const LABEL_MAX_PX = 13;
 const STICK_LABEL_TOP_PERCENT = 8;
 const BORDER_PX = 2;
+const WIDE_ZONE_WIDTH_PERCENT = 50;
+const WIDE_ZONE_HEIGHT_PERCENT = 70;
+const WIDE_RIGHT_STICK_REACH = 1.6;
+const EDGE = "rgba(255, 255, 255, 0.75)";
+const FILL = "rgba(20, 24, 32, 0.28)";
+const KNOB_FILL = "rgba(255, 255, 255, 0.6)";
+const DARK_RIM = "0 0 0 1.5px rgba(0, 0, 0, 0.55)";
+const DARK_RIMS = `${DARK_RIM}, inset ${DARK_RIM}`;
+const TEXT_RIM = "0 0 3px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.8)";
 const PERCENT = 100;
 const TILT_HEIGHT_FRACTION_OF_BUTTON = 0.7;
 const TILT_PADDING_EM = 1.2;
@@ -117,6 +127,17 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     right: 0;
     width: calc(var(${STICK_SIZE}) + 2 * var(${GAP}) + ${SAFE_RIGHT});
 }
+.${TOUCH_CONTROLS_CLASSES.wideReach} .${TOUCH_CONTROLS_CLASSES.leftStickZone} {
+    width: ${WIDE_ZONE_WIDTH_PERCENT}%;
+    height: ${WIDE_ZONE_HEIGHT_PERCENT}%;
+}
+.${TOUCH_CONTROLS_CLASSES.wideReach} .${TOUCH_CONTROLS_CLASSES.rightStickZone} {
+    width: calc(var(${STICK_SIZE}) * ${WIDE_RIGHT_STICK_REACH} + 2 * var(${GAP}) + ${SAFE_RIGHT});
+}
+.${TOUCH_CONTROLS_CLASSES.wideReach} .${TOUCH_CONTROLS_CLASSES.leverZone} {
+    width: ${WIDE_ZONE_WIDTH_PERCENT}%;
+    height: ${WIDE_ZONE_HEIGHT_PERCENT}%;
+}
 .${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.stickZone} {
     height: 100%;
 }
@@ -132,9 +153,10 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
 .${TOUCH_CONTROLS_CLASSES.stick}, .${TOUCH_CONTROLS_CLASSES.lever}, .${TOUCH_CONTROLS_CLASSES.button} {
     box-sizing: border-box;
     touch-action: none;
-    border: ${BORDER_PX}px solid rgba(255, 255, 255, 0.5);
+    border: ${BORDER_PX}px solid ${EDGE};
+    box-shadow: ${DARK_RIMS};
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.12);
+    background: ${FILL};
 }
 .${TOUCH_CONTROLS_CLASSES.stick} {
     position: absolute;
@@ -171,7 +193,8 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     height: ${KNOB_SIZE};
     margin: ${KNOB_OFFSET} 0 0 ${KNOB_OFFSET};
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.45);
+    background: ${KNOB_FILL};
+    box-shadow: ${DARK_RIM};
     pointer-events: none;
 }
 .${TOUCH_CONTROLS_CLASSES.root}.${TOUCH_CONTROLS_CLASSES.concealed},
@@ -186,7 +209,8 @@ ${PAGE_NOTICE_STYLE_SHEET}.${TOUCH_CONTROLS_CLASSES.stickLabel} {
     top: ${STICK_LABEL_TOP_PERCENT}%;
     left: 0;
     right: 0;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: ${TEXT_RIM};
     font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.08em;
     text-align: center;
@@ -218,6 +242,7 @@ ${PAGE_NOTICE_STYLE_SHEET}.${TOUCH_CONTROLS_CLASSES.stickLabel} {
     height: var(${BUTTON_SIZE});
     pointer-events: auto;
     color: #fff;
+    text-shadow: ${TEXT_RIM};
     font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.02em;
     white-space: nowrap;
@@ -247,10 +272,12 @@ ${PAGE_NOTICE_STYLE_SHEET}.${TOUCH_CONTROLS_CLASSES.stickLabel} {
     align-items: center;
     height: calc(var(${BUTTON_SIZE}) * ${TILT_HEIGHT_FRACTION_OF_BUTTON});
     padding: 0 ${TILT_PADDING_EM}em;
-    border: ${BORDER_PX}px solid rgba(255, 255, 255, 0.5);
+    border: ${BORDER_PX}px solid ${EDGE};
+    box-shadow: ${DARK_RIMS};
     border-radius: ${PILL_RADIUS_PX}px;
-    background: rgba(255, 255, 255, 0.12);
+    background: ${FILL};
     color: #fff;
+    text-shadow: ${TEXT_RIM};
     font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.08em;
     pointer-events: auto;

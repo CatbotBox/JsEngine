@@ -1,3 +1,4 @@
+import {forwardedForHeaders} from "../../../hosts/server";
 import {ReceiveAllowance, WEBSOCKET_NORMAL_CLOSURE_CODE} from "../../../engine/network";
 import type {NetworkTransportConnection, NetworkTransportHandlers, ReceiveLimits, WebSocketLike, WebSocketMessageEvent} from "../../../engine/network";
 import type {MatchClock} from "./matchClock";
@@ -18,7 +19,9 @@ export interface MatchSocket extends WebSocketLike {
     readonly bufferedAmount: number;
 }
 
-export type OpenMatchSocket = (port: number) => MatchSocket;
+type SocketWithHeaders = new (url: string, options: {readonly headers: Readonly<Record<string, string>>}) => MatchSocket;
+
+export type OpenMatchSocket = (port: number, clientOrNone: string | undefined) => MatchSocket;
 
 export interface MatchPlayerOptions {
     readonly browser: NetworkTransportConnection;
@@ -28,8 +31,8 @@ export interface MatchPlayerOptions {
     readonly left: () => void;
 }
 
-export function openLoopbackSocket(port: number): MatchSocket {
-    return new WebSocket(`${LOOPBACK_ADDRESS}:${port}`);
+export function openLoopbackSocket(port: number, clientOrNone: string | undefined): MatchSocket {
+    return new (WebSocket as unknown as SocketWithHeaders)(`${LOOPBACK_ADDRESS}:${port}`, {headers: forwardedForHeaders(clientOrNone)});
 }
 
 export class MatchPlayer implements NetworkTransportHandlers {
