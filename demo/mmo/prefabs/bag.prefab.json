@@ -1,0 +1,1353 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "bag",
+      "enabled": false,
+      "components": {
+        "UiModal": {
+          "dismissOnEscape": false,
+          "backdropFromTheme": false,
+          "background": "#20141a",
+          "border": "none",
+          "cornerRadius": 0.6,
+          "paddingX": 2,
+          "paddingY": 1,
+          "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "panel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {
+          "background": "#20141a",
+          "cornerRadius": 0.6
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.5,
+          "align": "stretch",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "paddingTop": 1,
+          "paddingBottom": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1.5,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "worn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "worn 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": true,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": true,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": true,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "worn 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": true,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": true,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": true,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "worn 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": true,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": true,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": true,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "texts",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.25
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffe27a"
+        },
+        "BagLine": {
+          "text": "Name"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "about",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c9b8a8"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagLine": {
+          "text": "About"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "weight",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c9b8a8"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagLine": {
+          "text": "Weight"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "row 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "place 1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 0
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "place 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 1
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "place 3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 2
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "place 4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 3
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 3
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 3
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "place 5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 4
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 4
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 4
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "place 6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 5
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 5
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 5
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "row 2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "place 7",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 6
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 6
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 6
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "place 8",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 7
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 7
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 7
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "place 9",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 8
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 8
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 8
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "place 10",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 9
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 9
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 9
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "place 11",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 10
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 10
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 10
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "place 12",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiBox": {
+          "background": "#35262e",
+          "cornerRadius": 0.4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "justify": "center"
+        },
+        "UiInteractable": {},
+        "BagCell": {
+          "part": "Box",
+          "isWorn": false,
+          "place": 11
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "picture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiImage": {
+          "opacity": 0
+        },
+        "BagCell": {
+          "part": "Picture",
+          "isWorn": false,
+          "place": 11
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "count",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 0.75
+        },
+        "BagCell": {
+          "part": "Count",
+          "isWorn": false,
+          "place": 11
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "buttons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0.5,
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "use",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 1.5,
+          "paddingY": 0.5
+        },
+        "BagButton": {
+          "action": "Use"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "throw",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 1.5,
+          "paddingY": 0.5
+        },
+        "BagButton": {
+          "action": "Throw"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "job",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 1.5,
+          "paddingY": 0.5
+        },
+        "BagButton": {
+          "action": "Job"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "close",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "paddingX": 1.5,
+          "paddingY": 0.5
+        },
+        "BagButton": {
+          "action": "Close"
+        }
+      }
+    }
+  ]
+}

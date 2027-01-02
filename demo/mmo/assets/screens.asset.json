@@ -25,6 +25,32 @@
       "straight": "string",
       "bend": "string",
       "tee": "string"
+    },
+    "BagEffect": {
+      "name": "string",
+      "text": "string"
+    },
+    "BagTexts": {
+      "weight": "string",
+      "empty": "string",
+      "uses": "string",
+      "whole": "number",
+      "putOn": "string",
+      "takeOff": "string",
+      "throwAway": "string",
+      "sure": "string",
+      "job": "string",
+      "close": "string",
+      "emptyPlaces": [
+        "string"
+      ],
+      "effects": [
+        "BagEffect"
+      ],
+      "cellColor": "textColor",
+      "chosenColor": "textColor",
+      "onColor": "textColor",
+      "offColor": "textColor"
     }
   },
   "schema": {
@@ -33,7 +59,9 @@
     "jobPagePrefab": "asset<prefab>?",
     "use": "UseText",
     "jobPage": "JobPageText",
-    "shape": "ShapeText"
+    "shape": "ShapeText",
+    "bagPrefab": "asset<prefab>?",
+    "bag": "BagTexts"
   },
   "fields": {
     "hudPrefab": {
@@ -70,6 +98,48 @@
       "straight": "Straight",
       "bend": "Bend",
       "tee": "Tee"
+    },
+    "bagPrefab": {
+      "path": "prefabs/bag.prefab.json"
+    },
+    "bag": {
+      "weight": "Carries {left} of {most}",
+      "empty": "Empty",
+      "uses": "{left} of {most} uses left",
+      "whole": 100,
+      "putOn": "Put on",
+      "takeOff": "Take off",
+      "throwAway": "Throw away",
+      "sure": "Really?",
+      "job": "Job",
+      "close": "Close",
+      "emptyPlaces": [
+        "hand",
+        "clothes",
+        "shoes"
+      ],
+      "effects": [
+        {
+          "name": "scrap",
+          "text": "+{left} scrap"
+        },
+        {
+          "name": "carries",
+          "text": "carry {left} more"
+        },
+        {
+          "name": "pace",
+          "text": "{left}% faster"
+        },
+        {
+          "name": "fitsPipes",
+          "text": "turns pipes by itself"
+        }
+      ],
+      "cellColor": "#35262e",
+      "chosenColor": "#8a5a2c",
+      "onColor": "#ffffff",
+      "offColor": "#6d5c66"
     }
   }
 }

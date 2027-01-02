@@ -16,7 +16,9 @@ import {ownWorkerIn} from "../jobs/look/ownWorker";
 import {builderWordsOf} from "../pipes/builderWords";
 import type {BuilderWords} from "../pipes/builderWords";
 import {PipeWork} from "../pipes/pipeComponents";
+import {openScreenOf} from "./openScreen";
 import {GatheredCount} from "./screenComponents";
+import {ScreenName} from "./screenNames";
 import {NO_WORDS, useWordsFor} from "./useWords";
 import type {UseWords} from "./useWords";
 
@@ -63,7 +65,7 @@ export class WorkHudSystem extends System {
         const own = ownWorkerIn(this.world, this._workers), bag = belongingsOf(this.world, own)?.bag;
         this._counts.stream(COUNT_ROWS, WITH_ENTITIES).consume(({entity, count: {item}}) => writeUiText(this.world, entity, String(bag?.countOf(item) ?? NOTHING)));
         const builder = builderWordsOf(this.world, this.entityManager, own, this._works, resources.get(ScreensConfig).shape);
-        this.showUse(this.useWordsOf(own, builder));
+        this.showUse(openScreenOf(this.world).is(ScreenName.Bag) ? {button: NO_WORDS, prompt: NO_WORDS} : this.useWordsOf(own, builder));
         this.showShapeButton(builder);
     }
 
