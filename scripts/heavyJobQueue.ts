@@ -10,6 +10,8 @@ import type {Command} from "../tests/support/childServers";
 export const CHECKS_FOLDER = join(homedir(), ".cache", "jsengine-checks");
 export const SKIP_QUEUE_VARIABLE = "JSENGINE_SKIP_QUEUE";
 const TICKET_NAME = /^\d+$/;
+const LONGEST_RUN_FILE = join(CHECKS_FOLDER, "longestJobMinutes");
+const MS_PER_MINUTE = 60_000;
 const NO_TICKET = 0;
 const NEXT_TICKET = 1;
 const KILL_WAIT_MS = 5000;
@@ -29,9 +31,24 @@ export interface HeavyJobQueue {
     readonly folder: string;
     readonly pollMs: number;
     readonly unchangedPollsUntilDropped: number;
+    readonly longestRunMsOrNone?: number;
 }
 
-const HEAVY_JOBS: HeavyJobQueue = {folder: join(CHECKS_FOLDER, "queue"), pollMs: 1000, unchangedPollsUntilDropped: 30};
+export function positiveWholeNumberIn(file: string): number | undefined {
+    try {
+        const number = Number(readFileSync(file, "utf8"));
+        return Number.isInteger(number) && number > 0 ? number : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+function longestRunMsOfThisMachine(): number | undefined {
+    const minutes = positiveWholeNumberIn(LONGEST_RUN_FILE);
+    return minutes === undefined ? undefined : minutes * MS_PER_MINUTE;
+}
+
+const HEAVY_JOBS: HeavyJobQueue = {folder: join(CHECKS_FOLDER, "queue"), pollMs: 1000, unchangedPollsUntilDropped: 30, longestRunMsOrNone: longestRunMsOfThisMachine()};
 
 function errorCodeOf(error: unknown): string | undefined {
     return (error as NodeJS.ErrnoException).code;
@@ -106,6 +123,13 @@ function run([executable, ...args]: Command): ChildProcess {
     return child;
 }
 
+function failAfter(longestRunMs: number, command: Command): void {
+    setTimeout(() => {
+        console.error(`ended "${command.join(" ")}", which ran longer than the ${longestRunMs / MS_PER_MINUTE} minutes that ${LONGEST_RUN_FILE} allows a job`);
+        process.exit(FAILED_EXIT_CODE);
+    }, longestRunMs).unref();
+}
+
 export async function runInTurn(command: Command, queue: HeavyJobQueue = HEAVY_JOBS): Promise<number> {
     if (process.env[SKIP_QUEUE_VARIABLE] !== undefined) return await exitCodeOf(run(command));
     const ticket = takenTicket(queue.folder, command), path = join(queue.folder, String(ticket));
@@ -123,6 +147,7 @@ export async function runInTurn(command: Command, queue: HeavyJobQueue = HEAVY_J
     await untilFirst(ticket, queue);
     writeFileSync(path, ticketText(command));
     child = run(command);
+    if (queue.longestRunMsOrNone !== undefined) failAfter(queue.longestRunMsOrNone, command);
     const exitCode = await exitCodeOf(child);
     clearInterval(touching);
     return interrupted ? FAILED_EXIT_CODE : exitCode;

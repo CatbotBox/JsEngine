@@ -192,7 +192,7 @@ export type {ServedWorldStart, ServerTransportFor} from "./servedWorld";
 export {interpolationDelaySnapshotsOf, ticksPerSnapshot, ticksPerSnapshotOf} from "./snapshotCadence";
 export {EMPTY_COMPONENT_SET_VERSION, ServerGhost} from "./serverGhost";
 export {ConnectionGhost} from "./connectionGhost";
-export {FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
+export {FIRST_GHOST_ID, NO_SNAPSHOT, ServerGhosts} from "./serverGhosts";
 export {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate} from "./snapshotCandidate";
 export {SnapshotCandidates} from "./snapshotCandidates";
 export {GhostSendSystem} from "./ghostSendSystem";
