@@ -1,6 +1,8 @@
-import {GhostOwner} from "../../src/engine/network";
+import {GhostOwner, wireToReplicatedSlots} from "../../src/engine/network";
 import type {ReplicatedComponentLayout, ReplicationLayout, SnapshotReader} from "../../src/engine/network";
 import {ComponentType} from "../../src/engine/core";
+import {LocalPosition} from "../../src/engine/translation";
+import type {Spot} from "./loadScenario";
 
 interface SeenGhost {
     readonly carried: Uint8Array;
@@ -10,14 +12,19 @@ interface SeenGhost {
 const CARRIED = 1;
 const NO_OWN_GHOST = undefined;
 const CONNECTION_ID_FIELD = 0;
+const POSITION_FIELD = 0;
 
 export class SeenGhosts {
     private readonly ghosts = new Map<number, SeenGhost>();
     private readonly owner: ReplicatedComponentLayout;
+    private readonly position: ReplicatedComponentLayout;
+    private readonly slots: Float64Array;
     private _ownGhostId: number | undefined = NO_OWN_GHOST;
 
     public constructor(private readonly layout: ReplicationLayout) {
         this.owner = layout.componentOf(ComponentType.of(GhostOwner))!;
+        this.position = layout.componentOf(ComponentType.of(LocalPosition))!;
+        this.slots = new Float64Array(layout.slotCount);
     }
 
     public get count(): number {
@@ -26,6 +33,14 @@ export class SeenGhosts {
 
     public get ownGhostId(): number | undefined {
         return this._ownGhostId;
+    }
+
+    public get ownSpot(): Spot | undefined {
+        const own = this._ownGhostId === undefined ? undefined : this.ghosts.get(this._ownGhostId);
+        if (own === undefined) return undefined;
+        wireToReplicatedSlots(this.position, own.values, this.slots);
+        const first = this.position.slotOffset + this.position.fields[POSITION_FIELD].slotOffset;
+        return {x: this.slots[first], y: this.slots[first + 1]};
     }
 
     public read(reader: SnapshotReader, connectionId: number): void {

@@ -2,14 +2,19 @@ import {appendFileSync} from "fs";
 import {loadavg} from "os";
 import {parseArgs} from "util";
 import {DEFAULT_SNAPSHOTS_PER_SECOND} from "../src/engine/network";
+import {LoadGameName} from "./networkLoad/loadGame";
 import {TABLE_HEAD, tableRowOf} from "./networkLoad/loadResult";
-import {runLoad} from "./networkLoad/loadRun";
+import {runLoad, walkOnServer} from "./networkLoad/loadRun";
+import type {LoadRunOptions} from "./networkLoad/loadRun";
 import {LoadPlace} from "./networkLoad/loadScenario";
+import type {LoadScenario} from "./networkLoad/loadScenario";
 
 const EXIT_USAGE = 2;
 const LIST_SEPARATOR = ",";
 const LINE_END = "\n";
 const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
+  --game=plain            or underworks, which plays with the radius, budget, snapshots and ticks of its project
+  --join=<url>            bots walk on a server that runs already, for --seconds; nothing is measured
   --players=10,50,100     how many bots play, one run for each number
   --places=spread,together
   --radius=24             the relevancy radius in units, 0 for none
@@ -25,6 +30,8 @@ const USAGE = `usage: bun scripts/measureNetworkLoad.ts [options]
   --results=<file>        appends each result as a line of JSON`;
 
 const OPTIONS = {
+    game: {type: "string", default: LoadGameName.Plain},
+    join: {type: "string"},
     players: {type: "string", default: "10,50,100"},
     places: {type: "string", default: Object.values(LoadPlace).join(LIST_SEPARATOR)},
     radius: {type: "string", default: "24"},
@@ -46,6 +53,12 @@ function numberFrom(text: string, name: string): number {
     return value;
 }
 
+function gameFrom(text: string): LoadGameName {
+    const game = Object.values(LoadGameName).find(known => known === text);
+    if (game === undefined) throw new Error(`--game takes ${Object.values(LoadGameName).join(" or ")}, not "${text}"`);
+    return game;
+}
+
 function placeFrom(text: string): LoadPlace {
     const place = Object.values(LoadPlace).find(known => known === text);
     if (place === undefined) throw new Error(`--places takes ${Object.values(LoadPlace).join(" and ")}, not "${text}"`);
@@ -53,26 +66,33 @@ function placeFrom(text: string): LoadPlace {
 }
 
 async function main(): Promise<void> {
-    const {values} = parseArgs({options: OPTIONS}), number = (name: Exclude<keyof typeof OPTIONS, "profile" | "results" | "players" | "places">): number => numberFrom(values[name], name);
+    const {values} = parseArgs({options: OPTIONS}), number = (name: Exclude<keyof typeof OPTIONS, "profile" | "results" | "players" | "places" | "game" | "join">): number => numberFrom(values[name], name);
     const places = values.places.split(LIST_SEPARATOR).map(placeFrom), playerCounts = values.players.split(LIST_SEPARATOR).map(text => numberFrom(text, "players"));
+    const scenarioOf = (players: number, place: LoadPlace): LoadScenario => ({
+        game: gameFrom(values.game),
+        players,
+        place,
+        things: number("things"),
+        relevancyRadiusUnits: number("radius"),
+        snapshotBudgetBytes: number("budget"),
+        snapshotsPerSecond: number("snapshots"),
+        ticksPerSecond: number("ticks"),
+    });
+    const options: LoadRunOptions = {
+        botProcesses: number("bot-processes"),
+        watchers: number("watchers"),
+        joinsPerSecond: number("joins"),
+        measuredSeconds: number("seconds"),
+        profileFolderOrNone: values.profile,
+    };
+    if (values.join !== undefined) {
+        for (const lost of await walkOnServer(scenarioOf(playerCounts[0], places[0]), values.join, options)) console.error(`a bot lost its connection: ${lost}`);
+        return;
+    }
     console.log(TABLE_HEAD);
     for (const place of places) {
         for (const players of playerCounts) {
-            const loadBefore = loadavg()[0], result = await runLoad({
-                players,
-                place,
-                things: number("things"),
-                relevancyRadiusUnits: number("radius"),
-                snapshotBudgetBytes: number("budget"),
-                snapshotsPerSecond: number("snapshots"),
-                ticksPerSecond: number("ticks"),
-            }, {
-                botProcesses: number("bot-processes"),
-                watchers: number("watchers"),
-                joinsPerSecond: number("joins"),
-                measuredSeconds: number("seconds"),
-                profileFolderOrNone: values.profile,
-            });
+            const loadBefore = loadavg()[0], result = await runLoad(scenarioOf(players, place), options);
             console.log(tableRowOf(result));
             if (values.results !== undefined) appendFileSync(values.results, JSON.stringify({...result, loadBefore}) + LINE_END);
         }
