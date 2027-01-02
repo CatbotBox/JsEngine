@@ -40,7 +40,10 @@
         "ActionInput": {},
         "Digger": {},
         "DiggerPose": {},
-        "GroundTool": {}
+        "GroundTool": {},
+        "SpriteFoot": {
+          "belowUnits": 1.75
+        }
       }
     },
     {
@@ -80,7 +83,7 @@
           "xyz": [
             0,
             0,
-            -0.56
+            -0.7
           ]
         },
         "LocalToWorld": {},
@@ -90,7 +93,10 @@
           "tint": "#ffffff",
           "opacity": 0
         },
-        "SeenThrough": {}
+        "SeenThrough": {},
+        "SpriteFoot": {
+          "belowUnits": 1.75
+        }
       }
     }
   ]

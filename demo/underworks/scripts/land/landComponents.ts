@@ -63,6 +63,7 @@ export class Overhead extends Component {
 
     public centreX = 0;
     public centreY = 0;
+    public footY = 0;
     public halfWidthUnits = 0;
     public halfHeightUnits = 0;
     public fadedOpacity = SHOWN;

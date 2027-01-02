@@ -58,8 +58,8 @@ describe("LandPainter", () => {
 
     test("a tree belongs to the one piece its tile lies in", () => {
         const painter = painterOf(["ggggggggtggggggg"]);
-        expect(painter.paint(0, 0).highThings.length).toBe(0);
-        expect(painter.paint(1, 0).highThings.map(({thing}) => thing.look.name)).toEqual(["tree"]);
+        expect(painter.paint(0, 0).standingThings.length).toBe(0);
+        expect(painter.paint(1, 0).standingThings.map(({thing}) => thing.look.name)).toEqual(["tree"]);
     });
 
     test("names what its look is missing", () => {

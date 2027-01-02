@@ -20,7 +20,8 @@
       "footPx": "integer",
       "highFootPx": "integer",
       "spreadPx": "integer",
-      "sways": "boolean"
+      "sways": "boolean",
+      "stands": "boolean"
     },
     "TileLook": {
       "tile": "string",
@@ -470,7 +471,8 @@
         "footPx": 0,
         "highFootPx": 0,
         "spreadPx": 0,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "oakWide",
@@ -483,7 +485,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "oakTall",
@@ -496,7 +499,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "oakDeep",
@@ -509,7 +513,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "oakOld",
@@ -522,7 +527,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "oakAncient",
@@ -535,7 +541,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "birch",
@@ -548,7 +555,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "amber",
@@ -561,7 +569,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "apple",
@@ -574,7 +583,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "blossom",
@@ -587,7 +597,8 @@
         "footPx": 22,
         "highFootPx": -12,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "pine",
@@ -600,7 +611,8 @@
         "footPx": 20,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "pineSmall",
@@ -613,7 +625,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": true
+        "sways": true,
+        "stands": true
       },
       {
         "name": "bushRound",
@@ -624,7 +637,8 @@
         "footPx": 20,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bushDeep",
@@ -635,7 +649,8 @@
         "footPx": 21,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bushBerry",
@@ -646,7 +661,8 @@
         "footPx": 19,
         "highFootPx": 0,
         "spreadPx": 8,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bushGold",
@@ -657,7 +673,8 @@
         "footPx": 19,
         "highFootPx": 0,
         "spreadPx": 8,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bushRose",
@@ -668,7 +685,8 @@
         "footPx": 19,
         "highFootPx": 0,
         "spreadPx": 8,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bushAmber",
@@ -679,7 +697,8 @@
         "footPx": 19,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "fern",
@@ -690,7 +709,8 @@
         "footPx": 14,
         "highFootPx": 0,
         "spreadPx": 16,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "fernWide",
@@ -701,7 +721,8 @@
         "footPx": 14,
         "highFootPx": 0,
         "spreadPx": 16,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "tuft",
@@ -712,7 +733,8 @@
         "footPx": 9,
         "highFootPx": 0,
         "spreadPx": 22,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "tuftTall",
@@ -723,7 +745,8 @@
         "footPx": 12,
         "highFootPx": 0,
         "spreadPx": 20,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "tuftDry",
@@ -734,7 +757,8 @@
         "footPx": 12,
         "highFootPx": 0,
         "spreadPx": 22,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "tuftSeed",
@@ -745,7 +769,8 @@
         "footPx": 13,
         "highFootPx": 0,
         "spreadPx": 20,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "tuftDeep",
@@ -756,7 +781,8 @@
         "footPx": 10,
         "highFootPx": 0,
         "spreadPx": 22,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "heatherTuft",
@@ -767,7 +793,8 @@
         "footPx": 10,
         "highFootPx": 0,
         "spreadPx": 20,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "daisies",
@@ -778,7 +805,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "poppies",
@@ -789,7 +817,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "bluebells",
@@ -800,7 +829,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "buttercups",
@@ -811,7 +841,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "pinks",
@@ -822,7 +853,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 14,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stone",
@@ -833,7 +865,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stoneMossy",
@@ -844,7 +877,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stonePale",
@@ -855,7 +889,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stoneDark",
@@ -866,7 +901,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "boulder",
@@ -877,7 +913,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "boulderPale",
@@ -888,7 +925,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "boulderDark",
@@ -899,7 +937,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "toadstools",
@@ -910,7 +949,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "browncaps",
@@ -921,7 +961,8 @@
         "footPx": 15,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "glowcaps",
@@ -932,7 +973,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "log",
@@ -943,7 +985,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 8,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stump",
@@ -954,7 +997,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "reeds",
@@ -965,7 +1009,8 @@
         "footPx": 20,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "reedsThin",
@@ -976,7 +1021,8 @@
         "footPx": 20,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "lilies",
@@ -987,7 +1033,8 @@
         "footPx": 12,
         "highFootPx": 0,
         "spreadPx": 10,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "cabbage",
@@ -998,7 +1045,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 3,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "wheat",
@@ -1009,7 +1057,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "wheatTall",
@@ -1020,7 +1069,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "pumpkin",
@@ -1031,7 +1081,8 @@
         "footPx": 17,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "cogBrass",
@@ -1042,7 +1093,8 @@
         "footPx": 19,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "cogSteel",
@@ -1053,7 +1105,8 @@
         "footPx": 23,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "scrapRed",
@@ -1064,7 +1117,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "scrapSteel",
@@ -1075,7 +1129,8 @@
         "footPx": 18,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "flax",
@@ -1086,7 +1141,8 @@
         "footPx": 21,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "flaxDeep",
@@ -1097,7 +1153,8 @@
         "footPx": 21,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "flaxGold",
@@ -1108,7 +1165,8 @@
         "footPx": 21,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "stoneStack",
@@ -1119,7 +1177,8 @@
         "footPx": 26,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "stoneStackPale",
@@ -1130,7 +1189,8 @@
         "footPx": 26,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "oreCopper",
@@ -1141,7 +1201,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "oreCopperPale",
@@ -1152,7 +1213,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "oreCrystal",
@@ -1163,7 +1225,8 @@
         "footPx": 30,
         "highFootPx": 0,
         "spreadPx": 4,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "warnPost",
@@ -1174,7 +1237,8 @@
         "footPx": 14,
         "highFootPx": 0,
         "spreadPx": 0,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "deadTree",
@@ -1185,7 +1249,8 @@
         "footPx": 22,
         "highFootPx": 0,
         "spreadPx": 6,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "thorns",
@@ -1196,7 +1261,8 @@
         "footPx": 16,
         "highFootPx": 0,
         "spreadPx": 12,
-        "sways": false
+        "sways": false,
+        "stands": false
       },
       {
         "name": "lampPost",
@@ -1207,18 +1273,22 @@
         "footPx": 14,
         "highFootPx": 0,
         "spreadPx": 0,
-        "sways": false
+        "sways": false,
+        "stands": true
       },
       {
         "name": "lampGlow",
         "low": {
           "path": "sprites/lampGlowLow.png"
         },
-        "high": null,
+        "high": {
+          "path": "sprites/lampGlowHigh.png"
+        },
         "footPx": 72,
-        "highFootPx": 0,
+        "highFootPx": 14,
         "spreadPx": 0,
-        "sways": false
+        "sways": false,
+        "stands": false
       }
     ],
     "tiles": [

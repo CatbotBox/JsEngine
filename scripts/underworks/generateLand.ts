@@ -1,6 +1,6 @@
 import {mkdirSync, writeFileSync} from "fs";
 import {join} from "path";
-import {crownDepthAt, LandDepths} from "../../demo/underworks/scripts/land/landDepths";
+import {LandDepths} from "../../demo/underworks/scripts/land/landDepths";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
 import {REPO_ROOT} from "../../src/toolchain/repoPaths";
 import {airEffects} from "./art/airEffects";
@@ -20,7 +20,12 @@ const MACHINE_DEPTH = 2;
 const CAMERA_DEPTH = 0;
 const AIR_DEPTH = 0.4;
 const SMOKE_DEPTH = 0.45;
-const ONE_BEHIND = 0.001;
+const A_LITTLE_UNITS = 0.1;
+const BELOW_THE_LAND_UNITS = 1_000_000;
+const POST_ROWS = 6;
+const RAIL_ROWS = 0.75;
+const IN_FRONT_OF_ITS_WALL: FixtureName = "gate";
+const STANDING_ROWS: Partial<Readonly<Record<FixtureName, number>>> = {postForest: POST_ROWS, postHalls: POST_ROWS, postHeights: POST_ROWS, postUnder: POST_ROWS, railAcrossNear: RAIL_ROWS};
 const VIEW_AREA_SQUARE_UNITS = 5184;
 const JSON_INDENT_SPACES = 2;
 const SKY_RGB = "#25543a";
@@ -70,27 +75,37 @@ function pictured(picture: string, opacity = 1): Components {
     return {RenderBounds: {}, Sprite: {image: {path: `sprites/${picture}.png`}, tint: "#ffffff", opacity}};
 }
 
-function overheadOf(name: FixtureName, {roof}: PlacedFixture, middle: Spot, halfWidthUnits: number, halfHeightUnits: number): Components {
-    if (NEVER_FADING.includes(name)) return {};
-    const centre = roof === undefined ? middle : middleOf(roof), half = roof === undefined ? {halfWidthUnits, halfHeightUnits} : halfSizes(roof);
-    return {Overhead: {centreX: centre.x, centreY: centre.y, ...half, fadedOpacity: BORDER_GATES.includes(name) ? GATE_FADE : roof === undefined ? FIXTURE_FADE : ROOF_FADE, forAnyone: roof === undefined}};
+function footOrNoneOf({name, left, top, roof}: PlacedFixture): number | undefined {
+    const {rows} = fixtureOf(name), standingRows = rows > 0 ? rows : STANDING_ROWS[name];
+    return roof !== undefined || standingRows === undefined ? undefined : (top + standingRows - HALF) * TILE_UNITS + (name === IN_FRONT_OF_ITS_WALL ? A_LITTLE_UNITS : 0);
 }
 
-function depthOf({name, roof}: PlacedFixture, footYUnits: number): number {
-    if (BORDER_GATES.includes(name)) return LandDepths.RoofTrim;
-    return ROOF_TRIMS.includes(name) ? LandDepths.RoofTrim : roof === undefined ? crownDepthAt(footYUnits) : LandDepths.Roof;
+function standing(middle: Spot, footY: number): Components {
+    return {SpriteFoot: {belowUnits: footY - middle.y}};
+}
+
+function overheadOf(name: FixtureName, {roof}: PlacedFixture, middle: Spot, footOrNone: number | undefined, halfWidthUnits: number, halfHeightUnits: number): Components {
+    if (NEVER_FADING.includes(name)) return {};
+    const centre = roof === undefined ? middle : middleOf(roof), half = roof === undefined ? {halfWidthUnits, halfHeightUnits} : halfSizes(roof);
+    return {Overhead: {centreX: centre.x, centreY: centre.y, footY: footOrNone ?? BELOW_THE_LAND_UNITS, ...half, fadedOpacity: BORDER_GATES.includes(name) ? GATE_FADE : roof === undefined ? FIXTURE_FADE : ROOF_FADE, forAnyone: roof === undefined}};
+}
+
+function depthOf({name, roof}: PlacedFixture, footOrNone: number | undefined): number {
+    if (footOrNone !== undefined) return LandDepths.Standing;
+    return ROOF_TRIMS.includes(name) || BORDER_GATES.includes(name) ? LandDepths.RoofTrim : roof === undefined ? LandDepths.AboveHeads : LandDepths.Roof;
 }
 
 function fixtureEntities(placedFixture: PlacedFixture, index: number): SceneEntity[] {
-    const {name, left, top} = placedFixture, fixture = fixtureOf(name), {picture, rows} = fixture, {leftPx, topPx} = picturePlaceOf(fixture, left, top), split = splitRowOf(fixture), entities: SceneEntity[] = [], title = name === SPAWN_CRANK || name === "gate" ? name : `${name} ${index}`;
-    const middleAt = (fromPx: number, toPx: number): Spot => ({x: (leftPx + picture.widthPx * HALF) / PIXELS_PER_UNIT, y: (topPx + (fromPx + toPx) * HALF) / PIXELS_PER_UNIT}), depth = depthOf(placedFixture, (top + rows) * TILE_UNITS);
-    if (split < picture.heightPx) entities.push(placed(title, middleAt(split, picture.heightPx), MACHINE_DEPTH, pictured(name)));
+    const {name, left, top} = placedFixture, fixture = fixtureOf(name), {picture} = fixture, {leftPx, topPx} = picturePlaceOf(fixture, left, top), split = splitRowOf(fixture), entities: SceneEntity[] = [], title = name === SPAWN_CRANK || name === "gate" ? name : `${name} ${index}`;
+    const middleAt = (fromPx: number, toPx: number): Spot => ({x: (leftPx + picture.widthPx * HALF) / PIXELS_PER_UNIT, y: (topPx + (fromPx + toPx) * HALF) / PIXELS_PER_UNIT}), footOrNone = footOrNoneOf(placedFixture), depth = depthOf(placedFixture, footOrNone);
+    const placedStanding = (part: string, middle: Spot, lyingDepth: number, components: Components, beforeUnits = 0): void => void entities.push(placed(part, middle, lyingDepth, {...components, ...footOrNone === undefined ? {} : standing(middle, footOrNone + beforeUnits)}));
+    if (split < picture.heightPx) placedStanding(title, middleAt(split, picture.heightPx), footOrNone === undefined ? MACHINE_DEPTH : depth, pictured(name));
     if (split > 0) {
         const middle = middleAt(0, split);
-        entities.push(placed(`${title} top`, middle, depth, {...pictured(`${name}Top`), ...overheadOf(name, placedFixture, middle, picture.widthPx * HALF / PIXELS_PER_UNIT, split * HALF / PIXELS_PER_UNIT)}));
+        placedStanding(`${title} top`, middle, depth, {...pictured(`${name}Top`), ...overheadOf(name, placedFixture, middle, footOrNone, picture.widthPx * HALF / PIXELS_PER_UNIT, split * HALF / PIXELS_PER_UNIT)});
     }
     const moving = MOVING_ON[name], smoke = SMOKE_ON[name], spotOf = ({xPx, yPx}: {readonly xPx: number, readonly yPx: number}): Spot => ({x: (leftPx + xPx) / PIXELS_PER_UNIT, y: (topPx + yPx) / PIXELS_PER_UNIT});
-    if (moving !== undefined) entities.push(placed(`${title} turning`, spotOf(moving), depth - ONE_BEHIND, {RenderBounds: {}, Sprite: {tint: "#ffffff", opacity: 1}, SpriteAnimator: {animation: {path: `sprites/${moving.moving}.spriteanim.json`}, clip: "turn", speed: 1, playing: true}}));
+    if (moving !== undefined) placedStanding(`${title} turning`, spotOf(moving), depth, {RenderBounds: {}, Sprite: {tint: "#ffffff", opacity: 1}, SpriteAnimator: {animation: {path: `sprites/${moving.moving}.spriteanim.json`}, clip: "turn", speed: 1, playing: true}}, A_LITTLE_UNITS);
     if (smoke !== undefined) entities.push(placed(`${title} ${smoke.effect}`, spotOf(smoke), SMOKE_DEPTH, {ParticleEmitter: {effect: {path: `effects/${smoke.effect}.asset.json`}, playing: true, followed: false}}));
     return entities;
 }

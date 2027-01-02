@@ -2,11 +2,12 @@ import {System} from "../core";
 import type {Component, ComponentCtor} from "../core";
 import type {SystemCtor} from "../core/system";
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../datatypes/aabb";
-import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
+import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {ComponentType} from "../core/componentType";
 import {Vec} from "../math/types/vec";
 import {LocalToWorld} from "../translation";
 import {SpriteCrowd} from "./2d/spriteCrowd";
+import {depthWithFoot, SpriteFoot} from "./2d/spriteFoot";
 import {Camera} from "./camera";
 import {RenderCameraOverride, renderCameraComponents} from "./renderCameraOverride";
 import {ScreenSize} from "./screenSize";
@@ -23,6 +24,7 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
     private readonly _objectToken;
     private readonly _boundsToken = WorldSpaceRenderBounds.type();
     private readonly _localToWorldToken = LocalToWorld.type();
+    private readonly _footToken = SpriteFoot.type();
     private readonly _view = new WorldViewRect();
     private readonly _access;
 
@@ -30,7 +32,7 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
         super();
         this._objectQuery = this.createEntityQuery([objectType, WorldSpaceRenderBounds]);
         this._objectToken = ComponentType.of(objectType);
-        this._access = {read: {object: this._objectToken, bounds: this._boundsToken}, optional: {localToWorld: this._localToWorldToken}};
+        this._access = {read: {object: this._objectToken, bounds: this._boundsToken}, optional: {localToWorld: this._localToWorldToken, foot: this._footToken}};
     }
 
     protected onCreate(): void {
@@ -55,7 +57,7 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
             const bounds = arch.getColumn(this._boundsToken)?.f32Data;
             const objects = arch.getColumn(this._objectToken);
             if (bounds === undefined || objects === undefined) continue;
-            const localToWorld = arch.getColumn(this._localToWorldToken)?.f32Data;
+            const localToWorld = arch.getColumn(this._localToWorldToken)?.f32Data, feet = arch.getColumn(this._footToken);
 
             const count = arch.enabledEntityCount;
             for (let row = 0; row < count; row++) {
@@ -64,8 +66,9 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
                 if (bounds[b + AABB_MAX_X] < viewLeft || left > viewRight) continue;
                 if (bounds[b + AABB_MAX_Y] < viewTop || top > viewBottom) continue;
                 if (bounds[b + AABB_MAX_Z] < -DEPTH_EXTENT || bounds[b + AABB_MIN_Z] > DEPTH_EXTENT) continue;
-                const depth = localToWorld === undefined ? UNTRANSLATED_DEPTH : localToWorld[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z];
-                this.drawObject(objects.get(row) as T, left - viewLeft, top - viewTop, depth);
+                const matrix = row << MAT4_FLOATS_SHIFT, depth = localToWorld === undefined ? UNTRANSLATED_DEPTH : localToWorld[matrix + MAT4_TRANSLATION_Z];
+                this.drawObject(objects.get(row) as T, left - viewLeft, top - viewTop, feet === undefined || localToWorld === undefined ? depth
+                    : depthWithFoot(depth, localToWorld[matrix + MAT4_TRANSLATION_X] - viewLeft, localToWorld[matrix + MAT4_TRANSLATION_Y] + (feet.get(row) as SpriteFoot).belowUnits - viewTop, view.widthUnits, view.heightUnits));
             }
         }
     }

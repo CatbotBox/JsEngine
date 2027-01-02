@@ -33,6 +33,7 @@ export interface ThingPicture {
     readonly highFootPx?: number;
     readonly spreadPx: number;
     readonly sways?: boolean;
+    readonly stands?: boolean;
 }
 
 function trunk(widthPx: number, heightPx: number, colors: readonly HexColorText[], shadowX: number, shadowY: number): Paper {
@@ -223,7 +224,7 @@ function lampGlow(): Paper {
             paper.clear(x, y).put(x, y, rgbOf("#ffc873"), before + alpha);
         }
     }
-    return paper.paste(lampPost(), 98, 24);
+    return paper;
 }
 
 function flax(seed: number, stem: HexColorText, tip: HexColorText, bloom: HexColorText): Paper {
@@ -296,26 +297,27 @@ const TREES: readonly (readonly [name: string, seed: number, radiusX: number, ra
 ];
 
 export function thingPictures(): ThingPicture[] {
-    const tree = ([name, seed, radiusX, radiusY, count, ball, colors, bark, fruit]: typeof TREES[number]): ThingPicture => ({name, low: trunk(radiusX > 60 ? 25 : radiusX > 50 ? 17 : 12, 40, bark, Math.round(radiusX * 0.82), 13), high: crown(seed, radiusX, radiusY, count, ball, colors, fruit), footPx: 22, highFootPx: -12, spreadPx: 12, sways: true});
+    const tree = ([name, seed, radiusX, radiusY, count, ball, colors, bark, fruit]: typeof TREES[number]): ThingPicture => ({name, low: trunk(radiusX > 60 ? 25 : radiusX > 50 ? 17 : 12, 40, bark, Math.round(radiusX * 0.82), 13), high: crown(seed, radiusX, radiusY, count, ball, colors, fruit), footPx: 22, highFootPx: -12, spreadPx: 12, sways: true, stands: true});
     const low = (name: string, picture: Picture, spreadPx: number, footPx = Math.round(picture.heightPx / 2)): ThingPicture => ({name, low: picture, footPx, spreadPx});
+    const standing = (...picture: Parameters<typeof low>): ThingPicture => ({...low(...picture), stands: true});
     return [
         ...TREES.map(tree),
-        {name: "pine", low: trunk(9, 26, BARK, 26, 10), high: pineCrown(21, 62, 88), footPx: 20, highFootPx: 0, spreadPx: 12, sways: true},
-        {name: "pineSmall", low: trunk(7, 20, BARK, 19, 8), high: pineCrown(23, 44, 62), footPx: 18, highFootPx: 0, spreadPx: 14, sways: true},
+        {name: "pine", low: trunk(9, 26, BARK, 26, 10), high: pineCrown(21, 62, 88), footPx: 20, highFootPx: 0, spreadPx: 12, sways: true, stands: true},
+        {name: "pineSmall", low: trunk(7, 20, BARK, 19, 8), high: pineCrown(23, 44, 62), footPx: 18, highFootPx: 0, spreadPx: 14, sways: true, stands: true},
         low("bushRound", bush(31, 19, OAK_LEAVES), 10), low("bushDeep", bush(33, 21, DEEP_LEAVES), 10), low("bushBerry", bush(35, 18, OAK_LEAVES, "#e5483c"), 8), low("bushGold", bush(37, 17, LIME_LEAVES, "#ffdf5a"), 8), low("bushRose", bush(39, 17, ROSE_LEAVES), 8), low("bushAmber", bush(40, 17, AMBER_LEAVES), 10),
         low("fern", fern(1), 16), low("fernWide", fern(2), 16),
         low("tuft", grassTuft(1, "#a5d86a", "#5f9f45", 12), 22), low("tuftTall", grassTuft(2, "#9bd062", "#529344", 17), 20), low("tuftDry", grassTuft(3, "#bccfae", "#6f8b73", 17), 22), low("tuftSeed", grassTuft(4, "#a8bf9f", "#66836b", 20, "#e9efdd"), 20), low("tuftDeep", grassTuft(5, "#6fa858", "#376f40", 14), 22), low("heatherTuft", grassTuft(6, "#8aa283", "#5f7a66", 13, "#b48ad0"), 20),
         low("daisies", flowers(1, "#ffffff", "#f5c431", 6), 14), low("poppies", flowers(2, "#f0563f", "#4a2030", 5), 14), low("bluebells", flowers(3, "#7f8cf0", "#d9dcff", 7), 14), low("buttercups", flowers(4, "#ffd84a", "#e08a1e", 7), 14), low("pinks", flowers(5, "#f58fc0", "#fff0c0", 6), 14),
         low("stone", rocks(1, 15, ["#d5cfc2", "#a9a397", "#7b766f"], StoneTop.Bare), 12), low("stoneMossy", rocks(2, 17, ["#c5c5b2", "#98998a", "#6c6e66"], StoneTop.Mossy), 12), low("stonePale", rocks(3, 16, ["#d3d8db", "#a2a9ae", "#737b83"], StoneTop.Bare), 12), low("stoneDark", rocks(4, 15, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 12),
-        low("boulder", rocks(5, 28, ["#d5cfc2", "#a9a397", "#7b766f"], StoneTop.Mossy), 4, 30), low("boulderPale", rocks(6, 28, ["#d3d8db", "#a2a9ae", "#737b83"], StoneTop.Bare), 4, 30), low("boulderDark", rocks(7, 27, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 4, 30),
+        standing("boulder", rocks(5, 28, ["#d5cfc2", "#a9a397", "#7b766f"], StoneTop.Mossy), 4, 30), standing("boulderPale", rocks(6, 28, ["#d3d8db", "#a2a9ae", "#737b83"], StoneTop.Bare), 4, 30), standing("boulderDark", rocks(7, 27, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 4, 30),
         low("toadstools", mushrooms(1, "#e8503f", "#b2352f"), 12), low("browncaps", mushrooms(2, "#c98b52", "#99623a"), 12), low("glowcaps", glowCaps(1), 12),
         low("log", log(1), 8), low("stump", stump(), 10), low("reeds", reeds(1), 10, 20), low("reedsThin", reeds(2), 10, 20), low("lilies", lilies(), 10),
         low("cabbage", crop("cabbage", 1), 3), low("wheat", crop("wheat", 1), 4), low("wheatTall", crop("wheat", 2), 4), low("pumpkin", crop("pumpkin", 1), 4),
         low("cogBrass", looseCog(2, 13), 12), low("cogSteel", looseCog(3, 17), 12), low("scrapRed", scrapBit(1), 12), low("scrapSteel", scrapBit(2), 12),
         low("flax", flax(1, "#5f9f58", "#8fc770", "#6f8df2"), 12), low("flaxDeep", flax(2, "#3f7d55", "#5fa066", "#e8f0ff"), 12), low("flaxGold", flax(3, "#5f8069", "#8aa98a", "#c79af0"), 12),
-        low("stoneStack", stoneStack("#d5cfc2", "#a9a397", "#7b766f"), 4, 26), low("stoneStackPale", stoneStack("#dfe4e6", "#b0b7bc", "#7f888f"), 4, 26),
-        low("oreCopper", veined(rocks(8, 28, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 8, "#e8833f", "#ffd09a", Vein.Spots), 4, 30), low("oreCopperPale", veined(rocks(9, 28, ["#d3d8db", "#a2a9ae", "#737b83"], StoneTop.Bare), 9, "#d9702f", "#ffc08a", Vein.Spots), 4, 30), low("oreCrystal", veined(rocks(10, 28, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 10, "#3ac9d6", "#d8ffff", Vein.Crystals), 4, 30),
-        low("warnPost", warnPost(), 0, 14), low("deadTree", deadTree(), 6, 22), low("thorns", thorns(1), 12),
-        low("lampPost", lampPost(), 0, 14), low("lampGlow", lampGlow(), 0, 72),
+        standing("stoneStack", stoneStack("#d5cfc2", "#a9a397", "#7b766f"), 4, 26), standing("stoneStackPale", stoneStack("#dfe4e6", "#b0b7bc", "#7f888f"), 4, 26),
+        standing("oreCopper", veined(rocks(8, 28, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 8, "#e8833f", "#ffd09a", Vein.Spots), 4, 30), standing("oreCopperPale", veined(rocks(9, 28, ["#d3d8db", "#a2a9ae", "#737b83"], StoneTop.Bare), 9, "#d9702f", "#ffc08a", Vein.Spots), 4, 30), standing("oreCrystal", veined(rocks(10, 28, ["#75647c", "#564760", "#3a2f43"], StoneTop.Bare), 10, "#3ac9d6", "#d8ffff", Vein.Crystals), 4, 30),
+        standing("warnPost", warnPost(), 0, 14), standing("deadTree", deadTree(), 6, 22), low("thorns", thorns(1), 12),
+        standing("lampPost", lampPost(), 0, 14), {name: "lampGlow", low: lampGlow(), high: lampPost(), footPx: 72, highFootPx: 14, spreadPx: 0},
     ];
 }

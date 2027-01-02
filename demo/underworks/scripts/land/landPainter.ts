@@ -41,7 +41,7 @@ const LEVEL = 0;
 
 export interface PaintedLand {
     readonly picture: PixelPicture;
-    readonly highThings: readonly PlacedThing[];
+    readonly standingThings: readonly PlacedThing[];
 }
 
 export class LandPainter {
@@ -68,7 +68,7 @@ export class LandPainter {
     }
 
     public paint(column: number, row: number): PaintedLand {
-        const leftPx = column * PAINTED_TILES * this._tilePx, topPx = row * PAINTED_TILES * this._tilePx, picture = PixelPicture.blank(this._sidePx, this._sidePx), highThings: PlacedThing[] = [];
+        const leftPx = column * PAINTED_TILES * this._tilePx, topPx = row * PAINTED_TILES * this._tilePx, picture = PixelPicture.blank(this._sidePx, this._sidePx), standingThings: PlacedThing[] = [];
         this._left = leftPx - BESIDE_PX;
         this._top = topPx - ABOVE_PX;
         this.layGrounds();
@@ -79,12 +79,12 @@ export class LandPainter {
             for (let tileColumn = firstColumn - THING_REACH_TILES; tileColumn < firstColumn + PAINTED_TILES + THING_REACH_TILES; tileColumn++) {
                 const placed = this._plan.thingAt(tileColumn, tileRow);
                 if (placed === undefined) continue;
-                const {thing: {look, low}, xPx, yPx} = placed;
-                if (low !== undefined) picture.stamp(low, xPx - Math.round(low.widthPx * HALF) - leftPx, yPx + look.footPx - low.heightPx - topPx);
-                if (look.high !== undefined && tileColumn >= firstColumn && tileColumn < firstColumn + PAINTED_TILES && tileRow >= firstRow && tileRow < firstRow + PAINTED_TILES) highThings.push(placed);
+                const {thing: {look, low}, xPx, yPx, stands} = placed;
+                if (low !== undefined && !stands) picture.stamp(low, xPx - Math.round(low.widthPx * HALF) - leftPx, yPx + look.footPx - low.heightPx - topPx);
+                if ((look.high !== undefined || stands) && tileColumn >= firstColumn && tileColumn < firstColumn + PAINTED_TILES && tileRow >= firstRow && tileRow < firstRow + PAINTED_TILES) standingThings.push(placed);
             }
         }
-        return {picture, highThings};
+        return {picture, standingThings};
     }
 
     private layGrounds(): void {
