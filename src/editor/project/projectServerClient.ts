@@ -185,7 +185,7 @@ export class ProjectServerClient {
     }
 
     public files(projectId: string, rootLabel: string, events: ServerEventStream): HttpProjectFileSystem {
-        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, ownerRights: this.sharedProjectOnly ? NO_OWNER_RIGHTS : this.ownerRights});
+        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, openExternally: this.capabilities.openExternally, ownerRights: this.sharedProjectOnly ? NO_OWNER_RIGHTS : this.ownerRights});
     }
 
     private requestBuild(projectId: string, request: BuildProjectRequest): Promise<BuildProjectResult> {

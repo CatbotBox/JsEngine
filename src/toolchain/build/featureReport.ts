@@ -1,7 +1,6 @@
 import {missingFeaturesText} from "../../editor/project/projectServerApi";
 import type {BundleFeatureResultOf, FeatureProblem, TargetFeatureReportOf} from "../../editor/project/projectServerApi";
 import {CliError} from "../cliArguments";
-import {TARGET_FEATURES} from "../targets";
 import type {CheckedTarget} from "../targets";
 
 export type BundleFeatureResult = BundleFeatureResultOf<CheckedTarget>;
@@ -43,5 +42,5 @@ export function requireTargetFeatures(report: TargetFeatureReport): void {
 
 export function featureSummary(report: TargetFeatureReport): string {
     const modules = report.bundles.reduce((sum, bundle) => sum + bundle.modules, 0);
-    return `features OK: ${report.bundles.length} ${report.target} bundle(s), ${modules} modules, use only what the ${report.target} provides (${TARGET_FEATURES[report.target].join(", ")})`;
+    return `features OK: ${report.bundles.length} ${report.target} bundle(s), ${modules} modules`;
 }

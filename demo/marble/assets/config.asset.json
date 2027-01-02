@@ -975,7 +975,7 @@
           "ambientIntensity": 0.4
         },
         "music": {
-          "path": "sounds/musicWorld2.ogg"
+          "path": "sounds/musicWorld2.mp3"
         }
       },
       {
@@ -1005,7 +1005,7 @@
           "ambientIntensity": 0.46
         },
         "music": {
-          "path": "sounds/musicWorld3.ogg"
+          "path": "sounds/musicWorld3.mp3"
         }
       },
       {
@@ -1035,7 +1035,7 @@
           "ambientIntensity": 0.38
         },
         "music": {
-          "path": "sounds/musicWorld4.ogg"
+          "path": "sounds/musicWorld4.mp3"
         }
       }
     ],
@@ -1390,10 +1390,10 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.ogg"
+        "path": "sounds/musicTitle.mp3"
       },
       "play": {
-        "path": "sounds/musicPlay.ogg"
+        "path": "sounds/musicPlay.mp3"
       },
       "crossfadeMs": 1500,
       "duckMs": 300,

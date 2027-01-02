@@ -1,5 +1,6 @@
 import {NO_COVERED_SCREEN_EDGES, sameCoveredEdges} from "../../engine/rendering/coveredScreenEdges";
 import type {CoveredScreenEdges} from "../../engine/rendering/coveredScreenEdges";
+import {layoutViewportSizeOf, stopNothing, watchElementSizes} from "./elementSizeWatch";
 import {focusIsInEmbeddingPage} from "./embeddedFocus";
 import {coveredContainerFractions, mountSafeAreaProbe} from "./safeAreaInsets";
 import type {SafeAreaProbe} from "./safeAreaInsets";
@@ -8,6 +9,7 @@ import type {SurfaceSize} from "./worldWorkerProtocol";
 
 const UNFOCUSED_CLASS = "terminal-unfocused";
 const IN_TAB_ORDER = 0;
+const NOT_LAID_OUT_PX = 0;
 const FALLBACK_DEVICE_PIXEL_RATIO = 1;
 const OPAQUE_CANVAS: CanvasRenderingContext2DSettings = {alpha: false};
 const RESIZE_EVENT = "resize";
@@ -41,9 +43,6 @@ export function watchDevicePixelRatio(window: Window, changed: () => void): () =
     };
     watch();
     return () => query?.removeEventListener(CHANGE_EVENT, rearmed);
-}
-
-function stopNothing(): void {
 }
 
 function keepsNothing(): void {
@@ -212,15 +211,20 @@ export class CanvasDisplayShell<Frame> {
         this.fit?.();
     };
 
+    private readonly laidOutSizeChanged = (): void => {
+        const {width, height} = this.containerBounds();
+        if (width > NOT_LAID_OUT_PX && height > NOT_LAID_OUT_PX) this.containerResized();
+    };
+
     private readonly orientationChanged = (): void => {
         this.containerResized();
         this.window().requestAnimationFrame(this.containerResized);
     };
 
     private measuredCoveredEdges(): CoveredScreenEdges {
-        const probe = this.safeAreaProbe, window = this.window();
+        const probe = this.safeAreaProbe;
         if (probe === undefined) return NO_COVERED_SCREEN_EDGES;
-        return coveredContainerFractions(this.canvas.getBoundingClientRect(), {widthPx: window.innerWidth, heightPx: window.innerHeight}, probe.insets());
+        return coveredContainerFractions(this.canvas.getBoundingClientRect(), layoutViewportSizeOf(this.canvas.ownerDocument), probe.insets());
     }
 
     private followWindow(): void {
@@ -236,11 +240,13 @@ export class CanvasDisplayShell<Frame> {
         current.addEventListener(ORIENTATION_CHANGE_EVENT, this.orientationChanged);
         screenOrientation?.addEventListener(CHANGE_EVENT, this.orientationChanged);
         const stopWatchingRatio = watchDevicePixelRatio(current, fit);
+        const stopWatchingSizes = watchElementSizes(current, [this.container, safeAreaProbe.element], this.laidOutSizeChanged);
         this.stopFollowingWindow = () => {
             current.removeEventListener(RESIZE_EVENT, fit);
             current.removeEventListener(ORIENTATION_CHANGE_EVENT, this.orientationChanged);
             screenOrientation?.removeEventListener(CHANGE_EVENT, this.orientationChanged);
             stopWatchingRatio();
+            stopWatchingSizes();
             safeAreaProbe.remove();
         };
         if (this.drawRequestedIn !== undefined) this.requestDraw();

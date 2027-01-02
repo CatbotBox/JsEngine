@@ -23,6 +23,8 @@ export interface WebAudioBuffer {
 export interface WebAudioBufferSourceNode extends WebAudioNode {
     buffer: WebAudioBuffer | null;
     loop: boolean;
+    loopStart: number;
+    loopEnd: number;
     readonly playbackRate: WebAudioParam;
     onended: ((event: Event) => void) | null;
     start(): void;

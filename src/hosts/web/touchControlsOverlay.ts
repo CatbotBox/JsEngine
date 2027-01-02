@@ -10,6 +10,7 @@ import {HALF} from "../../engine/math/units";
 import {pageNoticeLine, pageNoticeOf} from "./pageNotice";
 import type {PageNoticeContent} from "./pageNotice";
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import {stopNothing} from "./elementSizeWatch";
 import {TouchDeviceKind} from "./touchControlsDom";
 import type {
     TouchOverlayElement,
@@ -181,6 +182,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
     private tiltHelp: E | undefined = undefined;
+    private stopWatchingSize: () => void = stopNothing;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
         this.autoTouch = page.primaryPointerIsCoarse() ? AutoTouchState.Touched : AutoTouchState.NotTouched;
@@ -193,6 +195,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         view.addEventListener("click", this.onPagePress, CAPTURE_PASSIVE);
         view.addEventListener("resize", this.onViewResize);
         view.addEventListener("orientationchange", this.onOrientationChange);
+        this.stopWatchingSize = this.page.onLaidOutSizeChange(this.onViewResize);
         container.addEventListener("focusout", this.onContainerFocusOut, CAPTURE);
     }
 
@@ -205,6 +208,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         view.removeEventListener("click", this.onPagePress, CAPTURE_PASSIVE);
         view.removeEventListener("resize", this.onViewResize);
         view.removeEventListener("orientationchange", this.onOrientationChange);
+        this.stopWatchingSize();
+        this.stopWatchingSize = stopNothing;
         container.removeEventListener("focusout", this.onContainerFocusOut, CAPTURE);
         this.styleSheet?.remove();
         this.styleSheet = undefined;

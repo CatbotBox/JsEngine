@@ -6,6 +6,7 @@ import type {SafeAreaInsets} from "./safeAreaInsets";
 import {offscreenCanvas} from "./offscreenCanvasTestFixtures";
 import {FakeAnimationFrames} from "./testing/fakeAnimationFrames";
 import {FakeDomTarget} from "./testing/fakeDomTarget";
+import {FakeResizeObservers} from "./testing/fakeResizeObserver";
 import {FakeWorldWorker, PAGE_NAME} from "./testing/fakeWorldWorker";
 import type {TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
 import {connectWorldWorker} from "./worldWorkerPage";
@@ -22,6 +23,10 @@ const RIGHT_CONTROLS_PX = CONTROLS_PX + NOTCH_LEFT.rightPx;
 const NO_MARGIN_PX = 0;
 const DEVICE_PIXEL_RATIO = 2;
 const NOW_MS = 0;
+const STARTED_NARROW: TouchOverlaySize = {...LANDSCAPE, widthPx: 700};
+const NOT_SHOWN: TouchOverlaySize = {widthPx: 0, heightPx: 0};
+const ONE_PIXEL = 1;
+const WHOLE_LANDSCAPE = {left: 0, top: 0, width: LANDSCAPE.widthPx, height: LANDSCAPE.heightPx};
 
 class FakeElement extends FakeDomTarget {
     public readonly style: Record<string, string> = {};
@@ -68,12 +73,14 @@ class FakePhone {
     public viewport = LANDSCAPE;
     public insets = NO_SAFE_AREA_INSETS;
     public readonly frames = new FakeAnimationFrames();
+    public readonly sizes = new FakeResizeObservers();
     public readonly orientation = new FakeDomTarget();
     public readonly appended: FakeElement[] = [];
     public readonly window = Object.assign(new FakeDomTarget(), {
         devicePixelRatio: DEVICE_PIXEL_RATIO,
         screen: {orientation: this.orientation},
         parent: undefined as unknown,
+        ResizeObserver: this.sizes.constructorOfPage,
         matchMedia: () => new FakeDomTarget(),
         requestAnimationFrame: (callback: () => void) => this.frames.requestAnimationFrame(callback),
         getComputedStyle: () => ({
@@ -83,6 +90,7 @@ class FakePhone {
     public readonly document = {
         defaultView: this.window,
         activeElement: undefined,
+        documentElement: this.layoutViewport(),
         body: {append: (element: FakeElement) => void this.appended.push(element), classList: {toggle: () => false}},
         createElement: () => new FakeElement(this.document, () => this.containerRect()),
     };
@@ -91,12 +99,15 @@ class FakePhone {
 
     public constructor() {
         this.window.parent = this.window;
-        Object.defineProperties(this.window, {innerWidth: {get: () => this.viewport.widthPx}, innerHeight: {get: () => this.viewport.heightPx}});
     }
 
     public reserveBesideContainer(leftPx: number, rightPx: number): void {
         Object.assign(this.margins, {leftPx, rightPx});
         this.container.dispatch("resize");
+    }
+
+    private layoutViewport(): {readonly clientWidth: number; readonly clientHeight: number} {
+        return Object.defineProperties({clientWidth: 0, clientHeight: 0}, {clientWidth: {get: () => this.viewport.widthPx}, clientHeight: {get: () => this.viewport.heightPx}});
     }
 
     private containerRect(): TouchOverlayRect {
@@ -215,6 +226,34 @@ describe("a page's display on a phone with covered edges", () => {
         phone.window.dispatch("orientationchange");
         phone.frames.refresh(NOW_MS);
         expect(resizes()).toEqual([]);
+    });
+
+    test("a page that grows without a resize event is filled, sent once and measured for touches", () => {
+        phone.viewport = STARTED_NARROW;
+        const display = opened(NOTCH_LEFT);
+        display.showScreenUnit(ONE_PIXEL, ONE_PIXEL);
+        phone.viewport = LANDSCAPE;
+        phone.sizes.elementsLaidOut();
+        phone.sizes.elementsLaidOut();
+        expect(resizes()).toEqual([surfaceOf(LANDSCAPE, shares(NOTCH_LEFT, LANDSCAPE))]);
+        expect(display.cellArea()).toEqual({...WHOLE_LANDSCAPE, columns: LANDSCAPE.widthPx, rows: LANDSCAPE.heightPx});
+    });
+
+    test("covered edges that change alone, without any event, reach the world", () => {
+        opened(NO_SAFE_AREA_INSETS);
+        phone.insets = NOTCH_LEFT;
+        phone.sizes.elementsLaidOut();
+        expect(resizes()).toEqual([surfaceOf(LANDSCAPE, shares(NOTCH_LEFT, LANDSCAPE))]);
+    });
+
+    test("the container and the covered edges are watched, and a container that is not shown keeps its last size", () => {
+        const display = opened(NOTCH_LEFT);
+        expect(phone.sizes.observed).toEqual([phone.container, phone.appended[0]]);
+        phone.viewport = NOT_SHOWN;
+        phone.sizes.elementsLaidOut();
+        expect(resizes()).toEqual([]);
+        display.dispose();
+        expect(phone.sizes.observers.size).toBe(0);
     });
 
     test("a display that is gone has no probe in the page and listens to no turn", () => {

@@ -39,6 +39,7 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
+import {bundleLogLines} from "./bundleLogs";
 import {bundleChunksOf, bundleInputsOf, bundleProjectCode, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
 import type {BundleChunks, BundleMetafile, MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
@@ -62,7 +63,10 @@ export interface WebBuildOptions {
     readonly target: HostTarget;
     readonly project?: string;
     readonly regenerate: boolean;
+    readonly listing?: BuildListing;
 }
+
+export type BuildListing = "summary" | "files";
 
 const WEB = join(SOURCE_ROOT, "hosts", "web");
 
@@ -243,7 +247,7 @@ class WebSiteBuild {
         this.report(built);
         for (const warning of [...this.audioClipWarnings(built), ...await this.outdatedScenesWarnings()]) console.warn(`warning: ${warning}`);
         const editorBundles = this.entries.filter(entry => roleOf(entry) === EDITOR_ROLE).length;
-        console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`);
+        if (this.options.listing === "files") console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`);
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
     }
 
@@ -521,6 +525,15 @@ class WebSiteBuild {
     }
 
     private report(built: readonly BuiltProject[]): void {
+        const listsFiles = this.options.listing === "files";
+        if (listsFiles) this.reportFiles(built);
+        if (listsFiles || built.length === 1) this.reportFirstLoads(built);
+        if (listsFiles) this.reportAssets(built);
+        const site = this.builtSiteFiles();
+        console.log(`site: ${site.length} files, ${formatSize(site.reduce((sum, path) => sum + this.sizeOf(this.siteRelative(path)), 0))} total${listsFiles ? "" : "; --files lists them"}`);
+    }
+
+    private reportFiles(built: readonly BuiltProject[]): void {
         const site = this.builtSiteFiles().map(path => this.siteRelative(path)).sort();
         const projectFiles = new Set(built.flatMap(project => [...project.dataFiles, ...project.hostedDataFiles, ...project.assetFiles]));
         for (const path of site.filter(path => !projectFiles.has(path))) {
@@ -533,6 +546,9 @@ class WebSiteBuild {
         }
         for (const [bundle, {onDemand}] of this.chunksByBundle) if (onDemand.length > 0) console.log(`${bundle} code on demand: ${this.fileList(onDemand)}`);
 
+    }
+
+    private reportFirstLoads(built: readonly BuiltProject[]): void {
         for (const {page, files, upFront} of this.firstLoads(built)) {
             const assetBytes = upFront.reduce((sum, file) => sum + transferBytes(file), 0);
             const onDisk = files.reduce((sum, path) => sum + this.sizeOf(path), 0) + assetBytes;
@@ -540,6 +556,9 @@ class WebSiteBuild {
             console.log(`first load ${page}: ${formatSize(onDisk)} (${formatSize(gzipped)} with text gzipped in transit)`
                 + (assetBytes === 0 ? "" : `, of which ${upFront.length} asset files ${formatSize(assetBytes)}`));
         }
+    }
+
+    private reportAssets(built: readonly BuiltProject[]): void {
         for (const {project, manifest} of built) {
             if (manifest.files.length === 0) continue;
             const onDemand = manifest.files.filter(file => file.lazy === true);
@@ -554,7 +573,6 @@ class WebSiteBuild {
                 if (lazy.length > 0) console.log(`on-demand model ${prefab.name}: ${formatSize(lazy.reduce((sum, file) => sum + transferBytes(file), 0))} fetched when the game first loads it`);
             }
         }
-        console.log(`site: ${site.length} files, ${formatSize(site.reduce((sum, path) => sum + this.sizeOf(path), 0))} total`);
     }
 
     private bundleConfig(entry: EntryPoint): MetafileBuildConfig {
@@ -585,7 +603,7 @@ class WebSiteBuild {
 
     private async bundled(entry: EntryPoint, config: MetafileBuildConfig): Promise<BundleMetafile> {
         const result = await bundleProjectCode(entry.projectFolder, config);
-        if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
+        if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, bundleLogLines(result.logs));
         return requireMetafile(result, this.siteRelative(this.bundlePath(entry)));
     }
 

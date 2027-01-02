@@ -11,8 +11,8 @@ import {openProjectWorld} from "./projectWorldOpening";
 
 const HTTP_OK = 200;
 const PROJECT_PATH = "/games/marble";
-const OWNERS: ProjectCapabilities = {build: true, pickFolder: false, browse: true, showInFolder: false};
-const SHARED: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true};
+const OWNERS: ProjectCapabilities = {build: true, pickFolder: false, browse: true, showInFolder: false, openExternally: false};
+const SHARED: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true};
 const OPENED = {id: FAKE_PROJECT_ID, path: PROJECT_PATH, validation: {ok: true, manifest: {name: FAKE_PROJECT_NAME}}};
 const BUILT = {workerUrl: "/worker.js", gameTarget: DEFAULT_GAME_TARGET, warnings: []};
 

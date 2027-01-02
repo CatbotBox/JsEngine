@@ -16,7 +16,7 @@ const TOKEN = "fresh-token";
 const STALE_TOKEN = "stale-token";
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
-const SHARED: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true};
+const SHARED: ProjectCapabilities = {build: false, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true};
 
 function response(status: number, body: unknown): HttpResponseLike & StreamingResponse {
     const text = JSON.stringify(body);

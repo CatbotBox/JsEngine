@@ -299,13 +299,18 @@ export class AudioPlayback extends Resource {
             }
             case AUDIO_REPLY_OPCODES.clipFailed: {
                 const clip = this.clipWithId(reply.fields[CLIP_FAILED_FIELDS.clip]);
-                if (clip !== undefined) clip.problem = reply.textOrNone ?? UNEXPLAINED_CLIP_PROBLEM;
+                if (clip !== undefined) this.clipFailed(clip, reply.textOrNone ?? UNEXPLAINED_CLIP_PROBLEM);
                 return;
             }
             case AUDIO_REPLY_OPCODES.voiceEnded:
                 this.soundingVoices.delete(reply.fields[VOICE_ENDED_FIELDS.voice]);
                 return;
         }
+    }
+
+    private clipFailed(clip: AudioClip, problem: string): void {
+        clip.problem = problem;
+        console.warn(`The audio clip "${clip.sourcePath}" stays silent, because it cannot be decoded here: ${problem}`);
     }
 
     private clipWithId(id: number): AudioClip | undefined {

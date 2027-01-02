@@ -34,7 +34,7 @@ interface CommandRun {
 interface EntityNode {
     readonly id: number;
     readonly name: string | null;
-    readonly children: readonly EntityNode[];
+    readonly children?: readonly EntityNode[];
 }
 
 function sameJson(a: unknown, b: unknown): boolean {
@@ -63,7 +63,7 @@ function fieldValue(project: string, entity: string, field: string): unknown {
 function findNamed(nodes: readonly EntityNode[], name: string, parent: EntityNode | undefined = undefined): {node: EntityNode, parent: EntityNode | undefined} | undefined {
     for (const node of nodes) {
         if (node.name === name) return {node, parent};
-        const found = findNamed(node.children, name, node);
+        const found = findNamed(node.children ?? [], name, node);
         if (found !== undefined) return found;
     }
     return undefined;

@@ -3,6 +3,7 @@ import {AUDIO_OPCODES, AUDIO_REPLY_OPCODES, LOOPING, NOT_LOOPING} from "../../en
 import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {audioBatch, audioRecord, FakeAudioContext, settled, TEST_CURRENT_TIME_SECONDS} from "../../engine/testing/webAudioFakes";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
+import {FrameSizes, taggedMp3} from "../../engine/testing/taggedMp3";
 import type {FakeGainNode} from "../../engine/testing/webAudioFakes";
 import type {HostCommandAnswer} from "./hostCommandRouter";
 import {PARAM_SMOOTHING_SECONDS, WebAudioPlayer} from "./webAudioPlayer";
@@ -187,7 +188,7 @@ describe("WebAudioPlayer", () => {
         expect([warnings.length, warnings[0].includes("could not resume")]).toEqual([1, true]);
     });
 
-    test("a clip that fails to decode warns once naming it and drops its waiting voices", async () => {
+    test("a clip that fails to decode drops its waiting voices and leaves the warning to the world, which knows its name", async () => {
         const {context, player, play} = newPage();
         const {warnings} = await capturedConsole(async () => {
             play(loadClip(OTHER_CLIP), playVoice(VOICE, OTHER_CLIP));
@@ -196,7 +197,18 @@ describe("WebAudioPlayer", () => {
             play(playVoice(OTHER_VOICE, OTHER_CLIP));
         });
         expect([context.sources.length, player.voiceCount]).toEqual([0, 0]);
-        expect([warnings.length, warnings[0].includes(`clip ${OTHER_CLIP}`)]).toEqual([1, true]);
+        expect(warnings).toEqual([]);
+    });
+
+    test("an MP3 clip that names its loop repeats that part only, and other clips repeat as a whole", async () => {
+        const {context, player, decodeAll} = newPage(), reader = new HostCommandReader();
+        const mp3 = taggedMp3({LOOPSTART: "4410", LOOPLENGTH: "88200"}, FrameSizes.Safe);
+        for (const bytes of [mp3.slice().buffer, new ArrayBuffer(4)]) {
+            reader.reset(audioBatch([audioRecord(AUDIO_OPCODES.unloadClip, CLIP), loadClip(), playVoice(VOICE, CLIP, MASTER, FULL, 0, NORMAL_RATE, LOOPING)], [bytes]));
+            while (reader.next()) player.play(reader);
+            await decodeAll();
+        }
+        expect(context.sources.map(({loop, loopStart, loopEnd}) => [loop, loopStart, loopEnd])).toEqual([[true, 0.1, 2.1], [true, 0, 0]]);
     });
 
     test("it tells the world how long a decoded clip is, why one cannot be decoded, and which voices ended without being stopped", async () => {

@@ -1,4 +1,4 @@
-import {compareText} from "./projectSources";
+import {compareText} from "../textOrder";
 import type {ProjectSources} from "./projectSources";
 
 export const GENERATED_LINE_BREAK = "\r\n";

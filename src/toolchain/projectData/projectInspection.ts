@@ -1,5 +1,5 @@
 import type {ProjectManifest} from "../../engine/project/projectManifest";
-import {SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
+import {BLUEPRINT_FILE_SUFFIX, SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import {declaredTargets, SERVER_TARGET, serverPortOf, serverTargetOf, targetRenderDefaults} from "../../engine/project/projectTargets";
 import {DATA_ASSET_FILE_SUFFIX, PREFAB_FILE_SUFFIX} from "../../engine/scene";
 import {documentPathsUnder} from "../projectDocuments";
@@ -26,6 +26,15 @@ function targetLine(summary: TargetSummary): string {
     return [summary.target, ...settings].join(" ");
 }
 
+function fileNamesByFolder(paths: readonly string[], suffix: string): TextNode[] {
+    const byFolder = new Map<string, string[]>();
+    for (const path of paths) {
+        const folder = path.slice(0, path.lastIndexOf("/") + 1);
+        byFolder.set(folder, [...byFolder.get(folder) ?? [], path.slice(folder.length, -suffix.length)]);
+    }
+    return [...byFolder].map(([folder, names]) => textNode(`${folder}*${suffix}: ${names.join(NAME_SEPARATOR)}`));
+}
+
 function listNode(label: string, items: readonly string[]): TextNode[] {
     return items.length === 0 ? [] : [textNode(label, items.map(item => textNode(item)))];
 }
@@ -44,11 +53,13 @@ function documentsEndingWith(folder: string, suffix: string): string[] {
 
 export function inspectProject(folder: string, manifest: ProjectManifest): Inspection {
     const resources = manifest.resources ?? [];
+    const boundPaths = new Set(resources.map(binding => binding.path));
     const targets = targetSummaries(manifest);
     const documents = {
         scenes: documentsEndingWith(folder, SCENE_FILE_SUFFIX),
         prefabs: documentsEndingWith(folder, PREFAB_FILE_SUFFIX),
         assets: documentsEndingWith(folder, DATA_ASSET_FILE_SUFFIX),
+        blueprints: documentsEndingWith(folder, BLUEPRINT_FILE_SUFFIX),
     };
     const json = {
         name: manifest.name,
@@ -67,15 +78,16 @@ export function inspectProject(folder: string, manifest: ProjectManifest): Inspe
         ...valueNode("entry", manifest.entry),
         ...valueNode("startScene", manifest.startScene),
         ...listNode("resources", resources.map(binding => `${binding.type} ${binding.path}`)),
-        ...listNode("targets", targets.map(targetLine)),
+        ...inlineListNode("targets", targets.map(targetLine)),
         ...inlineListNode("systems include", manifest.systems?.include),
         ...inlineListNode("systems exclude", manifest.systems?.exclude),
         ...inlineListNode("schemas exclude", manifest.schemas?.exclude),
         ...inlineListNode("keep", manifest.keep),
         ...valueNode("editorExtensions", manifest.editorExtensions),
-        ...listNode("scenes", documents.scenes),
-        ...listNode("prefabs", documents.prefabs),
-        ...listNode("assets", documents.assets),
+        ...fileNamesByFolder(documents.scenes, SCENE_FILE_SUFFIX),
+        ...fileNamesByFolder(documents.prefabs, PREFAB_FILE_SUFFIX),
+        ...fileNamesByFolder(documents.assets.filter(path => !boundPaths.has(path)), DATA_ASSET_FILE_SUFFIX),
+        ...fileNamesByFolder(documents.blueprints, BLUEPRINT_FILE_SUFFIX),
     ];
     return {json, nodes};
 }

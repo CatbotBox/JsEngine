@@ -3,6 +3,7 @@ import type {Entity} from "../../engine/core";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import type {EditorEntityDetails, EditorEntitySummary, ListEntitiesResult} from "../../editor/editorProtocol";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
+import type {TreeSelection} from "../projectData/sceneInspection";
 import {textTreeLines} from "../projectData/textTree";
 import {cliErrorOf} from "../testing/cliFailures";
 import {liveEntityForest, liveEntityInspection, liveEntityNamed, liveEntityTree, modeText} from "./liveWorldInspection";
@@ -17,6 +18,7 @@ const ORPHAN = 1048581 as Entity;
 const DESTROYED = 1048599 as Entity;
 const MAIN_SCENE = 1;
 const LEVEL_SCENE = 2;
+const WHOLE_TREE: TreeSelection = {extent: "limited", textOrNone: undefined};
 const FIRST = 0;
 const SECOND = 1;
 
@@ -44,7 +46,7 @@ describe("live world entity tree", () => {
     });
 
     test("text lines show the runtime id, name, prefab and components other than Parent and Children", () => {
-        expect(textTreeLines(liveEntityTree(listed([{id: MAIN_SCENE, path: "scenes/main.scene.json"}])).nodes)).toEqual([
+        expect(textTreeLines(liveEntityTree(listed([{id: MAIN_SCENE, path: "scenes/main.scene.json"}]), WHOLE_TREE).nodes)).toEqual([
             `${CAMERA} camera: LocalPosition, Camera`,
             `  ${PLAYER} player (prefab prefabs/player.prefab.json): LocalPosition`,
             `    ${LEFT} twin [disabled]`,
@@ -55,13 +57,13 @@ describe("live world entity tree", () => {
     });
 
     test("with more than one scene loaded, roots group under their scene and the active one is marked", () => {
-        const lines = textTreeLines(liveEntityTree(listed([{id: MAIN_SCENE, path: "scenes/main.scene.json"}, {id: LEVEL_SCENE, path: null}])).nodes);
+        const lines = textTreeLines(liveEntityTree(listed([{id: MAIN_SCENE, path: "scenes/main.scene.json"}, {id: LEVEL_SCENE, path: null}]), WHOLE_TREE).nodes);
         expect(lines.filter(line => !line.startsWith("  "))).toEqual(["scene scenes/main.scene.json (active)", `scene #${LEVEL_SCENE}`]);
         expect(lines[lines.length - 1]).toBe(`  ${HUD}`);
     });
 
     test("the JSON tree keeps every component name and the record ids", () => {
-        const json = liveEntityTree(listed([])).json as {entities: {id: number, components: string[], children: unknown[]}[]};
+        const json = liveEntityTree(listed([]), WHOLE_TREE).json as {entities: {id: number, components: string[], children: unknown[]}[]};
         expect(json.entities[FIRST].id).toBe(CAMERA);
         expect(json.entities[FIRST].components).toEqual(["LocalPosition", "Camera", "Children"]);
         expect(json.entities[FIRST].children.length).toBe(1);
@@ -94,14 +96,14 @@ describe("live world entity fields", () => {
     test("only fields that differ from the schema defaults show, and components without fields are listed apart", () => {
         expect(textTreeLines(liveEntityInspection(registry, details, "changedFields", undefined).nodes)).toEqual([
             `${PLAYER} player`,
-            "  LocalPosition",
             "  Sprite",
             "    tint: \"#ff0000\"",
+            "  defaults only: LocalPosition",
             "  not inspectable: LocalToWorld",
         ]);
     });
 
-    test("--all shows every field, and naming a component shows that one alone", () => {
+    test("--full shows every field, and naming a component shows that one alone", () => {
         expect(textTreeLines(liveEntityInspection(registry, details, "allFields", "LocalPosition").nodes)).toEqual([`${PLAYER} player`, "  LocalPosition", "    xyz: [0,0,0]"]);
     });
 

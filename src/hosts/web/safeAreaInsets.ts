@@ -45,7 +45,8 @@ interface SafeAreaProbePage<E extends SafeAreaProbeElement> {
     createElement(tagName: typeof PROBE_ELEMENT): E;
 }
 
-export interface SafeAreaProbe {
+export interface SafeAreaProbe<E extends SafeAreaProbeElement = SafeAreaProbeElement> {
+    readonly element: E;
     insets(): SafeAreaInsets;
     remove(): void;
 }
@@ -55,11 +56,12 @@ function pixelsOf(cssLength: string): number {
     return Number.isFinite(px) ? px : NOTHING_PX;
 }
 
-export function mountSafeAreaProbe<E extends SafeAreaProbeElement>(page: SafeAreaProbePage<E>, computedStyleOf: (probe: E) => SafeAreaProbeStyle): SafeAreaProbe {
+export function mountSafeAreaProbe<E extends SafeAreaProbeElement>(page: SafeAreaProbePage<E>, computedStyleOf: (probe: E) => SafeAreaProbeStyle): SafeAreaProbe<E> {
     const probe = page.createElement(PROBE_ELEMENT);
     probe.style.cssText = PROBE_STYLE;
     page.body.append(probe);
     return {
+        element: probe,
         insets: () => {
             const style = computedStyleOf(probe);
             return {

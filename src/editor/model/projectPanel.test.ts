@@ -5,6 +5,7 @@ import {CODE_STAYS_TEXT, UPDATES_WHILE_STOPPED_TEXT} from "./fileMoveQuestion";
 import {STARTED_MEANWHILE_TEXT} from "./projectFileEdits";
 import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops";
 import {projectFileKind} from "./projectFiles";
+import {EXTERNAL_EDITOR_FAILED_TITLE} from "./projectOpening";
 import {projectKeyAction} from "./projectKeys";
 import {projectCrumbs} from "./projectListing";
 import {projectPanelFixture} from "./projectPanelTestHarness";
@@ -25,6 +26,7 @@ const EXTEND: typeof PLAIN_CLICK = {toggle: false, extend: true};
 const DELETE_CONFIRMED = true;
 const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
 const SCRIPT_PATH = "scripts/mover.ts";
+const README_PATH = "README.md";
 const IMAGE_PATH = "art/hero.png";
 
 const fixtures: ProjectPanelFixture[] = [];
@@ -83,14 +85,36 @@ describe("ProjectPanel listing", () => {
         expect(fixture.workspace.inspectedFile?.path).toBe("README.md");
     });
 
-    test("activating a blueprint opens it in the Blueprint panel, a script in the Code panel or, when asked, externally, and an image opens nothing", async () => {
+    test("activating a blueprint opens it in the Blueprint panel, scripts and other texts in the Code panel where no external editor can open, and an image nothing", async () => {
         const fixture = await opened();
-        const openedExternally: string[] = [];
+        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, README_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
+        expect([fixture.openedBlueprints, fixture.openedCode]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH, README_PATH]]);
+    });
+
+    test("where an external editor can open, scripts and other texts open in it, and the Code panel opens them when asked", async () => {
+        const fixture = await opened(), openedExternally: string[] = [];
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
-        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
-        expect([fixture.openedBlueprints, fixture.openedCode, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH], []]);
+        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, README_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
+        fixture.panel.openInCodePanel(SCRIPT_PATH);
+        expect([fixture.openedBlueprints, openedExternally, fixture.openedCode]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH, README_PATH], [SCRIPT_PATH]]);
+    });
+
+    test("only files that every computer shows as text open outside, others that it might run open in the Code panel", async () => {
+        const fixture = await opened(), openedExternally: string[] = [];
+        Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
+        const mightRun = ["tools/setup.bat", "tools/Setup.COMMAND", "tools/build.js", "tools/play.py", "tools/page.html", "tools/run"], texts = ["tools/notes.txt", "scripts/coin.TS"];
+        for (const path of [...mightRun, ...texts]) fixture.panel.activate(path, projectFileKind(path));
+        expect([fixture.openedCode, openedExternally]).toEqual([mightRun, texts]);
+    });
+
+    test("an external editor that does not open is told, and the Code panel is offered instead", async () => {
+        const fixture = await opened();
+        Object.assign(fixture.files, {openExternally: async () => { throw new Error("no such program"); }});
         await fixture.panel.openExternally(SCRIPT_PATH);
-        expect(openedExternally).toEqual([SCRIPT_PATH]);
+        expect([fixture.prompts.askedTitles, fixture.prompts.askedChoices[0].message, fixture.openedCode]).toEqual([[EXTERNAL_EDITOR_FAILED_TITLE], "no such program", []]);
+        fixture.prompts.choiceAnswer = true;
+        await fixture.panel.openExternally(SCRIPT_PATH);
+        expect(fixture.openedCode).toEqual([SCRIPT_PATH]);
     });
 });
 

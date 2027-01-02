@@ -11,14 +11,15 @@ import type {LiveComponentPath} from "../liveWorld/liveWorldFields";
 import {liveEntityInspection, liveEntityNamed, liveEntityTree, modeText} from "../liveWorld/liveWorldInspection";
 import {startLiveWorld, stopLiveWorld} from "../liveWorld/liveWorldLaunch";
 import type {LiveWorldStart} from "../liveWorld/liveWorldLaunch";
-import {LIVE_WORLD_HOSTNAME} from "../liveWorld/liveWorldProtocol";
 import {DEFAULT_LIVE_WORLD_BACKEND, defaultLiveWorldStateFolder, LIVE_WORLD_BACKENDS, liveWorldFiles} from "../liveWorld/liveWorldState";
 import type {LiveWorldBackend, LiveWorldRecord} from "../liveWorld/liveWorldState";
+import {OUTPUT_OPTIONS, outputExtentOf, printInspection, printResult} from "../output/inspectionOutput";
+import {clippedText} from "../output/textLimits";
 import {displayPath, projectFolderOf} from "../project";
+import {closeMatchHint} from "../projectData/closeMatchHint";
 import {projectFileOf} from "../projectData/projectFiles";
 import {editorSchemaRegistry} from "../projectData/projectRegistry";
 import type {FieldSelection} from "../projectData/sceneInspection";
-import {jsonText, textTreeLines} from "../projectData/textTree";
 import type {Inspection} from "../projectData/textTree";
 import {PROJECT_OPTION} from "../targets";
 import {requireScope} from "./command";
@@ -46,8 +47,8 @@ const OPTIONS = {
     project: PROJECT_OPTION,
     backend: {kind: "value", values: LIVE_WORLD_BACKENDS},
     scene: {kind: "value"},
-    json: {kind: "flag"},
-    all: {kind: "flag"},
+    ...OUTPUT_OPTIONS,
+    find: {kind: "value"},
 } as const;
 
 const NO_ARGUMENTS = 0;
@@ -62,8 +63,8 @@ const ARGUMENTS: Readonly<Record<WorldOp, ArgumentRange>> = {
     start: {...NONE, usage: "[--backend cells|pixels] [--scene <file>]"},
     status: NONE,
     stop: NONE,
-    entities: NONE,
-    get: {min: ENTITY_ONLY, max: ENTITY_AND_FIELD, usage: "<entity> [Type[.key[.path]]] [--all]"},
+    entities: {...NONE, usage: "[--find <text>] [--full]"},
+    get: {min: ENTITY_ONLY, max: ENTITY_AND_FIELD, usage: "<entity> [Type[.key[.path]]] [--full]"},
     set: {min: ENTITY_FIELD_AND_VALUE, max: ENTITY_FIELD_AND_VALUE, usage: "<entity> <Type.key[.path]> <value>"},
     step: {min: NO_ARGUMENTS, max: OPTIONAL_COUNT, usage: "[count]"},
     play: NONE,
@@ -77,6 +78,9 @@ const WHOLE_NUMBER = /^\d+$/;
 const WHITESPACE = /\s/;
 const CURRENT_FOLDER = ".";
 const ONE_STEP = 1;
+const MAX_FAILURE_CHARACTERS = 1000;
+const ENTITIES_HINT = "--find <part of a name or component>";
+const ENTITY_HINT = "give Type or Type.key";
 
 function isWorldOp(value: string): value is WorldOp {
     return WORLD_OPS.some(op => op === value);
@@ -112,11 +116,7 @@ export function stepCountOf(text: string | undefined): number {
 }
 
 function print(request: WorldRequest, text: string, json: unknown): void {
-    process.stdout.write((request.options.flag("json") ? jsonText(json) : text) + LINE_END);
-}
-
-function printInspection(request: WorldRequest, inspection: Inspection): void {
-    print(request, textTreeLines(inspection.nodes).join(LINE_END), inspection.json);
+    printResult(request.options, text, json);
 }
 
 function recordJson(project: LiveWorldProject, record: LiveWorldRecord): object {
@@ -126,17 +126,15 @@ function recordJson(project: LiveWorldProject, record: LiveWorldRecord): object 
 }
 
 function startText(request: WorldRequest, outcome: LiveWorldStart, backend: LiveWorldBackend): string {
-    const {label, commandSuffix, files} = request.project;
+    const {label, commandSuffix} = request.project;
     const record = outcome.record;
     if (outcome.kind === "alreadyThere") {
         if (record.status === "starting") return `a world is starting for ${label} (process ${record.pid})`;
-        const otherBackend = record.backend === backend ? "" : `; it runs on ${record.backend}, so stop it first to start on ${backend}`;
-        return `a world already runs for ${label} on ${record.backend} (process ${record.pid}, ${LIVE_WORLD_HOSTNAME} port ${record.port}); jsengine world stop${commandSuffix} ends it${otherBackend}`;
+        const otherBackend = record.backend === backend ? "" : `; jsengine world stop${commandSuffix} first to start on ${backend}`;
+        return `a world already runs for ${label} on ${record.backend} (process ${record.pid})${otherBackend}`;
     }
-    const stale = outcome.staleOrNone === undefined ? "" : `removed the state of an earlier world that had ended (process ${outcome.staleOrNone.pid})${LINE_END}`;
-    const running = outcome.record;
-    return `${stale}started the world for ${label} on ${running.backend} (process ${running.pid}, ${LIVE_WORLD_HOSTNAME} port ${running.port}), editing${LINE_END}`
-        + `reach it with jsengine world entities|get|set|step|play|pause|edit|status|stop${commandSuffix}; its state is ${files.statePath}, its log ${files.logPath}`;
+    const stale = outcome.staleOrNone === undefined ? "" : `; an earlier one had ended (process ${outcome.staleOrNone.pid})`;
+    return `started the world for ${label} on ${record.backend} (process ${record.pid}), editing${stale}`;
 }
 
 async function startWorld(request: WorldRequest): Promise<void> {
@@ -148,22 +146,26 @@ async function startWorld(request: WorldRequest): Promise<void> {
     print(request, startText(request, outcome, backend), {started: outcome.kind === "started", ...recordJson(project, outcome.record)});
 }
 
+function shownFailure(text: string): string {
+    return clippedText(text, MAX_FAILURE_CHARACTERS);
+}
+
 async function showStatus(request: WorldRequest, connection: LiveWorldConnection): Promise<void> {
     const {project} = request;
     const {record} = connection;
     const status = await connection.status();
     const scene = record.scenePathOrNull === null ? "" : `, scene ${record.scenePathOrNull}`;
     const lines = [
-        `${project.label}: ${modeText(status)}, ${status.entityCount} entities, on ${record.backend}${scene} (process ${record.pid}, ${LIVE_WORLD_HOSTNAME} port ${record.port}, since ${new Date(record.startedAtMs).toISOString()})`,
-        ...(status.worldStoppedError === null ? [] : [`the world stopped: ${status.worldStoppedError}`]),
-        ...(status.failureOrNull === null ? [] : [`the world failed: ${status.failureOrNull}`]),
-        `log: ${project.files.logPath}`,
+        `${project.label}: ${modeText(status)}, ${status.entityCount} entities, on ${record.backend}${scene} (process ${record.pid})`,
+        ...(status.worldStoppedError === null ? [] : [`the world stopped: ${shownFailure(status.worldStoppedError)}`]),
+        ...(status.failureOrNull === null ? [] : [`the world failed: ${shownFailure(status.failureOrNull)}`]),
+        ...(status.worldStoppedError === null && status.failureOrNull === null ? [] : [`log: ${project.files.logPath}`]),
     ];
     print(request, lines.join(LINE_END), {...recordJson(project, record), ...status});
 }
 
 function selectionOf(options: ParsedOptions): FieldSelection {
-    return options.flag("all") ? "allFields" : "changedFields";
+    return outputExtentOf(options) === "full" ? "allFields" : "changedFields";
 }
 
 async function getEntity(request: WorldRequest, connection: LiveWorldConnection, componentOrNone: LiveComponentPath | undefined): Promise<Inspection> {
@@ -204,7 +206,8 @@ async function runWorldOp(request: WorldRequest): Promise<void> {
     if (op === "start") return await startWorld(request);
     const componentOrNone = op === "get" && positionals[FIELD_POSITION] !== undefined ? liveComponentPathOf(positionals[FIELD_POSITION]) : undefined;
     if (op === "set") liveComponentPathOf(positionals[FIELD_POSITION]);
-    requireScope(request.options, ["all"], op === "get" && componentOrNone?.keyOrNone === undefined, "world get <entity> [Type]");
+    requireScope(request.options, ["full"], op === "get" || op === "entities", "world get and entities");
+    requireScope(request.options, ["find"], op === "entities", "world entities");
     const count = op === "step" ? stepCountOf(positionals[COUNT_POSITION]) : ONE_STEP;
     const connection = connectLiveWorld(project);
     switch (op) {
@@ -214,9 +217,9 @@ async function runWorldOp(request: WorldRequest): Promise<void> {
             await stopLiveWorld(connection);
             return print(request, `stopped the world for ${project.label} (process ${connection.record.pid})`, {stopped: true, pid: connection.record.pid});
         case "entities":
-            return printInspection(request, liveEntityTree(await connection.request({op: "listEntities"})));
+            return printInspection(request.options, liveEntityTree(await connection.request({op: "listEntities"}), {extent: outputExtentOf(request.options), textOrNone: request.options.value("find")}), ENTITIES_HINT);
         case "get":
-            return printInspection(request, await getEntity(request, connection, componentOrNone));
+            return printInspection(request.options, await getEntity(request, connection, componentOrNone), ENTITY_HINT);
         case "set":
             return await setField(request, connection);
         case "step":
@@ -231,7 +234,7 @@ async function runWorldOp(request: WorldRequest): Promise<void> {
 export async function worldCommand(args: readonly string[]): Promise<CommandResult> {
     const [op, ...rest] = args;
     if (op === undefined || op.startsWith(OPTION_PREFIX)) throw usageError(`jsengine world needs an operation first; use one of ${WORLD_OPS.join(", ")}`);
-    if (!isWorldOp(op)) throw usageError(`unknown world operation "${op}"; use one of ${WORLD_OPS.join(", ")}`);
+    if (!isWorldOp(op)) throw usageError(`unknown world operation "${op}"${closeMatchHint(op, WORLD_OPS)}; use one of ${WORLD_OPS.join(", ")}`);
     const {positionals, options} = parseArguments(`world ${op}`, rest, OPTIONS);
     requireScope(options, ["backend", "scene"], op === "start", "world start");
     requireArgumentCount(op, positionals);

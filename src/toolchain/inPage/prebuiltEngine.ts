@@ -1,6 +1,7 @@
 import {ENGINE_IMPORT_PREFIX} from "../projectLayout";
 import {REPO_ROOT} from "../repoPaths";
 import {editorWorkerDefines} from "../targets";
+import {bundleLogLines} from "../build/bundleLogs";
 import {CliError} from "../cliArguments";
 import {browserEntryPoints} from "./browserEntryPoints";
 import {prebuiltEngineExport} from "./prebuiltEngineExports";
@@ -30,6 +31,6 @@ export async function prebuiltEngineCode(): Promise<string> {
             },
         }],
     });
-    if (!result.success) throw new CliError("prebuilding the engine failed:", result.logs.map(String));
+    if (!result.success) throw new CliError("prebuilding the engine failed:", bundleLogLines(result.logs));
     return await result.outputs[0].text();
 }

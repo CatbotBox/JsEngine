@@ -446,7 +446,7 @@ export class ProjectServer {
 
     public capabilities(): ProjectCapabilities {
         const reason = this.buildUnavailableReason();
-        const base = {build: reason === undefined, pickFolder: this.options.pickFolder !== undefined, browse: this.options.browse, showInFolder: this.options.showInFolder !== undefined};
+        const base = {build: reason === undefined, pickFolder: this.options.pickFolder !== undefined, browse: this.options.browse, showInFolder: this.options.showInFolder !== undefined, openExternally: true};
         return reason === undefined ? base : {...base, buildUnavailableReason: reason};
     }
 
@@ -567,7 +567,7 @@ export class ProjectServer {
         const buildsAllowed = builds === SharedBuilds.Allowed && !guest;
         const build = buildsAllowed && own.build;
         const reason = guest ? GUEST_WRITES_REFUSED : buildsAllowed ? own.buildUnavailableReason : SHARED_BUILDS_REFUSED;
-        const base = {build, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, ...(guest ? {readOnlyGuest: true} : {})};
+        const base = {build, pickFolder: false, browse: false, showInFolder: false, openExternally: false, sharedProjectOnly: true, ...(guest ? {readOnlyGuest: true} : {})};
         return build || reason === undefined ? base : {...base, buildUnavailableReason: reason};
     }
 
